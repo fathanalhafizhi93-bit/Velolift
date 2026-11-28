@@ -404,7 +404,7 @@ class StartupSmokeTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("About RepMate").assertIsDisplayed()
+        composeRule.onNodeWithText("About Velolift").assertIsDisplayed()
         composeRule.onNodeWithText("v1.0.0").assertIsDisplayed()
         composeRule.onNodeWithText("scripter").assertIsDisplayed()
         composeRule.onNodeWithText("Fathan, and Artificial intelligence").assertIsDisplayed()
@@ -1529,7 +1529,7 @@ class StartupSmokeTest {
             composeRule.onNodeWithTag("os_top_bar_${theme.wireValue}").assertIsDisplayed()
             composeRule.onNodeWithTag("topbar_settings_button").assertIsDisplayed()
             composeRule.onNodeWithTag("topbar_test_alarm_button").assertIsDisplayed()
-            composeRule.onNodeWithContentDescription("Tentang RepMate").assertDoesNotExist()
+            composeRule.onNodeWithContentDescription("Tentang Velolift").assertDoesNotExist()
             composeRule.onNodeWithTag("os_bottom_nav_${theme.wireValue}").assertIsDisplayed()
             composeRule.onNodeWithTag("mascot_orb_${theme.wireValue}", useUnmergedTree = true).assertIsDisplayed()
             composeRule.onNodeWithTag("themed_icon_${theme.wireValue}_settings", useUnmergedTree = true).assertIsDisplayed()
@@ -2353,7 +2353,7 @@ class StartupSmokeTest {
             composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag(SettingsCategory.ABOUT.testTag))
             composeRule.onNodeWithTag(SettingsCategory.ABOUT.testTag).performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("About RepMate").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("About Velolift").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("v1.0.0").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Fathan, and Artificial intelligence").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("fathan.").performScrollTo().assertIsDisplayed()

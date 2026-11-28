@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RepMate"
+rootProject.name = "Velolift"
 include(":app")

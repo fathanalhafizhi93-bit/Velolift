@@ -676,43 +676,36 @@ fun ProceduralMedalEmblem(
                         MedalTier.NONE -> Unit
                     }
                 } else {
-                    // Reverse Minted Face (visible mid-rotation when cosYaw < 0): concentric ring + embossed "RM" crest
+                    // Reverse Minted Face (visible mid-rotation when cosYaw < 0): concentric ring + embossed "VL" crest
                     drawCircle(
                         color = pal.crestTint.copy(alpha = 0.42f),
                         radius = innerR * 0.68f,
                         center = center,
                         style = Stroke(width = (coinR * 0.032f).coerceAtLeast(0.8.dp.toPx()))
                     )
-                    // Reverse engraved "RM" monogram
-                    val rmStroke = Stroke(
+                    // Reverse engraved "VL" monogram
+                    val vlStroke = Stroke(
                         width = (innerR * 0.15f).coerceAtLeast(1.6.dp.toPx()),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round
                     )
-                    val rmHighlightStroke = Stroke(
+                    val vlHighlightStroke = Stroke(
                         width = (innerR * 0.11f).coerceAtLeast(1.3.dp.toPx()),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round
                     )
-                    val rmPath = Path().apply {
-                        // Stylized 'R'
-                        moveTo(center.x - innerR * 0.36f, center.y + innerR * 0.22f)
-                        lineTo(center.x - innerR * 0.36f, center.y - innerR * 0.22f)
-                        lineTo(center.x - innerR * 0.14f, center.y - innerR * 0.22f)
-                        lineTo(center.x - innerR * 0.10f, center.y - innerR * 0.08f)
-                        lineTo(center.x - innerR * 0.14f, center.y + innerR * 0.02f)
-                        lineTo(center.x - innerR * 0.36f, center.y + innerR * 0.02f)
-                        moveTo(center.x - innerR * 0.20f, center.y + innerR * 0.02f)
-                        lineTo(center.x - innerR * 0.09f, center.y + innerR * 0.22f)
-                        // Stylized 'M'
-                        moveTo(center.x + innerR * 0.05f, center.y + innerR * 0.22f)
-                        lineTo(center.x + innerR * 0.05f, center.y - innerR * 0.22f)
-                        lineTo(center.x + innerR * 0.21f, center.y + innerR * 0.04f)
-                        lineTo(center.x + innerR * 0.37f, center.y - innerR * 0.22f)
-                        lineTo(center.x + innerR * 0.37f, center.y + innerR * 0.22f)
+                    val vlPath = Path().apply {
+                        // Stylized 'V'
+                        moveTo(center.x - innerR * 0.37f, center.y - innerR * 0.22f)
+                        lineTo(center.x - innerR * 0.21f, center.y + innerR * 0.22f)
+                        lineTo(center.x - innerR * 0.05f, center.y - innerR * 0.22f)
+                        // Stylized 'L'
+                        moveTo(center.x + innerR * 0.09f, center.y - innerR * 0.22f)
+                        lineTo(center.x + innerR * 0.09f, center.y + innerR * 0.22f)
+                        lineTo(center.x + innerR * 0.35f, center.y + innerR * 0.22f)
                     }
-                    drawPath(rmPath, pal.rimShadow.copy(alpha = 0.52f), style = rmStroke)
-                    drawPath(rmPath, pal.crestTint.copy(alpha = 0.90f), style = rmHighlightStroke)
+                    drawPath(vlPath, pal.rimShadow.copy(alpha = 0.52f), style = vlStroke)
+                    drawPath(vlPath, pal.crestTint.copy(alpha = 0.90f), style = vlHighlightStroke)
                 }
 
                 // 6. Clipped Diagonal Specular Shine Sweep scaled naturally by surface angle

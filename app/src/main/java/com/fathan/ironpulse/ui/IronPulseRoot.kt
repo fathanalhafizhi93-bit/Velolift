@@ -193,7 +193,7 @@ fun IronPulseRoot(
                     ) {
                         CircularProgressIndicator(color = tokens.accentColor)
                         Text(
-                            text = lang.t("Menyiapkan RepMate...", "Preparing RepMate..."),
+                            text = lang.t("Menyiapkan Velolift...", "Preparing Velolift..."),
                             fontSize = 13.sp,
                             color = tokens.mutedTextColor
                         )

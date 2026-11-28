@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/repmate-hero-banner.jpg" alt="RepMate Hero Banner — Smart Gym Companion, Exact Alarm & 3D Consistency Medals" width="100%" />
+<img src="docs/images/repmate-hero-banner.jpg" alt="Velolift Hero Banner — Smart Gym Companion, Exact Alarm & 3D Consistency Medals" width="100%" />
 
-# RepMate
+# Velolift
 
 **Your High-Contrast Gym Companion, Exact Workout Alarm & 3D Consistency Tracker for Android**
 
@@ -18,7 +18,7 @@
 
 ---
 
-**RepMate** is a native Kotlin & Jetpack Compose Android application designed to keep lifters consistent from wake-up alarm to final cooldown set. Built around an expressive **Pulse** mascot companion, **7 distinctive OS-inspired UI themes**, an **all-3D perspective medal system**, a **327-exercise bilingual anatomy library**, and **offline-first Cloud Firestore sync**, RepMate adapts cleanly across phones, foldables, and low-end devices.
+**Velolift** is a native Kotlin & Jetpack Compose Android application designed to keep lifters consistent from wake-up alarm to final cooldown set. Built around an expressive **Pulse** mascot companion, **7 distinctive OS-inspired UI themes**, an **all-3D perspective medal system**, a **327-exercise bilingual anatomy library**, and **offline-first Cloud Firestore sync**, Velolift adapts cleanly across phones, foldables, and low-end devices.
 
 ---
 
@@ -50,7 +50,7 @@
   - **Bronze Medal:** `12` verified gym days/month
   - **Silver Medal:** `16` verified gym days/month
   - **Gold Medal:** `20` verified gym days/month
-- **True Multi-Axis 3D Emblem (`ProceduralMedalEmblem`):** Extruded metallic rim layers, specular sweeps, dynamic bevel shading, and a minted **`RM`** reverse crest rendered with perspective `cameraDistance`, `yawDegrees`, `pitchDegrees`, and `rollDegrees`.
+- **True Multi-Axis 3D Emblem (`ProceduralMedalEmblem`):** Extruded metallic rim layers, specular sweeps, dynamic bevel shading, and a minted **`VL`** reverse crest rendered with perspective `cameraDistance`, `yawDegrees`, `pitchDegrees`, and `rollDegrees`.
 - **5-Second Unlock Showcase & Parabolic 3D Flight:** Unlocking a tier triggers a 5-second celebration (`MedalUnlockCelebrationOverlay`) where the coin launches into a fast multi-turn 3D spin before smoothly decelerating dead-front alongside confetti rays and cheering Pulse—then banks along a curved 3D trajectory (`FlyingMedalOverlay`) straight into the History showcase slot with a shockwave burst and 3D landing rebound.
 - **Interactive History & Settings Preview (`Interactive3DMedalEmblem`):** Medals in **History** gently float with ambient 3D tilt, respond to touch-drag orbit across yaw/pitch, and spin 360° on tap. Settings includes a non-destructive 3D celebration preview for Bronze, Silver, and Gold.
 
@@ -76,7 +76,7 @@ Every UI surface—including top/bottom chrome, mascot orb palettes, icons (`The
 
 | Category | Theme (`UiTheme`) | Visual Signature |
 | :--- | :--- | :--- |
-| **Standard** | **Material You (M3)** | Adaptive tonal surfaces with customizable accent palette (`RepMate Lime` default) & orbital monogram crest |
+| **Standard** | **Material You (M3)** | Adaptive tonal surfaces with customizable accent palette (`Velolift Lime` default) & orbital monogram crest |
 | **Standard** | **Carbon Forge** | Industrial brushed dark carbon steel paired with high-visibility forge amber/lime telemetry |
 | **Standard** | **AMOLED Stealth** | Pure `#000000` power-saving OLED canvas with razor-sharp contrast borders |
 | **Exclusive OS** | **Ubuntu Yaru** | Warm canonical aubergine surfaces, Yaru orange highlights, and crisp Linux-inspired pill geometry |
@@ -109,7 +109,7 @@ Every UI surface—including top/bottom chrome, mascot orb palettes, icons (`The
 
 ## Architecture & Project Structure
 
-RepMate follows an **offline-first MVVM architecture** driven by a single source-of-truth `StateFlow<IronPulseUiState>` in `GymViewModel`:
+Velolift follows an **offline-first MVVM architecture** driven by a single source-of-truth `StateFlow<IronPulseUiState>` in `GymViewModel`:
 
 ```text
 +-------------------------------------------------------------------+
@@ -146,7 +146,7 @@ RepMate follows an **offline-first MVVM architecture** driven by a single source
 │       │   ├── res/
 │       │   │   ├── drawable/                # Custom purple-to-black + Pulse orb/barbell adaptive launcher XMLs
 │       │   │   ├── mipmap-*/                # Generated launcher & round PNG fallbacks (mdpi -> xxxhdpi)
-│       │   │   └── values/                  # Strings (app_name = RepMate), themes & splash styles
+│       │   │   └── values/                  # Strings (app_name = Velolift), themes & splash styles
 │       │   └── java/com/fathan/ironpulse/
 │       │       ├── alarm/                   # AlarmScheduler, GymAlarmReceiver, BootCompletedReceiver, AlarmRingActivity
 │       │       ├── audio/                   # NativeAudioEngine (5 PCM synth tones) & MascotTtsSpeaker
@@ -169,7 +169,7 @@ RepMate follows an **offline-first MVVM architecture** driven by a single source
 │       │       └── MainActivity.kt
 │       └── test/java/com/fathan/ironpulse/
 │           └── StartupSmokeTest.kt          # Robolectric CUJ, theme contrast, 3D medal & mascot tests
-├── docs/images/repmate-hero-banner.jpg      # RepMate hero banner graphic
+├── docs/images/repmate-hero-banner.jpg      # Velolift hero banner graphic
 ├── firestore.rules                          # Verified-owner & strict schema-validated Firestore rules
 └── gradle/libs.versions.toml                # Centralized version catalog
 ```

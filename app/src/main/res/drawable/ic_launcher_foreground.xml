@@ -61,7 +61,7 @@
         android:strokeLineCap="round"
         android:strokeWidth="2.1" />
 
-    <!-- Small RepMate barbell badge tucked cleanly in lower-right safe corner -->
+    <!-- Small Velolift barbell badge tucked cleanly in lower-right safe corner -->
     <group
         android:pivotX="69"
         android:pivotY="69"
