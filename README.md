@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/repmate-hero-banner.jpg" alt="Velolift Hero Banner — Smart Gym Companion, Exact Alarm & 3D Consistency Medals" width="100%" />
+<img src="docs/images/velolift-hero-banner.png" alt="Velolift Hero Banner — Smart Gym Companion, Exact Alarm & 3D Consistency Medals" width="100%" />
 
 # Velolift
 
@@ -169,7 +169,7 @@ Velolift follows an **offline-first MVVM architecture** driven by a single sourc
 │       │       └── MainActivity.kt
 │       └── test/java/com/fathan/ironpulse/
 │           └── StartupSmokeTest.kt          # Robolectric CUJ, theme contrast, 3D medal & mascot tests
-├── docs/images/repmate-hero-banner.jpg      # Velolift hero banner graphic
+├── docs/images/velolift-hero-banner.png     # Velolift transparent overlay banner graphic
 ├── firestore.rules                          # Verified-owner & strict schema-validated Firestore rules
 └── gradle/libs.versions.toml                # Centralized version catalog
 ```
