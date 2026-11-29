@@ -27,6 +27,8 @@ data class AppPreferences(
     val materialTintColorHex: String? = null,
     val hapticsEnabled: Boolean = true,
     val mascotVoiceEnabled: Boolean = true,
+    val mascotRestCountdownVoiceEnabled: Boolean = true,
+    val mascotActiveSetReminderEnabled: Boolean = true,
     val mascotPersonality: MascotPersonality = MascotPersonality.PARTNER,
     val performance: PerformancePreferences = PerformancePreferences(),
     val floatingOrbSideRight: Boolean = true,
@@ -59,6 +61,8 @@ class PreferencesStore(context: Context) {
             },
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
             mascotVoiceEnabled = prefs.getBoolean(KEY_MASCOT_VOICE, true),
+            mascotRestCountdownVoiceEnabled = prefs.getBoolean(KEY_MASCOT_REST_COUNTDOWN_VOICE, true),
+            mascotActiveSetReminderEnabled = prefs.getBoolean(KEY_MASCOT_ACTIVE_SET_REMINDER, true),
             mascotPersonality = MascotPersonality.fromWire(
                 prefs.getString(KEY_MASCOT_PERSONALITY, MascotPersonality.PARTNER.wireValue)
             ),
@@ -150,6 +154,16 @@ class PreferencesStore(context: Context) {
     fun setMascotVoiceEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_MASCOT_VOICE, enabled).apply()
         _state.value = _state.value.copy(mascotVoiceEnabled = enabled)
+    }
+
+    fun setMascotRestCountdownVoiceEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MASCOT_REST_COUNTDOWN_VOICE, enabled).apply()
+        _state.value = _state.value.copy(mascotRestCountdownVoiceEnabled = enabled)
+    }
+
+    fun setMascotActiveSetReminderEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MASCOT_ACTIVE_SET_REMINDER, enabled).apply()
+        _state.value = _state.value.copy(mascotActiveSetReminderEnabled = enabled)
     }
 
     fun setMascotPersonality(personality: MascotPersonality) {
@@ -283,6 +297,8 @@ class PreferencesStore(context: Context) {
         private const val KEY_MATERIAL_TINT = "material_tint"
         private const val KEY_HAPTICS = "haptics_enabled"
         private const val KEY_MASCOT_VOICE = "mascot_voice_enabled"
+        private const val KEY_MASCOT_REST_COUNTDOWN_VOICE = "mascot_rest_countdown_voice_enabled"
+        private const val KEY_MASCOT_ACTIVE_SET_REMINDER = "mascot_active_set_reminder_enabled"
         private const val KEY_MASCOT_PERSONALITY = "mascot_personality"
         private const val KEY_PERF_NO_ANIM = "perf_no_anim"
         private const val KEY_PERF_NO_GLOW = "perf_no_glow"

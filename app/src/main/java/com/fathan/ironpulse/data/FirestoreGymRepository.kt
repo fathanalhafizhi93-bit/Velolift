@@ -24,6 +24,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MemoryCacheSettings
@@ -138,21 +139,7 @@ class FirestoreGymRepository(
             for (day in missingDays) {
                 val sched = defaults[day] ?: continue
                 val docRef = schedulesCol.document(day.key)
-                batch.set(
-                    docRef,
-                    mapOf(
-                        "userId" to uid,
-                        "dayKey" to day.key,
-                        "isGymDay" to sched.isGymDay,
-                        "alarmEnabled" to sched.alarmEnabled,
-                        "alarmTime" to sched.alarmTime,
-                        "focusTitle" to sched.focusTitle.take(80),
-                        "ringtoneId" to sched.ringtoneId.take(128),
-                        "exercises" to sched.exercises.take(30).map(::exerciseToMap),
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                )
+                batch.set(docRef, buildScheduleDocumentMap(uid, day, sched))
             }
             hasWrites = true
         }
@@ -202,15 +189,17 @@ class FirestoreGymRepository(
                 if (error != null) {
                     handleFirestoreError(error, OP_LIST, path)
                     onError(error)
-                    trySend(GymPresets.createDefaultSchedules(uid))
                     return@addSnapshotListener
                 }
                 val docs = snapshot?.documents
+                if (docs.isNullOrEmpty()) {
+                    return@addSnapshotListener
+                }
                 val ticket = parseSeq.incrementAndGet()
                 parseJob?.cancel()
                 parseJob = launch(Dispatchers.Default) {
                     val defaults = GymPresets.createDefaultSchedules(uid).toMutableMap()
-                    docs?.forEach { doc ->
+                    docs.forEach { doc ->
                         val parsed = parseDaySchedule(doc, uid)
                         if (parsed != null) {
                             defaults[parsed.dayKey] = parsed
@@ -426,7 +415,8 @@ class FirestoreGymRepository(
         alarmTime: String? = null,
         focusTitle: String? = null,
         ringtoneId: String? = null,
-        exercises: List<ExerciseItem>? = null
+        exercises: List<ExerciseItem>? = null,
+        fallbackSchedule: DaySchedule? = null
     ) {
         val updates = mutableMapOf<String, Any>(
             "updatedAt" to FieldValue.serverTimestamp()
@@ -447,18 +437,59 @@ class FirestoreGymRepository(
                 exerciseToMap(GymModelHelpers.sanitizeExerciseItem(it))
             }
         }
+        val docRef = db.collection("users").document(uid)
+            .collection("schedules").document(dayKey.key)
         val path = "users/$uid/schedules/${dayKey.key}"
         try {
-            db.collection("users").document(uid)
-                .collection("schedules").document(dayKey.key)
-                .update(updates)
-                .await()
+            docRef.update(updates).await()
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.NOT_FOUND && fallbackSchedule != null) {
+                try {
+                    docRef.set(buildScheduleDocumentMap(uid, dayKey, fallbackSchedule)).await()
+                    return
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (setErr: Exception) {
+                    handleFirestoreError(setErr, OP_CREATE, path)
+                    throw setErr
+                }
+            }
+            handleFirestoreError(e, OP_UPDATE, path)
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OP_UPDATE, path)
             throw e
         }
+    }
+
+    private fun buildScheduleDocumentMap(
+        uid: String,
+        dayKey: DayKey,
+        sched: DaySchedule
+    ): Map<String, Any> {
+        val timeRegex = Regex("^([01]\\d|2[0-3]):([0-5]\\d)$")
+        val safeTime = if (timeRegex.matches(sched.alarmTime)) sched.alarmTime else "06:30"
+        val safeFocus = sched.focusTitle.trim().take(80).ifEmpty {
+            if (sched.isGymDay) "Sesi Latihan" else "Rest Day"
+        }
+        val safeRingtone = sched.ringtoneId.trim().take(128).ifEmpty { "default" }
+        val safeExercises = sched.exercises.take(30).map {
+            exerciseToMap(GymModelHelpers.sanitizeExerciseItem(it))
+        }
+        return mapOf(
+            "userId" to uid,
+            "dayKey" to dayKey.key,
+            "isGymDay" to sched.isGymDay,
+            "alarmEnabled" to (sched.isGymDay && sched.alarmEnabled),
+            "alarmTime" to safeTime,
+            "focusTitle" to safeFocus,
+            "ringtoneId" to safeRingtone,
+            "exercises" to safeExercises,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
     }
 
     suspend fun replaceAllSchedules(
@@ -480,16 +511,16 @@ class FirestoreGymRepository(
             val batch = db.batch()
             DayKey.entries.forEach { day ->
                 val sched = schedules[day] ?: return@forEach
-                val safeTime = if (timeRegex.matches(sched.alarmTime)) sched.alarmTime else "06:30"
-                val safeFocus = sched.focusTitle.trim().take(80).ifEmpty {
-                    if (sched.isGymDay) "Sesi Latihan" else "Rest Day"
-                }
-                val safeRingtone = sched.ringtoneId.trim().take(128).ifEmpty { "default" }
-                val safeExercises = sched.exercises.take(30).map {
-                    exerciseToMap(GymModelHelpers.sanitizeExerciseItem(it))
-                }
                 val docRef = schedulesCol.document(day.key)
                 if (day.key in existingIds) {
+                    val safeTime = if (timeRegex.matches(sched.alarmTime)) sched.alarmTime else "06:30"
+                    val safeFocus = sched.focusTitle.trim().take(80).ifEmpty {
+                        if (sched.isGymDay) "Sesi Latihan" else "Rest Day"
+                    }
+                    val safeRingtone = sched.ringtoneId.trim().take(128).ifEmpty { "default" }
+                    val safeExercises = sched.exercises.take(30).map {
+                        exerciseToMap(GymModelHelpers.sanitizeExerciseItem(it))
+                    }
                     batch.update(
                         docRef,
                         mapOf(
@@ -503,21 +534,7 @@ class FirestoreGymRepository(
                         )
                     )
                 } else {
-                    batch.set(
-                        docRef,
-                        mapOf(
-                            "userId" to uid,
-                            "dayKey" to day.key,
-                            "isGymDay" to sched.isGymDay,
-                            "alarmEnabled" to (sched.isGymDay && sched.alarmEnabled),
-                            "alarmTime" to safeTime,
-                            "focusTitle" to safeFocus,
-                            "ringtoneId" to safeRingtone,
-                            "exercises" to safeExercises,
-                            "createdAt" to FieldValue.serverTimestamp(),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
+                    batch.set(docRef, buildScheduleDocumentMap(uid, day, sched))
                 }
             }
             batch.commit().await()

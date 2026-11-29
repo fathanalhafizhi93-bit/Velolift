@@ -28,8 +28,10 @@ import com.fathan.ironpulse.data.PresetExerciseTemplate
 import com.fathan.ironpulse.data.ProgramTemplatePresets
 import com.fathan.ironpulse.data.ScheduleProfileStore
 import com.fathan.ironpulse.lib.HapticFeedbackHelper
+import com.fathan.ironpulse.model.ActiveSetReminderTarget
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.CustomRingtone
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DaySchedule
@@ -38,8 +40,10 @@ import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.MascotCoachEvaluator
 import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.MascotPersonality
+import com.fathan.ironpulse.model.MascotProgressionSuggestion
 import com.fathan.ironpulse.model.MascotSpeechLine
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.MedalUnlockEvent
@@ -62,8 +66,10 @@ import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.timer.RestTimerService
 import com.fathan.ironpulse.timer.RestTimerState
+import androidx.annotation.VisibleForTesting
 import com.fathan.ironpulse.ui.theme.resolvePhaseThemeTokens
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -87,6 +93,8 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Date
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 
 enum class AppTab {
@@ -213,6 +221,9 @@ data class IronPulseUiState(
     val hasNotificationPermission: Boolean = true,
     val canScheduleExactAlarms: Boolean = true,
     val mascot: MascotUiState = MascotUiState(),
+    val mascotHubOpen: Boolean = false,
+    val mascotProgressionSuggestions: List<MascotProgressionSuggestion> = emptyList(),
+    val nextPendingSetTarget: ActiveSetReminderTarget? = null,
     val savedCustomSchedules: List<SavedCustomSchedule> = emptyList(),
     val activeScheduleProfileId: String? = null,
     val activeScheduleProfileName: String? = null,
@@ -294,6 +305,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         MascotUiState(personality = prefsStore.state.value.mascotPersonality)
     )
     private val _mascotEyeState = MutableStateFlow(MascotEyeState())
+    private val _mascotHubOpen = MutableStateFlow(false)
+    private val _appliedProgressionIds = MutableStateFlow<Set<String>>(emptySet())
     private val _scheduleLibrary = MutableStateFlow(ScheduleLibraryState())
     private val _applyingScheduleProfile = MutableStateFlow(false)
     private val _liveSessionElapsedSeconds = MutableStateFlow(0)
@@ -358,6 +371,39 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private var lastRestCompletionTick: Long = 0L
     private var preHydratedUid: String? = null
     private var preHydratedCached: GymCachedSnapshot? = null
+    private val pendingScheduleEdits = ConcurrentHashMap<DayKey, Pair<Long, DaySchedule>>()
+    private val scheduleEditSeq = AtomicLong(0L)
+    private var testUserUidOverride: String? = null
+
+    private fun resolveActiveUid(): String? = _user.value?.uid ?: testUserUidOverride
+
+    @VisibleForTesting
+    internal fun seedSchedulesForTesting(
+        uid: String,
+        schedules: Map<DayKey, DaySchedule>
+    ) {
+        testUserUidOverride = uid
+        pendingScheduleEdits.clear()
+        _schedules.value = schedules
+        _dataLoading.value = false
+    }
+
+    @VisibleForTesting
+    internal fun seedMascotCoachingDataForTesting(
+        uid: String,
+        schedules: Map<DayKey, DaySchedule>,
+        workoutHistory: List<WorkoutLog>,
+        todayLog: WorkoutLog? = null
+    ) {
+        testUserUidOverride = uid
+        pendingScheduleEdits.clear()
+        _appliedProgressionIds.value = emptySet()
+        _schedules.value = schedules
+        _workoutHistory.value = workoutHistory
+        _todayLog.value = todayLog
+        _dataLoading.value = false
+        _historyLoading.value = false
+    }
 
     // Mascot internal timers & pools
     private var mascotPhasePoseIdx: Int = 0
@@ -376,6 +422,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private var speechCooldownUntilMs: Long = 0L
     private var pendingSpeakEventId: Int = -1
     private var lastSpokenEventId: Int = -1
+
+    // Rest timer voice countdown & active-set reminder tracking
+    private val restCountdownSpokenMarks = mutableSetOf<Int>()
+    private var lastRestCountdownActive = false
+    private var lastRestCountdownObservedRemaining = 0
+    private var lastReminderObservedCompletedCount = 0
+    private var lastReminderSetCompletedAtMs = 0L
+    private var lastActiveSetReminderFiredAtMs = 0L
 
     private data class CoreCloudState(
         val authReady: Boolean,
@@ -397,7 +451,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val timePhase: DayTimePhase,
         val todayLog: WorkoutLog?,
         val workoutHistory: List<WorkoutLog>,
-        val weeklyStreak: Int
+        val weeklyStreak: Int,
+        val appliedProgressionIds: Set<String>
     )
 
     private data class ShellUiState(
@@ -417,7 +472,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val canExactAlarm: Boolean,
         val mascot: MascotUiState,
         val pendingMedalUnlock: MedalUnlockEvent?,
-        val medalLandingBurstTick: Int
+        val medalLandingBurstTick: Int,
+        val mascotHubOpen: Boolean
     )
 
     private val cloudFlow = combine(
@@ -453,7 +509,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _workoutHistory
     ) { d, dt, phase, tl, wh ->
         arrayOf(d, dt, phase, tl, wh)
-    }.combine(_weeklyStreak) { arr, streak ->
+    }.combine(combine(_weeklyStreak, _appliedProgressionIds) { streak, applied -> streak to applied }) { arr, extras ->
         @Suppress("UNCHECKED_CAST")
         WorkoutRuntimeState(
             todayDayKey = arr[0] as DayKey,
@@ -461,7 +517,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             timePhase = arr[2] as DayTimePhase,
             todayLog = arr[3] as WorkoutLog?,
             workoutHistory = arr[4] as List<WorkoutLog>,
-            weeklyStreak = streak
+            weeklyStreak = extras.first,
+            appliedProgressionIds = extras.second
         )
     }
 
@@ -478,8 +535,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         combine(_hasNotifPerm, _canExactAlarm, _mascotState) { hn, ce, ms ->
             Triple(hn, ce, ms)
         },
-        combine(_pendingMedalUnlock, _medalLandingBurstTick) { pm, lb ->
-            pm to lb
+        combine(_pendingMedalUnlock, _medalLandingBurstTick, _mascotHubOpen) { pm, lb, mh ->
+            Triple(pm, lb, mh)
         }
     ) { g1, g2, g3, g4, g5 ->
         @Suppress("UNCHECKED_CAST")
@@ -500,7 +557,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             canExactAlarm = g4.second,
             mascot = g4.third,
             pendingMedalUnlock = g5.first,
-            medalLandingBurstTick = g5.second
+            medalLandingBurstTick = g5.second,
+            mascotHubOpen = g5.third
         )
     }
 
@@ -653,6 +711,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             )
         } else null
 
+        val progressionSuggestions = MascotCoachEvaluator.evaluateProgressionSuggestions(
+            todaySchedule = todaySched,
+            todayLog = run.todayLog,
+            workoutHistory = run.workoutHistory,
+            appliedExerciseIds = run.appliedProgressionIds
+        )
+        val nextPendingSet = MascotCoachEvaluator.findNextPendingSet(todaySched, entries)
+
         IronPulseUiState(
             authReady = cloud.authReady,
             userUid = cloud.user?.uid,
@@ -689,6 +755,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             hasNotificationPermission = shell.hasNotifPerm,
             canScheduleExactAlarms = shell.canExactAlarm,
             mascot = shell.mascot,
+            mascotHubOpen = shell.mascotHubOpen,
+            mascotProgressionSuggestions = progressionSuggestions,
+            nextPendingSetTarget = nextPendingSet,
             savedCustomSchedules = schedLib.savedSchedules,
             activeScheduleProfileId = schedLib.activeProfileId,
             activeScheduleProfileName = schedLib.activeProfileName,
@@ -744,7 +813,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 _user.value = firebaseUser
                 _authReady.value = true
                 if (firebaseUser == null) {
+                    if (testUserUidOverride != null) return@collect
                     activeSyncedUid = null
+                    pendingScheduleEdits.clear()
                     userSyncJob?.cancel()
                     _profile.value = null
                     _schedules.value = emptyMap()
@@ -760,6 +831,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _applyingScheduleProfile.value = false
                     _liveSessionElapsedSeconds.value = 0
                     _pendingMedalUnlock.value = null
+                    _mascotHubOpen.value = false
+                    _appliedProgressionIds.value = emptySet()
                     sessionGuardDateKey = ""
                     sessionFirstSetElapsedMs = 0L
                     sessionLastVerifiedSetElapsedMs = 0L
@@ -777,10 +850,59 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private fun observeRestCompletionHaptics() {
         viewModelScope.launch {
             RestTimerService.state.collect { rest ->
+                val prefs = prefsStore.state.value
+                val countdownVoiceReady = prefs.mascotVoiceEnabled && prefs.mascotRestCountdownVoiceEnabled
+
+                if (rest.isActive) {
+                    if (!lastRestCountdownActive || rest.remainingSeconds > lastRestCountdownObservedRemaining + 2) {
+                        restCountdownSpokenMarks.clear()
+                    }
+                    lastRestCountdownActive = true
+                    lastRestCountdownObservedRemaining = rest.remainingSeconds
+
+                    if (countdownVoiceReady) {
+                        val cue = MascotCoachEvaluator.evaluateRestCountdownCue(
+                            remainingSeconds = rest.remainingSeconds,
+                            isActive = true,
+                            exerciseName = rest.exerciseName,
+                            lang = prefs.lang,
+                            personality = prefs.mascotPersonality,
+                            spokenMarks = restCountdownSpokenMarks
+                        )
+                        if (cue != null) {
+                            restCountdownSpokenMarks.add(cue.first)
+                            ttsSpeaker.speakCountdownCue(
+                                text = cue.second,
+                                lang = prefs.lang,
+                                enabled = true,
+                                personality = prefs.mascotPersonality
+                            )
+                        }
+                    }
+                } else {
+                    lastRestCountdownActive = false
+                    lastRestCountdownObservedRemaining = 0
+                    restCountdownSpokenMarks.clear()
+                }
+
                 if (rest.completedEventTick > lastRestCompletionTick) {
                     lastRestCompletionTick = rest.completedEventTick
                     _restIdleRemaining.value = _restIdleTotal.value
+                    lastActiveSetReminderFiredAtMs = System.currentTimeMillis()
                     returnMascotToTimePhaseImmediately()
+                    if (countdownVoiceReady) {
+                        val goCue = MascotCoachEvaluator.restFinishedCue(
+                            exerciseName = rest.exerciseName,
+                            lang = prefs.lang,
+                            personality = prefs.mascotPersonality
+                        )
+                        ttsSpeaker.speakCountdownCue(
+                            text = goCue,
+                            lang = prefs.lang,
+                            enabled = true,
+                            personality = prefs.mascotPersonality
+                        )
+                    }
                 }
             }
         }
@@ -794,11 +916,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun scheduleCachePersist(uid: String, markInitialized: Boolean = false) {
-        if (uid.isBlank() || _user.value?.uid != uid) return
+        if (uid.isBlank() || resolveActiveUid() != uid) return
         cacheSaveJob?.cancel()
         cacheSaveJob = viewModelScope.launch(Dispatchers.IO) {
             delay(220L)
-            if (_user.value?.uid != uid) return@launch
+            if (resolveActiveUid() != uid) return@launch
             localCacheStore.updateSnapshot(uid) { existing ->
                 val activeScheds = _schedules.value
                 val activeHist = _workoutHistory.value
@@ -905,13 +1027,22 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _syncError.value = "Gagal memuat jadwal: ${err.localizedMessage ?: "Coba lagi."}"
                     _dataLoading.value = false
                 }.collect { scheds ->
-                    _schedules.value = scheds
+                    val merged = if (pendingScheduleEdits.isEmpty()) {
+                        scheds
+                    } else {
+                        scheds.toMutableMap().apply {
+                            pendingScheduleEdits.forEach { (day, entry) ->
+                                put(day, entry.second)
+                            }
+                        }.toMap()
+                    }
+                    _schedules.value = merged
                     _dataLoading.value = false
                     syncNativeAlarmsIfReady()
                     refreshMascotDialogueOnly()
                     scheduleCachePersist(uid)
                     if (!_applyingScheduleProfile.value) {
-                        syncActiveCustomScheduleSnapshot(uid, scheds)
+                        syncActiveCustomScheduleSnapshot(uid, merged)
                     }
                 }
             }
@@ -1088,6 +1219,32 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     } else if (_liveSessionElapsedSeconds.value != 0) {
                         _liveSessionElapsedSeconds.value = 0
+                    }
+                }
+
+                // Track completed set timestamps & fire non-spammy active-set idle reminders
+                val todayEntriesSnapshot = currentTodayEntriesSnapshot()
+                val completedSetsNow = todayEntriesSnapshot.sumOf { entry -> entry.sets.count { it.completed } }
+                if (completedSetsNow > lastReminderObservedCompletedCount) {
+                    lastReminderObservedCompletedCount = completedSetsNow
+                    lastReminderSetCompletedAtMs = now
+                } else if (completedSetsNow == 0) {
+                    lastReminderObservedCompletedCount = 0
+                    lastReminderSetCompletedAtMs = 0L
+                }
+                val prefsNow = prefsStore.state.value
+                if (prefsNow.mascotActiveSetReminderEnabled && !_tutorialOpen.value && !_showNamePrompt.value) {
+                    val reminder = MascotCoachEvaluator.evaluateActiveSetReminder(
+                        todaySchedule = _schedules.value[_todayDayKey.value],
+                        entries = todayEntriesSnapshot,
+                        restActive = RestTimerService.state.value.isActive,
+                        lastSetCompletedAtMs = lastReminderSetCompletedAtMs,
+                        nowMs = now,
+                        lastReminderAtMs = lastActiveSetReminderFiredAtMs
+                    )
+                    if (reminder != null) {
+                        lastActiveSetReminderFiredAtMs = now
+                        triggerActiveSetReminderSpeech(reminder)
                     }
                 }
 
@@ -1271,6 +1428,25 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.resetThemeCustomization()
     }
 
+    fun applyColorTemplate(template: ColorPairTemplate) {
+        haptics.buttonTap()
+        val currentTheme = prefsStore.state.value.uiTheme
+        val lockedTheme = currentTheme == UiTheme.UBUNTU_YARU ||
+            currentTheme == UiTheme.FRUTIGER_AERO ||
+            currentTheme == UiTheme.XMATERIAL_YOU ||
+            currentTheme == UiTheme.ANDROID_NOUGAT
+        if (lockedTheme) {
+            prefsStore.setUiTheme(UiTheme.MATERIAL_YOU)
+        }
+        prefsStore.setAccentColor(template.accentHex)
+        prefsStore.setMaterialTintColor(template.tintHex)
+        val lang = prefsStore.state.value.lang
+        val title = lang.t(template.titleId, template.titleEn)
+        _snackbarEvents.tryEmit(
+            lang.t("Paket warna $title diterapkan.", "$title color template applied.")
+        )
+    }
+
     fun setPerformance(
         noAnimations: Boolean? = null,
         noAmbientGlow: Boolean? = null,
@@ -1305,6 +1481,217 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             }
             ttsSpeaker.stop()
         }
+    }
+
+    fun setMascotRestCountdownVoiceEnabled(enabled: Boolean) {
+        haptics.toggle()
+        prefsStore.setMascotRestCountdownVoiceEnabled(enabled)
+        if (!enabled) {
+            restCountdownSpokenMarks.clear()
+        }
+    }
+
+    fun setMascotActiveSetReminderEnabled(enabled: Boolean) {
+        haptics.toggle()
+        prefsStore.setMascotActiveSetReminderEnabled(enabled)
+    }
+
+    fun openMascotHub() {
+        haptics.buttonTap()
+        _mascotHubOpen.value = true
+        triggerMascotReactionPulse(
+            kind = MascotReaction.TAP_BOUNCE,
+            durationMs = 520L,
+            combo = 0,
+            tiltDeg = if (prefsStore.state.value.mascotPersonality == MascotPersonality.COACH) 2.2f else 4.2f
+        )
+    }
+
+    fun closeMascotHub() {
+        _mascotHubOpen.value = false
+    }
+
+    fun pokeMascotForChat() {
+        speechCooldownUntilMs = 0L
+        tapMascot()
+    }
+
+    fun applyProgressionSuggestion(exerciseId: String) {
+        val uid = resolveActiveUid() ?: return
+        val dayKey = _todayDayKey.value
+        val currentSchedule = _schedules.value[dayKey] ?: return
+        val suggestions = MascotCoachEvaluator.evaluateProgressionSuggestions(
+            todaySchedule = currentSchedule,
+            todayLog = _todayLog.value,
+            workoutHistory = _workoutHistory.value,
+            appliedExerciseIds = _appliedProgressionIds.value
+        )
+        val suggestion = suggestions.firstOrNull { it.exerciseId == exerciseId } ?: return
+        if (suggestion.isApplied) return
+
+        val nextExercises = currentSchedule.exercises.map { ex ->
+            if (ex.id != exerciseId) {
+                ex
+            } else {
+                val updatedItem = when {
+                    ex.trackingMode == ExerciseTrackingMode.TIMER -> ex.copy(
+                        targetDurationSeconds = suggestion.suggestedDurationSeconds
+                    )
+                    suggestion.usesWeight -> ex.copy(
+                        targetWeightKg = suggestion.suggestedWeightKg
+                    )
+                    else -> ex.copy(
+                        targetReps = suggestion.suggestedReps
+                    )
+                }
+                GymModelHelpers.sanitizeExerciseItem(updatedItem)
+            }
+        }
+        val nextSched = currentSchedule.copy(exercises = nextExercises)
+
+        _appliedProgressionIds.value = _appliedProgressionIds.value + exerciseId
+        haptics.setComplete()
+
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = nextSched,
+            errorMessagePrefix = "Gagal menerapkan progres"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                exercises = nextExercises,
+                fallbackSchedule = nextSched
+            )
+        }
+
+        val suggestedRepsInt = MascotCoachEvaluator.parseTargetRepBaseline(suggestion.suggestedReps)
+        val applyEntryMutator: (List<WorkoutLogEntry>) -> List<WorkoutLogEntry> = { entries ->
+            entries.map { entry ->
+                if (entry.exerciseId != exerciseId) {
+                    entry
+                } else {
+                    entry.copy(
+                        targetDurationSeconds = if (entry.trackingMode == ExerciseTrackingMode.TIMER) {
+                            suggestion.suggestedDurationSeconds
+                        } else {
+                            entry.targetDurationSeconds
+                        },
+                        sets = entry.sets.map { s ->
+                            if (s.completed) {
+                                s
+                            } else {
+                                when {
+                                    entry.trackingMode == ExerciseTrackingMode.TIMER ->
+                                        s.copy(durationSeconds = suggestion.suggestedDurationSeconds)
+                                    suggestion.usesWeight ->
+                                        s.copy(weightKg = suggestion.suggestedWeightKg)
+                                    else ->
+                                        s.copy(reps = suggestedRepsInt)
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        if (_user.value != null) {
+            viewModelScope.launch {
+                mutateTodayEntries(applyEntryMutator)
+            }
+        } else if (testUserUidOverride != null) {
+            val baseEntries = GymModelHelpers.buildEntriesFromSchedule(
+                exercises = nextExercises,
+                existingEntries = _todayLog.value?.entries ?: emptyList()
+            )
+            val mutated = applyEntryMutator(baseEntries)
+            _todayLog.value = (_todayLog.value ?: WorkoutLog(
+                userId = uid,
+                dateKey = _todayDateKey.value,
+                dayKey = dayKey,
+                focusTitle = nextSched.focusTitle
+            )).copy(entries = mutated)
+        }
+
+        val lang = prefsStore.state.value.lang
+        val metricLabel = when {
+            suggestion.trackingMode == ExerciseTrackingMode.TIMER -> "${suggestion.suggestedDurationSeconds}d"
+            suggestion.usesWeight -> "${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg"
+            else -> "${suggestion.suggestedReps} rep"
+        }
+        val msg = lang.t(
+            "${suggestion.exerciseName} naik ke $metricLabel!",
+            "${suggestion.exerciseName} updated to $metricLabel!"
+        )
+        _snackbarEvents.tryEmit(msg)
+        val prefs = prefsStore.state.value
+        val curEventId = _mascotState.value.speechEventId + 1
+        _mascotState.value = _mascotState.value.copy(
+            mood = MascotMood.MILESTONE,
+            activeLine = MascotSpeechLine(
+                id = "progression_applied_$exerciseId",
+                headline = msg,
+                subline = lang.t(
+                    "Target jadwal & set hari ini sudah disesuaikan. Gass!",
+                    "Today's schedule & remaining sets are synced. Let's lift!"
+                ),
+                expression = com.fathan.ironpulse.model.MascotExpression.PROUD
+            ),
+            speechEventId = curEventId
+        )
+        if (prefs.mascotVoiceEnabled) {
+            ttsSpeaker.speak(msg, prefs.lang, enabled = true, personality = prefs.mascotPersonality)
+        }
+    }
+
+    private fun triggerActiveSetReminderSpeech(target: ActiveSetReminderTarget) {
+        val prefs = prefsStore.state.value
+        val lang = prefs.lang
+        val personality = prefs.mascotPersonality
+        val now = System.currentTimeMillis()
+        val line = if (personality == MascotPersonality.COACH) {
+            MascotSpeechLine(
+                id = "set_reminder_${target.exerciseId}_${target.nextSetNumber}",
+                headline = lang.t(
+                    "Jeda cukup lama — lanjut Set ${target.nextSetNumber}: ${target.exerciseName}!",
+                    "Long pause — hit Set ${target.nextSetNumber}: ${target.exerciseName}!"
+                ),
+                subline = lang.t(
+                    "Set ${target.nextSetNumber}/${target.totalSets} menunggumu di layar Latihan.",
+                    "Set ${target.nextSetNumber}/${target.totalSets} is waiting in Workout."
+                ),
+                expression = com.fathan.ironpulse.model.MascotExpression.FOCUSED
+            )
+        } else {
+            MascotSpeechLine(
+                id = "set_reminder_${target.exerciseId}_${target.nextSetNumber}",
+                headline = lang.t(
+                    "Siap Set ${target.nextSetNumber} untuk ${target.exerciseName}?",
+                    "Ready for Set ${target.nextSetNumber} of ${target.exerciseName}?"
+                ),
+                subline = lang.t(
+                    "Yuk lanjutkan set ${target.nextSetNumber}/${target.totalSets} selagi otot masih hangat.",
+                    "Let's knock out set ${target.nextSetNumber}/${target.totalSets} while warmed up."
+                ),
+                expression = com.fathan.ironpulse.model.MascotExpression.ENERGETIC
+            )
+        }
+        val nextEventId = _mascotState.value.speechEventId + 1
+        val willSpeak = prefs.mascotVoiceEnabled
+        pendingSpeakEventId = if (willSpeak) nextEventId else -1
+        dialogueLockedUntilMs = now + 12_000L
+        lastAutoChatAtMs = now
+        _mascotState.value = _mascotState.value.copy(
+            mood = MascotMood.STARTING,
+            activeLine = line,
+            speechEventId = nextEventId,
+            isDialogueLocked = true,
+            shouldSpeakAfterReveal = willSpeak
+        )
+        val vol = (_profile.value?.volume ?: 0.85).toFloat()
+        audioEngine.playMascotChirp("starting", vol, personality)
     }
 
     fun setMascotPersonality(personality: MascotPersonality) {
@@ -2022,6 +2409,68 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Schedules & Exercise CRUD ---
 
+    private fun applyOptimisticScheduleEdit(
+        uid: String,
+        dayKey: DayKey,
+        nextSchedule: DaySchedule,
+        errorMessagePrefix: String,
+        onPersistSuccess: (() -> Unit)? = null,
+        persistRemote: suspend () -> Unit
+    ) {
+        val seq = scheduleEditSeq.incrementAndGet()
+        pendingScheduleEdits[dayKey] = seq to nextSchedule
+        val nextMap = _schedules.value.toMutableMap().apply {
+            put(dayKey, nextSchedule)
+        }.toMap()
+        _schedules.value = nextMap
+        syncNativeAlarmsIfReady()
+        refreshMascotDialogueOnly()
+        scheduleCachePersist(uid)
+        if (!_applyingScheduleProfile.value) {
+            syncActiveCustomScheduleSnapshot(uid, nextMap)
+        }
+
+        if (testUserUidOverride != null && _user.value == null) {
+            onPersistSuccess?.invoke()
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                writeMutex.withLock {
+                    persistRemote()
+                }
+                if (pendingScheduleEdits[dayKey]?.first == seq) {
+                    pendingScheduleEdits.remove(dayKey)
+                }
+                onPersistSuccess?.invoke()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val isNetworkPending = _isOffline.value || (
+                    e is FirebaseFirestoreException && (
+                        e.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                            e.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+                        )
+                    )
+                if (isNetworkPending) {
+                    val lang = prefsStore.state.value.lang
+                    _snackbarEvents.tryEmit(
+                        lang.t(
+                            "Tersimpan di perangkat; sinkronisasi cloud tertunda.",
+                            "Saved locally; cloud sync pending."
+                        )
+                    )
+                } else {
+                    if (pendingScheduleEdits[dayKey]?.first == seq) {
+                        pendingScheduleEdits.remove(dayKey)
+                    }
+                    _snackbarEvents.tryEmit("$errorMessagePrefix: ${e.localizedMessage ?: "Error"}")
+                }
+            }
+        }
+    }
+
     fun updateScheduleFields(
         dayKey: DayKey,
         isGymDay: Boolean? = null,
@@ -2030,26 +2479,45 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         focusTitle: String? = null,
         ringtoneId: String? = null
     ) {
-        val uid = _user.value?.uid ?: return
-        viewModelScope.launch {
-            try {
-                repo.updateSchedule(
-                    uid = uid,
-                    dayKey = dayKey,
-                    isGymDay = isGymDay,
-                    alarmEnabled = alarmEnabled,
-                    alarmTime = alarmTime,
-                    focusTitle = focusTitle,
-                    ringtoneId = ringtoneId
-                )
-            } catch (e: Exception) {
-                _snackbarEvents.tryEmit("Gagal memperbarui jadwal: ${e.localizedMessage ?: "Error"}")
-            }
+        val uid = resolveActiveUid() ?: return
+        haptics.buttonTap()
+        val current = _schedules.value[dayKey] ?: GymPresets.createDefaultSchedules(uid)[dayKey] ?: return
+        val nextIsGymDay = isGymDay ?: current.isGymDay
+        val nextAlarmEnabled = alarmEnabled ?: current.alarmEnabled
+        val safeAlarmTime = alarmTime?.takeIf { Regex("^([01]\\d|2[0-3]):([0-5]\\d)$").matches(it) }
+        val safeFocus = focusTitle?.trim()?.take(80)?.ifEmpty {
+            if (nextIsGymDay) "Sesi Latihan" else "Rest Day"
+        }
+        val safeRingtone = ringtoneId?.trim()?.take(128)?.ifEmpty { "default" }
+        val updated = current.copy(
+            userId = uid,
+            isGymDay = nextIsGymDay,
+            alarmEnabled = nextAlarmEnabled,
+            alarmTime = safeAlarmTime ?: current.alarmTime,
+            focusTitle = safeFocus ?: current.focusTitle,
+            ringtoneId = safeRingtone ?: current.ringtoneId
+        )
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = updated,
+            errorMessagePrefix = "Gagal memperbarui jadwal"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                isGymDay = isGymDay,
+                alarmEnabled = alarmEnabled,
+                alarmTime = safeAlarmTime,
+                focusTitle = safeFocus,
+                ringtoneId = safeRingtone,
+                fallbackSchedule = updated
+            )
         }
     }
 
     fun addTemplatesToDay(dayKey: DayKey, templates: List<PresetExerciseTemplate>) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val current = _schedules.value[dayKey] ?: return
         if (templates.isEmpty()) return
         if (current.exercises.size + templates.size > 30) {
@@ -2067,28 +2535,32 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 tmpl.toExerciseItem("ex_${System.currentTimeMillis()}_${idx}_${UUID.randomUUID().toString().take(4)}")
             )
         }
-        viewModelScope.launch {
-            try {
-                repo.updateSchedule(
-                    uid = uid,
-                    dayKey = dayKey,
-                    exercises = current.exercises + newItems
-                )
-                val lang = prefsStore.state.value.lang
-                _snackbarEvents.tryEmit(
-                    lang.t(
-                        "${newItems.size} gerakan ditambahkan ke ${dayKey.label(lang)}.",
-                        "Added ${newItems.size} exercises to ${dayKey.label(lang)}."
-                    )
-                )
-            } catch (e: Exception) {
-                _snackbarEvents.tryEmit("Gagal menambah gerakan: ${e.localizedMessage ?: "Error"}")
-            }
+        val nextExercises = current.exercises + newItems
+        val updated = current.copy(exercises = nextExercises)
+        val lang = prefsStore.state.value.lang
+        val successMsg = lang.t(
+            "${newItems.size} gerakan ditambahkan ke ${dayKey.label(lang)}.",
+            "Added ${newItems.size} exercises to ${dayKey.label(lang)}."
+        )
+        haptics.setComplete()
+        _snackbarEvents.tryEmit(successMsg)
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = updated,
+            errorMessagePrefix = "Gagal menambah gerakan"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                exercises = nextExercises,
+                fallbackSchedule = updated
+            )
         }
     }
 
     fun addCustomExerciseToDay(dayKey: DayKey, exercise: ExerciseItem) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val current = _schedules.value[dayKey] ?: return
         if (current.exercises.size >= 30) {
             _snackbarEvents.tryEmit(
@@ -2102,68 +2574,82 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val sanitized = GymModelHelpers.sanitizeExerciseItem(
             exercise.copy(id = "ex_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(4)}")
         )
-        viewModelScope.launch {
-            try {
-                repo.updateSchedule(
-                    uid = uid,
-                    dayKey = dayKey,
-                    exercises = current.exercises + sanitized
-                )
-                _snackbarEvents.tryEmit(
-                    prefsStore.state.value.lang.t(
-                        "${sanitized.name} ditambahkan.",
-                        "${sanitized.name} added."
-                    )
-                )
-            } catch (e: Exception) {
-                _snackbarEvents.tryEmit("Gagal menyimpan gerakan: ${e.localizedMessage ?: "Error"}")
-            }
+        val nextExercises = current.exercises + sanitized
+        val updated = current.copy(exercises = nextExercises)
+        haptics.setComplete()
+        _snackbarEvents.tryEmit(
+            prefsStore.state.value.lang.t(
+                "${sanitized.name} ditambahkan.",
+                "${sanitized.name} added."
+            )
+        )
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = updated,
+            errorMessagePrefix = "Gagal menyimpan gerakan"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                exercises = nextExercises,
+                fallbackSchedule = updated
+            )
         }
     }
 
     fun updateExerciseInDay(dayKey: DayKey, updated: ExerciseItem) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val current = _schedules.value[dayKey] ?: return
         val sanitized = GymModelHelpers.sanitizeExerciseItem(updated)
-        viewModelScope.launch {
-            try {
-                repo.updateSchedule(
-                    uid = uid,
-                    dayKey = dayKey,
-                    exercises = current.exercises.map { if (it.id == sanitized.id) sanitized else it }
-                )
-                _snackbarEvents.tryEmit(
-                    prefsStore.state.value.lang.t(
-                        "${sanitized.name} diperbarui.",
-                        "${sanitized.name} updated."
-                    )
-                )
-            } catch (e: Exception) {
-                _snackbarEvents.tryEmit("Gagal memperbarui gerakan: ${e.localizedMessage ?: "Error"}")
-            }
+        val nextExercises = current.exercises.map { if (it.id == sanitized.id) sanitized else it }
+        val nextSched = current.copy(exercises = nextExercises)
+        haptics.buttonTap()
+        _snackbarEvents.tryEmit(
+            prefsStore.state.value.lang.t(
+                "${sanitized.name} diperbarui.",
+                "${sanitized.name} updated."
+            )
+        )
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = nextSched,
+            errorMessagePrefix = "Gagal memperbarui gerakan"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                exercises = nextExercises,
+                fallbackSchedule = nextSched
+            )
         }
     }
 
     fun removeExerciseFromDay(dayKey: DayKey, exerciseId: String) {
         haptics.destructive()
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val current = _schedules.value[dayKey] ?: return
-        viewModelScope.launch {
-            try {
-                repo.updateSchedule(
-                    uid = uid,
-                    dayKey = dayKey,
-                    exercises = current.exercises.filterNot { it.id == exerciseId }
-                )
-            } catch (e: Exception) {
-                _snackbarEvents.tryEmit("Gagal menghapus gerakan: ${e.localizedMessage ?: "Error"}")
-            }
+        val nextExercises = current.exercises.filterNot { it.id == exerciseId }
+        val nextSched = current.copy(exercises = nextExercises)
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = nextSched,
+            errorMessagePrefix = "Gagal menghapus gerakan"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                exercises = nextExercises,
+                fallbackSchedule = nextSched
+            )
         }
     }
 
     fun moveExerciseInDay(dayKey: DayKey, exerciseId: String, moveUp: Boolean) {
         haptics.buttonTap()
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val current = _schedules.value[dayKey] ?: return
         val list = current.exercises.toMutableList()
         val idx = list.indexOfFirst { it.id == exerciseId }
@@ -2172,12 +2658,19 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         if (target !in list.indices) return
         val item = list.removeAt(idx)
         list.add(target, item)
-        viewModelScope.launch {
-            try {
-                repo.updateSchedule(uid = uid, dayKey = dayKey, exercises = list)
-            } catch (_: Exception) {
-                _snackbarEvents.tryEmit("Gagal mengurutkan gerakan.")
-            }
+        val nextSched = current.copy(exercises = list)
+        applyOptimisticScheduleEdit(
+            uid = uid,
+            dayKey = dayKey,
+            nextSchedule = nextSched,
+            errorMessagePrefix = "Gagal mengurutkan gerakan"
+        ) {
+            repo.updateSchedule(
+                uid = uid,
+                dayKey = dayKey,
+                exercises = list,
+                fallbackSchedule = nextSched
+            )
         }
     }
 
@@ -2425,12 +2918,22 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 writeMutex.withLock {
                     haptics.workoutComplete()
+                    val profileSeqs = merged.mapValues { (day, sched) ->
+                        val seq = scheduleEditSeq.incrementAndGet()
+                        pendingScheduleEdits[day] = seq to sched
+                        seq
+                    }
                     _schedules.value = merged
                     persistScheduleLibrary(uid, nextLib)
                     syncNativeAlarmsIfReady()
                     refreshMascotDialogueOnly()
                     scheduleCachePersist(uid)
                     repo.replaceAllSchedules(uid, merged)
+                    profileSeqs.forEach { (day, seq) ->
+                        if (pendingScheduleEdits[day]?.first == seq) {
+                            pendingScheduleEdits.remove(day)
+                        }
+                    }
                 }
                 val msg = if (createdBackup) {
                     lang.t(
@@ -2573,7 +3076,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 _schedules.value.values
                     .filter { it.ringtoneId == ringtoneId }
                     .forEach { sched ->
-                        repo.updateSchedule(uid, sched.dayKey, ringtoneId = "default")
+                        val resetSched = sched.copy(ringtoneId = "default")
+                        repo.updateSchedule(
+                            uid = uid,
+                            dayKey = sched.dayKey,
+                            ringtoneId = "default",
+                            fallbackSchedule = resetSched
+                        )
                     }
             } catch (e: Exception) {
                 _snackbarEvents.tryEmit("Gagal menghapus ringtone: ${e.localizedMessage ?: "Error"}")

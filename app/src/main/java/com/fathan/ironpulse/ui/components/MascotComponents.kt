@@ -2320,8 +2320,8 @@ fun FloatingMascotDock(
                             }
                             .combinedClickable(
                                 onClick = {
+                                    bubbleOpen = false
                                     onTapOrb()
-                                    bubbleOpen = true
                                 },
                                 onLongClick = {
                                     onPetOrb()

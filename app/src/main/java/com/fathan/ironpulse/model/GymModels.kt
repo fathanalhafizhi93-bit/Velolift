@@ -183,6 +183,19 @@ data class ColorPresetOption(
     val labelEn: String
 )
 
+@Immutable
+data class ColorPairTemplate(
+    val id: String,
+    val accentHex: String,
+    val tintHex: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val badgeId: String = "",
+    val badgeEn: String = ""
+)
+
 enum class PerformancePresetId {
     BALANCED,
     BATTERY,
@@ -557,26 +570,143 @@ object GymModelHelpers {
 
     val ACCENT_COLOR_PRESETS: List<ColorPresetOption> = listOf(
         ColorPresetOption("lime", "#C8FF2E", "Hijau Limau", "Velolift Lime"),
+        ColorPresetOption("hyper-cyan", "#00E5FF", "Hyper Cyan", "Hyper Cyan"),
         ColorPresetOption("cyan", "#38BDF8", "Biru Pixel", "Pixel Sky"),
+        ColorPresetOption("sky-ice", "#7DD3FC", "Biru Es Pastel", "Pastel Ice Sky"),
+        ColorPresetOption("electric-violet", "#8B5CF6", "Ungu Elektrik", "Electric Violet"),
         ColorPresetOption("violet", "#B69DF8", "Lavender M3", "Material Lavender"),
+        ColorPresetOption("neon-magenta", "#FF2E93", "Magenta Neon", "Neon Magenta"),
         ColorPresetOption("crimson", "#FB7185", "Merah Rose", "Crimson Rose"),
+        ColorPresetOption("pastel-peach", "#FDA4AF", "Pastel Peach", "Pastel Peach"),
+        ColorPresetOption("plasma-orange", "#FF6B2C", "Oranye Plasma", "Plasma Orange"),
+        ColorPresetOption("coral", "#FB923C", "Terakota", "Terracotta Clay"),
         ColorPresetOption("amber", "#FBBF24", "Emas Amber", "Solar Amber"),
+        ColorPresetOption("cyber-mint", "#00F5B8", "Mint Siber", "Cyber Mint"),
         ColorPresetOption("emerald", "#34D399", "Hijau Sage", "Forest Sage"),
         ColorPresetOption("teal", "#2DD4BF", "Teal Samudra", "Ocean Teal"),
-        ColorPresetOption("coral", "#FB923C", "Terakota", "Terracotta Clay"),
         ColorPresetOption("yaru-orange", "#E95420", "Oranye Yaru", "Yaru Orange")
     )
 
     val MATERIAL_TINT_PRESETS: List<ColorPresetOption> = listOf(
         ColorPresetOption("slate", "#161A23", "Obsidian Slate", "Obsidian Slate"),
+        ColorPresetOption("charcoal-onyx", "#111317", "Charcoal Onyx", "Charcoal Onyx"),
         ColorPresetOption("gunmetal", "#12151B", "Carbon Gunmetal", "Carbon Gunmetal"),
-        ColorPresetOption("yaru-dark", "#2C2C2C", "Yaru Charcoal", "Yaru Charcoal"),
+        ColorPresetOption("deep-navy", "#10192E", "Biru Laut Pekat", "Deep Navy"),
         ColorPresetOption("sapphire", "#162238", "Midnight Sapphire", "Midnight Sapphire"),
+        ColorPresetOption("midnight-plum", "#1A1226", "Plum Malam", "Midnight Plum"),
         ColorPresetOption("violet", "#23163D", "Deep Violet", "Deep Violet"),
+        ColorPresetOption("lavender-mist", "#2B243D", "Kabut Lavender", "Lavender Mist"),
+        ColorPresetOption("dusty-rose", "#2D1F28", "Mawar Pastel", "Dusty Rose"),
+        ColorPresetOption("sage-dusk", "#182824", "Sage Senja", "Sage Dusk"),
         ColorPresetOption("emerald", "#112922", "Smoked Emerald", "Smoked Emerald"),
+        ColorPresetOption("mocha-espresso", "#211916", "Mocha Espresso", "Mocha Espresso"),
         ColorPresetOption("graphite", "#25201D", "Warm Graphite", "Warm Graphite"),
+        ColorPresetOption("powder-slate", "#222B3A", "Abu Samudra", "Powder Slate"),
         ColorPresetOption("crystal", "#2C364A", "Crystal Frost", "Crystal Frost"),
-        ColorPresetOption("aero-sky", "#1B334B", "Aero Sapphire", "Aero Sapphire")
+        ColorPresetOption("aero-sky", "#1B334B", "Aero Sapphire", "Aero Sapphire"),
+        ColorPresetOption("yaru-dark", "#2C2C2C", "Yaru Charcoal", "Yaru Charcoal")
+    )
+
+    val COLOR_PAIR_TEMPLATES: List<ColorPairTemplate> = listOf(
+        ColorPairTemplate(
+            id = "velolift-signature",
+            accentHex = "#C8FF2E",
+            tintHex = "#161A23",
+            titleId = "Velolift Signature",
+            titleEn = "Velolift Signature",
+            subtitleId = "Limau tajam & obsidian matte",
+            subtitleEn = "Sharp lime & matte obsidian",
+            badgeId = "Klasik",
+            badgeEn = "Classic"
+        ),
+        ColorPairTemplate(
+            id = "cyber-neon",
+            accentHex = "#00E5FF",
+            tintHex = "#10192E",
+            titleId = "Cyber Neon",
+            titleEn = "Cyber Neon",
+            subtitleId = "Cyan elektrik & biru malam pekat",
+            subtitleEn = "Electric cyan & deep navy",
+            badgeId = "Neon",
+            badgeEn = "Neon"
+        ),
+        ColorPairTemplate(
+            id = "electric-berry",
+            accentHex = "#FF2E93",
+            tintHex = "#1A1226",
+            titleId = "Electric Berry",
+            titleEn = "Electric Berry",
+            subtitleId = "Magenta neon & plum tengah malam",
+            subtitleEn = "Neon magenta & midnight plum",
+            badgeId = "Neon",
+            badgeEn = "Neon"
+        ),
+        ColorPairTemplate(
+            id = "royal-lavender",
+            accentHex = "#B69DF8",
+            tintHex = "#2B243D",
+            titleId = "Royal Lavender",
+            titleEn = "Royal Lavender",
+            subtitleId = "Lavender lembut & kabut ungu",
+            subtitleEn = "Soft lavender & purple mist",
+            badgeId = "Pastel",
+            badgeEn = "Pastel"
+        ),
+        ColorPairTemplate(
+            id = "arctic-mint",
+            accentHex = "#00F5B8",
+            tintHex = "#182824",
+            titleId = "Arctic Mint",
+            titleEn = "Arctic Mint",
+            subtitleId = "Mint siber segar & sage senja",
+            subtitleEn = "Crisp cyber mint & sage dusk",
+            badgeId = "Neon",
+            badgeEn = "Neon"
+        ),
+        ColorPairTemplate(
+            id = "crimson-carbon",
+            accentHex = "#FB7185",
+            tintHex = "#111317",
+            titleId = "Crimson Carbon",
+            titleEn = "Crimson Carbon",
+            subtitleId = "Rose tegas & hitam arang pekat",
+            subtitleEn = "Bold crimson & charcoal onyx",
+            badgeId = "Gelap",
+            badgeEn = "Dark"
+        ),
+        ColorPairTemplate(
+            id = "solar-ember",
+            accentHex = "#FF6B2C",
+            tintHex = "#211916",
+            titleId = "Solar Ember",
+            titleEn = "Solar Ember",
+            subtitleId = "Oranye plasma & espresso hangat",
+            subtitleEn = "Plasma orange & warm espresso",
+            badgeId = "Cerah",
+            badgeEn = "Vivid"
+        ),
+        ColorPairTemplate(
+            id = "soft-blossom",
+            accentHex = "#FDA4AF",
+            tintHex = "#2D1F28",
+            titleId = "Soft Blossom",
+            titleEn = "Soft Blossom",
+            subtitleId = "Peach pastel lembut & mawar teduh",
+            subtitleEn = "Soft pastel peach & dusty rose",
+            badgeId = "Pastel",
+            badgeEn = "Pastel"
+        ),
+        ColorPairTemplate(
+            id = "oceanic-pastel",
+            accentHex = "#7DD3FC",
+            tintHex = "#222B3A",
+            titleId = "Oceanic Pastel",
+            titleEn = "Oceanic Pastel",
+            subtitleId = "Biru es pastel & abu samudra tenang",
+            subtitleEn = "Pastel ice blue & powder slate",
+            badgeId = "Pastel",
+            badgeEn = "Pastel"
+        )
     )
 
     fun resolveDayTimePhase(mode: DayTimeMode, now: Calendar = Calendar.getInstance()): DayTimePhase {

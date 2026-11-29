@@ -57,6 +57,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -126,6 +127,18 @@ fun ExercisesScreen(
     val selectedDay = state.selectedExerciseDayKey
     val schedule = state.schedules[selectedDay]
     val exercises = schedule?.exercises ?: emptyList()
+    val dayRailListState = rememberLazyListState()
+
+    LaunchedEffect(selectedDay, noAnim) {
+        val targetIdx = DayKey.entries.indexOf(selectedDay)
+        if (targetIdx >= 0) {
+            if (noAnim) {
+                dayRailListState.scrollToItem(targetIdx)
+            } else {
+                dayRailListState.animateScrollToItem(targetIdx)
+            }
+        }
+    }
 
     var localShowLibrary by remember { mutableStateOf(false) }
     val openLibrary: () -> Unit = {
@@ -269,8 +282,11 @@ fun ExercisesScreen(
             // Minimalist 7-Day Selector Rail
             item(key = "day_rail", contentType = "day_rail") {
                 LazyRow(
+                    state = dayRailListState,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                    modifier = Modifier
+                        .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                        .testTag("exercises_day_rail")
                 ) {
                     items(DayKey.entries, key = { it.key }, contentType = { "day_chip" }) { day ->
                         val daySched = state.schedules[day]
@@ -290,7 +306,8 @@ fun ExercisesScreen(
                                     isToday -> tokens.accentColor.copy(alpha = 0.45f)
                                     else -> tokens.surfaceBorderColor
                                 }
-                            )
+                            ),
+                            modifier = Modifier.testTag("exercises_day_chip_${day.key}")
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

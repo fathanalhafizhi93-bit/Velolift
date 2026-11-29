@@ -95,6 +95,7 @@ import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseTopBar
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.LocalTutorialSpotlightRegistry
+import com.fathan.ironpulse.ui.components.MascotSmartHubModal
 import com.fathan.ironpulse.ui.components.MedalUnlockCelebrationOverlay
 import com.fathan.ironpulse.ui.components.NamePromptModal
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
@@ -230,14 +231,19 @@ fun IronPulseRoot(
                     var flyingMedalState by remember { mutableStateOf<Pair<MedalTier, Offset>?>(null) }
                     var showExerciseLibraryScreen by remember { mutableStateOf(false) }
 
-                    LaunchedEffect(state.activeTab) {
+                    var lastActiveTabForExercisesReset by remember { mutableStateOf(state.activeTab) }
+                    LaunchedEffect(state.activeTab, state.selectedExerciseDayKey) {
                         if (state.activeTab != AppTab.EXERCISES) {
                             showExerciseLibraryScreen = false
+                        } else if (lastActiveTabForExercisesReset != AppTab.EXERCISES) {
+                            exercisesListState.scrollToItem(0)
                         }
+                        lastActiveTabForExercisesReset = state.activeTab
                     }
 
                     val modalBlocking = state.showNamePrompt ||
                         state.tutorialOpen ||
+                        state.mascotHubOpen ||
                         state.cooldownAlertTarget != null ||
                         state.activeTestAlarm != null ||
                         state.pendingMedalUnlock != null ||
@@ -248,6 +254,7 @@ fun IronPulseRoot(
                         state.activeTab,
                         state.showNamePrompt,
                         state.tutorialOpen,
+                        state.mascotHubOpen,
                         state.activeTestAlarm,
                         state.pendingMedalUnlock,
                         flyingMedalState,
@@ -257,6 +264,7 @@ fun IronPulseRoot(
                         derivedStateOf {
                             val hiddenByModal = state.showNamePrompt ||
                                 state.tutorialOpen ||
+                                state.mascotHubOpen ||
                                 state.activeTestAlarm != null ||
                                 state.pendingMedalUnlock != null ||
                                 flyingMedalState != null ||
@@ -337,7 +345,7 @@ fun IronPulseRoot(
                                             homeLandingTickState = homeLandingTickState,
                                             isMascotVoiceSpeaking = mascotVoiceSpeaking,
                                             onMascotSpeechRevealFinished = { eventId -> viewModel.onMascotSpeechRevealFinished(eventId) },
-                                            onTapMascot = { viewModel.tapMascot() },
+                                            onTapMascot = { viewModel.openMascotHub() },
                                             onPetMascot = { viewModel.petMascot(true) },
                                             onReplayMascotVoice = { viewModel.replayMascotVoice() },
                                             onStartRestPreset = { secs, exName ->
@@ -561,7 +569,7 @@ fun IronPulseRoot(
                             morphProgressSource = morphProgressSource,
                             homeLandingTickState = homeLandingTickState,
                             onSpeechRevealFinished = { eventId -> viewModel.onMascotSpeechRevealFinished(eventId) },
-                            onTapOrb = { viewModel.tapMascot() },
+                            onTapOrb = { viewModel.openMascotHub() },
                             onPetOrb = { viewModel.petMascot(true) },
                             onSaveAnchor = { sideRight, yRatio -> viewModel.setFloatingOrbAnchor(sideRight, yRatio) }
                         )
@@ -708,6 +716,37 @@ fun IronPulseRoot(
                                     flyingMedalState = null
                                     viewModel.triggerMedalLandingBurst()
                                 }
+                            )
+                        }
+
+                        if (state.mascotHubOpen) {
+                            MascotSmartHubModal(
+                                mascot = state.mascot,
+                                eyeStateFlow = viewModel.mascotEyeFlow,
+                                restTimerFlow = viewModel.restTimerDisplayFlow,
+                                todaySchedule = state.schedules[state.todayDayKey],
+                                suggestions = state.mascotProgressionSuggestions,
+                                nextPendingSet = state.nextPendingSetTarget,
+                                mascotVoiceEnabled = state.appPrefs.mascotVoiceEnabled,
+                                restCountdownVoiceEnabled = state.appPrefs.mascotRestCountdownVoiceEnabled,
+                                activeSetReminderEnabled = state.appPrefs.mascotActiveSetReminderEnabled,
+                                isVoiceSpeaking = mascotVoiceSpeaking,
+                                onPokeChat = { viewModel.pokeMascotForChat() },
+                                onReplayVoice = { viewModel.replayMascotVoice() },
+                                onApplySuggestion = { exId -> viewModel.applyProgressionSuggestion(exId) },
+                                onStartRestPreset = { secs, exName -> viewModel.startManualRestTimer(secs, exName) },
+                                onStopRest = { viewModel.stopRestTimer() },
+                                onOpenWorkoutExercise = { exId ->
+                                    viewModel.closeMascotHub()
+                                    viewModel.openWorkout(exId)
+                                },
+                                onToggleRestCountdownVoice = { enabled ->
+                                    viewModel.setMascotRestCountdownVoiceEnabled(enabled)
+                                },
+                                onToggleActiveSetReminder = { enabled ->
+                                    viewModel.setMascotActiveSetReminderEnabled(enabled)
+                                },
+                                onDismiss = { viewModel.closeMascotHub() }
                             )
                         }
                     }

@@ -151,6 +151,7 @@ import com.fathan.ironpulse.ui.screens.ExerciseLibraryFullScreen
 import com.fathan.ironpulse.ui.screens.ExercisesScreen
 import com.fathan.ironpulse.ui.screens.HeroAnimatedAtmosphereLayer
 import com.fathan.ironpulse.ui.screens.HistoryScreen
+import com.fathan.ironpulse.ui.screens.ScheduleScreen
 import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
 import com.fathan.ironpulse.ui.screens.TodayScreen
@@ -4588,5 +4589,180 @@ class StartupSmokeTest {
             it.matchesQuery("dada", AppLanguage.ID)
         }
         assertTrue(chestMatchesId.isNotEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun scheduleTab_toggleGymDayAndRestDay_updatesStateImmediatelyWithoutCloudAck() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.FRUTIGER_AERO)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = false, noAmbientGlow = false, staticMascot = false)
+            viewModel.seedSchedulesForTesting(
+                uid = "u_sched_toggle",
+                schedules = GymPresets.createDefaultSchedules("u_sched_toggle")
+            )
+            viewModel.selectTab(AppTab.SCHEDULE)
+
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = "u_sched_toggle")
+                val saveableStateHolder = rememberSaveableStateHolder()
+                val scrollActiveState = remember { mutableStateOf(false) }
+                val scheduleListState = rememberLazyListState()
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    CompositionLocalProvider(LocalScrollActiveState provides scrollActiveState) {
+                        PersistedTabStage(
+                            activeTab = renderedState.activeTab,
+                            state = renderedState,
+                            noAnim = renderedState.appPrefs.performance.noAnimations,
+                            saveableStateHolder = saveableStateHolder,
+                            prewarmInBackground = false
+                        ) { tab, tabState ->
+                            when (tab) {
+                                AppTab.SCHEDULE -> ScheduleScreen(
+                                    state = tabState,
+                                    viewModel = viewModel,
+                                    contentPadding = PaddingValues(0.dp),
+                                    onOpenExercisesForDay = { day -> viewModel.openExercisesForDay(day) },
+                                    listState = scheduleListState
+                                )
+                                else -> Box(modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }
+            }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("schedule_list")
+                .performScrollToNode(hasTestTag("schedule_day_card_mon"))
+            composeRule.onNodeWithTag("schedule_toggle_gym_day_mon").assertIsDisplayed()
+            composeRule.onNodeWithTag("schedule_open_exercises_mon").assertIsDisplayed()
+            assertTrue(viewModel.uiState.value.schedules[DayKey.MON]?.isGymDay == true)
+
+            // Toggle Monday Gym Day -> Rest Day
+            composeRule.onNodeWithTag("schedule_toggle_gym_day_mon").performClick()
+            composeRule.waitForIdle()
+            assertFalse(viewModel.uiState.value.schedules[DayKey.MON]?.isGymDay ?: true)
+            assertFalse(viewModel.uiState.value.schedules[DayKey.MON]?.alarmEnabled ?: true)
+            composeRule.onNode(
+                hasText("Rest Day") and hasAnyAncestor(hasTestTag("schedule_toggle_gym_day_mon")),
+                useUnmergedTree = true
+            ).assertIsDisplayed()
+            composeRule.onNodeWithTag("schedule_open_exercises_mon").assertDoesNotExist()
+
+            // Toggle Monday Rest Day -> Hari Gym
+            composeRule.onNodeWithTag("schedule_toggle_gym_day_mon").performClick()
+            composeRule.waitForIdle()
+            assertTrue(viewModel.uiState.value.schedules[DayKey.MON]?.isGymDay == true)
+            composeRule.onNodeWithTag("schedule_open_exercises_mon").assertIsDisplayed()
+
+            // Scroll to Wednesday (default Rest Day) and toggle it to Hari Gym
+            composeRule.onNodeWithTag("schedule_list")
+                .performScrollToNode(hasTestTag("schedule_day_card_wed"))
+            assertFalse(viewModel.uiState.value.schedules[DayKey.WED]?.isGymDay ?: true)
+            composeRule.onNodeWithTag("schedule_toggle_gym_day_wed")
+                .performScrollTo()
+                .performClick()
+            composeRule.waitForIdle()
+            assertTrue(viewModel.uiState.value.schedules[DayKey.WED]?.isGymDay == true)
+            composeRule.onNodeWithTag("schedule_open_exercises_wed").assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun scheduleTab_tapGerakanButton_switchesToExercisesTabWithTargetDaySelectedAndVisible() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.MATERIAL_YOU)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = false, noAmbientGlow = false, staticMascot = false)
+            viewModel.seedSchedulesForTesting(
+                uid = "u_sched_nav",
+                schedules = GymPresets.createDefaultSchedules("u_sched_nav")
+            )
+            viewModel.selectTab(AppTab.SCHEDULE)
+
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = "u_sched_nav")
+                val saveableStateHolder = rememberSaveableStateHolder()
+                val scrollActiveState = remember { mutableStateOf(false) }
+                val scheduleListState = rememberLazyListState()
+                val exercisesListState = rememberLazyListState()
+                var lastTab by remember { mutableStateOf(renderedState.activeTab) }
+                LaunchedEffect(renderedState.activeTab, renderedState.selectedExerciseDayKey) {
+                    if (renderedState.activeTab == AppTab.EXERCISES && lastTab != AppTab.EXERCISES) {
+                        exercisesListState.scrollToItem(0)
+                    }
+                    lastTab = renderedState.activeTab
+                }
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    CompositionLocalProvider(LocalScrollActiveState provides scrollActiveState) {
+                        PersistedTabStage(
+                            activeTab = renderedState.activeTab,
+                            state = renderedState,
+                            noAnim = renderedState.appPrefs.performance.noAnimations,
+                            saveableStateHolder = saveableStateHolder,
+                            prewarmInBackground = false
+                        ) { tab, tabState ->
+                            when (tab) {
+                                AppTab.SCHEDULE -> ScheduleScreen(
+                                    state = tabState,
+                                    viewModel = viewModel,
+                                    contentPadding = PaddingValues(0.dp),
+                                    onOpenExercisesForDay = { day -> viewModel.openExercisesForDay(day) },
+                                    listState = scheduleListState
+                                )
+                                AppTab.EXERCISES -> ExercisesScreen(
+                                    state = tabState,
+                                    viewModel = viewModel,
+                                    contentPadding = PaddingValues(0.dp),
+                                    listState = exercisesListState
+                                )
+                                else -> Box(modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }
+            }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("schedule_list")
+                .performScrollToNode(hasTestTag("schedule_day_card_fri"))
+            composeRule.onNodeWithTag("schedule_open_exercises_fri")
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
+            composeRule.waitForIdle()
+
+            assertEquals(AppTab.EXERCISES, viewModel.uiState.value.activeTab)
+            assertEquals(DayKey.FRI, viewModel.uiState.value.selectedExerciseDayKey)
+            composeRule.onNodeWithTag("exercises_day_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("exercises_day_chip_fri").assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
     }
 }

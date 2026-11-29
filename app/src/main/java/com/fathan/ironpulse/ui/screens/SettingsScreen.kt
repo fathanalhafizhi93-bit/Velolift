@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -89,6 +90,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.BuiltinRingtoneSpec
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.CustomRingtone
 import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.DayTimePhase
@@ -230,6 +232,15 @@ fun SettingsScreen(
             ) {
                 when (category) {
                     null -> {
+                        item(key = "settings_overview_hero", contentType = "settings_overview_hero") {
+                            SettingsOverviewHeroCard(
+                                state = state,
+                                onSelectCategory = selectCategory,
+                                modifier = Modifier
+                                    .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
+                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                            )
+                        }
                         val hubSections = listOf(
                             Triple(
                                 "account_appearance",
@@ -247,13 +258,13 @@ fun SettingsScreen(
                                 listOf(SettingsCategory.SYSTEM, SettingsCategory.ABOUT)
                             )
                         )
-                        var staggerIdx = 0
+                        var staggerIdx = 1
                         hubSections.forEach { (sectionKey, sectionTitle, cats) ->
                             item(key = "hub_section_$sectionKey", contentType = "settings_hub_section") {
                                 SettingsHubSectionHeader(
                                     title = sectionTitle,
                                     modifier = Modifier
-                                        .padding(top = if (sectionKey == "account_appearance") 0.dp else 6.dp)
+                                        .padding(top = 6.dp)
                                         .testTag("settings_section_$sectionKey")
                                 )
                             }
@@ -314,6 +325,16 @@ fun SettingsScreen(
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
+                        item(key = "color_pair_templates", contentType = "color_pair_templates") {
+                            ColorPairTemplatesCard(
+                                accentColorHex = state.appPrefs.accentColorHex,
+                                materialTintColorHex = state.appPrefs.materialTintColorHex,
+                                onSelectTemplate = { viewModel.applyColorTemplate(it) },
+                                modifier = Modifier
+                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                            )
+                        }
                         item(key = "accent_tint", contentType = "accent_tint") {
                             AccentAndTintSettingsCard(
                                 accentColorHex = state.appPrefs.accentColorHex,
@@ -325,7 +346,7 @@ fun SettingsScreen(
                                 selectedDayTimeMode = state.appPrefs.todayThemeMode,
                                 onSelectDayTimeMode = { viewModel.setTodayThemeMode(it) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -334,7 +355,7 @@ fun SettingsScreen(
                                 selectedMode = state.appPrefs.todayThemeMode,
                                 onSelectMode = { viewModel.setTodayThemeMode(it) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -632,6 +653,255 @@ private fun settingsCategoryTitle(category: SettingsCategory, lang: AppLanguage)
     }
 
 @Composable
+private fun SettingsOverviewHeroCard(
+    state: IronPulseUiState,
+    onSelectCategory: (SettingsCategory) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+    val profile = state.profile
+    val rawName = profile?.displayName?.takeIf { it.isNotBlank() }
+        ?: (profile?.email ?: state.userEmail)?.substringBefore("@")
+        ?: lang.t("Atlet Velolift", "Velolift Athlete")
+    val avatarInitial = rawName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "V"
+    val nextAlarm = remember(state.schedules, lang) {
+        GymModelHelpers.computeNextAlarm(state.schedules, lang)
+    }
+    val clockLabel = if (state.appPrefs.clockFormat == ClockFormat.H24) "24H" else "12H"
+    val themeTitle = lang.t(state.appPrefs.uiTheme.titleId, state.appPrefs.uiTheme.titleEn)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("settings_overview_hero")
+            .ironGlassSurface(tokens)
+            .drawWithCache {
+                val glow = Brush.radialGradient(
+                    colors = listOf(
+                        tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.92f, size.height * 0.12f),
+                    radius = (size.width * 0.65f).coerceAtLeast(160f)
+                )
+                onDrawBehind {
+                    drawRect(glow)
+                }
+            }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(tokens.subtleCardShape)
+                .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
+                .clickable { onSelectCategory(SettingsCategory.PROFILE) }
+                .padding(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(tokens.accentColor, tokens.palette.tertiary)
+                        )
+                    )
+                    .border(1.5.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = avatarInitial,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = tokens.onAccentColor
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = rawName,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = tokens.palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = profile?.email ?: state.userEmail
+                        ?: lang.t("Kelola profil & preferensi aplikasi", "Manage profile & app preferences"),
+                    fontSize = 11.5.sp,
+                    color = tokens.mutedTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IronPulseTonalSurface(
+                shape = RoundedCornerShape(999.dp),
+                baseColor = if (state.isOffline) Color(0x22FBBF24) else Color(0x1E34D399),
+                border = BorderStroke(
+                    1.dp,
+                    if (state.isOffline) Color(0x55FBBF24) else Color(0x4D34D399)
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ThemedIcon(
+                        icon = if (state.isOffline) IronPulseIcon.CLOUD_OFF else IronPulseIcon.CLOUD_DONE,
+                        contentDescription = null,
+                        tint = if (state.isOffline) tokens.warningColor else tokens.successColor,
+                        size = 12.dp
+                    )
+                    Text(
+                        text = if (state.isOffline) lang.t("Offline", "Offline") else lang.t("Sinkron", "Synced"),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (state.isOffline) tokens.warningColor else tokens.successColor
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(color = tokens.subtleBorderColor.copy(alpha = 0.7f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IronPulseTonalSurface(
+                onClick = { onSelectCategory(SettingsCategory.THEME) },
+                shape = tokens.subtleCardShape,
+                baseColor = tokens.wellBg,
+                pressedScale = 0.96f,
+                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("settings_hero_theme_chip"),
+                visualModifier = Modifier.defaultMinSize(minHeight = 58.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(tokens.accentColor)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(tokens.palette.surfaceContainerHigh)
+                                .border(0.8.dp, tokens.surfaceBorderColor, CircleShape)
+                        )
+                        Text(
+                            text = lang.t("Gaya Tema", "Theme Look"),
+                            fontSize = 10.sp,
+                            color = tokens.mutedTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = themeTitle,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            IronPulseTonalSurface(
+                onClick = { onSelectCategory(SettingsCategory.SYSTEM) },
+                shape = tokens.subtleCardShape,
+                baseColor = tokens.wellBg,
+                pressedScale = 0.96f,
+                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("settings_hero_system_chip"),
+                visualModifier = Modifier.defaultMinSize(minHeight = 58.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = lang.t("Bahasa & Jam", "Lang & Clock"),
+                        fontSize = 10.sp,
+                        color = tokens.mutedTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${state.appPrefs.lang.name} · $clockLabel",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            IronPulseTonalSurface(
+                onClick = { onSelectCategory(SettingsCategory.ALARM) },
+                shape = tokens.subtleCardShape,
+                baseColor = tokens.wellBg,
+                pressedScale = 0.96f,
+                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("settings_hero_alarm_chip"),
+                visualModifier = Modifier.defaultMinSize(minHeight = 58.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = lang.t("Jadwal Alarm", "Next Alarm"),
+                        fontSize = 10.sp,
+                        color = tokens.mutedTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = nextAlarm?.let { "${it.dayLabel.take(3)} ${it.alarmTime}" }
+                            ?: lang.t("Nonaktif", "Off"),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (nextAlarm != null) tokens.accentTextColor else tokens.palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsHubSectionHeader(
     title: String,
     modifier: Modifier = Modifier
@@ -640,29 +910,30 @@ private fun SettingsHubSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(6.dp)
-                .clip(tokens.buttonShape)
-                .background(tokens.accentColor)
+                .width(14.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(tokens.accentColor.copy(alpha = 0.85f))
         )
         Text(
             text = title,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 11.sp,
+            fontSize = 10.5.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.8.sp,
-            color = tokens.accentTextColor,
+            letterSpacing = 0.9.sp,
+            color = tokens.accentTextColor.copy(alpha = 0.90f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         HorizontalDivider(
             modifier = Modifier.weight(1f),
-            color = tokens.subtleBorderColor
+            color = tokens.subtleBorderColor.copy(alpha = 0.65f)
         )
     }
 }
@@ -735,25 +1006,25 @@ private fun SettingsCategoryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 68.dp)
+            .defaultMinSize(minHeight = 72.dp)
             .testTag(category.testTag)
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
             .ironGlassSurface(tokens)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(44.dp)
                 .ironTonalControl(
                     tokens = tokens,
                     shape = tokens.buttonShape,
-                    baseColor = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.14f),
+                    baseColor = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.13f else 0.14f),
                     isAccent = false
                 )
-                .border(1.dp, tokens.accentColor.copy(alpha = 0.28f), tokens.buttonShape),
+                .border(1.dp, tokens.accentColor.copy(alpha = 0.24f), tokens.buttonShape),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(
@@ -766,7 +1037,7 @@ private fun SettingsCategoryRow(
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 text = title,
@@ -785,10 +1056,42 @@ private fun SettingsCategoryRow(
             )
         }
 
+        when (category) {
+            SettingsCategory.THEME -> {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(tokens.palette.surfaceContainerHigh)
+                            .border(0.9.dp, tokens.surfaceBorderColor, CircleShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(tokens.accentColor)
+                    )
+                }
+            }
+            SettingsCategory.PROFILE -> {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(if (state.isOffline) tokens.warningColor else tokens.successColor)
+                )
+            }
+            else -> Unit
+        }
+
         ThemedIcon(
             icon = IronPulseIcon.CHEVRON_RIGHT,
             contentDescription = null,
-            tint = tokens.mutedTextColor,
+            tint = tokens.mutedTextColor.copy(alpha = 0.8f),
             size = 20.dp
         )
     }
@@ -1593,6 +1896,217 @@ private fun ThemeAnimationStyleCard(
     }
 }
 
+@Composable
+fun ColorPairTemplatesCard(
+    accentColorHex: String,
+    materialTintColorHex: String?,
+    onSelectTemplate: (ColorPairTemplate) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val activeAccentHex = MaterialYouColorEngine.colorToHex(tokens.accentColor)
+    val rows = remember { GymModelHelpers.COLOR_PAIR_TEMPLATES.chunked(2) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("color_pair_templates_card")
+            .ironGlassSurface(tokens)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = lang.t("Template Warna Siap Pakai", "Ready-Made Color Templates"),
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Kombinasi warna aksen & latar gelap/pastel serasi dalam sekali ketuk.",
+                        "Curated dark, pastel, and neon color pairs in one tap."
+                    ),
+                    fontSize = 11.5.sp,
+                    color = tokens.mutedTextColor
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            IronPulseTonalSurface(
+                shape = tokens.buttonShape,
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
+            ) {
+                Text(
+                    text = "${GymModelHelpers.COLOR_PAIR_TEMPLATES.size} ${lang.t("Paket", "Pairs")}",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accentTextColor,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        if (tokens.accentLocked) {
+            Text(
+                text = lang.t(
+                    "Ketuk template mana saja untuk langsung beralih ke Material You & menerapkan warnanya.",
+                    "Tap any template to switch to Material You and apply its colors immediately."
+                ),
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                color = tokens.mutedTextColor
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            rows.forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    pair.forEach { tmpl ->
+                        val previewAccent = MaterialYouColorEngine.parseColor(tmpl.accentHex)
+                        val previewTint = MaterialYouColorEngine.parseColor(tmpl.tintHex)
+                        val isSelected = !tokens.accentLocked &&
+                            activeAccentHex.equals(tmpl.accentHex, ignoreCase = true) &&
+                            materialTintColorHex.equals(tmpl.tintHex, ignoreCase = true)
+
+                        IronPulseTonalSurface(
+                            onClick = { onSelectTemplate(tmpl) },
+                            shape = tokens.subtleCardShape,
+                            baseColor = if (isSelected) {
+                                lerp(tokens.wellBg, previewAccent, 0.14f)
+                            } else {
+                                tokens.wellBg
+                            },
+                            pressedScale = 0.96f,
+                            border = BorderStroke(
+                                if (isSelected) 1.5.dp else 1.dp,
+                                if (isSelected) previewAccent else tokens.subtleBorderColor
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("color_template_${tmpl.id}"),
+                            visualModifier = Modifier.defaultMinSize(minHeight = 96.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(previewTint)
+                                        .border(
+                                            1.dp,
+                                            Color.White.copy(alpha = 0.14f),
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(24.dp)
+                                                    .height(8.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(previewAccent)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(12.dp)
+                                                    .height(8.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(previewAccent.copy(alpha = 0.45f))
+                                            )
+                                        }
+
+                                        if (isSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(16.dp)
+                                                    .clip(CircleShape)
+                                                    .background(previewAccent),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                ThemedIcon(
+                                                    icon = IronPulseIcon.CHECK,
+                                                    contentDescription = null,
+                                                    tint = if (previewAccent.luminance() > 0.45f) Color(0xFF0A0B0E) else Color.White,
+                                                    size = 10.dp
+                                                )
+                                            }
+                                        } else {
+                                            IronPulseTonalSurface(
+                                                shape = RoundedCornerShape(999.dp),
+                                                baseColor = previewAccent.copy(alpha = 0.18f),
+                                                border = BorderStroke(0.8.dp, previewAccent.copy(alpha = 0.45f))
+                                            ) {
+                                                Text(
+                                                    text = lang.t(tmpl.badgeId, tmpl.badgeEn),
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = previewAccent,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = lang.t(tmpl.titleId, tmpl.titleEn),
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.palette.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = lang.t(tmpl.subtitleId, tmpl.subtitleEn),
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 13.5.sp,
+                                        color = tokens.mutedTextColor,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AccentAndTintSettingsCard(
@@ -2008,7 +2522,8 @@ fun AccentAndTintSettingsCard(
                     val active = activeAccentHex.equals(opt.hex, ignoreCase = true)
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(42.dp)
+                            .testTag("accent_preset_${opt.id}")
                             .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
                             .clip(CircleShape)
                             .background(color)
@@ -2024,7 +2539,7 @@ fun AccentAndTintSettingsCard(
                             ThemedIcon(
                                 icon = IronPulseIcon.CHECK,
                                 contentDescription = lang.t(opt.labelId, opt.labelEn),
-                                tint = Color(0xFF0A0B0E),
+                                tint = if (color.luminance() > 0.45f) Color(0xFF0A0B0E) else Color.White,
                                 size = 18.dp
                             )
                         }
@@ -2078,7 +2593,8 @@ fun AccentAndTintSettingsCard(
                     val active = materialTintColorHex.equals(opt.hex, ignoreCase = true)
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
+                            .testTag("tint_preset_${opt.id}")
                             .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
                             .clip(RoundedCornerShape(10.dp))
                             .background(color)
@@ -2094,7 +2610,7 @@ fun AccentAndTintSettingsCard(
                             ThemedIcon(
                                 icon = IronPulseIcon.CHECK,
                                 contentDescription = lang.t(opt.labelId, opt.labelEn),
-                                tint = Color.White,
+                                tint = if (color.luminance() > 0.50f) Color(0xFF0A0B0E) else Color.White,
                                 size = 16.dp
                             )
                         }
