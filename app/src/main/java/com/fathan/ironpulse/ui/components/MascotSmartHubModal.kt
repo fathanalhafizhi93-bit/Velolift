@@ -1,5 +1,16 @@
 package com.fathan.ironpulse.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -32,12 +44,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -62,6 +79,7 @@ import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import com.fathan.ironpulse.ui.viewmodel.RestTimerDisplayState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,6 +118,55 @@ fun MascotSmartHubModal(
             isLightTheme = tokens.isLightTheme
         ).cardAccent
     }
+
+    val featherChars = 2.8f
+    var displayedLine by remember { mutableStateOf(mascot.activeLine) }
+    var lastRevealedEventId by remember { mutableIntStateOf(mascot.speechEventId) }
+    val textAlphaAnim = remember { Animatable(1f) }
+    val headlineRevealAnim = remember { Animatable(mascot.activeLine.headline.length + featherChars) }
+    val sublineRevealAnim = remember { Animatable(mascot.activeLine.subline.length + featherChars) }
+    var isRevealingHubSpeech by remember { mutableStateOf(false) }
+
+    LaunchedEffect(mascot.speechEventId, noAnim) {
+        val nextLine = mascot.activeLine
+        val eventId = mascot.speechEventId
+        if (noAnim || eventId <= 0) {
+            displayedLine = nextLine
+            lastRevealedEventId = eventId
+            headlineRevealAnim.snapTo(nextLine.headline.length + featherChars)
+            sublineRevealAnim.snapTo(nextLine.subline.length + featherChars)
+            textAlphaAnim.snapTo(1f)
+            isRevealingHubSpeech = false
+            return@LaunchedEffect
+        }
+        if (eventId != lastRevealedEventId || displayedLine != nextLine) {
+            isRevealingHubSpeech = true
+            textAlphaAnim.animateTo(0f, tween(durationMillis = 100, easing = FastOutSlowInEasing))
+            displayedLine = nextLine
+            headlineRevealAnim.snapTo(0f)
+            sublineRevealAnim.snapTo(0f)
+            textAlphaAnim.snapTo(1f)
+            val hLen = nextLine.headline.length
+            if (hLen > 0) {
+                headlineRevealAnim.animateTo(
+                    targetValue = hLen + featherChars,
+                    animationSpec = tween(durationMillis = (hLen * 16).coerceAtLeast(180), easing = LinearEasing)
+                )
+            }
+            val sLen = nextLine.subline.length
+            if (sLen > 0) {
+                delay(32L)
+                sublineRevealAnim.animateTo(
+                    targetValue = sLen + featherChars,
+                    animationSpec = tween(durationMillis = (sLen * 11).coerceAtLeast(160), easing = LinearEasing)
+                )
+            }
+            lastRevealedEventId = eventId
+            isRevealingHubSpeech = false
+        }
+    }
+
+    val hubMascotIsTalking = (isVoiceSpeaking || isRevealingHubSpeech) && !noAnim
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -152,7 +219,7 @@ fun MascotSmartHubModal(
                         eyeStateFlow = eyeStateFlow,
                         size = 54.dp,
                         animActive = true,
-                        isTalking = isVoiceSpeaking
+                        isTalking = hubMascotIsTalking
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -226,19 +293,57 @@ fun MascotSmartHubModal(
                         modifier = Modifier.padding(13.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = mascot.activeLine.headline,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.palette.onSurface
-                        )
-                        if (mascot.activeLine.subline.isNotBlank()) {
-                            Text(
-                                text = mascot.activeLine.subline,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                color = tokens.mutedTextColor
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .graphicsLayer { alpha = textAlphaAnim.value },
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                val shownHeadline = buildPerLetterFadeText(
+                                    source = displayedLine.headline,
+                                    revealCursor = headlineRevealAnim.value,
+                                    baseColor = tokens.palette.onSurface,
+                                    featherWidth = featherChars
+                                )
+                                val shownSubline = buildPerLetterFadeText(
+                                    source = displayedLine.subline,
+                                    revealCursor = sublineRevealAnim.value,
+                                    baseColor = tokens.mutedTextColor,
+                                    featherWidth = featherChars
+                                )
+                                Text(
+                                    text = shownHeadline,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.palette.onSurface
+                                )
+                                if (displayedLine.subline.isNotBlank() && (shownSubline.isNotEmpty() || !isRevealingHubSpeech)) {
+                                    Text(
+                                        text = shownSubline,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                        color = tokens.mutedTextColor
+                                    )
+                                }
+                            }
+                            AnimatedVisibility(
+                                visible = hubMascotIsTalking,
+                                enter = fadeIn(tween(150)),
+                                exit = fadeOut(tween(180))
+                            ) {
+                                MascotTalkWavePill(
+                                    accentColor = phaseColor,
+                                    label = lang.t("Berbicara", "Talking"),
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .testTag("mascot_hub_talking_indicator")
+                                )
+                            }
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -827,3 +932,75 @@ private fun MascotToggleRow(
         }
     }
 }
+
+@Composable
+private fun MascotTalkWavePill(
+    accentColor: Color,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val infinite = rememberInfiniteTransition(label = "talkWaveBars")
+    val bar1 by infinite.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(260, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bar1"
+    )
+    val bar2 by infinite.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.32f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(210, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bar2"
+    )
+    val bar3 by infinite.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(290, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bar3"
+    )
+
+    IronPulseTonalSurface(
+        shape = CircleShape,
+        baseColor = accentColor.copy(alpha = 0.16f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.38f)),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.height(12.dp)
+            ) {
+                listOf(bar1, bar2, bar3).forEach { frac ->
+                    Box(
+                        modifier = Modifier
+                            .width(2.5.dp)
+                            .height((11f * frac).dp.coerceAtLeast(3.dp))
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(accentColor)
+                    )
+                }
+            }
+            Text(
+                text = label,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = accentColor
+            )
+        }
+    }
+}
+

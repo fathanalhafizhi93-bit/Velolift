@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -121,6 +122,12 @@ class OrbBoundsHolder {
 
 private class DockOriginHolder {
     var origin: Offset = Offset.Zero
+}
+
+private enum class MascotLiveMotionState {
+    STATIC,
+    IDLE,
+    TALKING
 }
 
 internal fun isClosedEyeExpression(mascot: MascotUiState, isPetting: Boolean): Boolean {
@@ -567,8 +574,52 @@ fun MascotOrbFace(
         }
     }
 
-    // Rhythmic mouth-opening & subtle head-nod synced to typing & TTS speech playback
+    // Rhythmic mouth-opening, subtle head-nod, & updateTransition state between Idle breathing and Talk state
     val talkAnimActive = isTalking && runAnim && !isSleepPose
+    val liveMotionState = when {
+        !runAnim -> MascotLiveMotionState.STATIC
+        talkAnimActive -> MascotLiveMotionState.TALKING
+        else -> MascotLiveMotionState.IDLE
+    }
+    val motionTransition = updateTransition(
+        targetState = liveMotionState,
+        label = "mascotLiveMotion"
+    )
+    val idleBreathWeight by motionTransition.animateFloat(
+        transitionSpec = { tween(durationMillis = 260, easing = FastOutSlowInEasing) },
+        label = "idleBreathWeight"
+    ) { state ->
+        when (state) {
+            MascotLiveMotionState.STATIC -> 0f
+            MascotLiveMotionState.IDLE -> 1f
+            MascotLiveMotionState.TALKING -> 0.55f
+        }
+    }
+    val talkStateWeight by motionTransition.animateFloat(
+        transitionSpec = {
+            if (targetState == MascotLiveMotionState.TALKING) {
+                spring(dampingRatio = 0.60f, stiffness = 460f)
+            } else {
+                tween(durationMillis = 220, easing = FastOutSlowInEasing)
+            }
+        },
+        label = "talkStateWeight"
+    ) { state ->
+        if (state == MascotLiveMotionState.TALKING) 1f else 0f
+    }
+    val talkOrbLiftScale by motionTransition.animateFloat(
+        transitionSpec = {
+            if (targetState == MascotLiveMotionState.TALKING) {
+                spring(dampingRatio = 0.58f, stiffness = 480f)
+            } else {
+                tween(durationMillis = 240, easing = FastOutSlowInEasing)
+            }
+        },
+        label = "talkOrbLiftScale"
+    ) { state ->
+        if (state == MascotLiveMotionState.TALKING) 1.036f else 1f
+    }
+
     val talkApertureAnim = remember { Animatable(0f) }
     val talkHeadNodAnim = remember { Animatable(0f) }
     LaunchedEffect(talkAnimActive, mascot.speechEventId) {
@@ -697,7 +748,9 @@ fun MascotOrbFace(
                     } else {
                         val ringWave = sin(breathPhaseState.value - 0.55f) * 0.5f + 0.5f
                         val ringPeak = if (isCelebration || eyeState.tapBounce) 1.24f else if (isCoach) 1.11f else 1.15f
-                        lerp(0.96f, ringPeak, ringWave)
+                        val idleRingScale = lerp(0.96f, ringPeak, ringWave)
+                        val talkHaloPulse = 1f + talkStateWeight * (0.04f + talkApertureAnim.value * 0.08f)
+                        lerp(1f, idleRingScale, idleBreathWeight.coerceAtLeast(0.65f)) * talkHaloPulse
                     }
                     scaleX = s
                     scaleY = s
@@ -816,6 +869,18 @@ fun MascotOrbFace(
                     )
                 }
             }
+            val talkW = talkStateWeight
+            if (talkW > 0.02f) {
+                val voicePulse = talkApertureAnim.value.coerceIn(0f, 1f)
+                val waveRadius = r * lerp(0.96f, 1.20f, voicePulse)
+                val waveAlpha = talkW * lerp(0.18f, 0.54f, voicePulse)
+                drawCircle(
+                    color = orbPalette.expressionAccent.copy(alpha = waveAlpha),
+                    radius = waveRadius,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = sw * lerp(0.8f, 1.55f, voicePulse))
+                )
+            }
             val auraP = switchAuraProgress.value
             if (auraP > 0.005f && auraP < 0.995f) {
                 val fade = (1f - auraP).coerceIn(0f, 1f)
@@ -842,29 +907,31 @@ fun MascotOrbFace(
             }
         }
 
-        // Core OS-styled circular orb chassis (GPU graphicsLayer: bob + organic breath + squash/stretch + switch spin + head tilt)
+        // Core OS-styled circular orb chassis (GPU graphicsLayer: bob + organic breath + talk pulse + squash/stretch + switch spin + head tilt)
         Box(
             modifier = Modifier
                 .size(size * 0.875f)
                 .graphicsLayer {
                     val phase = breathPhaseState.value
-                    val inhaleWave = if (runAnim) sin(phase) else 0f
-                    val crossWave = if (runAnim) sin(phase - 0.42f) else 0f
+                    val breathW = idleBreathWeight
+                    val inhaleWave = if (runAnim) sin(phase) * breathW else 0f
+                    val crossWave = if (runAnim) sin(phase - 0.42f) * breathW else 0f
                     val breathAmpX = if (isClosedCalmPose) 0.022f else if (isCoach) 0.014f else 0.019f
                     val breathAmpY = if (isClosedCalmPose) 0.030f else if (isCoach) 0.020f else 0.027f
                     val blinkSquash = if (runAnim && !isClosedEyeExpression) smoothBlinkState.value.coerceIn(0f, 1f) else 0f
                     val breathScaleX = (1f + crossWave * breathAmpX) * (1f + blinkSquash * 0.024f)
                     val breathScaleY = (1f + inhaleWave * breathAmpY) * (1f - blinkSquash * 0.028f)
                     val bobAmpDp = if (isCoach) 1.8f else 2.4f
-                    val bobDp = if (runAnim) sin(phase - 0.28f) * bobAmpDp else 0f
+                    val bobDp = if (runAnim) sin(phase - 0.28f) * bobAmpDp * breathW else 0f
                     val swayAmp = if (isCoach) 0.55f else 1.1f
-                    val sway = if (isClosedEyeExpression || !runAnim) 0f else sin(idleSwayPhaseState.value) * swayAmp
+                    val sway = if (isClosedEyeExpression || !runAnim) 0f else sin(idleSwayPhaseState.value) * swayAmp * breathW
+                    val talkBounceScale = 1f + talkApertureAnim.value * 0.020f * talkStateWeight
                     translationY = (bobDp + talkHeadNodAnim.value) * density.density
                     val ts = tapScaleState.value
                     val swScale = switchPopScale.value
-                    scaleX = ts * squashX.value * breathScaleX * swScale
-                    scaleY = ts * squashY.value * breathScaleY * swScale
-                    rotationZ = headTiltState.value + sway + switchSpinDeg.value
+                    scaleX = ts * squashX.value * breathScaleX * swScale * talkOrbLiftScale * talkBounceScale
+                    scaleY = ts * squashY.value * breathScaleY * swScale * talkOrbLiftScale * talkBounceScale
+                    rotationZ = headTiltState.value + sway + switchSpinDeg.value + (talkHeadNodAnim.value * 0.85f * talkStateWeight)
                 }
                 .clip(CircleShape)
                 .drawBehind {
@@ -2371,7 +2438,7 @@ fun FloatingMascotDock(
     }
 }
 
-private fun buildPerLetterFadeText(
+internal fun buildPerLetterFadeText(
     source: String,
     revealCursor: Float,
     baseColor: Color,

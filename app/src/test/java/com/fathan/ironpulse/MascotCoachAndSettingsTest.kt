@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -18,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
+import com.fathan.ironpulse.data.AppPreferences
 import com.fathan.ironpulse.data.GymPresets
 import com.fathan.ironpulse.model.ActiveSetReminderTarget
 import com.fathan.ironpulse.model.AppLanguage
@@ -28,11 +32,14 @@ import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MascotCoachEvaluator
 import com.fathan.ironpulse.model.MascotPersonality
+import com.fathan.ironpulse.model.MascotSpeechLine
 import com.fathan.ironpulse.model.MuscleGroup
+import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
+import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.MascotSmartHubModal
 import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
@@ -40,7 +47,11 @@ import com.fathan.ironpulse.ui.screens.TodayScreen
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
+import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
+import com.fathan.ironpulse.ui.viewmodel.MascotUiState
+import com.fathan.ironpulse.ui.viewmodel.RestTimerDisplayState
 import com.google.firebase.FirebaseApp
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -613,6 +624,111 @@ class MascotCoachAndSettingsTest {
             assertEquals("#10192E", updatedPrefs.materialTintColorHex)
         } finally {
             vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun mascotOrbAndSmartHub_idleBreathingAndTalkStateAnimateSmoothly() {
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        val restFlow = MutableStateFlow(RestTimerDisplayState())
+        var setTalking: ((Boolean) -> Unit)? = null
+        var setLine: ((MascotUiState) -> Unit)? = null
+
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.setContent {
+                var talking by remember { mutableStateOf(false) }
+                var mascotState by remember {
+                    mutableStateOf(
+                        MascotUiState(
+                            speechEventId = 1,
+                            activeLine = MascotSpeechLine(
+                                id = "idle_line",
+                                headline = "Siap latihan hari ini?",
+                                subline = "Jaga ritme napas setiap set."
+                            )
+                        )
+                    )
+                }
+                setTalking = { talking = it }
+                setLine = { mascotState = it }
+
+                IronPulseTheme(
+                    prefs = AppPreferences(
+                        uiTheme = UiTheme.MATERIAL_YOU,
+                        lang = AppLanguage.ID,
+                        performance = PerformancePreferences(
+                            noAnimations = false,
+                            noAmbientGlow = false,
+                            staticMascot = false
+                        )
+                    )
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        MascotOrbFace(
+                            mascot = mascotState,
+                            eyeStateFlow = eyeFlow,
+                            isTalking = talking
+                        )
+                        MascotSmartHubModal(
+                            mascot = mascotState,
+                            eyeStateFlow = eyeFlow,
+                            restTimerFlow = restFlow,
+                            todaySchedule = null,
+                            suggestions = emptyList(),
+                            nextPendingSet = null,
+                            mascotVoiceEnabled = true,
+                            restCountdownVoiceEnabled = true,
+                            activeSetReminderEnabled = true,
+                            isVoiceSpeaking = talking,
+                            onPokeChat = {
+                                mascotState = mascotState.copy(
+                                    speechEventId = mascotState.speechEventId + 1,
+                                    activeLine = MascotSpeechLine(
+                                        id = "chat_line",
+                                        headline = "Ayo tambah 2.5 kg pelan-pelan!",
+                                        subline = "Form tetap rapi ya."
+                                    )
+                                )
+                            },
+                            onReplayVoice = {},
+                            onApplySuggestion = {},
+                            onStartRestPreset = { _, _ -> },
+                            onStopRest = {},
+                            onOpenWorkoutExercise = {},
+                            onToggleRestCountdownVoice = {},
+                            onToggleActiveSetReminder = {},
+                            onDismiss = {}
+                        )
+                    }
+                }
+            }
+
+            // Idle breathing frames
+            composeRule.mainClock.advanceTimeBy(350L)
+            composeRule.onNodeWithTag("mascot_smart_hub").assertIsDisplayed()
+            composeRule.onNodeWithTag("mascot_hub_talking_indicator").assertDoesNotExist()
+
+            // Switch to Talk state via voice speaking
+            composeRule.runOnUiThread { setTalking?.invoke(true) }
+            composeRule.mainClock.advanceTimeBy(220L)
+            composeRule.onNodeWithTag("mascot_hub_talking_indicator").assertIsDisplayed()
+
+            // Return to Idle state, then tap Chat button to trigger speech reveal talk state
+            composeRule.runOnUiThread { setTalking?.invoke(false) }
+            composeRule.mainClock.advanceTimeBy(320L)
+            composeRule.onNodeWithTag("mascot_hub_talking_indicator").assertDoesNotExist()
+
+            composeRule.onNodeWithTag("mascot_hub_chat_button").performClick()
+            composeRule.mainClock.advanceTimeBy(220L)
+            composeRule.onNodeWithTag("mascot_hub_talking_indicator").assertIsDisplayed()
+
+            // After text reveal completes, Mascot returns smoothly to Idle breathing
+            composeRule.mainClock.advanceTimeBy(1800L)
+            composeRule.onNodeWithTag("mascot_hub_talking_indicator").assertDoesNotExist()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
         }
     }
 }
