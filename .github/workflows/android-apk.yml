@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GRADLE_OPTS: "-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.daemon=false"
+  GRADLE_OPTS: "-Xmx512m -XX:MaxMetaspaceSize=256m -Dfile.encoding=UTF-8"
 
 jobs:
   build-apk:
@@ -185,10 +185,10 @@ jobs:
           fi
 
       - name: Run unit & Robolectric tests
-        run: gradle :app:testDebugUnitTest --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+        run: gradle :app:testDebugUnitTest --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m -XX:MaxMetaspaceSize=512m"
 
       - name: Build Debug and Release APKs
-        run: gradle :app:assembleDebug :app:assembleRelease --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+        run: gradle :app:assembleDebug :app:assembleRelease --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m -XX:MaxMetaspaceSize=512m"
 
       - name: Stage APK artifacts
         run: |
@@ -218,7 +218,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-reports
-          path: app/build/reports/tests/testDebugUnitTest/
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Publish GitHub Release on version tag

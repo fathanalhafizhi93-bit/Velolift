@@ -2221,7 +2221,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(context)
+                ViewModelProvider.AndroidViewModelFactory(context)
             )[GymViewModel::class.java]
             val uiState = IronPulseUiState(
                 authReady = true,
@@ -2382,7 +2382,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(context)
+                ViewModelProvider.AndroidViewModelFactory(context)
             )[GymViewModel::class.java]
             val uiState = IronPulseUiState(
                 authReady = true,
@@ -2862,7 +2862,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(context)
+                ViewModelProvider.AndroidViewModelFactory(context)
             )[GymViewModel::class.java]
 
             composeRule.setContent {
@@ -3103,11 +3103,14 @@ class StartupSmokeTest {
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
     fun exerciseLibraryFullScreen_filtersBatchSelectsAndCustomModalRemainsDialog() {
         val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
         val vmStore = ViewModelStore()
         try {
             val vm = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             var addedBatchNames by mutableStateOf<List<String>>(emptyList())
 
@@ -3375,11 +3378,14 @@ class StartupSmokeTest {
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
     fun allSixThemes_withShadersAndSettingsPreviewCards_renderCleanlyAcrossPhasesAndGlowToggles() {
         val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
         val vmStore = ViewModelStore()
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             val restFlow = MutableStateFlow(RestTimerDisplayState())
             var themeSetter: ((UiTheme) -> Unit)? = null
@@ -3550,7 +3556,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             viewModel.setThemeAnimationStyle(ThemeAnimationStyle.SILK_GLIDE)
             var activeCatSetter: ((SettingsCategory) -> Unit)? = null
@@ -3949,7 +3955,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(context)
+                ViewModelProvider.AndroidViewModelFactory(context)
             )[GymViewModel::class.java]
             val uiState = IronPulseUiState(
                 authReady = true,
@@ -4019,7 +4025,7 @@ class StartupSmokeTest {
         try {
             val vm = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(context)
+                ViewModelProvider.AndroidViewModelFactory(context)
             )[GymViewModel::class.java]
             val schedules = GymPresets.createDefaultSchedules("u_ex_minimal")
             val uiState = IronPulseUiState(
@@ -4228,7 +4234,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             var latestState: IronPulseUiState? = null
             composeRule.setContent {
@@ -4390,7 +4396,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             var latestState: IronPulseUiState? = null
             composeRule.setContent {
@@ -4449,7 +4455,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             viewModel.setPerformance(noAnimations = false, noAmbientGlow = false, staticMascot = false)
 
@@ -4576,7 +4582,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             viewModel.setUiTheme(UiTheme.FRUTIGER_AERO)
             viewModel.setLang(AppLanguage.ID)
@@ -4667,7 +4673,7 @@ class StartupSmokeTest {
         try {
             val viewModel = ViewModelProvider(
                 vmStore,
-                ViewModelProvider.AndroidViewModelFactory.getInstance(ctx)
+                ViewModelProvider.AndroidViewModelFactory(ctx)
             )[GymViewModel::class.java]
             viewModel.setUiTheme(UiTheme.MATERIAL_YOU)
             viewModel.setLang(AppLanguage.ID)

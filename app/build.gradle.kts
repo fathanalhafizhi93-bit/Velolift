@@ -61,12 +61,20 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            it.maxHeapSize = "2048m"
-            it.systemProperty(
-                "robolectric.dependency.repo.url",
-                "https://maven-central.storage-download.googleapis.com/maven2"
-            )
-            it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+            it.maxHeapSize = "1536m"
+            it.maxParallelForks = 1
+            it.forkEvery = 0
+            val repoUrlOverride = providers.gradleProperty("robolectric.dependency.repo.url").orNull
+                ?: System.getProperty("robolectric.dependency.repo.url")
+            if (!repoUrlOverride.isNullOrBlank()) {
+                it.systemProperty("robolectric.dependency.repo.url", repoUrlOverride)
+            } else if (System.getenv("GITHUB_ACTIONS") != "true") {
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2"
+                )
+                it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+            }
             it.testLogging {
                 events("failed", "skipped")
                 exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
