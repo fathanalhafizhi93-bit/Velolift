@@ -72,7 +72,7 @@ import com.fathan.ironpulse.ui.theme.ironTonalControl
  * Normalized 100 x 176 human figure silhouettes and 20 symmetric muscle region paths.
  * Cached once per process for zero-allocation 60-120fps scrolling inside LazyColumn lists.
  */
-private object AnatomyVectorCache {
+internal object AnatomyVectorCache {
     const val FIG_W = 100f
     const val FIG_H = 176f
 
@@ -555,6 +555,291 @@ fun MuscleAnatomyDualView(
                 )
             }
         }
+    }
+}
+
+/**
+ * Dual Anterior/Posterior anatomical heatmap shaded continuously by training intensity (0f..1f)
+ * across all 20 muscle regions, reusing AnatomyVectorCache paths.
+ */
+@Composable
+fun MuscleHeatmapDualDiagram(
+    regionHeat: Map<MuscleRegion, Float>,
+    highlightedRegions: Set<MuscleRegion>,
+    lang: AppLanguage,
+    modifier: Modifier = Modifier,
+    diagramHeight: Dp = 220.dp
+) {
+    val tokens = LocalIronPulseTokens.current
+    val onSurfaceVar = tokens.palette.onSurfaceVariant
+    val silhouetteFill = remember(onSurfaceVar) { onSurfaceVar.copy(alpha = 0.11f) }
+    val silhouetteStroke = remember(onSurfaceVar) { onSurfaceVar.copy(alpha = 0.34f) }
+    val idleRegionFill = remember(onSurfaceVar) { onSurfaceVar.copy(alpha = 0.08f) }
+    val idleRegionStroke = remember(onSurfaceVar) { onSurfaceVar.copy(alpha = 0.22f) }
+    val coolColor = tokens.infoColor
+    val midColor = tokens.accentColor
+    val peakColor = tokens.warningColor
+    val highlightStrokeColor = tokens.palette.onSurface
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironTonalControl(
+                tokens = tokens,
+                shape = tokens.subtleCardShape,
+                baseColor = tokens.wellBg,
+                isAccent = false
+            )
+            .border(1.dp, tokens.subtleBorderColor, tokens.subtleCardShape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Text(
+                text = lang.t("TAMPAK DEPAN", "FRONT VIEW"),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                color = tokens.palette.onSurfaceVariant
+            )
+            Text(
+                text = lang.t("TAMPAK BELAKANG", "BACK VIEW"),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                color = tokens.palette.onSurfaceVariant
+            )
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(diagramHeight)
+                .testTag("muscle_heatmap_canvas")
+        ) {
+            val gap = 16.dp.toPx()
+            val eachW = (size.width - gap) * 0.5f
+
+            drawLine(
+                color = silhouetteStroke.copy(alpha = 0.22f),
+                start = Offset(size.width * 0.5f, 8f),
+                end = Offset(size.width * 0.5f, size.height - 8f),
+                strokeWidth = 1.dp.toPx()
+            )
+
+            drawHeatmapFigure(
+                side = BodyViewSide.ANTERIOR,
+                regionHeat = regionHeat,
+                highlightedRegions = highlightedRegions,
+                offsetX = 0f,
+                figureWidth = eachW,
+                figureHeight = size.height,
+                silhouetteFill = silhouetteFill,
+                silhouetteStroke = silhouetteStroke,
+                idleRegionFill = idleRegionFill,
+                idleRegionStroke = idleRegionStroke,
+                coolColor = coolColor,
+                midColor = midColor,
+                peakColor = peakColor,
+                highlightStrokeColor = highlightStrokeColor
+            )
+
+            drawHeatmapFigure(
+                side = BodyViewSide.POSTERIOR,
+                regionHeat = regionHeat,
+                highlightedRegions = highlightedRegions,
+                offsetX = eachW + gap,
+                figureWidth = eachW,
+                figureHeight = size.height,
+                silhouetteFill = silhouetteFill,
+                silhouetteStroke = silhouetteStroke,
+                idleRegionFill = idleRegionFill,
+                idleRegionStroke = idleRegionStroke,
+                coolColor = coolColor,
+                midColor = midColor,
+                peakColor = peakColor,
+                highlightStrokeColor = highlightStrokeColor
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HeatmapLegendDot(idleRegionFill, idleRegionStroke, lang.t("Belum", "None"))
+            Spacer(modifier = Modifier.width(12.dp))
+            HeatmapLegendDot(coolColor.copy(alpha = 0.72f), coolColor, lang.t("Ringan", "Low"))
+            Spacer(modifier = Modifier.width(12.dp))
+            HeatmapLegendDot(midColor.copy(alpha = 0.90f), midColor, lang.t("Aktif", "Active"))
+            Spacer(modifier = Modifier.width(12.dp))
+            HeatmapLegendDot(peakColor.copy(alpha = 0.95f), peakColor, lang.t("Dominan", "Peak"))
+        }
+    }
+}
+
+@Composable
+private fun HeatmapLegendDot(
+    fill: Color,
+    border: Color,
+    label: String
+) {
+    val tokens = LocalIronPulseTokens.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(fill)
+                .border(1.dp, border, CircleShape)
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = tokens.palette.onSurfaceVariant
+        )
+    }
+}
+
+private fun DrawScope.drawHeatmapFigure(
+    side: BodyViewSide,
+    regionHeat: Map<MuscleRegion, Float>,
+    highlightedRegions: Set<MuscleRegion>,
+    offsetX: Float,
+    figureWidth: Float,
+    figureHeight: Float,
+    silhouetteFill: Color,
+    silhouetteStroke: Color,
+    idleRegionFill: Color,
+    idleRegionStroke: Color,
+    coolColor: Color,
+    midColor: Color,
+    peakColor: Color,
+    highlightStrokeColor: Color
+) {
+    val scaleX = figureWidth / AnatomyVectorCache.FIG_W
+    val scaleY = figureHeight / AnatomyVectorCache.FIG_H
+    val s = minOf(scaleX, scaleY)
+    val dx = offsetX + (figureWidth - AnatomyVectorCache.FIG_W * s) * 0.5f
+    val dy = (figureHeight - AnatomyVectorCache.FIG_H * s) * 0.5f
+
+    val regionMap = if (side == BodyViewSide.ANTERIOR) {
+        AnatomyVectorCache.anteriorPaths
+    } else {
+        AnatomyVectorCache.posteriorPaths
+    }
+
+    withTransform({
+        translate(left = dx, top = dy)
+        scale(scaleX = s, scaleY = s, pivot = Offset.Zero)
+    }) {
+        drawPath(
+            path = AnatomyVectorCache.bodySilhouette,
+            color = silhouetteFill,
+            style = Fill
+        )
+        drawPath(
+            path = AnatomyVectorCache.bodySilhouette,
+            color = silhouetteStroke,
+            style = AnatomyVectorCache.detailSilhouetteStroke
+        )
+
+        if (side == BodyViewSide.ANTERIOR) {
+            drawLine(
+                color = silhouetteStroke.copy(alpha = 0.40f),
+                start = Offset(34f, 33f),
+                end = Offset(50f, 35.5f),
+                strokeWidth = 0.9f
+            )
+            drawLine(
+                color = silhouetteStroke.copy(alpha = 0.40f),
+                start = Offset(66f, 33f),
+                end = Offset(50f, 35.5f),
+                strokeWidth = 0.9f
+            )
+        } else {
+            drawLine(
+                color = silhouetteStroke.copy(alpha = 0.35f),
+                start = Offset(50f, 30f),
+                end = Offset(50f, 82f),
+                strokeWidth = 1.0f
+            )
+        }
+
+        // Unselected/base heat regions first
+        regionMap.forEach { (region, path) ->
+            val heat = (regionHeat[region] ?: 0f).coerceIn(0f, 1f)
+            val isHighlighted = region in highlightedRegions
+            val dimNonHighlighted = highlightedRegions.isNotEmpty() && !isHighlighted
+            val fill = resolveHeatRegionColor(
+                heat = heat,
+                idleFill = idleRegionFill,
+                coolColor = coolColor,
+                midColor = midColor,
+                peakColor = peakColor
+            ).let { if (dimNonHighlighted) it.copy(alpha = it.alpha * 0.35f) else it }
+
+            drawPath(path = path, color = fill, style = Fill)
+            if (!isHighlighted) {
+                drawPath(
+                    path = path,
+                    color = if (heat > 0.01f) fill.copy(alpha = 0.85f) else idleRegionStroke,
+                    style = AnatomyVectorCache.detailSecondaryStroke
+                )
+            }
+        }
+
+        // Highlighted regions drawn on top with crisp halo + border
+        regionMap.forEach { (region, path) ->
+            if (region !in highlightedRegions) return@forEach
+            val heat = (regionHeat[region] ?: 0f).coerceIn(0f, 1f)
+            val fill = if (heat > 0.01f) {
+                resolveHeatRegionColor(heat, idleRegionFill, coolColor, midColor, peakColor)
+            } else {
+                midColor.copy(alpha = 0.28f)
+            }
+            drawPath(
+                path = path,
+                color = midColor.copy(alpha = 0.34f),
+                style = AnatomyVectorCache.primaryHaloStroke
+            )
+            drawPath(path = path, color = fill, style = Fill)
+            drawPath(
+                path = path,
+                color = highlightStrokeColor.copy(alpha = 0.85f),
+                style = AnatomyVectorCache.primaryDetailStroke
+            )
+        }
+    }
+}
+
+private fun resolveHeatRegionColor(
+    heat: Float,
+    idleFill: Color,
+    coolColor: Color,
+    midColor: Color,
+    peakColor: Color
+): Color {
+    if (heat <= 0.01f) return idleFill
+    return if (heat < 0.50f) {
+        androidx.compose.ui.graphics.lerp(
+            coolColor.copy(alpha = 0.45f),
+            midColor.copy(alpha = 0.88f),
+            (heat / 0.50f).coerceIn(0f, 1f)
+        )
+    } else {
+        androidx.compose.ui.graphics.lerp(
+            midColor.copy(alpha = 0.88f),
+            peakColor.copy(alpha = 0.96f),
+            ((heat - 0.50f) / 0.50f).coerceIn(0f, 1f)
+        )
     }
 }
 

@@ -132,6 +132,7 @@ private enum class MascotLiveMotionState {
 
 internal fun isClosedEyeExpression(mascot: MascotUiState, isPetting: Boolean): Boolean {
     if (isPetting) return true
+    if (mascot.activeLine.expression == MascotExpression.SULKING) return true
     val urgent = mascot.urgentMood
     if (urgent != null) {
         return urgent == MascotMood.REST ||
@@ -407,6 +408,11 @@ fun MascotOrbFace(
     }
 
     val expr = mascot.activeLine.expression
+    val isGuardedExpr = expr == MascotExpression.GUARDED
+    val isAnnoyedExpr = expr == MascotExpression.ANNOYED
+    val isGrumpyExpr = expr == MascotExpression.GRUMPY
+    val isSulkingExpr = expr == MascotExpression.SULKING
+    val isImpressedExpr = expr == MascotExpression.IMPRESSED && !isSleepPose
 
     // Natural bouncy squash-and-stretch impulse on tap / combo / pet
     val squashX = remember { Animatable(1f) }
@@ -890,8 +896,35 @@ fun MascotOrbFace(
                     drawPath(pathA, phaseColor.copy(alpha = 0.85f), style = Stroke(px(4.5f), cap = StrokeCap.Round))
                 }
 
-                // Eyebrows — Coach features signature sharp, angled stern brows
+                // Eyebrows — Emotional overrides + Coach sharp angled brows
                 when {
+                    isSulkingExpr -> {
+                        drawLine(Color(0xFF9CA3AF), pt(15.5f, 20.4f), pt(24.5f, 24.4f), px(2.4f), cap = StrokeCap.Round)
+                        drawLine(Color(0xFF9CA3AF), pt(44.5f, 20.4f), pt(35.5f, 24.4f), px(2.4f), cap = StrokeCap.Round)
+                    }
+                    isGrumpyExpr -> {
+                        val browTone = Color(0xFFFB7185)
+                        drawLine(browTone, pt(15.2f, 18.8f), pt(26.2f, 24.2f), px(2.8f), cap = StrokeCap.Round)
+                        drawLine(browTone, pt(48.8f, 18.8f), pt(37.8f, 24.2f), px(2.8f), cap = StrokeCap.Round)
+                    }
+                    isAnnoyedExpr -> {
+                        drawLine(Color(0xFFD1D5DB), pt(16.8f, 23.0f), pt(26.0f, 23.8f), px(2.4f), cap = StrokeCap.Round)
+                        drawLine(Color(0xFFD1D5DB), pt(38.0f, 22.8f), pt(47.0f, 20.2f), px(2.4f), cap = StrokeCap.Round)
+                    }
+                    isGuardedExpr -> {
+                        drawLine(Color(0xFFD1D5DB), pt(17.5f, 22.4f), pt(25.8f, 22.4f), px(2.2f), cap = StrokeCap.Round)
+                        drawLine(Color(0xFFD1D5DB), pt(38.2f, 22.4f), pt(46.5f, 21.8f), px(2.2f), cap = StrokeCap.Round)
+                    }
+                    isImpressedExpr -> {
+                        pathA.reset()
+                        pathA.moveTo(px(17.2f), px(21.2f))
+                        pathA.cubicTo(px(19.8f), px(17.6f), px(23.8f), px(17.6f), px(26.2f), px(20.8f))
+                        pathB.reset()
+                        pathB.moveTo(px(37.8f), px(20.8f))
+                        pathB.cubicTo(px(40.2f), px(17.6f), px(44.2f), px(17.6f), px(46.8f), px(21.2f))
+                        drawPath(pathA, phaseColor, style = Stroke(px(2.4f), cap = StrokeCap.Round))
+                        drawPath(pathB, phaseColor, style = Stroke(px(2.4f), cap = StrokeCap.Round))
+                    }
                     isCoach && eyeState.isPetting -> {
                         // Stoic Coach accepts a pat with composed, slightly softened brows
                         drawLine(Color(0xFFE5E7EB), pt(17f, 22.0f), pt(25.8f, 23.2f), px(2.4f), cap = StrokeCap.Round)
@@ -971,6 +1004,75 @@ fun MascotOrbFace(
                 fun ppt(x: Float, y: Float) = Offset(px(x) + pgx, px(y) + pgy)
 
                 when {
+                    isSulkingExpr -> {
+                        // Averted tight closed pouting eyes (shifted left, looking away)
+                        pathA.reset()
+                        pathA.moveTo(px(15.5f), px(25.5f))
+                        pathA.lineTo(px(22.8f), px(28.0f))
+                        pathA.lineTo(px(15.5f), px(30.5f))
+                        pathB.reset()
+                        pathB.moveTo(px(43.5f), px(25.5f))
+                        pathB.lineTo(px(36.2f), px(28.0f))
+                        pathB.lineTo(px(43.5f), px(30.5f))
+                        drawPath(pathA, Color(0xFFD1D5DB), style = Stroke(px(2.5f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(pathB, Color(0xFFD1D5DB), style = Stroke(px(2.5f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                    isGrumpyExpr -> {
+                        // Furious narrowed crescent-slit eyes with sharp iris glare
+                        drawLine(Color(0xFFF4F5F7), pt(16.5f, 25.6f), pt(26.2f, 28.4f), px(2.7f), cap = StrokeCap.Round)
+                        drawCircle(Color(0xFFFB7185), px(2.1f), pt(22.0f, 28.5f))
+                        drawLine(Color(0xFFF4F5F7), pt(47.5f, 25.6f), pt(37.8f, 28.4f), px(2.7f), cap = StrokeCap.Round)
+                        drawCircle(Color(0xFFFB7185), px(2.1f), pt(42.0f, 28.5f))
+                    }
+                    isAnnoyedExpr -> {
+                        // Half-lidded side-glare eyes
+                        drawArc(
+                            color = Color(0xFFF4F5F7),
+                            startAngle = 0f,
+                            sweepAngle = 180f,
+                            useCenter = true,
+                            topLeft = Offset(px(18.6f) + gx, px(24.6f) + gy),
+                            size = Size(px(6.8f), px(5.8f))
+                        )
+                        drawArc(
+                            color = Color(0xFFF4F5F7),
+                            startAngle = 0f,
+                            sweepAngle = 180f,
+                            useCenter = true,
+                            topLeft = Offset(px(38.6f) + gx, px(24.6f) + gy),
+                            size = Size(px(6.8f), px(5.8f))
+                        )
+                        drawCircle(phaseColor, px(1.1f), Offset(px(23.1f) + gx, px(28.4f) + gy))
+                        drawCircle(phaseColor, px(1.1f), Offset(px(43.1f) + gx, px(28.4f) + gy))
+                        drawLine(Color(0xFFD1D5DB), Offset(px(17.6f) + gx, px(27.2f) + gy), Offset(px(26.2f) + gx, px(27.2f) + gy), px(2.4f), cap = StrokeCap.Round)
+                        drawLine(Color(0xFFD1D5DB), Offset(px(37.8f) + gx, px(27.2f) + gy), Offset(px(46.4f) + gx, px(27.2f) + gy), px(2.4f), cap = StrokeCap.Round)
+                    }
+                    isGuardedExpr -> {
+                        // Steady composed cautious eyes (slightly smaller neutral pupils)
+                        val rW = px(2.7f)
+                        val rH = px(2.3f)
+                        drawOval(Color(0xFFE2E8F0), Offset(px(22f) + gx - rW, px(27.6f) + gy - rH), Size(rW * 2f, rH * 2f))
+                        drawOval(Color(0xFFE2E8F0), Offset(px(42f) + gx - rW, px(27.6f) + gy - rH), Size(rW * 2f, rH * 2f))
+                        drawCircle(phaseColor.copy(alpha = 0.65f), px(1.15f), ppt(22.3f, 27.6f))
+                        drawCircle(phaseColor.copy(alpha = 0.65f), px(1.15f), ppt(42.3f, 27.6f))
+                    }
+                    isImpressedExpr -> {
+                        // Star-struck diamond eyes for PR breakthroughs
+                        for (cx in listOf(22f, 42f)) {
+                            pathA.reset()
+                            pathA.moveTo(px(cx), px(22.6f))
+                            pathA.lineTo(px(cx + 1.5f), px(26.1f))
+                            pathA.lineTo(px(cx + 4.9f), px(27.6f))
+                            pathA.lineTo(px(cx + 1.5f), px(29.1f))
+                            pathA.lineTo(px(cx), px(32.6f))
+                            pathA.lineTo(px(cx - 1.5f), px(29.1f))
+                            pathA.lineTo(px(cx - 4.9f), px(27.6f))
+                            pathA.lineTo(px(cx - 1.5f), px(26.1f))
+                            pathA.close()
+                            drawPath(pathA, Color(0xFFF8FAFC))
+                            drawCircle(phaseColor, px(1.2f), pt(cx, 27.6f))
+                        }
+                    }
                     isCoach && eyeState.isPetting -> {
                         // Dignified calm nod eyes
                         drawLine(Color(0xFFE5E7EB), pt(17.5f, 28.0f), pt(26.2f, 28.6f), px(2.55f), cap = StrokeCap.Round)
@@ -1156,7 +1258,10 @@ fun MascotOrbFace(
                 }
 
                 // Cheek warmth + Cozy Petting Blush (Coach keeps dignified subtle tint vs Partner rosy blush)
-                if (isCoach) {
+                if (isImpressedExpr) {
+                    drawCircle(phaseColor.copy(alpha = 0.34f), px(2.9f), pt(16.2f, 34f))
+                    drawCircle(phaseColor.copy(alpha = 0.34f), px(2.9f), pt(47.8f, 34f))
+                } else if (isCoach) {
                     if (eyeState.isPetting || isCelebration) {
                         drawCircle(phaseColor.copy(alpha = 0.16f), px(2.2f), pt(16.2f, 34f))
                         drawCircle(phaseColor.copy(alpha = 0.16f), px(2.2f), pt(47.8f, 34f))
@@ -1176,7 +1281,7 @@ fun MascotOrbFace(
                 // Dynamic Mouth (animated speech aperture when typing or TTS speaking + rich expression mapping)
                 val talkAperture = talkApertureAnim.value
                 when {
-                    talkAperture > 0.06f && !isSleepPose -> {
+                    talkAperture > 0.06f && !isSleepPose && !isSulkingExpr -> {
                         val cornerXOffset = if (isCoach) 6.6f else 7.8f
                         val leftX = px(32f - cornerXOffset)
                         val rightX = px(32f + cornerXOffset)
@@ -1224,6 +1329,37 @@ fun MascotOrbFace(
                                 join = StrokeJoin.Round
                             )
                         )
+                    }
+                    isSulkingExpr -> {
+                        // Tight pouting inverted arc shifted toward the averted side
+                        pathA.reset()
+                        pathA.moveTo(px(24.8f), px(39.4f))
+                        pathA.cubicTo(px(27.5f), px(36.8f), px(31.8f), px(36.8f), px(34.5f), px(39.4f))
+                        drawPath(pathA, Color(0xFF94A3B8), style = Stroke(px(2.4f), cap = StrokeCap.Round))
+                    }
+                    isGrumpyExpr -> {
+                        // Sharp downturned angry scowl
+                        pathA.reset()
+                        pathA.moveTo(px(24.2f), px(40.4f))
+                        pathA.cubicTo(px(28.5f), px(36.4f), px(35.5f), px(36.4f), px(39.8f), px(40.4f))
+                        drawPath(pathA, Color(0xFFFB7185), style = Stroke(px(2.6f), cap = StrokeCap.Round))
+                    }
+                    isAnnoyedExpr -> {
+                        // Crooked flat annoyed line
+                        drawLine(Color(0xFFD1D5DB), pt(25.5f, 38.8f), pt(38.2f, 37.4f), px(2.4f), cap = StrokeCap.Round)
+                    }
+                    isGuardedExpr -> {
+                        // Short polite/cautious neutral line
+                        drawLine(phaseColor.copy(alpha = 0.9f), pt(27.2f, 38.4f), pt(36.8f, 38.4f), px(2.3f), cap = StrokeCap.Round)
+                    }
+                    isImpressedExpr -> {
+                        // Amazed joyful open D grin
+                        pathA.reset()
+                        pathA.moveTo(px(22.2f), px(36.2f))
+                        pathA.cubicTo(px(25.5f), px(43.2f), px(38.5f), px(43.2f), px(41.8f), px(36.2f))
+                        pathA.close()
+                        drawPath(pathA, phaseColor.copy(alpha = 0.28f))
+                        drawPath(pathA, phaseColor, style = Stroke(px(2.6f), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
                     isCoach && eyeState.isPetting -> {
                         // Subtle stoic half-smile nod
@@ -1304,6 +1440,27 @@ fun MascotOrbFace(
                 }
 
                 // Contextual Props
+                if (isAnnoyedExpr || isGrumpyExpr) {
+                    // Subtle anime-style irritation tick emblem at upper right
+                    val markColor = if (isGrumpyExpr) Color(0xFFFB7185) else Color(0xFFFBBF24)
+                    pathA.reset()
+                    pathA.moveTo(px(47.0f), px(13.8f)); pathA.lineTo(px(49.5f), px(16.2f)); pathA.lineTo(px(47.0f), px(18.6f))
+                    pathB.reset()
+                    pathB.moveTo(px(52.8f), px(13.8f)); pathB.lineTo(px(50.3f), px(16.2f)); pathB.lineTo(px(52.8f), px(18.6f))
+                    drawPath(pathA, markColor, style = Stroke(px(1.8f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(pathB, markColor, style = Stroke(px(1.8f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                if (isSulkingExpr) {
+                    // Subtle pouting cloud puff at upper-right
+                    drawCircle(Color(0xFF94A3B8).copy(alpha = 0.45f), px(2.4f), pt(48.5f, 16.0f))
+                    drawCircle(Color(0xFF94A3B8).copy(alpha = 0.35f), px(1.6f), pt(51.4f, 17.0f))
+                }
+                if (isImpressedExpr) {
+                    drawLine(Color(0xFFFDE68A), pt(12f, 15f), pt(12f, 19.8f), px(1.9f), cap = StrokeCap.Round)
+                    drawLine(Color(0xFFFDE68A), pt(9.6f, 17.4f), pt(14.4f, 17.4f), px(1.9f), cap = StrokeCap.Round)
+                    drawLine(phaseColor, pt(52f, 14f), pt(52f, 19f), px(1.9f), cap = StrokeCap.Round)
+                    drawLine(phaseColor, pt(49.5f, 16.5f), pt(54.5f, 16.5f), px(1.9f), cap = StrokeCap.Round)
+                }
                 if (isCelebration) {
                     drawLine(phaseColor, pt(11f, 18f), pt(15.5f, 20.5f), px(2.4f), cap = StrokeCap.Round)
                     drawLine(phaseColor, pt(53f, 18f), pt(48.5f, 20.5f), px(2.4f), cap = StrokeCap.Round)

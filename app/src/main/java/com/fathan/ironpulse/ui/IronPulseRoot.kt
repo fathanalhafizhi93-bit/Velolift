@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fathan.ironpulse.model.HistoryViewMode
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.ui.components.ActiveAlarmOverlay
@@ -230,6 +231,7 @@ fun IronPulseRoot(
                     var medalSlotTargetCenter by remember { mutableStateOf(Offset.Zero) }
                     var flyingMedalState by remember { mutableStateOf<Pair<MedalTier, Offset>?>(null) }
                     var showExerciseLibraryScreen by remember { mutableStateOf(false) }
+                    var activeHistoryMode by remember { mutableStateOf(HistoryViewMode.CALENDAR) }
 
                     var lastActiveTabForExercisesReset by remember { mutableStateOf(state.activeTab) }
                     LaunchedEffect(state.activeTab, state.selectedExerciseDayKey) {
@@ -239,6 +241,21 @@ fun IronPulseRoot(
                             exercisesListState.scrollToItem(0)
                         }
                         lastActiveTabForExercisesReset = state.activeTab
+                    }
+
+                    LaunchedEffect(
+                        state.activeTab,
+                        showExerciseLibraryScreen,
+                        activeSettingsCategory,
+                        activeHistoryMode
+                    ) {
+                        val subView = when (state.activeTab) {
+                            AppTab.HISTORY -> activeHistoryMode.wireValue
+                            AppTab.EXERCISES -> if (showExerciseLibraryScreen) "library" else "day_exercises"
+                            AppTab.SETTINGS -> activeSettingsCategory?.name ?: "HUB"
+                            else -> null
+                        }
+                        viewModel.reportMascotScreenContext(state.activeTab, subViewTag = subView)
                     }
 
                     val modalBlocking = state.showNamePrompt ||
@@ -378,7 +395,16 @@ fun IronPulseRoot(
                                             listState = historyListState,
                                             landingBurstTick = state.medalLandingBurstTick,
                                             liveSessionElapsedSecondsFlow = viewModel.liveSessionElapsedSecondsFlow,
-                                            onMedalSlotPositioned = { medalSlotTargetCenter = it }
+                                            onMedalSlotPositioned = { medalSlotTargetCenter = it },
+                                            onSubModeChanged = { mode ->
+                                                activeHistoryMode = mode
+                                                if (state.activeTab == AppTab.HISTORY) {
+                                                    viewModel.reportMascotScreenContext(
+                                                        tab = AppTab.HISTORY,
+                                                        subViewTag = mode.wireValue
+                                                    )
+                                                }
+                                            }
                                         )
 
                                         AppTab.EXERCISES -> ExercisesScreen(

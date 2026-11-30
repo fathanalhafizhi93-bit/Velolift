@@ -14,15 +14,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.fathan.ironpulse.data.AppPreferences
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.DayKey
+import com.fathan.ironpulse.model.MascotExpression
 import com.fathan.ironpulse.model.MascotPersonality
+import com.fathan.ironpulse.model.MascotSpeechLine
+import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutLog
+import com.fathan.ironpulse.model.WorkoutLogEntry
+import com.fathan.ironpulse.model.WorkoutSetLog
+import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.TodayMascot
+import com.fathan.ironpulse.ui.screens.HistoryScreen
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
+import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -144,5 +154,119 @@ class MascotCoachAndSettingsTest {
         } finally {
             vmStore.clear()
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun mascotOrbFace_rendersAllNewExpressionsWithoutErrors() {
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        val newExpressions = listOf(
+            MascotExpression.GUARDED,
+            MascotExpression.ANNOYED,
+            MascotExpression.GRUMPY,
+            MascotExpression.SULKING,
+            MascotExpression.IMPRESSED
+        )
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.MATERIAL_YOU,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    androidx.compose.foundation.layout.Row {
+                        newExpressions.forEach { expr ->
+                            MascotOrbFace(
+                                mascot = MascotUiState(
+                                    activeLine = MascotSpeechLine("id_${expr.name}", "Hi", "Sub", expr)
+                                ),
+                                eyeStateFlow = eyeFlow,
+                                animActive = false,
+                                modifier = Modifier.testTag("orb_expr_${expr.name}")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        newExpressions.forEach { expr ->
+            composeRule.onNodeWithTag("orb_expr_${expr.name}").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun historyScreen_switchesBetweenCalendarChartsPrAndMuscleAnalytics() {
+        val sampleLogs = listOf(
+            WorkoutLog(
+                userId = "u1",
+                dateKey = "2026-11-28",
+                dayKey = DayKey.SAT,
+                focusTitle = "Upper Power",
+                completed = true,
+                activeDurationSeconds = 2200,
+                entries = listOf(
+                    WorkoutLogEntry(
+                        exerciseId = "bench",
+                        name = "Bench Press",
+                        muscleGroup = MuscleGroup.DADA,
+                        usesWeight = true,
+                        sets = listOf(
+                            WorkoutSetLog(1, 75.0, 8, completed = true),
+                            WorkoutSetLog(2, 80.0, 5, completed = true)
+                        )
+                    ),
+                    WorkoutLogEntry(
+                        exerciseId = "row",
+                        name = "Barbell Row",
+                        muscleGroup = MuscleGroup.PUNGGUNG,
+                        usesWeight = true,
+                        sets = listOf(
+                            WorkoutSetLog(1, 65.0, 10, completed = true)
+                        )
+                    )
+                )
+            )
+        )
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u1",
+            dataLoading = false,
+            historyLoading = false,
+            todayDateKey = "2026-11-30",
+            workoutHistory = sampleLogs,
+            weeklyStreak = 2
+        )
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.AMOLED_STEALTH,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    HistoryScreen(
+                        state = uiState,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(),
+                        onStartTodayWorkout = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("history_mode_calendar").assertIsDisplayed()
+        composeRule.onNodeWithTag("history_mode_charts_pr").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("volume_trend_card").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("history_mode_muscle").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("muscle_heatmap_card").assertIsDisplayed()
     }
 }

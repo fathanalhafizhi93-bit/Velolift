@@ -377,6 +377,23 @@ class NativeAudioEngine(context: Context) {
                     addSweep(329.63, 349.23, 0.0, 0.07, Wave.SINE, 0.68)
                     addSweep(392.00, 415.30, 0.085, 0.08, Wave.SINE, 0.65)
                 }
+                "guarded" -> {
+                    addSweep(440.00, 466.16, 0.0, 0.055, Wave.TRIANGLE, 0.82)
+                }
+                "annoyed" -> {
+                    addSweep(466.16, 369.99, 0.0, 0.075, Wave.SAWTOOTH, 0.78)
+                }
+                "grumpy" -> {
+                    addSweep(392.00, 293.66, 0.0, 0.07, Wave.SAWTOOTH, 0.88)
+                    addSweep(311.13, 220.00, 0.085, 0.095, Wave.SQUARE, 0.68)
+                }
+                "sulking" -> {
+                    addSweep(261.63, 196.00, 0.0, 0.13, Wave.SINE, 0.70)
+                }
+                "impressed" -> {
+                    addSweep(587.33, 783.99, 0.0, 0.05, Wave.TRIANGLE, 1.0)
+                    addSweep(987.77, 1318.51, 0.06, 0.11, Wave.TRIANGLE, 1.08)
+                }
                 else -> {
                     // Signature Coach crisp command whistle chirp
                     addSweep(554.37, 698.46, 0.0, 0.048, Wave.TRIANGLE, 0.92)
@@ -406,6 +423,23 @@ class NativeAudioEngine(context: Context) {
                 "restday", "night" -> {
                     addSweep(440.0, 493.88, 0.0, 0.065, Wave.SINE, 0.72)
                     addSweep(523.25, 554.37, 0.08, 0.075, Wave.SINE, 0.68)
+                }
+                "guarded" -> {
+                    addSweep(523.25, 554.37, 0.0, 0.055, Wave.SINE, 0.78)
+                }
+                "annoyed" -> {
+                    addSweep(587.33, 440.00, 0.0, 0.075, Wave.TRIANGLE, 0.82)
+                }
+                "grumpy" -> {
+                    addSweep(493.88, 349.23, 0.0, 0.065, Wave.SAWTOOTH, 0.78)
+                    addSweep(369.99, 261.63, 0.08, 0.09, Wave.TRIANGLE, 0.84)
+                }
+                "sulking" -> {
+                    addSweep(329.63, 246.94, 0.0, 0.14, Wave.SINE, 0.68)
+                }
+                "impressed" -> {
+                    addSweep(659.25, 880.0, 0.0, 0.05, Wave.TRIANGLE, 1.0)
+                    addSweep(1046.5, 1396.91, 0.06, 0.11, Wave.SINE, 1.1)
                 }
                 else -> {
                     addSweep(540.0, 680.0, 0.0, 0.048, Wave.TRIANGLE, 0.9)

@@ -32,7 +32,9 @@ import com.fathan.ironpulse.data.PulseMindEngine
 import com.fathan.ironpulse.data.PulseSituation
 import com.fathan.ironpulse.data.ScheduleProfileStore
 import com.fathan.ironpulse.lib.HapticFeedbackHelper
+import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BondStage
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.CustomRingtone
@@ -44,6 +46,7 @@ import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.LOCAL_OFFLINE_UID
+import com.fathan.ironpulse.model.MascotExpression
 import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.MascotSpeechLine
@@ -52,6 +55,7 @@ import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.MedalUnlockEvent
 import com.fathan.ironpulse.model.MonthlyMedalEvaluator
 import com.fathan.ironpulse.model.MonthlyMedalSummary
+import com.fathan.ironpulse.model.NewPrAchievement
 import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.SavedCustomSchedule
 import com.fathan.ironpulse.model.ScheduleLibraryState
@@ -63,6 +67,7 @@ import com.fathan.ironpulse.model.TimerDirection
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.model.VerificationRejectReason
+import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
@@ -148,7 +153,10 @@ enum class MascotReaction {
     TAP_BOUNCE,
     COMBO_EXCITED,
     PET_COZY,
-    TIP
+    TIP,
+    ANNOYED_SHAKE,
+    SULK_TURN,
+    PR_IMPRESSED
 }
 
 @Immutable
@@ -413,6 +421,32 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private var speechCooldownUntilMs: Long = 0L
     private var pendingSpeakEventId: Int = -1
     private var lastSpokenEventId: Int = -1
+    private var currentSubViewTag: String? = null
+    private var currentScreenDetailLabel: String? = null
+    private var lastReportedContextKey: String = ""
+    private var lastContextRemarkAtMs: Long = 0L
+    private var loadedRelationshipUid: String? = null
+
+    private fun ensureMascotRelationshipLoaded(uid: String) {
+        if (uid.isBlank() || loadedRelationshipUid == uid) return
+        loadedRelationshipUid = uid
+        val snap = prefsStore.loadMascotRelationship(uid)
+        _pulseBioState.value = _pulseBioState.value.copy(
+            bond = snap.bondScore,
+            interactionCount = snap.interactionCount,
+            lastMetDayKey = snap.lastMetDayKey
+        )
+    }
+
+    private fun persistMascotRelationship(bio: PulseBioState) {
+        val uid = resolveActiveUid() ?: return
+        prefsStore.saveMascotRelationship(
+            uid = uid,
+            bondScore = bio.bond,
+            interactionCount = bio.interactionCount,
+            lastMetDayKey = bio.lastMetDayKey
+        )
+    }
 
     private data class CoreCloudState(
         val authReady: Boolean,
@@ -564,6 +598,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             prefsStore.setStorageMode(StorageMode.CLOUD)
         }
         val uid = syncUser.uid
+        ensureMascotRelationshipLoaded(uid)
         val nameConfirmed = prefsStore.isNameConfirmed(uid)
         val tutorialSeen = prefsStore.isTutorialSeen(uid)
         _showNamePrompt.value = !nameConfirmed
@@ -613,6 +648,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private fun hydrateLocalOfflineSessionSync() {
         val uid = LOCAL_OFFLINE_UID
         activeSyncedUid = uid
+        ensureMascotRelationshipLoaded(uid)
         _syncError.value = null
         _authError.value = null
         val nameConfirmed = prefsStore.isNameConfirmed(uid)
@@ -951,6 +987,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _syncError.value = null
         val uid = firebaseUser.uid
         activeSyncedUid = uid
+        ensureMascotRelationshipLoaded(uid)
 
         val consumedPreHydration = preHydratedUid == uid
         val preCachedSnapshot = if (consumedPreHydration) preHydratedCached else null
@@ -1264,18 +1301,74 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             haptics.tabSwitch()
         }
         _activeTab.value = tab
+        if (tab != AppTab.HISTORY && tab != AppTab.SETTINGS && tab != AppTab.EXERCISES) {
+            reportMascotScreenContext(tab, subViewTag = null)
+        }
     }
 
     fun openWorkout(focusExerciseId: String? = null) {
         haptics.buttonTap()
         _focusedWorkoutExerciseId.value = focusExerciseId
         _activeTab.value = AppTab.WORKOUT
+        reportMascotScreenContext(AppTab.WORKOUT, subViewTag = null)
     }
 
     fun openExercisesForDay(dayKey: DayKey) {
         haptics.buttonTap()
         _selectedExerciseDayKey.value = dayKey
         _activeTab.value = AppTab.EXERCISES
+        reportMascotScreenContext(AppTab.EXERCISES, subViewTag = "day_exercises")
+    }
+
+    fun reportMascotScreenContext(
+        tab: AppTab,
+        subViewTag: String? = null,
+        detailLabel: String? = null
+    ) {
+        currentSubViewTag = subViewTag
+        currentScreenDetailLabel = detailLabel
+        val contextKey = "${tab.name}|${subViewTag.orEmpty()}"
+        if (contextKey == lastReportedContextKey) return
+        lastReportedContextKey = contextKey
+
+        val now = System.currentTimeMillis()
+        val bio = _pulseBioState.value
+        val curMascot = _mascotState.value
+        if (!initialGreetingFired || _showNamePrompt.value || _tutorialOpen.value) return
+        if (bio.isSulking(now) || curMascot.urgentMood != null) return
+        if (curMascot.timePhase == DayTimePhase.NIGHT) return
+        if (now < speechCooldownUntilMs || now - lastContextRemarkAtMs < 7500L) return
+
+        val prefs = prefsStore.state.value
+        lastContextRemarkAtMs = now
+        mascotQuoteRoll = (mascotQuoteRoll + 1) % 97
+        val decision = PulseMindEngine.evaluateTabContext(
+            prevBio = bio,
+            situation = buildPulseSituation(
+                isPetting = false,
+                tapBurstCount = 0,
+                nowMs = now,
+                isAutoContextEvent = true
+            ),
+            roll = mascotQuoteRoll
+        )
+        val reaction = if (decision.line.expression == MascotExpression.IMPRESSED) {
+            MascotReaction.PR_IMPRESSED
+        } else {
+            MascotReaction.TIP
+        }
+        triggerMascotReactionPulse(
+            kind = reaction,
+            durationMs = 950L,
+            tiltDeg = if (prefs.mascotPersonality == MascotPersonality.COACH) 2.4f else 4.2f
+        )
+        applyPulseMindDecision(
+            decision = decision,
+            playChirp = true,
+            speakTts = false,
+            lockDialogue = false,
+            chirpVolumeScale = 0.70f
+        )
     }
 
     fun setSelectedExerciseDay(dayKey: DayKey) {
@@ -1836,26 +1929,36 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
             val nowElapsed = SystemClock.elapsedRealtime()
             val nowEpoch = System.currentTimeMillis()
+            val priorLogsSnapshot = _workoutHistory.value
+            val todayEntriesBefore = currentTodayEntriesSnapshot()
+            var targetEntryAfter: WorkoutLogEntry? = null
+            var targetSetAfter: WorkoutSetLog? = null
             var becameCompleted = false
             var nextCompletedCount = 0
             var nextTotalCount = 0
             mutateTodayEntries { entries ->
                 val mapped = entries.map { entry ->
                     if (entry.exerciseId != exerciseId) entry
-                    else entry.copy(
-                        sets = entry.sets.map { s ->
-                            if (s.setNumber != setNumber) s
-                            else {
-                                val nextDone = !s.completed
-                                if (nextDone) becameCompleted = true
-                                s.copy(
-                                    completed = nextDone,
-                                    medalVerified = if (nextDone) medalVerifiedSet else true,
-                                    completedAtEpochMs = if (nextDone) nowEpoch else 0L
-                                )
+                    else {
+                        val updatedEntry = entry.copy(
+                            sets = entry.sets.map { s ->
+                                if (s.setNumber != setNumber) s
+                                else {
+                                    val nextDone = !s.completed
+                                    if (nextDone) becameCompleted = true
+                                    val nextSet = s.copy(
+                                        completed = nextDone,
+                                        medalVerified = if (nextDone) medalVerifiedSet else true,
+                                        completedAtEpochMs = if (nextDone) nowEpoch else 0L
+                                    )
+                                    targetSetAfter = nextSet
+                                    nextSet
+                                }
                             }
-                        }
-                    )
+                        )
+                        targetEntryAfter = updatedEntry
+                        updatedEntry
+                    }
                 }
                 nextTotalCount = mapped.sumOf { it.sets.size }
                 nextCompletedCount = mapped.sumOf { e -> e.sets.count { it.completed } }
@@ -1882,10 +1985,31 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _cooldownUntilMs.value = System.currentTimeMillis() + (WorkoutIntegrityEvaluator.SET_COOLDOWN_SECONDS * 1000L)
                     _cooldownSeconds.value = WorkoutIntegrityEvaluator.SET_COOLDOWN_SECONDS
                 }
+
+                val newPr = if (targetEntryAfter != null && targetSetAfter != null) {
+                    WorkoutAnalyticsEvaluator.detectNewPrsInSet(
+                        exerciseName = targetEntryAfter!!.name,
+                        completedSet = targetSetAfter!!,
+                        trackingMode = targetEntryAfter!!.trackingMode,
+                        usesWeight = targetEntryAfter!!.usesWeight,
+                        priorLogs = priorLogsSnapshot,
+                        todayEntriesBeforeSet = todayEntriesBefore,
+                        todayDateKey = curDate
+                    )
+                } else null
+
+                val updatedBio = PulseMindEngine.recordSetCompleted(
+                    prevBio = _pulseBioState.value,
+                    todayDateKey = curDate,
+                    isNewPr = newPr != null
+                )
+                _pulseBioState.value = updatedBio
+                persistMascotRelationship(updatedBio)
+
                 val pct = if (nextTotalCount > 0) (nextCompletedCount * 100) / nextTotalCount else 0
                 val isAllDone = nextTotalCount > 0 && nextCompletedCount == nextTotalCount
                 val mood = when {
-                    isAllDone -> {
+                    newPr != null || isAllDone -> {
                         haptics.workoutComplete()
                         MascotMood.CELEBRATE
                     }
@@ -1899,7 +2023,31 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 triggerAutoRestIfEnabled(exerciseId)
-                updateMascotSpeech(forceMood = mood, playChirp = true, speakTts = true, bypassLock = isAllDone)
+                if (newPr != null) {
+                    triggerMascotReactionPulse(
+                        kind = MascotReaction.PR_IMPRESSED,
+                        durationMs = 1300L,
+                        tiltDeg = 0f
+                    )
+                    val decision = PulseMindEngine.evaluateInteraction(
+                        prevBio = updatedBio,
+                        situation = buildPulseSituation(
+                            isPetting = false,
+                            tapBurstCount = 0,
+                            nowMs = nowEpoch,
+                            justAchievedPr = newPr
+                        ),
+                        roll = mascotQuoteRoll
+                    )
+                    applyPulseMindDecision(
+                        decision = decision,
+                        playChirp = true,
+                        speakTts = true,
+                        lockDialogue = true
+                    )
+                } else {
+                    updateMascotSpeech(forceMood = mood, playChirp = true, speakTts = true, bypassLock = isAllDone)
+                }
                 evaluateAndTriggerMedalUnlock()
             } else {
                 refreshMascotDialogueOnly()
@@ -1930,26 +2078,36 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
+            val priorLogsSnapshot = _workoutHistory.value
+            val todayEntriesBefore = currentTodayEntriesSnapshot()
+            var targetEntryAfter: WorkoutLogEntry? = null
+            var targetSetAfter: WorkoutSetLog? = null
             var becameCompleted = false
             var nextCompletedCount = 0
             var nextTotalCount = 0
             mutateTodayEntries { entries ->
                 val mapped = entries.map { entry ->
                     if (entry.exerciseId != exerciseId) entry
-                    else entry.copy(
-                        sets = entry.sets.map { s ->
-                            if (s.setNumber != setNumber) s
-                            else {
-                                if (!s.completed) becameCompleted = true
-                                s.copy(
-                                    durationSeconds = safeDuration,
-                                    completed = true,
-                                    medalVerified = true,
-                                    completedAtEpochMs = nowEpoch
-                                )
+                    else {
+                        val updatedEntry = entry.copy(
+                            sets = entry.sets.map { s ->
+                                if (s.setNumber != setNumber) s
+                                else {
+                                    if (!s.completed) becameCompleted = true
+                                    val nextSet = s.copy(
+                                        durationSeconds = safeDuration,
+                                        completed = true,
+                                        medalVerified = true,
+                                        completedAtEpochMs = nowEpoch
+                                    )
+                                    targetSetAfter = nextSet
+                                    nextSet
+                                }
                             }
-                        }
-                    )
+                        )
+                        targetEntryAfter = updatedEntry
+                        updatedEntry
+                    }
                 }
                 nextTotalCount = mapped.sumOf { it.sets.size }
                 nextCompletedCount = mapped.sumOf { e -> e.sets.count { it.completed } }
@@ -1958,10 +2116,54 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             if (becameCompleted) {
                 _cooldownUntilMs.value = System.currentTimeMillis() + (WorkoutIntegrityEvaluator.SET_COOLDOWN_SECONDS * 1000L)
                 _cooldownSeconds.value = WorkoutIntegrityEvaluator.SET_COOLDOWN_SECONDS
+                val newPr = if (targetEntryAfter != null && targetSetAfter != null) {
+                    WorkoutAnalyticsEvaluator.detectNewPrsInSet(
+                        exerciseName = targetEntryAfter!!.name,
+                        completedSet = targetSetAfter!!,
+                        trackingMode = targetEntryAfter!!.trackingMode,
+                        usesWeight = targetEntryAfter!!.usesWeight,
+                        priorLogs = priorLogsSnapshot,
+                        todayEntriesBeforeSet = todayEntriesBefore,
+                        todayDateKey = curDate
+                    )
+                } else null
+
+                val updatedBio = PulseMindEngine.recordSetCompleted(
+                    prevBio = _pulseBioState.value,
+                    todayDateKey = curDate,
+                    isNewPr = newPr != null
+                )
+                _pulseBioState.value = updatedBio
+                persistMascotRelationship(updatedBio)
+
                 val isAllDone = nextTotalCount > 0 && nextCompletedCount == nextTotalCount
-                val mood = if (isAllDone) MascotMood.CELEBRATE else MascotMood.CLAP
+                val mood = if (newPr != null || isAllDone) MascotMood.CELEBRATE else MascotMood.CLAP
                 triggerAutoRestIfEnabled(exerciseId)
-                updateMascotSpeech(forceMood = mood, playChirp = true, speakTts = true, bypassLock = isAllDone)
+                if (newPr != null) {
+                    triggerMascotReactionPulse(
+                        kind = MascotReaction.PR_IMPRESSED,
+                        durationMs = 1300L,
+                        tiltDeg = 0f
+                    )
+                    val decision = PulseMindEngine.evaluateInteraction(
+                        prevBio = updatedBio,
+                        situation = buildPulseSituation(
+                            isPetting = false,
+                            tapBurstCount = 0,
+                            nowMs = nowEpoch,
+                            justAchievedPr = newPr
+                        ),
+                        roll = mascotQuoteRoll
+                    )
+                    applyPulseMindDecision(
+                        decision = decision,
+                        playChirp = true,
+                        speakTts = true,
+                        lockDialogue = true
+                    )
+                } else {
+                    updateMascotSpeech(forceMood = mood, playChirp = true, speakTts = true, bypassLock = isAllDone)
+                }
                 evaluateAndTriggerMedalUnlock()
             }
         }
@@ -3329,7 +3531,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildPulseSituation(
         isPetting: Boolean,
         tapBurstCount: Int,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        justAchievedPr: NewPrAchievement? = null,
+        isAutoContextEvent: Boolean = false
     ): PulseSituation {
         val prefs = prefsStore.state.value
         val phase = GymModelHelpers.resolveDayTimePhase(prefs.todayThemeMode)
@@ -3339,6 +3543,18 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val rest = RestTimerService.state.value
         val runningExId = _exerciseTimers.value.entries.firstOrNull { it.value.running }?.key
         val runningName = runningExId?.let { id -> entries.firstOrNull { it.exerciseId == id }?.name }
+
+        val mergedLogs = WorkoutAnalyticsEvaluator.mergeWorkoutLogs(_workoutHistory.value, _todayLog.value)
+        val prs = WorkoutAnalyticsEvaluator.computePersonalRecords(mergedLogs, _todayDateKey.value)
+        val muscleSummary = WorkoutAnalyticsEvaluator.computeMuscleAnalytics(
+            logs = mergedLogs,
+            period = AnalyticsPeriod.DAYS_30,
+            todayDateKey = _todayDateKey.value
+        )
+        val pushPullRatio = if (muscleSummary.pullSets > 0) {
+            muscleSummary.pushSets.toFloat() / muscleSummary.pullSets.toFloat()
+        } else null
+
         return PulseSituation(
             lang = prefs.lang,
             personality = prefs.mascotPersonality,
@@ -3355,7 +3571,16 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             runningExerciseName = runningName,
             isPetting = isPetting,
             tapBurstCount = tapBurstCount,
-            nowMs = nowMs
+            nowMs = nowMs,
+            subViewTag = currentSubViewTag,
+            screenDetailLabel = currentScreenDetailLabel,
+            topPr = prs.firstOrNull(),
+            recentPrName = prs.firstOrNull { it.isRecentPr }?.name,
+            dominantMuscle = muscleSummary.dominantMuscle,
+            undertrainedMuscle = muscleSummary.undertrainedMuscle,
+            pushPullRatio = pushPullRatio,
+            justAchievedPr = justAchievedPr,
+            isAutoContextEvent = isAutoContextEvent
         )
     }
 
@@ -3367,6 +3592,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         chirpVolumeScale: Float = 1f
     ) {
         _pulseBioState.value = decision.nextBioState
+        persistMascotRelationship(decision.nextBioState)
         val prefs = prefsStore.state.value
         val cal = Calendar.getInstance()
         val phase = GymModelHelpers.resolveDayTimePhase(prefs.todayThemeMode, cal)
@@ -3425,7 +3651,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
     fun tapMascot() {
         val now = System.currentTimeMillis()
-        if (now < speechCooldownUntilMs) {
+        val prevBio = _pulseBioState.value
+        val wasSulking = prevBio.isSulking(now)
+        if (now < speechCooldownUntilMs && !wasSulking) {
             return
         }
         haptics.buttonTap()
@@ -3434,7 +3662,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val personality = prefs.mascotPersonality
         val phase = GymModelHelpers.resolveDayTimePhase(prefs.todayThemeMode, cal)
 
-        while (tapTimestampsMs.isNotEmpty() && now - tapTimestampsMs.first() > 5000L) {
+        while (tapTimestampsMs.isNotEmpty() && now - tapTimestampsMs.first() > 6500L) {
             tapTimestampsMs.removeFirst()
         }
         tapTimestampsMs.addLast(now)
@@ -3449,7 +3677,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         mascotQuoteRoll = (mascotQuoteRoll + 1 + (0..9).random()) % 97
 
         val decision = PulseMindEngine.evaluateInteraction(
-            prevBio = _pulseBioState.value,
+            prevBio = prevBio,
             situation = buildPulseSituation(
                 isPetting = false,
                 tapBurstCount = burstCount,
@@ -3478,39 +3706,72 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        val expr = decision.line.expression
         val nextPose = decision.suggestedPose ?: _mascotState.value.activeTimePose
-        val isNextClosed = decision.mood in CLOSED_EYE_MOODS || nextPose in CLOSED_EYE_POSES
-        if (burstCount >= 3 || mascotComboCount >= 3) {
-            val comboTilt = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) {
-                if (mascotComboCount % 2 == 0) 3.4f else -3.4f
-            } else {
-                if (mascotComboCount % 2 == 0) 6.5f else -6.5f
+        val isNextClosed = decision.mood in CLOSED_EYE_MOODS ||
+            nextPose in CLOSED_EYE_POSES ||
+            expr == MascotExpression.SULKING
+
+        when {
+            expr == MascotExpression.SULKING -> {
+                triggerMascotReactionPulse(
+                    kind = MascotReaction.SULK_TURN,
+                    durationMs = 960L,
+                    combo = burstCount,
+                    tiltDeg = 0f
+                )
             }
-            triggerMascotReactionPulse(
-                kind = MascotReaction.COMBO_EXCITED,
-                durationMs = 1100L,
-                combo = maxOf(burstCount, mascotComboCount),
-                tiltDeg = comboTilt
-            )
-        } else {
-            val tiltStep = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) {
-                listOf(-2.8f, 2.8f).random()
-            } else {
-                listOf(-5.2f, 5.2f).random()
+            expr == MascotExpression.ANNOYED || expr == MascotExpression.GRUMPY -> {
+                triggerMascotReactionPulse(
+                    kind = MascotReaction.ANNOYED_SHAKE,
+                    durationMs = 740L,
+                    combo = burstCount,
+                    tiltDeg = if (mascotComboCount % 2 == 0) 4.4f else -4.4f
+                )
             }
-            triggerMascotReactionPulse(
-                kind = MascotReaction.TAP_BOUNCE,
-                durationMs = 740L,
-                combo = burstCount,
-                tiltDeg = tiltStep
-            )
+            expr == MascotExpression.IMPRESSED -> {
+                triggerMascotReactionPulse(
+                    kind = MascotReaction.PR_IMPRESSED,
+                    durationMs = 1100L,
+                    combo = burstCount,
+                    tiltDeg = 0f
+                )
+            }
+            burstCount >= 3 || mascotComboCount >= 3 -> {
+                val comboTilt = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) {
+                    if (mascotComboCount % 2 == 0) 3.4f else -3.4f
+                } else {
+                    if (mascotComboCount % 2 == 0) 6.5f else -6.5f
+                }
+                triggerMascotReactionPulse(
+                    kind = MascotReaction.COMBO_EXCITED,
+                    durationMs = 1100L,
+                    combo = maxOf(burstCount, mascotComboCount),
+                    tiltDeg = comboTilt
+                )
+            }
+            else -> {
+                val tiltStep = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) {
+                    listOf(-2.8f, 2.8f).random()
+                } else {
+                    listOf(-5.2f, 5.2f).random()
+                }
+                triggerMascotReactionPulse(
+                    kind = MascotReaction.TAP_BOUNCE,
+                    durationMs = 740L,
+                    combo = burstCount,
+                    tiltDeg = tiltStep
+                )
+            }
         }
 
+        val sulkQuiet = expr == MascotExpression.SULKING && wasSulking
         applyPulseMindDecision(
             decision = decision,
-            playChirp = true,
-            speakTts = true,
-            lockDialogue = true
+            playChirp = !sulkQuiet || burstCount % 2 == 1,
+            speakTts = !sulkQuiet,
+            lockDialogue = true,
+            chirpVolumeScale = if (expr == MascotExpression.SULKING) 0.58f else 1f
         )
     }
 
@@ -3541,12 +3802,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             ),
             roll = mascotQuoteRoll
         )
+        val expr = decision.line.expression
+        val cozyPetAllowed = expr != MascotExpression.GUARDED && expr != MascotExpression.SULKING
         val nextTick = _mascotEyeState.value.reactionTick + 1
         _mascotEyeState.value = _mascotEyeState.value.copy(
-            isPetting = true,
-            reactionKind = MascotReaction.PET_COZY,
+            isPetting = cozyPetAllowed,
+            reactionKind = if (cozyPetAllowed) MascotReaction.PET_COZY else MascotReaction.TAP_BOUNCE,
             reactionTick = nextTick,
-            headTiltDeg = 0f,
+            headTiltDeg = if (cozyPetAllowed) 0f else 3.2f,
             glanceX = 0f,
             glanceY = 0f
         )
@@ -3559,7 +3822,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         )
         mascotReactionClearJob = viewModelScope.launch {
             delay(2200L)
-            if (_mascotEyeState.value.isPetting) {
+            if (_mascotEyeState.value.isPetting || _mascotEyeState.value.reactionKind != MascotReaction.NONE) {
                 _mascotEyeState.value = _mascotEyeState.value.copy(
                     isPetting = false,
                     reactionKind = MascotReaction.NONE,
@@ -3925,6 +4188,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
         internal fun isMascotClosedEyeState(mascot: MascotUiState, eye: MascotEyeState): Boolean {
             if (eye.isPetting) return true
+            if (mascot.activeLine.expression == MascotExpression.SULKING) return true
             val urgent = mascot.urgentMood
             if (urgent != null) return urgent in CLOSED_EYE_MOODS
             return mascot.activeTimePose in CLOSED_EYE_POSES

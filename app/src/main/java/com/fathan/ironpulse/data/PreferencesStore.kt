@@ -279,6 +279,37 @@ class PreferencesStore(context: Context) {
             .apply()
     }
 
+    fun loadMascotRelationship(uid: String): MascotRelationshipSnapshot {
+        val safeUid = uid.ifBlank { "default" }
+        val prefix = "mascot_rel_$safeUid"
+        return MascotRelationshipSnapshot(
+            bondScore = prefs.getFloat("${prefix}_bond", DEFAULT_INITIAL_BOND_SCORE).coerceIn(0.08f, 1f),
+            interactionCount = prefs.getInt("${prefix}_cnt", 0).coerceAtLeast(0),
+            lastMetDayKey = prefs.getString("${prefix}_day", "").orEmpty()
+        )
+    }
+
+    fun saveMascotRelationship(
+        uid: String,
+        bondScore: Float,
+        interactionCount: Int,
+        lastMetDayKey: String
+    ) {
+        val safeUid = uid.ifBlank { "default" }
+        val prefix = "mascot_rel_$safeUid"
+        prefs.edit()
+            .putFloat("${prefix}_bond", bondScore.coerceIn(0.08f, 1f))
+            .putInt("${prefix}_cnt", interactionCount.coerceAtLeast(0))
+            .putString("${prefix}_day", lastMetDayKey)
+            .apply()
+    }
+
+    data class MascotRelationshipSnapshot(
+        val bondScore: Float = DEFAULT_INITIAL_BOND_SCORE,
+        val interactionCount: Int = 0,
+        val lastMetDayKey: String = ""
+    )
+
     data class SessionGuardSnapshot(
         val firstSetElapsedMs: Long = 0L,
         val lastVerifiedSetElapsedMs: Long = 0L,
@@ -286,6 +317,7 @@ class PreferencesStore(context: Context) {
     )
 
     companion object {
+        const val DEFAULT_INITIAL_BOND_SCORE = 0.16f
         private const val PREFS_NAME = "ironpulse_ui_prefs_v1"
         private const val KEY_LANG = "lang"
         private const val KEY_CLOCK_FORMAT = "clock_format"

@@ -32,10 +32,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,12 +50,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.HistoryViewMode
 import com.fathan.ironpulse.model.MonthlyMedalEvaluator
 import com.fathan.ironpulse.model.VerificationRejectReason
+import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
@@ -93,7 +98,8 @@ fun HistoryScreen(
     listState: LazyListState = rememberLazyListState(),
     landingBurstTick: Int = 0,
     liveSessionElapsedSecondsFlow: StateFlow<Int>? = null,
-    onMedalSlotPositioned: (Offset) -> Unit = {}
+    onMedalSlotPositioned: (Offset) -> Unit = {},
+    onSubModeChanged: (HistoryViewMode) -> Unit = {}
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -102,6 +108,14 @@ fun HistoryScreen(
     val todayCal = remember(state.todayDateKey) { parseDateKeyToCalendar(state.todayDateKey) }
     val currentYear = todayCal.get(Calendar.YEAR)
     val currentMonth = todayCal.get(Calendar.MONTH)
+
+    var historyMode by rememberSaveable { mutableStateOf(HistoryViewMode.CALENDAR) }
+    var analyticsPeriod by rememberSaveable { mutableStateOf(AnalyticsPeriod.DAYS_30) }
+    LaunchedEffect(historyMode, tabActive) {
+        if (tabActive) {
+            onSubModeChanged(historyMode)
+        }
+    }
 
     var viewYear by remember(currentYear, currentMonth) { mutableIntStateOf(currentYear) }
     var viewMonth by remember(currentYear, currentMonth) { mutableIntStateOf(currentMonth) }
@@ -117,18 +131,7 @@ fun HistoryScreen(
     }
 
     val mergedLogs = remember(state.workoutHistory, state.todayLog) {
-        val byDate = LinkedHashMap<String, WorkoutLog>(state.workoutHistory.size + 1)
-        state.workoutHistory.forEach { byDate[it.dateKey] = it }
-        val today = state.todayLog
-        if (today != null) {
-            val existing = byDate[today.dateKey]
-            val todayDone = today.entries.sumOf { e -> e.sets.count { it.completed } }
-            val existingDone = existing?.entries?.sumOf { e -> e.sets.count { it.completed } } ?: -1
-            if (existing == null || todayDone >= existingDone) {
-                byDate[today.dateKey] = today
-            }
-        }
-        byDate.values.toList()
+        WorkoutAnalyticsEvaluator.mergeWorkoutLogs(state.workoutHistory, state.todayLog)
     }
 
     val logsByDate = remember(mergedLogs) {
@@ -244,6 +247,42 @@ fun HistoryScreen(
             )
         }
 
+        // 1. Sub-view Mode Switcher (Calendar / Charts & PR / Muscle Analytics)
+        item(key = "history_mode_switcher", contentType = "mode_switcher") {
+            HistoryModeSwitcher(
+                selectedMode = historyMode,
+                onSelectMode = { historyMode = it },
+                lang = lang,
+                modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+            )
+        }
+
+        when (historyMode) {
+            HistoryViewMode.CHARTS_AND_PR -> {
+                historyChartsAndPrItems(
+                    mergedLogs = mergedLogs,
+                    todayDateKey = state.todayDateKey,
+                    period = analyticsPeriod,
+                    onSelectPeriod = { analyticsPeriod = it },
+                    lang = lang,
+                    tabActive = tabActive,
+                    noAnim = noAnim
+                )
+            }
+
+            HistoryViewMode.MUSCLE_ANALYTICS -> {
+                historyMuscleAnalyticsItems(
+                    mergedLogs = mergedLogs,
+                    todayDateKey = state.todayDateKey,
+                    period = analyticsPeriod,
+                    onSelectPeriod = { analyticsPeriod = it },
+                    lang = lang,
+                    tabActive = tabActive,
+                    noAnim = noAnim
+                )
+            }
+
+            HistoryViewMode.CALENDAR -> {
         // Header Card
         item(key = "history_header", contentType = "header") {
             Column(
@@ -780,6 +819,8 @@ fun HistoryScreen(
                         }
                     }
                 }
+            }
+        }
             }
         }
     }

@@ -473,8 +473,65 @@ enum class MascotExpression {
     CALM,
     TEASING,
     SERIOUS,
-    DETERMINED
+    DETERMINED,
+    GUARDED,
+    ANNOYED,
+    GRUMPY,
+    SULKING,
+    IMPRESSED
 }
+
+enum class BondStage(val minScore: Float) {
+    STRANGER(0f),
+    ACQUAINTANCE(0.32f),
+    PARTNER(0.60f),
+    BONDED(0.84f);
+
+    fun label(lang: AppLanguage): String = when (this) {
+        STRANGER -> lang.t("Baru Kenal", "New Acquaintance")
+        ACQUAINTANCE -> lang.t("Mulai Akrab", "Warming Up")
+        PARTNER -> lang.t("Rekan Latihan", "Training Partner")
+        BONDED -> lang.t("Sahabat Sejati", "Trusted Bond")
+    }
+
+    companion object {
+        fun fromScore(score: Float): BondStage = when {
+            score >= BONDED.minScore -> BONDED
+            score >= PARTNER.minScore -> PARTNER
+            score >= ACQUAINTANCE.minScore -> ACQUAINTANCE
+            else -> STRANGER
+        }
+    }
+}
+
+enum class HistoryViewMode(val wireValue: String) {
+    CALENDAR("calendar"),
+    CHARTS_AND_PR("charts_pr"),
+    MUSCLE_ANALYTICS("muscle_analytics")
+}
+
+enum class AnalyticsPeriod(
+    val days: Int?,
+    val shortId: String,
+    val shortEn: String,
+    val labelId: String,
+    val labelEn: String
+) {
+    DAYS_7(7, "7H", "7D", "7 Hari", "7 Days"),
+    DAYS_30(30, "30H", "30D", "30 Hari", "30 Days"),
+    DAYS_90(90, "90H", "90D", "90 Hari", "90 Days"),
+    ALL_TIME(null, "Semua", "All", "Semua Waktu", "All Time");
+
+    fun shortLabel(lang: AppLanguage): String = lang.t(shortId, shortEn)
+    fun label(lang: AppLanguage): String = lang.t(labelId, labelEn)
+}
+
+@Immutable
+data class MascotScreenContext(
+    val tabName: String = "TODAY",
+    val subViewTag: String? = null,
+    val detailLabel: String? = null
+)
 
 @Immutable
 data class MascotSpeechLine(
