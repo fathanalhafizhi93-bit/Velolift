@@ -185,10 +185,10 @@ jobs:
           fi
 
       - name: Run unit & Robolectric tests
-        run: gradle :app:testDebugUnitTest --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m -XX:MaxMetaspaceSize=512m"
+        run: gradle :app:testDebugUnitTest --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m"
 
       - name: Build Debug and Release APKs
-        run: gradle :app:assembleDebug :app:assembleRelease --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m -XX:MaxMetaspaceSize=512m"
+        run: gradle :app:assembleDebug :app:assembleRelease --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m"
 
       - name: Stage APK artifacts
         run: |
