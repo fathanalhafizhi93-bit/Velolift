@@ -26,9 +26,12 @@ import com.fathan.ironpulse.data.MascotDialogues
 import com.fathan.ironpulse.data.PreferencesStore
 import com.fathan.ironpulse.data.PresetExerciseTemplate
 import com.fathan.ironpulse.data.ProgramTemplatePresets
+import com.fathan.ironpulse.data.PulseBioState
+import com.fathan.ironpulse.data.PulseMindDecision
+import com.fathan.ironpulse.data.PulseMindEngine
+import com.fathan.ironpulse.data.PulseSituation
 import com.fathan.ironpulse.data.ScheduleProfileStore
 import com.fathan.ironpulse.lib.HapticFeedbackHelper
-import com.fathan.ironpulse.model.ActiveSetReminderTarget
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.ColorPairTemplate
@@ -40,11 +43,11 @@ import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
-import com.fathan.ironpulse.model.MascotCoachEvaluator
+import com.fathan.ironpulse.model.LOCAL_OFFLINE_UID
 import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.MascotPersonality
-import com.fathan.ironpulse.model.MascotProgressionSuggestion
 import com.fathan.ironpulse.model.MascotSpeechLine
+import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.MedalUnlockEvent
 import com.fathan.ironpulse.model.MonthlyMedalEvaluator
@@ -196,6 +199,7 @@ data class IronPulseUiState(
     val authError: String? = null,
     val syncError: String? = null,
     val isOffline: Boolean = false,
+    val storageMode: StorageMode = StorageMode.UNSELECTED,
     val profile: UserProfile? = null,
     val schedules: Map<DayKey, DaySchedule> = emptyMap(),
     val customRingtones: List<CustomRingtone> = emptyList(),
@@ -221,9 +225,6 @@ data class IronPulseUiState(
     val hasNotificationPermission: Boolean = true,
     val canScheduleExactAlarms: Boolean = true,
     val mascot: MascotUiState = MascotUiState(),
-    val mascotHubOpen: Boolean = false,
-    val mascotProgressionSuggestions: List<MascotProgressionSuggestion> = emptyList(),
-    val nextPendingSetTarget: ActiveSetReminderTarget? = null,
     val savedCustomSchedules: List<SavedCustomSchedule> = emptyList(),
     val activeScheduleProfileId: String? = null,
     val activeScheduleProfileName: String? = null,
@@ -245,6 +246,7 @@ data class IronPulseUiState(
     val liveSessionElapsedSeconds: Int = 0
 ) {
     val isSignedIn: Boolean get() = userUid != null
+    val isLocalMode: Boolean get() = storageMode == StorageMode.LOCAL
 }
 
 class GymViewModel(application: Application) : AndroidViewModel(application) {
@@ -305,8 +307,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         MascotUiState(personality = prefsStore.state.value.mascotPersonality)
     )
     private val _mascotEyeState = MutableStateFlow(MascotEyeState())
-    private val _mascotHubOpen = MutableStateFlow(false)
-    private val _appliedProgressionIds = MutableStateFlow<Set<String>>(emptySet())
+    private val _pulseBioState = MutableStateFlow(PulseBioState())
     private val _scheduleLibrary = MutableStateFlow(ScheduleLibraryState())
     private val _applyingScheduleProfile = MutableStateFlow(false)
     private val _liveSessionElapsedSeconds = MutableStateFlow(0)
@@ -375,7 +376,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private val scheduleEditSeq = AtomicLong(0L)
     private var testUserUidOverride: String? = null
 
-    private fun resolveActiveUid(): String? = _user.value?.uid ?: testUserUidOverride
+    private fun resolveActiveUid(): String? =
+        _user.value?.uid
+            ?: (if (prefsStore.state.value.storageMode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null)
+            ?: testUserUidOverride
+
+    private fun isLocalOnlySession(uid: String? = resolveActiveUid()): Boolean =
+        _user.value == null && (uid == LOCAL_OFFLINE_UID || testUserUidOverride != null)
 
     @VisibleForTesting
     internal fun seedSchedulesForTesting(
@@ -388,28 +395,12 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _dataLoading.value = false
     }
 
-    @VisibleForTesting
-    internal fun seedMascotCoachingDataForTesting(
-        uid: String,
-        schedules: Map<DayKey, DaySchedule>,
-        workoutHistory: List<WorkoutLog>,
-        todayLog: WorkoutLog? = null
-    ) {
-        testUserUidOverride = uid
-        pendingScheduleEdits.clear()
-        _appliedProgressionIds.value = emptySet()
-        _schedules.value = schedules
-        _workoutHistory.value = workoutHistory
-        _todayLog.value = todayLog
-        _dataLoading.value = false
-        _historyLoading.value = false
-    }
-
     // Mascot internal timers & pools
     private var mascotPhasePoseIdx: Int = 0
     private var mascotQuoteRoll: Int = (0..96).random()
     private val recentPoseIndices = ArrayDeque<Int>()
     private val recentLineIds = ArrayDeque<String>()
+    private val tapTimestampsMs = ArrayDeque<Long>()
     private var dialogueLockedUntilMs: Long = 0L
     private var lastAutoChatAtMs: Long = 0L
     private var lastSilentPoseAtMs: Long = 0L
@@ -422,14 +413,6 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private var speechCooldownUntilMs: Long = 0L
     private var pendingSpeakEventId: Int = -1
     private var lastSpokenEventId: Int = -1
-
-    // Rest timer voice countdown & active-set reminder tracking
-    private val restCountdownSpokenMarks = mutableSetOf<Int>()
-    private var lastRestCountdownActive = false
-    private var lastRestCountdownObservedRemaining = 0
-    private var lastReminderObservedCompletedCount = 0
-    private var lastReminderSetCompletedAtMs = 0L
-    private var lastActiveSetReminderFiredAtMs = 0L
 
     private data class CoreCloudState(
         val authReady: Boolean,
@@ -451,8 +434,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val timePhase: DayTimePhase,
         val todayLog: WorkoutLog?,
         val workoutHistory: List<WorkoutLog>,
-        val weeklyStreak: Int,
-        val appliedProgressionIds: Set<String>
+        val weeklyStreak: Int
     )
 
     private data class ShellUiState(
@@ -472,8 +454,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val canExactAlarm: Boolean,
         val mascot: MascotUiState,
         val pendingMedalUnlock: MedalUnlockEvent?,
-        val medalLandingBurstTick: Int,
-        val mascotHubOpen: Boolean
+        val medalLandingBurstTick: Int
     )
 
     private val cloudFlow = combine(
@@ -509,7 +490,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _workoutHistory
     ) { d, dt, phase, tl, wh ->
         arrayOf(d, dt, phase, tl, wh)
-    }.combine(combine(_weeklyStreak, _appliedProgressionIds) { streak, applied -> streak to applied }) { arr, extras ->
+    }.combine(_weeklyStreak) { arr, streak ->
         @Suppress("UNCHECKED_CAST")
         WorkoutRuntimeState(
             todayDayKey = arr[0] as DayKey,
@@ -517,8 +498,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             timePhase = arr[2] as DayTimePhase,
             todayLog = arr[3] as WorkoutLog?,
             workoutHistory = arr[4] as List<WorkoutLog>,
-            weeklyStreak = extras.first,
-            appliedProgressionIds = extras.second
+            weeklyStreak = streak
         )
     }
 
@@ -535,8 +515,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         combine(_hasNotifPerm, _canExactAlarm, _mascotState) { hn, ce, ms ->
             Triple(hn, ce, ms)
         },
-        combine(_pendingMedalUnlock, _medalLandingBurstTick, _mascotHubOpen) { pm, lb, mh ->
-            Triple(pm, lb, mh)
+        combine(_pendingMedalUnlock, _medalLandingBurstTick) { pm, lb ->
+            pm to lb
         }
     ) { g1, g2, g3, g4, g5 ->
         @Suppress("UNCHECKED_CAST")
@@ -557,8 +537,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             canExactAlarm = g4.second,
             mascot = g4.third,
             pendingMedalUnlock = g5.first,
-            medalLandingBurstTick = g5.second,
-            mascotHubOpen = g5.third
+            medalLandingBurstTick = g5.second
         )
     }
 
@@ -573,9 +552,16 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _user.value = syncUser
         _authReady.value = true
         if (syncUser == null) {
-            _dataLoading.value = false
-            _historyLoading.value = false
+            if (prefsStore.state.value.storageMode == StorageMode.LOCAL) {
+                hydrateLocalOfflineSessionSync()
+            } else {
+                _dataLoading.value = false
+                _historyLoading.value = false
+            }
             return
+        }
+        if (prefsStore.state.value.storageMode != StorageMode.CLOUD) {
+            prefsStore.setStorageMode(StorageMode.CLOUD)
         }
         val uid = syncUser.uid
         val nameConfirmed = prefsStore.isNameConfirmed(uid)
@@ -624,8 +610,69 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun hydrateLocalOfflineSessionSync() {
+        val uid = LOCAL_OFFLINE_UID
+        activeSyncedUid = uid
+        _syncError.value = null
+        _authError.value = null
+        val nameConfirmed = prefsStore.isNameConfirmed(uid)
+        val tutorialSeen = prefsStore.isTutorialSeen(uid)
+        _showNamePrompt.value = !nameConfirmed
+        if (nameConfirmed && !tutorialSeen) {
+            _tutorialStartWithLang.value = true
+            _tutorialOpen.value = true
+        } else {
+            _tutorialOpen.value = false
+        }
+        _scheduleLibrary.value = runCatching { scheduleProfileStore.load(uid) }
+            .getOrDefault(ScheduleLibraryState())
+        val cached = runCatching { localCacheStore.loadSnapshot(uid) }.getOrNull()
+        if (cached != null) {
+            _profile.value = cached.profile ?: UserProfile(
+                userId = uid,
+                displayName = "",
+                email = "local@device"
+            )
+            _schedules.value = if (cached.schedules.size == DayKey.entries.size) {
+                cached.schedules
+            } else {
+                GymPresets.createDefaultSchedules(uid) + cached.schedules
+            }
+            _customRingtones.value = cached.customRingtones
+            _workoutHistory.value = cached.workoutHistory
+            _weeklyStreak.value = if (cached.weeklyStreak > 0) {
+                cached.weeklyStreak
+            } else {
+                GymModelHelpers.computeWeeklyStreak(cached.workoutHistory)
+            }
+            _todayLog.value = if (cached.todayDateKey == _todayDateKey.value) cached.todayLog else null
+        } else {
+            _profile.value = UserProfile(
+                userId = uid,
+                displayName = "",
+                email = "local@device"
+            )
+            _schedules.value = GymPresets.createDefaultSchedules(uid)
+            _customRingtones.value = emptyList()
+            _workoutHistory.value = emptyList()
+            _weeklyStreak.value = 0
+            _todayLog.value = null
+            scheduleCachePersist(uid, markInitialized = true)
+        }
+        _dataLoading.value = false
+        _historyLoading.value = false
+        syncNativeAlarmsIfReady()
+        refreshMascotDialogueOnly()
+        if (!_showNamePrompt.value && !_tutorialOpen.value) {
+            initialGreetingFired = true
+            updateMascotSpeech(playChirp = false, speakTts = false, lockDialogue = false)
+        }
+    }
+
     private fun buildInitialUiState(): IronPulseUiState {
         val u = _user.value
+        val mode = prefsStore.state.value.storageMode
+        val activeUid = u?.uid ?: if (mode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null
         val scheds = _schedules.value
         val todaySched = scheds[_todayDayKey.value]
         val entries = if (todaySched != null) {
@@ -638,11 +685,12 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
         return IronPulseUiState(
             authReady = _authReady.value,
-            userUid = u?.uid,
-            userEmail = u?.email,
-            userDisplayName = u?.displayName,
+            userUid = activeUid,
+            userEmail = u?.email ?: if (mode == StorageMode.LOCAL) "local@device" else null,
+            userDisplayName = u?.displayName ?: _profile.value?.displayName,
             dataLoading = _dataLoading.value,
             historyLoading = _historyLoading.value,
+            storageMode = mode,
             profile = _profile.value,
             schedules = scheds,
             customRingtones = _customRingtones.value,
@@ -675,6 +723,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _applyingScheduleProfile
     ) { cloud, run, shell, schedLib, applyingSched ->
         haptics.enabled = shell.appPrefs.hapticsEnabled
+        val mode = shell.appPrefs.storageMode
+        val activeUid = cloud.user?.uid
+            ?: (if (mode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null)
+            ?: testUserUidOverride
         val todaySched = cloud.schedules[run.todayDayKey]
         val entries = if (todaySched != null) {
             GymModelHelpers.buildEntriesFromSchedule(
@@ -685,7 +737,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             emptyList()
         }
         val syntheticTodayLog = WorkoutLog(
-            userId = cloud.user?.uid.orEmpty(),
+            userId = activeUid.orEmpty(),
             dateKey = run.todayDateKey,
             dayKey = run.todayDayKey,
             focusTitle = todaySched?.focusTitle ?: run.todayLog?.focusTitle ?: "Latihan",
@@ -711,25 +763,18 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             )
         } else null
 
-        val progressionSuggestions = MascotCoachEvaluator.evaluateProgressionSuggestions(
-            todaySchedule = todaySched,
-            todayLog = run.todayLog,
-            workoutHistory = run.workoutHistory,
-            appliedExerciseIds = run.appliedProgressionIds
-        )
-        val nextPendingSet = MascotCoachEvaluator.findNextPendingSet(todaySched, entries)
-
         IronPulseUiState(
             authReady = cloud.authReady,
-            userUid = cloud.user?.uid,
-            userEmail = cloud.user?.email,
-            userDisplayName = cloud.user?.displayName,
+            userUid = activeUid,
+            userEmail = cloud.user?.email ?: if (mode == StorageMode.LOCAL) "local@device" else null,
+            userDisplayName = cloud.user?.displayName ?: cloud.profile?.displayName,
             dataLoading = cloud.dataLoading,
             historyLoading = cloud.historyLoading,
             authLoading = cloud.authLoading,
             authError = cloud.authError,
             syncError = cloud.syncError,
             isOffline = cloud.isOffline,
+            storageMode = mode,
             profile = cloud.profile,
             schedules = cloud.schedules,
             customRingtones = cloud.customRingtones,
@@ -755,9 +800,6 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             hasNotificationPermission = shell.hasNotifPerm,
             canScheduleExactAlarms = shell.canExactAlarm,
             mascot = shell.mascot,
-            mascotHubOpen = shell.mascotHubOpen,
-            mascotProgressionSuggestions = progressionSuggestions,
-            nextPendingSetTarget = nextPendingSet,
             savedCustomSchedules = schedLib.savedSchedules,
             activeScheduleProfileId = schedLib.activeProfileId,
             activeScheduleProfileName = schedLib.activeProfileName,
@@ -814,6 +856,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 _authReady.value = true
                 if (firebaseUser == null) {
                     if (testUserUidOverride != null) return@collect
+                    if (prefsStore.state.value.storageMode == StorageMode.LOCAL) {
+                        userSyncJob?.cancel()
+                        if (activeSyncedUid != LOCAL_OFFLINE_UID) {
+                            hydrateLocalOfflineSessionSync()
+                        }
+                        return@collect
+                    }
                     activeSyncedUid = null
                     pendingScheduleEdits.clear()
                     userSyncJob?.cancel()
@@ -831,17 +880,20 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _applyingScheduleProfile.value = false
                     _liveSessionElapsedSeconds.value = 0
                     _pendingMedalUnlock.value = null
-                    _mascotHubOpen.value = false
-                    _appliedProgressionIds.value = emptySet()
                     sessionGuardDateKey = ""
                     sessionFirstSetElapsedMs = 0L
                     sessionLastVerifiedSetElapsedMs = 0L
                     sessionBypassesUsed = 0
                     lastAutoVerifySaveDateKey = ""
                     initialGreetingFired = false
-                } else if (activeSyncedUid != firebaseUser.uid || userSyncJob?.isActive != true) {
-                    userSyncJob?.cancel()
-                    startUserFirestoreSync(firebaseUser)
+                } else {
+                    if (prefsStore.state.value.storageMode != StorageMode.CLOUD) {
+                        prefsStore.setStorageMode(StorageMode.CLOUD)
+                    }
+                    if (activeSyncedUid != firebaseUser.uid || userSyncJob?.isActive != true) {
+                        userSyncJob?.cancel()
+                        startUserFirestoreSync(firebaseUser)
+                    }
                 }
             }
         }
@@ -850,59 +902,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private fun observeRestCompletionHaptics() {
         viewModelScope.launch {
             RestTimerService.state.collect { rest ->
-                val prefs = prefsStore.state.value
-                val countdownVoiceReady = prefs.mascotVoiceEnabled && prefs.mascotRestCountdownVoiceEnabled
-
-                if (rest.isActive) {
-                    if (!lastRestCountdownActive || rest.remainingSeconds > lastRestCountdownObservedRemaining + 2) {
-                        restCountdownSpokenMarks.clear()
-                    }
-                    lastRestCountdownActive = true
-                    lastRestCountdownObservedRemaining = rest.remainingSeconds
-
-                    if (countdownVoiceReady) {
-                        val cue = MascotCoachEvaluator.evaluateRestCountdownCue(
-                            remainingSeconds = rest.remainingSeconds,
-                            isActive = true,
-                            exerciseName = rest.exerciseName,
-                            lang = prefs.lang,
-                            personality = prefs.mascotPersonality,
-                            spokenMarks = restCountdownSpokenMarks
-                        )
-                        if (cue != null) {
-                            restCountdownSpokenMarks.add(cue.first)
-                            ttsSpeaker.speakCountdownCue(
-                                text = cue.second,
-                                lang = prefs.lang,
-                                enabled = true,
-                                personality = prefs.mascotPersonality
-                            )
-                        }
-                    }
-                } else {
-                    lastRestCountdownActive = false
-                    lastRestCountdownObservedRemaining = 0
-                    restCountdownSpokenMarks.clear()
-                }
-
                 if (rest.completedEventTick > lastRestCompletionTick) {
                     lastRestCompletionTick = rest.completedEventTick
                     _restIdleRemaining.value = _restIdleTotal.value
-                    lastActiveSetReminderFiredAtMs = System.currentTimeMillis()
                     returnMascotToTimePhaseImmediately()
-                    if (countdownVoiceReady) {
-                        val goCue = MascotCoachEvaluator.restFinishedCue(
-                            exerciseName = rest.exerciseName,
-                            lang = prefs.lang,
-                            personality = prefs.mascotPersonality
-                        )
-                        ttsSpeaker.speakCountdownCue(
-                            text = goCue,
-                            lang = prefs.lang,
-                            enabled = true,
-                            personality = prefs.mascotPersonality
-                        )
-                    }
                 }
             }
         }
@@ -915,27 +918,32 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         startUserFirestoreSync(current)
     }
 
+    private fun persistSnapshotNow(uid: String, markInitialized: Boolean = false) {
+        if (uid.isBlank()) return
+        localCacheStore.updateSnapshot(uid) { existing ->
+            val activeScheds = _schedules.value
+            val activeHist = _workoutHistory.value
+            val activeTones = _customRingtones.value
+            GymCachedSnapshot(
+                userInitialized = existing.userInitialized || markInitialized || (_profile.value != null && activeScheds.size == DayKey.entries.size),
+                profile = _profile.value ?: existing.profile,
+                schedules = if (activeScheds.isNotEmpty()) activeScheds else existing.schedules,
+                customRingtones = if (activeTones.isNotEmpty() || existing.userInitialized) activeTones else existing.customRingtones,
+                todayDateKey = _todayDateKey.value,
+                todayLog = _todayLog.value,
+                workoutHistory = if (activeHist.isNotEmpty() || existing.userInitialized) activeHist else existing.workoutHistory,
+                weeklyStreak = _weeklyStreak.value
+            )
+        }
+    }
+
     private fun scheduleCachePersist(uid: String, markInitialized: Boolean = false) {
         if (uid.isBlank() || resolveActiveUid() != uid) return
         cacheSaveJob?.cancel()
         cacheSaveJob = viewModelScope.launch(Dispatchers.IO) {
             delay(220L)
             if (resolveActiveUid() != uid) return@launch
-            localCacheStore.updateSnapshot(uid) { existing ->
-                val activeScheds = _schedules.value
-                val activeHist = _workoutHistory.value
-                val activeTones = _customRingtones.value
-                GymCachedSnapshot(
-                    userInitialized = existing.userInitialized || markInitialized || (_profile.value != null && activeScheds.size == DayKey.entries.size),
-                    profile = _profile.value ?: existing.profile,
-                    schedules = if (activeScheds.isNotEmpty()) activeScheds else existing.schedules,
-                    customRingtones = if (activeTones.isNotEmpty() || existing.userInitialized) activeTones else existing.customRingtones,
-                    todayDateKey = _todayDateKey.value,
-                    todayLog = _todayLog.value,
-                    workoutHistory = if (activeHist.isNotEmpty() || existing.userInitialized) activeHist else existing.workoutHistory,
-                    weeklyStreak = _weeklyStreak.value
-                )
-            }
+            persistSnapshotNow(uid, markInitialized)
         }
     }
 
@@ -1190,7 +1198,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 // Live monotonic workout session elapsed timer + automatic 15-min verification sync
-                val uid = _user.value?.uid
+                val uid = resolveActiveUid()
                 val curDate = _todayDateKey.value
                 if (uid != null) {
                     ensureSessionGuardLoadedFor(uid, curDate)
@@ -1219,32 +1227,6 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     } else if (_liveSessionElapsedSeconds.value != 0) {
                         _liveSessionElapsedSeconds.value = 0
-                    }
-                }
-
-                // Track completed set timestamps & fire non-spammy active-set idle reminders
-                val todayEntriesSnapshot = currentTodayEntriesSnapshot()
-                val completedSetsNow = todayEntriesSnapshot.sumOf { entry -> entry.sets.count { it.completed } }
-                if (completedSetsNow > lastReminderObservedCompletedCount) {
-                    lastReminderObservedCompletedCount = completedSetsNow
-                    lastReminderSetCompletedAtMs = now
-                } else if (completedSetsNow == 0) {
-                    lastReminderObservedCompletedCount = 0
-                    lastReminderSetCompletedAtMs = 0L
-                }
-                val prefsNow = prefsStore.state.value
-                if (prefsNow.mascotActiveSetReminderEnabled && !_tutorialOpen.value && !_showNamePrompt.value) {
-                    val reminder = MascotCoachEvaluator.evaluateActiveSetReminder(
-                        todaySchedule = _schedules.value[_todayDayKey.value],
-                        entries = todayEntriesSnapshot,
-                        restActive = RestTimerService.state.value.isActive,
-                        lastSetCompletedAtMs = lastReminderSetCompletedAtMs,
-                        nowMs = now,
-                        lastReminderAtMs = lastActiveSetReminderFiredAtMs
-                    )
-                    if (reminder != null) {
-                        lastActiveSetReminderFiredAtMs = now
-                        triggerActiveSetReminderSpeech(reminder)
                     }
                 }
 
@@ -1342,7 +1324,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeTutorial() {
         _tutorialOpen.value = false
-        _user.value?.uid?.let { uid -> prefsStore.setTutorialSeen(uid, true) }
+        resolveActiveUid()?.let { uid -> prefsStore.setTutorialSeen(uid, true) }
         if (_activeTab.value != AppTab.TODAY) {
             _activeTab.value = AppTab.TODAY
         }
@@ -1354,8 +1336,23 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
     fun confirmDisplayNameOnboarding(name: String) {
         val cleaned = name.trim().take(100)
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         if (cleaned.isEmpty()) return
+        if (isLocalOnlySession(uid)) {
+            val baseProf = _profile.value ?: UserProfile(userId = uid, displayName = cleaned, email = "local@device")
+            _profile.value = baseProf.copy(displayName = cleaned)
+            prefsStore.setNameConfirmed(uid, true)
+            _showNamePrompt.value = false
+            scheduleCachePersist(uid, markInitialized = true)
+            if (!prefsStore.isTutorialSeen(uid)) {
+                _tutorialStartWithLang.value = true
+                _tutorialOpen.value = true
+            } else if (!initialGreetingFired) {
+                initialGreetingFired = true
+                updateMascotSpeech(playChirp = true, speakTts = true)
+            }
+            return
+        }
         viewModelScope.launch {
             try {
                 repo.updateProfile(uid = uid, displayName = cleaned)
@@ -1431,11 +1428,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun applyColorTemplate(template: ColorPairTemplate) {
         haptics.buttonTap()
         val currentTheme = prefsStore.state.value.uiTheme
-        val lockedTheme = currentTheme == UiTheme.UBUNTU_YARU ||
-            currentTheme == UiTheme.FRUTIGER_AERO ||
-            currentTheme == UiTheme.XMATERIAL_YOU ||
-            currentTheme == UiTheme.ANDROID_NOUGAT
-        if (lockedTheme) {
+        if (currentTheme == UiTheme.FRUTIGER_AERO) {
             prefsStore.setUiTheme(UiTheme.MATERIAL_YOU)
         }
         prefsStore.setAccentColor(template.accentHex)
@@ -1483,215 +1476,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setMascotRestCountdownVoiceEnabled(enabled: Boolean) {
-        haptics.toggle()
-        prefsStore.setMascotRestCountdownVoiceEnabled(enabled)
-        if (!enabled) {
-            restCountdownSpokenMarks.clear()
-        }
-    }
-
-    fun setMascotActiveSetReminderEnabled(enabled: Boolean) {
-        haptics.toggle()
-        prefsStore.setMascotActiveSetReminderEnabled(enabled)
-    }
-
-    fun openMascotHub() {
-        haptics.buttonTap()
-        _mascotHubOpen.value = true
-        triggerMascotReactionPulse(
-            kind = MascotReaction.TAP_BOUNCE,
-            durationMs = 520L,
-            combo = 0,
-            tiltDeg = if (prefsStore.state.value.mascotPersonality == MascotPersonality.COACH) 2.2f else 4.2f
-        )
-    }
-
-    fun closeMascotHub() {
-        _mascotHubOpen.value = false
-    }
-
     fun pokeMascotForChat() {
         speechCooldownUntilMs = 0L
         tapMascot()
-    }
-
-    fun applyProgressionSuggestion(exerciseId: String) {
-        val uid = resolveActiveUid() ?: return
-        val dayKey = _todayDayKey.value
-        val currentSchedule = _schedules.value[dayKey] ?: return
-        val suggestions = MascotCoachEvaluator.evaluateProgressionSuggestions(
-            todaySchedule = currentSchedule,
-            todayLog = _todayLog.value,
-            workoutHistory = _workoutHistory.value,
-            appliedExerciseIds = _appliedProgressionIds.value
-        )
-        val suggestion = suggestions.firstOrNull { it.exerciseId == exerciseId } ?: return
-        if (suggestion.isApplied) return
-
-        val nextExercises = currentSchedule.exercises.map { ex ->
-            if (ex.id != exerciseId) {
-                ex
-            } else {
-                val updatedItem = when {
-                    ex.trackingMode == ExerciseTrackingMode.TIMER -> ex.copy(
-                        targetDurationSeconds = suggestion.suggestedDurationSeconds
-                    )
-                    suggestion.usesWeight -> ex.copy(
-                        targetWeightKg = suggestion.suggestedWeightKg
-                    )
-                    else -> ex.copy(
-                        targetReps = suggestion.suggestedReps
-                    )
-                }
-                GymModelHelpers.sanitizeExerciseItem(updatedItem)
-            }
-        }
-        val nextSched = currentSchedule.copy(exercises = nextExercises)
-
-        _appliedProgressionIds.value = _appliedProgressionIds.value + exerciseId
-        haptics.setComplete()
-
-        applyOptimisticScheduleEdit(
-            uid = uid,
-            dayKey = dayKey,
-            nextSchedule = nextSched,
-            errorMessagePrefix = "Gagal menerapkan progres"
-        ) {
-            repo.updateSchedule(
-                uid = uid,
-                dayKey = dayKey,
-                exercises = nextExercises,
-                fallbackSchedule = nextSched
-            )
-        }
-
-        val suggestedRepsInt = MascotCoachEvaluator.parseTargetRepBaseline(suggestion.suggestedReps)
-        val applyEntryMutator: (List<WorkoutLogEntry>) -> List<WorkoutLogEntry> = { entries ->
-            entries.map { entry ->
-                if (entry.exerciseId != exerciseId) {
-                    entry
-                } else {
-                    entry.copy(
-                        targetDurationSeconds = if (entry.trackingMode == ExerciseTrackingMode.TIMER) {
-                            suggestion.suggestedDurationSeconds
-                        } else {
-                            entry.targetDurationSeconds
-                        },
-                        sets = entry.sets.map { s ->
-                            if (s.completed) {
-                                s
-                            } else {
-                                when {
-                                    entry.trackingMode == ExerciseTrackingMode.TIMER ->
-                                        s.copy(durationSeconds = suggestion.suggestedDurationSeconds)
-                                    suggestion.usesWeight ->
-                                        s.copy(weightKg = suggestion.suggestedWeightKg)
-                                    else ->
-                                        s.copy(reps = suggestedRepsInt)
-                                }
-                            }
-                        }
-                    )
-                }
-            }
-        }
-
-        if (_user.value != null) {
-            viewModelScope.launch {
-                mutateTodayEntries(applyEntryMutator)
-            }
-        } else if (testUserUidOverride != null) {
-            val baseEntries = GymModelHelpers.buildEntriesFromSchedule(
-                exercises = nextExercises,
-                existingEntries = _todayLog.value?.entries ?: emptyList()
-            )
-            val mutated = applyEntryMutator(baseEntries)
-            _todayLog.value = (_todayLog.value ?: WorkoutLog(
-                userId = uid,
-                dateKey = _todayDateKey.value,
-                dayKey = dayKey,
-                focusTitle = nextSched.focusTitle
-            )).copy(entries = mutated)
-        }
-
-        val lang = prefsStore.state.value.lang
-        val metricLabel = when {
-            suggestion.trackingMode == ExerciseTrackingMode.TIMER -> "${suggestion.suggestedDurationSeconds}d"
-            suggestion.usesWeight -> "${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg"
-            else -> "${suggestion.suggestedReps} rep"
-        }
-        val msg = lang.t(
-            "${suggestion.exerciseName} naik ke $metricLabel!",
-            "${suggestion.exerciseName} updated to $metricLabel!"
-        )
-        _snackbarEvents.tryEmit(msg)
-        val prefs = prefsStore.state.value
-        val curEventId = _mascotState.value.speechEventId + 1
-        _mascotState.value = _mascotState.value.copy(
-            mood = MascotMood.MILESTONE,
-            activeLine = MascotSpeechLine(
-                id = "progression_applied_$exerciseId",
-                headline = msg,
-                subline = lang.t(
-                    "Target jadwal & set hari ini sudah disesuaikan. Gass!",
-                    "Today's schedule & remaining sets are synced. Let's lift!"
-                ),
-                expression = com.fathan.ironpulse.model.MascotExpression.PROUD
-            ),
-            speechEventId = curEventId
-        )
-        if (prefs.mascotVoiceEnabled) {
-            ttsSpeaker.speak(msg, prefs.lang, enabled = true, personality = prefs.mascotPersonality)
-        }
-    }
-
-    private fun triggerActiveSetReminderSpeech(target: ActiveSetReminderTarget) {
-        val prefs = prefsStore.state.value
-        val lang = prefs.lang
-        val personality = prefs.mascotPersonality
-        val now = System.currentTimeMillis()
-        val line = if (personality == MascotPersonality.COACH) {
-            MascotSpeechLine(
-                id = "set_reminder_${target.exerciseId}_${target.nextSetNumber}",
-                headline = lang.t(
-                    "Jeda cukup lama — lanjut Set ${target.nextSetNumber}: ${target.exerciseName}!",
-                    "Long pause — hit Set ${target.nextSetNumber}: ${target.exerciseName}!"
-                ),
-                subline = lang.t(
-                    "Set ${target.nextSetNumber}/${target.totalSets} menunggumu di layar Latihan.",
-                    "Set ${target.nextSetNumber}/${target.totalSets} is waiting in Workout."
-                ),
-                expression = com.fathan.ironpulse.model.MascotExpression.FOCUSED
-            )
-        } else {
-            MascotSpeechLine(
-                id = "set_reminder_${target.exerciseId}_${target.nextSetNumber}",
-                headline = lang.t(
-                    "Siap Set ${target.nextSetNumber} untuk ${target.exerciseName}?",
-                    "Ready for Set ${target.nextSetNumber} of ${target.exerciseName}?"
-                ),
-                subline = lang.t(
-                    "Yuk lanjutkan set ${target.nextSetNumber}/${target.totalSets} selagi otot masih hangat.",
-                    "Let's knock out set ${target.nextSetNumber}/${target.totalSets} while warmed up."
-                ),
-                expression = com.fathan.ironpulse.model.MascotExpression.ENERGETIC
-            )
-        }
-        val nextEventId = _mascotState.value.speechEventId + 1
-        val willSpeak = prefs.mascotVoiceEnabled
-        pendingSpeakEventId = if (willSpeak) nextEventId else -1
-        dialogueLockedUntilMs = now + 12_000L
-        lastAutoChatAtMs = now
-        _mascotState.value = _mascotState.value.copy(
-            mood = MascotMood.STARTING,
-            activeLine = line,
-            speechEventId = nextEventId,
-            isDialogueLocked = true,
-            shouldSpeakAfterReveal = willSpeak
-        )
-        val vol = (_profile.value?.volume ?: 0.85).toFloat()
-        audioEngine.playMascotChirp("starting", vol, personality)
     }
 
     fun setMascotPersonality(personality: MascotPersonality) {
@@ -1722,21 +1509,84 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.setKeepScreenOnWorkout(enabled)
     }
 
-    // --- Auth ---
+    // --- Auth & Storage Mode (Local vs Cloud) ---
+
+    fun chooseLocalStorageMode() {
+        haptics.buttonTap()
+        _authError.value = null
+        _syncError.value = null
+        _authLoading.value = false
+        prefsStore.setStorageMode(StorageMode.LOCAL)
+        hydrateLocalOfflineSessionSync()
+    }
 
     fun signInWithGoogleToken(idToken: String) {
         if (signInJob?.isActive == true) return
         signInJob = viewModelScope.launch {
             _authLoading.value = true
             _authError.value = null
+            val hadLocalMode = prefsStore.state.value.storageMode == StorageMode.LOCAL
+            val localSnap = if (hadLocalMode) {
+                withContext(Dispatchers.IO) { localCacheStore.loadSnapshot(LOCAL_OFFLINE_UID) }
+            } else null
+            val localSchedLib = if (hadLocalMode) {
+                withContext(Dispatchers.IO) { scheduleProfileStore.load(LOCAL_OFFLINE_UID) }
+            } else null
+            val localProfile = if (hadLocalMode) (_profile.value ?: localSnap?.profile) else null
+            val localSchedules = if (hadLocalMode) (_schedules.value.ifEmpty { localSnap?.schedules.orEmpty() }) else emptyMap()
+            val localRingtones = if (hadLocalMode) (_customRingtones.value.ifEmpty { localSnap?.customRingtones.orEmpty() }) else emptyList()
+            val localToday = if (hadLocalMode) (_todayLog.value ?: localSnap?.todayLog) else null
+            val localHistory = if (hadLocalMode) (_workoutHistory.value.ifEmpty { localSnap?.workoutHistory.orEmpty() }) else emptyList()
+            val localLogsToMigrate = buildList {
+                addAll(localHistory)
+                if (localToday != null && none { it.dateKey == localToday.dateKey }) {
+                    add(localToday)
+                }
+            }
+            val localNameConfirmed = hadLocalMode && prefsStore.isNameConfirmed(LOCAL_OFFLINE_UID)
+            val localTutorialSeen = hadLocalMode && prefsStore.isTutorialSeen(LOCAL_OFFLINE_UID)
+
             try {
                 val signedInUser = repo.signInWithGoogleIdToken(idToken)
+                val cloudUid = signedInUser.uid
+                prefsStore.setStorageMode(StorageMode.CLOUD)
+                if (hadLocalMode) {
+                    if (localNameConfirmed) prefsStore.setNameConfirmed(cloudUid, true)
+                    if (localTutorialSeen) prefsStore.setTutorialSeen(cloudUid, true)
+                    if (localSchedLib != null && (localSchedLib.savedSchedules.isNotEmpty() || localSchedLib.activeProfileId != null)) {
+                        withContext(Dispatchers.IO) {
+                            scheduleProfileStore.save(cloudUid, localSchedLib)
+                        }
+                    }
+                    runCatching {
+                        repo.ensureUserInitialized(signedInUser)
+                        repo.migrateLocalDataToCloud(
+                            uid = cloudUid,
+                            profile = localProfile,
+                            schedules = localSchedules,
+                            logs = localLogsToMigrate,
+                            customRingtones = localRingtones
+                        )
+                    }.onSuccess {
+                        val lang = prefsStore.state.value.lang
+                        _snackbarEvents.tryEmit(
+                            lang.t(
+                                "Data lokal berhasil disinkronkan ke akun Google!",
+                                "Local data synced to your Google account!"
+                            )
+                        )
+                    }.onFailure { err ->
+                        _syncError.value = prefsStore.state.value.lang.t(
+                            "Masuk berhasil, sebagian migrasi lokal tertunda: ${err.localizedMessage ?: "Coba lagi"}",
+                            "Signed in; some local migration pending: ${err.localizedMessage ?: "Retry"}"
+                        )
+                    }
+                }
                 _authReady.value = true
                 _user.value = signedInUser
-                if (activeSyncedUid != signedInUser.uid || userSyncJob?.isActive != true) {
-                    userSyncJob?.cancel()
-                    startUserFirestoreSync(signedInUser)
-                }
+                activeSyncedUid = null
+                userSyncJob?.cancel()
+                startUserFirestoreSync(signedInUser)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1761,7 +1611,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun signOut() {
-        val signedOutUid = _user.value?.uid
+        val signedOutUser = _user.value
+        val signedOutUid = signedOutUser?.uid
+        val wasLocalMode = signedOutUser == null && prefsStore.state.value.storageMode == StorageMode.LOCAL
         haptics.destructive()
         audioEngine.stop()
         pendingSpeakEventId = -1
@@ -1771,6 +1623,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         signInJob?.cancel()
         cacheSaveJob?.cancel()
         userSyncJob?.cancel()
+        if (wasLocalMode) {
+            persistSnapshotNow(LOCAL_OFFLINE_UID, markInitialized = true)
+        }
         activeSyncedUid = null
         preHydratedUid = null
         preHydratedCached = null
@@ -1782,6 +1637,15 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _weeklyStreak.value = 0
         _scheduleLibrary.value = ScheduleLibraryState()
         _applyingScheduleProfile.value = false
+        _showNamePrompt.value = false
+        _tutorialOpen.value = false
+        _pendingMedalUnlock.value = null
+        _syncError.value = null
+        _authError.value = null
+        prefsStore.setStorageMode(StorageMode.UNSELECTED)
+        if (signedOutUser == null) {
+            return
+        }
         viewModelScope.launch {
             withContext(NonCancellable) {
                 if (!signedOutUid.isNullOrBlank()) {
@@ -1829,7 +1693,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun evaluateAndTriggerMedalUnlock() {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val curDate = _todayDateKey.value
         if (curDate.length < 7) return
         val monthKey = curDate.substring(0, 7)
@@ -1877,7 +1741,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun confirmMedalUnlockAndFlyToHistory() {
-        val uid = _user.value?.uid
+        val uid = resolveActiveUid()
         val event = _pendingMedalUnlock.value ?: return
         if (!event.isPreview && uid != null) {
             prefsStore.setSeenMedalTier(uid, event.monthKey, event.tier)
@@ -1906,7 +1770,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        val uid = _user.value?.uid
+        val uid = resolveActiveUid()
         if (uid != null) ensureSessionGuardLoadedFor(uid, _todayDateKey.value)
 
         val now = System.currentTimeMillis()
@@ -1933,7 +1797,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun bypassCooldownAndComplete() {
         val target = _cooldownAlertTarget.value ?: return
         _cooldownAlertTarget.value = null
-        val uid = _user.value?.uid
+        val uid = resolveActiveUid()
         val curDate = _todayDateKey.value
         if (uid != null) ensureSessionGuardLoadedFor(uid, curDate)
 
@@ -1966,7 +1830,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         medalVerifiedSet: Boolean = true
     ) {
         viewModelScope.launch {
-            val uid = _user.value?.uid
+            val uid = resolveActiveUid()
             val curDate = _todayDateKey.value
             if (uid != null) ensureSessionGuardLoadedFor(uid, curDate)
 
@@ -2046,7 +1910,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun completeTimerSet(exerciseId: String, setNumber: Int, durationSeconds: Int) {
         val safeDuration = durationSeconds.coerceIn(1, 10800)
         viewModelScope.launch {
-            val uid = _user.value?.uid
+            val uid = resolveActiveUid()
             val curDate = _todayDateKey.value
             if (uid != null) ensureSessionGuardLoadedFor(uid, curDate)
 
@@ -2283,7 +2147,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun mutateTodayEntries(
         mutator: (List<WorkoutLogEntry>) -> List<WorkoutLogEntry>
     ) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         writeMutex.withLock {
             val curDay = _todayDayKey.value
             val curDate = _todayDateKey.value
@@ -2322,10 +2186,18 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 serverUpdatedAtMs = curLog?.serverUpdatedAtMs ?: 0L
             )
             _todayLog.value = optimistic
-            try {
-                repo.saveWorkoutLog(uid, optimistic, existedBefore)
-            } catch (e: Exception) {
-                _snackbarEvents.tryEmit("Gagal menyimpan log: ${e.localizedMessage ?: "Coba lagi."}")
+            if (isLocalOnlySession(uid)) {
+                val updatedHist = (_workoutHistory.value.filterNot { it.dateKey == curDate } + optimistic)
+                    .sortedByDescending { it.dateKey }
+                _workoutHistory.value = updatedHist
+                _weeklyStreak.value = GymModelHelpers.computeWeeklyStreak(updatedHist)
+                scheduleCachePersist(uid, markInitialized = true)
+            } else {
+                try {
+                    repo.saveWorkoutLog(uid, optimistic, existedBefore)
+                } catch (e: Exception) {
+                    _snackbarEvents.tryEmit("Gagal menyimpan log: ${e.localizedMessage ?: "Coba lagi."}")
+                }
             }
             evaluateAndTriggerMedalUnlock()
         }
@@ -2430,7 +2302,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             syncActiveCustomScheduleSnapshot(uid, nextMap)
         }
 
-        if (testUserUidOverride != null && _user.value == null) {
+        if (isLocalOnlySession(uid)) {
             onPersistSuccess?.invoke()
             return
         }
@@ -2774,7 +2646,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveCurrentScheduleAsCustom(rawName: String) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val current = _schedules.value
         if (current.isEmpty()) return
         val lang = prefsStore.state.value.lang
@@ -2809,7 +2681,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun renameCustomSchedule(profileId: String, rawNewName: String) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val lang = prefsStore.state.value.lang
         val cleaned = rawNewName.trim().take(48)
         if (cleaned.isEmpty()) return
@@ -2837,7 +2709,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteCustomSchedule(profileId: String) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val lang = prefsStore.state.value.lang
         val lib = _scheduleLibrary.value
         val target = lib.savedSchedules.firstOrNull { it.id == profileId } ?: return
@@ -2862,7 +2734,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         preserveAlarmsAndRingtones: Boolean
     ) {
         val template = ProgramTemplatePresets.findById(templateId) ?: return
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val lang = prefsStore.state.value.lang
         applyScheduleProfileInternal(
             uid = uid,
@@ -2877,7 +2749,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         profileId: String,
         preserveAlarmsAndRingtones: Boolean
     ) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         val saved = _scheduleLibrary.value.savedSchedules.firstOrNull { it.id == profileId } ?: return
         applyScheduleProfileInternal(
             uid = uid,
@@ -2927,8 +2799,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     persistScheduleLibrary(uid, nextLib)
                     syncNativeAlarmsIfReady()
                     refreshMascotDialogueOnly()
-                    scheduleCachePersist(uid)
-                    repo.replaceAllSchedules(uid, merged)
+                    scheduleCachePersist(uid, markInitialized = true)
+                    if (!isLocalOnlySession(uid)) {
+                        repo.replaceAllSchedules(uid, merged)
+                    }
                     profileSeqs.forEach { (day, seq) ->
                         if (pendingScheduleEdits[day]?.first == seq) {
                             pendingScheduleEdits.remove(day)
@@ -2974,7 +2848,23 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         snoozeMinutes: Int? = null,
         autoStartRestTimer: Boolean? = null
     ) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
+        if (isLocalOnlySession(uid)) {
+            val current = _profile.value ?: UserProfile(userId = uid, displayName = displayName?.trim()?.take(100) ?: "", email = "local@device")
+            _profile.value = current.copy(
+                displayName = displayName?.trim()?.take(100)?.ifEmpty { null } ?: current.displayName,
+                defaultRingtoneId = defaultRingtoneId?.takeIf { it.isNotBlank() } ?: current.defaultRingtoneId,
+                restRingtoneId = restRingtoneId?.takeIf { it.isNotBlank() } ?: current.restRingtoneId,
+                volume = volume?.coerceIn(0.0, 1.0) ?: current.volume,
+                notificationsEnabled = notificationsEnabled ?: current.notificationsEnabled,
+                snoozeMinutes = snoozeMinutes?.coerceIn(1, 60) ?: current.snoozeMinutes,
+                autoStartRestTimer = autoStartRestTimer ?: current.autoStartRestTimer
+            )
+            syncNativeAlarmsIfReady()
+            refreshMascotDialogueOnly()
+            scheduleCachePersist(uid, markInitialized = true)
+            return
+        }
         viewModelScope.launch {
             try {
                 repo.updateProfile(
@@ -3021,7 +2911,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importCustomRingtone(uri: Uri) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         viewModelScope.launch {
             _uploadingRingtone.value = true
             val id = "tone_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(4)}"
@@ -3033,18 +2923,31 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             )
             res.fold(
                 onSuccess = { tone ->
-                    try {
-                        repo.addCustomRingtone(uid, tone)
+                    if (isLocalOnlySession(uid)) {
+                        _customRingtones.value = _customRingtones.value.filterNot { it.id == tone.id } + tone
+                        scheduleCachePersist(uid, markInitialized = true)
                         haptics.setComplete()
                         val lang = prefsStore.state.value.lang
                         _snackbarEvents.tryEmit(
                             lang.t(
-                                "Ringtone \"${tone.name}\" siap dipakai!",
-                                "Ringtone \"${tone.name}\" is ready!"
+                                "Ringtone \"${tone.name}\" siap dipakai di perangkat!",
+                                "Ringtone \"${tone.name}\" is ready on device!"
                             )
                         )
-                    } catch (e: Exception) {
-                        _snackbarEvents.tryEmit("Gagal menyimpan ringtone ke Cloud: ${e.localizedMessage ?: "Error"}")
+                    } else {
+                        try {
+                            repo.addCustomRingtone(uid, tone)
+                            haptics.setComplete()
+                            val lang = prefsStore.state.value.lang
+                            _snackbarEvents.tryEmit(
+                                lang.t(
+                                    "Ringtone \"${tone.name}\" siap dipakai!",
+                                    "Ringtone \"${tone.name}\" is ready!"
+                                )
+                            )
+                        } catch (e: Exception) {
+                            _snackbarEvents.tryEmit("Gagal menyimpan ringtone ke Cloud: ${e.localizedMessage ?: "Error"}")
+                        }
                     }
                 },
                 onFailure = { err ->
@@ -3056,10 +2959,28 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteCustomRingtone(ringtoneId: String) {
-        val uid = _user.value?.uid ?: return
+        val uid = resolveActiveUid() ?: return
         haptics.destructive()
         if (_previewingRingtoneId.value == ringtoneId) {
             stopRingtonePreview()
+        }
+        if (isLocalOnlySession(uid)) {
+            _customRingtones.value = _customRingtones.value.filterNot { it.id == ringtoneId }
+            NativeAudioEngine.deleteLocalRingtoneFile(getApplication(), ringtoneId)
+            val prof = _profile.value
+            if (prof != null && (prof.defaultRingtoneId == ringtoneId || prof.restRingtoneId == ringtoneId)) {
+                _profile.value = prof.copy(
+                    defaultRingtoneId = if (prof.defaultRingtoneId == ringtoneId) "builtin_athletic_bell" else prof.defaultRingtoneId,
+                    restRingtoneId = if (prof.restRingtoneId == ringtoneId) "builtin_kettlebell_chime" else prof.restRingtoneId
+                )
+            }
+            val updatedScheds = _schedules.value.mapValues { (_, sched) ->
+                if (sched.ringtoneId == ringtoneId) sched.copy(ringtoneId = "default") else sched
+            }
+            _schedules.value = updatedScheds
+            syncNativeAlarmsIfReady()
+            scheduleCachePersist(uid, markInitialized = true)
+            return
         }
         viewModelScope.launch {
             try {
@@ -3405,6 +3326,103 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         audioEngine.playMascotChirp("ready", vol, personality)
     }
 
+    private fun buildPulseSituation(
+        isPetting: Boolean,
+        tapBurstCount: Int,
+        nowMs: Long = System.currentTimeMillis()
+    ): PulseSituation {
+        val prefs = prefsStore.state.value
+        val phase = GymModelHelpers.resolveDayTimePhase(prefs.todayThemeMode)
+        val entries = currentTodayEntriesSnapshot()
+        val completedSets = entries.sumOf { e -> e.sets.count { it.completed } }
+        val totalSets = entries.sumOf { it.sets.size }
+        val rest = RestTimerService.state.value
+        val runningExId = _exerciseTimers.value.entries.firstOrNull { it.value.running }?.key
+        val runningName = runningExId?.let { id -> entries.firstOrNull { it.exerciseId == id }?.name }
+        return PulseSituation(
+            lang = prefs.lang,
+            personality = prefs.mascotPersonality,
+            timePhase = phase,
+            userName = (_profile.value?.displayName ?: "").trim(),
+            activeTab = _activeTab.value,
+            todayDayKey = _todayDayKey.value,
+            todaySchedule = _schedules.value[_todayDayKey.value],
+            completedSets = completedSets,
+            totalSets = totalSets,
+            workoutHistory = _workoutHistory.value,
+            weeklyStreak = _weeklyStreak.value,
+            restRemainingSec = if (rest.isActive) rest.remainingSeconds else 0,
+            runningExerciseName = runningName,
+            isPetting = isPetting,
+            tapBurstCount = tapBurstCount,
+            nowMs = nowMs
+        )
+    }
+
+    private fun applyPulseMindDecision(
+        decision: PulseMindDecision,
+        playChirp: Boolean,
+        speakTts: Boolean,
+        lockDialogue: Boolean = true,
+        chirpVolumeScale: Float = 1f
+    ) {
+        _pulseBioState.value = decision.nextBioState
+        val prefs = prefsStore.state.value
+        val cal = Calendar.getInstance()
+        val phase = GymModelHelpers.resolveDayTimePhase(prefs.todayThemeMode, cal)
+        val pool = posesForPhase(phase)
+        val pose = decision.suggestedPose ?: pool[mascotPhasePoseIdx % pool.size]
+        val poseIdx = pool.indexOf(pose)
+        if (poseIdx >= 0) {
+            mascotPhasePoseIdx = poseIdx
+            pushRecentPose(poseIdx)
+        }
+        val now = System.currentTimeMillis()
+        dialogueLockedUntilMs = if (lockDialogue) now + 14_000L else 0L
+        lastAutoChatAtMs = now
+        val cooldownUntil = now + MASCOT_SPEECH_COOLDOWN_MS
+        speechCooldownUntilMs = cooldownUntil
+
+        val urgent = if (decision.mood in URGENT_MOODS) decision.mood else null
+        val colorHex = resolveMascotColorHex(decision.mood, phase, prefs)
+        ttsSpeaker.stop()
+        val nextEventId = _mascotState.value.speechEventId + 1
+        val willSpeak = speakTts && prefs.mascotVoiceEnabled
+        pendingSpeakEventId = if (willSpeak) nextEventId else -1
+
+        val nextState = _mascotState.value.copy(
+            mood = decision.mood,
+            timePhase = phase,
+            urgentMood = urgent,
+            activeTimePose = pose,
+            personality = prefs.mascotPersonality,
+            phaseColorHex = colorHex,
+            activeLine = decision.line,
+            speechEventId = nextEventId,
+            isDialogueLocked = lockDialogue,
+            shouldSpeakAfterReveal = willSpeak,
+            speechCooldownUntilMs = cooldownUntil
+        )
+        _mascotState.value = nextState
+
+        if (isMascotClosedEyeState(nextState, _mascotEyeState.value)) {
+            val eye = _mascotEyeState.value
+            if (eye.glanceX != 0f || eye.glanceY != 0f || eye.headTiltDeg != 0f) {
+                _mascotEyeState.value = eye.copy(glanceX = 0f, glanceY = 0f, headTiltDeg = 0f)
+            }
+        }
+
+        if (playChirp) {
+            val baseVol = ((_profile.value?.volume ?: 0.85) * chirpVolumeScale).toFloat()
+            val vol = if (phase == DayTimePhase.NIGHT && urgent == null) {
+                (baseVol * 0.45f).coerceIn(0.15f, 0.5f)
+            } else {
+                baseVol.coerceIn(0.15f, 1.0f)
+            }
+            audioEngine.playMascotChirp(decision.chirpVariant, vol, prefs.mascotPersonality)
+        }
+    }
+
     fun tapMascot() {
         val now = System.currentTimeMillis()
         if (now < speechCooldownUntilMs) {
@@ -3415,120 +3433,84 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val prefs = prefsStore.state.value
         val personality = prefs.mascotPersonality
         val phase = GymModelHelpers.resolveDayTimePhase(prefs.todayThemeMode, cal)
-        val pool = posesForPhase(phase)
 
-        // Nighttime behavior: sleepy, quiet, never excitable; quickly settles back to sleep
-        if (phase == DayTimePhase.NIGHT) {
-            mascotComboCount = 0
-            lastMascotTapAtMs = now
-            if (_mascotState.value.urgentMood == null) {
-                val chosenPose = NIGHT_TAP_WAKE_POSES.filter {
-                    it != _mascotState.value.activeTimePose
-                }.randomOrNull() ?: TimePhasePose.YAWN
-                mascotPhasePoseIdx = NIGHT_POSES.indexOf(chosenPose).takeIf { it >= 0 } ?: 1
-                pushRecentPose(mascotPhasePoseIdx)
-                val sleepyTilt = if (chosenPose in CLOSED_EYE_POSES) 0f else if (personality == MascotPersonality.COACH) 1.4f else 2.2f
-                triggerMascotReactionPulse(
-                    kind = MascotReaction.TAP_BOUNCE,
-                    durationMs = 540L,
-                    combo = 0,
-                    tiltDeg = sleepyTilt
-                )
-                if (chosenPose in CLOSED_EYE_POSES) {
-                    _mascotEyeState.value = _mascotEyeState.value.copy(glanceX = 0f, glanceY = 0f, headTiltDeg = 0f)
-                }
-                scheduleNightReturnToSleep(5500L)
-            } else {
-                triggerMascotReactionPulse(
-                    kind = MascotReaction.TAP_BOUNCE,
-                    durationMs = 600L,
-                    combo = 0,
-                    tiltDeg = if (_mascotState.value.urgentMood in CLOSED_EYE_MOODS) 0f else 2.5f
-                )
-            }
-            mascotQuoteRoll = (mascotQuoteRoll + 1 + (0..7).random()) % 97
-            updateMascotSpeech(
-                playChirp = true,
-                speakTts = false,
-                bypassLock = true
-            )
-            return
+        while (tapTimestampsMs.isNotEmpty() && now - tapTimestampsMs.first() > 5000L) {
+            tapTimestampsMs.removeFirst()
         }
+        tapTimestampsMs.addLast(now)
+        val burstCount = tapTimestampsMs.size
 
-        // Daytime (Morning & Afternoon): expressive combo pokes + organic automatic hype & quick tips
         mascotComboCount = if (now - lastMascotTapAtMs <= 3800L) {
             (mascotComboCount + 1).coerceAtMost(99)
         } else {
             1
         }
         lastMascotTapAtMs = now
+        mascotQuoteRoll = (mascotQuoteRoll + 1 + (0..9).random()) % 97
 
-        if (mascotComboCount >= 3) {
-            val excitedPose = if (phase == DayTimePhase.MORNING) TimePhasePose.FLEX else TimePhasePose.BEAST
-            val comboTilt = if (personality == MascotPersonality.COACH) {
+        val decision = PulseMindEngine.evaluateInteraction(
+            prevBio = _pulseBioState.value,
+            situation = buildPulseSituation(
+                isPetting = false,
+                tapBurstCount = burstCount,
+                nowMs = now
+            ),
+            roll = mascotQuoteRoll
+        )
+
+        if (phase == DayTimePhase.NIGHT) {
+            mascotComboCount = 0
+            val nextPose = decision.suggestedPose ?: TimePhasePose.YAWN
+            val sleepyTilt = if (nextPose in CLOSED_EYE_POSES) 0f else if (personality == MascotPersonality.COACH) 1.4f else 2.2f
+            triggerMascotReactionPulse(
+                kind = MascotReaction.TAP_BOUNCE,
+                durationMs = 540L,
+                combo = 0,
+                tiltDeg = sleepyTilt
+            )
+            applyPulseMindDecision(
+                decision = decision,
+                playChirp = true,
+                speakTts = false,
+                lockDialogue = true
+            )
+            scheduleNightReturnToSleep(5500L)
+            return
+        }
+
+        val nextPose = decision.suggestedPose ?: _mascotState.value.activeTimePose
+        val isNextClosed = decision.mood in CLOSED_EYE_MOODS || nextPose in CLOSED_EYE_POSES
+        if (burstCount >= 3 || mascotComboCount >= 3) {
+            val comboTilt = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) {
                 if (mascotComboCount % 2 == 0) 3.4f else -3.4f
             } else {
                 if (mascotComboCount % 2 == 0) 6.5f else -6.5f
             }
             triggerMascotReactionPulse(
                 kind = MascotReaction.COMBO_EXCITED,
-                durationMs = 1150L,
-                combo = mascotComboCount,
+                durationMs = 1100L,
+                combo = maxOf(burstCount, mascotComboCount),
                 tiltDeg = comboTilt
             )
-            val cleanName = (_profile.value?.displayName ?: "").trim()
-            val n = if (cleanName.isNotEmpty()) ", $cleanName" else ""
-            val comboPool = MascotDialogues.buildComboPokePool(prefs.lang, n, mascotComboCount, personality)
-            val picked = comboPool[(mascotComboCount - 3) % comboPool.size]
-            ttsSpeaker.stop()
-            val nextEventId = _mascotState.value.speechEventId + 1
-            val willSpeak = prefs.mascotVoiceEnabled
-            pendingSpeakEventId = if (willSpeak) nextEventId else -1
-            val cooldownUntil = now + MASCOT_SPEECH_COOLDOWN_MS
-            speechCooldownUntilMs = cooldownUntil
-            _mascotState.value = _mascotState.value.copy(
-                activeTimePose = excitedPose,
-                personality = personality,
-                phaseColorHex = prefs.accentColorHex,
-                activeLine = picked,
-                speechEventId = nextEventId,
-                shouldSpeakAfterReveal = willSpeak,
-                speechCooldownUntilMs = cooldownUntil
+        } else {
+            val tiltStep = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) {
+                listOf(-2.8f, 2.8f).random()
+            } else {
+                listOf(-5.2f, 5.2f).random()
+            }
+            triggerMascotReactionPulse(
+                kind = MascotReaction.TAP_BOUNCE,
+                durationMs = 740L,
+                combo = burstCount,
+                tiltDeg = tiltStep
             )
-            val vol = (_profile.value?.volume ?: 0.85).toFloat()
-            audioEngine.playMascotChirp(if (personality == MascotPersonality.COACH) "clap" else "celebrate", vol, personality)
-            return
         }
 
-        if (shouldTriggerAutoDaytimeTip(phase, _mascotState.value.urgentMood) &&
-            (0..99).random() < 28
-        ) {
-            triggerAutomaticDaytimeTip(phase, speakTts = true)
-            return
-        }
-
-        if (_mascotState.value.urgentMood == null) {
-            mascotPhasePoseIdx = pickFreshPoseIndex(pool.size, mascotPhasePoseIdx)
-            pushRecentPose(mascotPhasePoseIdx)
-        }
-        val nextPose = pool[mascotPhasePoseIdx % pool.size]
-        val isNextClosed = _mascotState.value.urgentMood in CLOSED_EYE_MOODS ||
-            (_mascotState.value.urgentMood == null && nextPose in CLOSED_EYE_POSES)
-        val tiltStep = if (isNextClosed) 0f else if (personality == MascotPersonality.COACH) listOf(-2.8f, 2.8f).random() else listOf(-5.2f, 5.2f).random()
-        triggerMascotReactionPulse(
-            kind = MascotReaction.TAP_BOUNCE,
-            durationMs = 740L,
-            combo = mascotComboCount,
-            tiltDeg = tiltStep
-        )
-        if (isNextClosed) {
-            _mascotEyeState.value = _mascotEyeState.value.copy(glanceX = 0f, glanceY = 0f, headTiltDeg = 0f)
-        }
-        mascotQuoteRoll = (mascotQuoteRoll + 1 + (0..12).random()) % 97
-        updateMascotSpeech(
+        applyPulseMindDecision(
+            decision = decision,
             playChirp = true,
             speakTts = true,
-            bypassLock = true
+            lockDialogue = true
         )
     }
 
@@ -3549,15 +3531,17 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
         haptics.buttonTap()
         mascotReactionClearJob?.cancel()
-        val prefs = prefsStore.state.value
-        val personality = prefs.mascotPersonality
-        val cleanName = (_profile.value?.displayName ?: "").trim()
-        val n = if (cleanName.isNotEmpty()) ", $cleanName" else ""
-        val petPool = MascotDialogues.buildPettingPool(prefs.lang, n, personality)
-        mascotQuoteRoll = (mascotQuoteRoll + 1) % petPool.size.coerceAtLeast(1)
-        val picked = petPool[mascotQuoteRoll % petPool.size]
+        mascotQuoteRoll = (mascotQuoteRoll + 1) % 97
+        val decision = PulseMindEngine.evaluateInteraction(
+            prevBio = _pulseBioState.value,
+            situation = buildPulseSituation(
+                isPetting = true,
+                tapBurstCount = 0,
+                nowMs = now
+            ),
+            roll = mascotQuoteRoll
+        )
         val nextTick = _mascotEyeState.value.reactionTick + 1
-
         _mascotEyeState.value = _mascotEyeState.value.copy(
             isPetting = true,
             reactionKind = MascotReaction.PET_COZY,
@@ -3566,22 +3550,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             glanceX = 0f,
             glanceY = 0f
         )
-        ttsSpeaker.stop()
-        val nextEventId = _mascotState.value.speechEventId + 1
-        val willSpeak = prefs.mascotVoiceEnabled
-        pendingSpeakEventId = if (willSpeak) nextEventId else -1
-        val cooldownUntil = now + MASCOT_SPEECH_COOLDOWN_MS
-        speechCooldownUntilMs = cooldownUntil
-        _mascotState.value = _mascotState.value.copy(
-            activeTimePose = if (personality == MascotPersonality.COACH) TimePhasePose.ZEN else TimePhasePose.COZY,
-            personality = personality,
-            activeLine = picked,
-            speechEventId = nextEventId,
-            shouldSpeakAfterReveal = willSpeak,
-            speechCooldownUntilMs = cooldownUntil
+        applyPulseMindDecision(
+            decision = decision,
+            playChirp = true,
+            speakTts = true,
+            lockDialogue = true,
+            chirpVolumeScale = 0.65f
         )
-        val vol = ((_profile.value?.volume ?: 0.85) * 0.65).toFloat().coerceIn(0.2f, 0.72f)
-        audioEngine.playMascotChirp("pet", vol, personality)
         mascotReactionClearJob = viewModelScope.launch {
             delay(2200L)
             if (_mascotEyeState.value.isPetting) {

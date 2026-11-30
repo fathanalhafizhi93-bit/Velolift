@@ -37,7 +37,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -161,6 +160,7 @@ fun SettingsScreen(
     onRequestNotificationPermission: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     onPickCustomRingtone: () -> Unit,
+    onRequestGoogleSignIn: () -> Unit = {},
     activeCategory: SettingsCategory? = null,
     onSelectCategory: ((SettingsCategory?) -> Unit)? = null,
     subTabListStates: Map<String, LazyListState> = remember {
@@ -306,6 +306,9 @@ fun SettingsScreen(
                         }
                         item(key = "profile_signout", contentType = "profile_signout") {
                             ProfileSignOutCard(
+                                isLocalMode = state.isLocalMode,
+                                authLoading = state.authLoading,
+                                onRequestGoogleSignIn = onRequestGoogleSignIn,
                                 onRequestSignOut = { confirmSignOut = true },
                                 modifier = Modifier
                                     .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
@@ -626,12 +629,23 @@ fun SettingsScreen(
 
     if (confirmSignOut) {
         ConfirmDeleteDialog(
-            title = lang.t("Keluar dari Akun?", "Sign Out?"),
-            message = lang.t(
-                "Data latihanmu tetap aman tersimpan di Cloud dan akan disinkronkan kembali saat kamu masuk lagi.",
-                "Your workout data stays safely backed up in the Cloud and will resync when you sign back in."
-            ),
-            confirmLabel = lang.t("Keluar", "Sign Out"),
+            title = if (state.isLocalMode) {
+                lang.t("Ganti Mode Penyimpanan?", "Switch Storage Mode?")
+            } else {
+                lang.t("Keluar dari Akun?", "Sign Out?")
+            },
+            message = if (state.isLocalMode) {
+                lang.t(
+                    "Data lokalmu tetap tersimpan aman di perangkat ini dan bisa dibuka lagi kapan saja atau disinkronkan ke Google.",
+                    "Your local data stays safely saved on this device and can be reopened anytime or synced to Google later."
+                )
+            } else {
+                lang.t(
+                    "Data latihanmu tetap aman tersimpan di Cloud dan akan disinkronkan kembali saat kamu masuk lagi.",
+                    "Your workout data stays safely backed up in the Cloud and will resync when you sign back in."
+                )
+            },
+            confirmLabel = if (state.isLocalMode) lang.t("Ganti Mode", "Switch Mode") else lang.t("Keluar", "Sign Out"),
             cancelLabel = lang.t("Batal", "Cancel"),
             onConfirm = {
                 confirmSignOut = false
@@ -736,8 +750,12 @@ private fun SettingsOverviewHeroCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = profile?.email ?: state.userEmail
-                        ?: lang.t("Kelola profil & preferensi aplikasi", "Manage profile & app preferences"),
+                    text = if (state.isLocalMode) {
+                        lang.t("Penyimpanan Lokal Perangkat", "Local Device Storage")
+                    } else {
+                        profile?.email ?: state.userEmail
+                            ?: lang.t("Kelola profil & preferensi aplikasi", "Manage profile & app preferences")
+                    },
                     fontSize = 11.5.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
@@ -745,13 +763,15 @@ private fun SettingsOverviewHeroCard(
                 )
             }
 
+            val heroBadgeTint = when {
+                state.isLocalMode -> tokens.accentTextColor
+                state.isOffline -> tokens.warningColor
+                else -> tokens.successColor
+            }
             IronPulseTonalSurface(
                 shape = RoundedCornerShape(999.dp),
-                baseColor = if (state.isOffline) Color(0x22FBBF24) else Color(0x1E34D399),
-                border = BorderStroke(
-                    1.dp,
-                    if (state.isOffline) Color(0x55FBBF24) else Color(0x4D34D399)
-                )
+                baseColor = heroBadgeTint.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, heroBadgeTint.copy(alpha = 0.35f))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -759,16 +779,24 @@ private fun SettingsOverviewHeroCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     ThemedIcon(
-                        icon = if (state.isOffline) IronPulseIcon.CLOUD_OFF else IronPulseIcon.CLOUD_DONE,
+                        icon = when {
+                            state.isLocalMode -> IronPulseIcon.LOCK
+                            state.isOffline -> IronPulseIcon.CLOUD_OFF
+                            else -> IronPulseIcon.CLOUD_DONE
+                        },
                         contentDescription = null,
-                        tint = if (state.isOffline) tokens.warningColor else tokens.successColor,
+                        tint = heroBadgeTint,
                         size = 12.dp
                     )
                     Text(
-                        text = if (state.isOffline) lang.t("Offline", "Offline") else lang.t("Sinkron", "Synced"),
+                        text = when {
+                            state.isLocalMode -> lang.t("Lokal HP", "Local")
+                            state.isOffline -> lang.t("Offline", "Offline")
+                            else -> lang.t("Sinkron", "Synced")
+                        },
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (state.isOffline) tokens.warningColor else tokens.successColor
+                        color = heroBadgeTint
                     )
                 }
             }
@@ -971,9 +999,13 @@ private fun SettingsCategoryRow(
         when (category) {
             SettingsCategory.PROFILE -> {
                 val name = state.profile?.displayName?.takeIf { it.isNotBlank() }
-                    ?: (state.profile?.email ?: state.userEmail)?.substringBefore("@")
+                    ?: (state.profile?.email ?: state.userEmail)?.takeIf { !state.isLocalMode }?.substringBefore("@")
                     ?: lang.t("Atlet", "Athlete")
-                val syncTag = if (state.isOffline) lang.t("Offline", "Offline") else lang.t("Sinkron Cloud", "Cloud Synced")
+                val syncTag = when {
+                    state.isLocalMode -> lang.t("Lokal HP", "Local Device")
+                    state.isOffline -> lang.t("Offline", "Offline")
+                    else -> lang.t("Sinkron Cloud", "Cloud Synced")
+                }
                 "$name · $syncTag"
             }
             SettingsCategory.THEME -> lang.t(state.appPrefs.uiTheme.titleId, state.appPrefs.uiTheme.titleEn)
@@ -1186,7 +1218,7 @@ private fun ProfileHeroCard(
     val lang = tokens.lang
     val profile = state.profile
     val rawName = profile?.displayName?.takeIf { it.isNotBlank() }
-        ?: (profile?.email ?: state.userEmail)?.substringBefore("@")
+        ?: (profile?.email ?: state.userEmail)?.takeIf { !state.isLocalMode }?.substringBefore("@")
         ?: lang.t("Atlet", "Athlete")
     val avatarInitial = rawName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "A"
 
@@ -1230,7 +1262,11 @@ private fun ProfileHeroCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = profile?.email ?: state.userEmail ?: "-",
+                    text = if (state.isLocalMode) {
+                        lang.t("Tersimpan lokal di perangkat (tanpa Cloud)", "Stored locally on device (no Cloud)")
+                    } else {
+                        profile?.email ?: state.userEmail ?: "-"
+                    },
                     fontSize = 12.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
@@ -1239,13 +1275,15 @@ private fun ProfileHeroCard(
             }
 
             val syncBadgeShape = tokens.buttonShape
+            val badgeTint = when {
+                state.isLocalMode -> tokens.accentTextColor
+                state.isOffline -> tokens.warningColor
+                else -> tokens.successColor
+            }
             IronPulseTonalSurface(
                 shape = syncBadgeShape,
-                baseColor = if (state.isOffline) Color(0x26FBBF24) else Color(0x1E34D399),
-                border = BorderStroke(
-                    1.dp,
-                    if (state.isOffline) Color(0x55FBBF24) else Color(0x4D34D399)
-                )
+                baseColor = badgeTint.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.35f))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -1253,16 +1291,24 @@ private fun ProfileHeroCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     ThemedIcon(
-                        icon = if (state.isOffline) IronPulseIcon.CLOUD_OFF else IronPulseIcon.CLOUD_DONE,
+                        icon = when {
+                            state.isLocalMode -> IronPulseIcon.LOCK
+                            state.isOffline -> IronPulseIcon.CLOUD_OFF
+                            else -> IronPulseIcon.CLOUD_DONE
+                        },
                         contentDescription = null,
-                        tint = if (state.isOffline) tokens.warningColor else tokens.successColor,
+                        tint = badgeTint,
                         size = 13.dp
                     )
                     Text(
-                        text = if (state.isOffline) lang.t("Offline", "Offline") else lang.t("Sinkron", "Synced"),
+                        text = when {
+                            state.isLocalMode -> lang.t("Lokal HP", "On Device")
+                            state.isOffline -> lang.t("Offline", "Offline")
+                            else -> lang.t("Sinkron", "Synced")
+                        },
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (state.isOffline) tokens.warningColor else tokens.successColor
+                        color = badgeTint
                     )
                 }
             }
@@ -1271,10 +1317,19 @@ private fun ProfileHeroCard(
         HorizontalDivider(color = tokens.dividerColor)
 
         Text(
-            text = if (state.isOffline) {
-                lang.t("Mode Offline — perubahan otomatis disinkronkan saat koneksi kembali.", "Offline Mode — changes auto-sync once back online.")
-            } else {
-                lang.t("Sinkronisasi Cloud Firestore Real-time aktif untuk seluruh perangkatmu.", "Real-time Cloud Firestore sync active across your devices.")
+            text = when {
+                state.isLocalMode -> lang.t(
+                    "Mode Lokal — seluruh jadwal, log latihan, dan medali tersimpan privat di perangkatmu. Hubungkan ke Google kapan saja untuk sinkronisasi Cloud.",
+                    "Local Mode — all schedules, workout logs, and medals stay private on this device. Link Google anytime for Cloud sync."
+                )
+                state.isOffline -> lang.t(
+                    "Mode Offline — perubahan otomatis disinkronkan saat koneksi kembali.",
+                    "Offline Mode — changes auto-sync once back online."
+                )
+                else -> lang.t(
+                    "Sinkronisasi Cloud Firestore Real-time aktif untuk seluruh perangkatmu.",
+                    "Real-time Cloud Firestore sync active across your devices."
+                )
             },
             fontSize = 11.5.sp,
             color = tokens.mutedTextColor
@@ -1365,12 +1420,14 @@ private fun ProfileDisplayNameCard(
 
 @Composable
 private fun ProfileSignOutCard(
+    isLocalMode: Boolean,
+    authLoading: Boolean,
+    onRequestGoogleSignIn: () -> Unit,
     onRequestSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
-    val noAnim = tokens.performance.noAnimations
 
     Column(
         modifier = modifier
@@ -1379,21 +1436,84 @@ private fun ProfileSignOutCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        IronPulseOutlinedButton(
-            onClick = onRequestSignOut,
-            shape = tokens.buttonShape,
-            border = BorderStroke(1.dp, tokens.dangerColor.copy(alpha = 0.55f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.LOGOUT, contentDescription = null, tint = tokens.dangerColor, size = 18.dp)
-            Spacer(modifier = Modifier.width(8.dp))
+        if (isLocalMode) {
             Text(
-                text = lang.t("Keluar Akun", "Sign Out"),
-                fontWeight = FontWeight.Bold,
-                color = tokens.dangerColor
+                text = lang.t(
+                    "Simpan progresmu di beberapa perangkat dengan menghubungkan akun Google.",
+                    "Sync your progress across devices by linking a Google account."
+                ),
+                fontSize = 12.sp,
+                color = tokens.mutedTextColor
             )
+            IronPulseButton(
+                onClick = onRequestGoogleSignIn,
+                enabled = !authLoading,
+                shape = tokens.buttonShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = tokens.accentColor,
+                    contentColor = tokens.onAccentColor
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("settings_link_cloud_button")
+            ) {
+                if (authLoading) {
+                    CircularProgressIndicator(
+                        color = tokens.onAccentColor,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = lang.t("Menghubungkan ke Cloud...", "Linking to Cloud..."),
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    ThemedIcon(IronPulseIcon.CLOUD_DONE, contentDescription = null, size = 18.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = lang.t("Hubungkan ke Cloud (Google)", "Link to Cloud (Google)"),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            IronPulseOutlinedButton(
+                onClick = onRequestSignOut,
+                enabled = !authLoading,
+                shape = tokens.buttonShape,
+                border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("settings_exit_local_button")
+            ) {
+                ThemedIcon(IronPulseIcon.LOGOUT, contentDescription = null, tint = tokens.palette.onSurface, size = 18.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = lang.t("Ganti Mode / Keluar", "Switch Mode / Exit"),
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+            }
+        } else {
+            IronPulseOutlinedButton(
+                onClick = onRequestSignOut,
+                shape = tokens.buttonShape,
+                border = BorderStroke(1.dp, tokens.dangerColor.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("settings_sign_out_button")
+            ) {
+                ThemedIcon(IronPulseIcon.LOGOUT, contentDescription = null, tint = tokens.dangerColor, size = 18.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = lang.t("Keluar Akun", "Sign Out"),
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.dangerColor
+                )
+            }
         }
     }
 }
@@ -2187,83 +2307,21 @@ fun AccentAndTintSettingsCard(
         }
 
         if (tokens.accentLocked) {
-            val isXMaterialLocked = tokens.uiTheme == UiTheme.XMATERIAL_YOU
-            val isYaruLocked = tokens.uiTheme == UiTheme.UBUNTU_YARU
-            val isNougatLocked = tokens.uiTheme == UiTheme.ANDROID_NOUGAT
-            val lockBadgeShape = when {
-                isXMaterialLocked -> CircleShape
-                isYaruLocked -> RoundedCornerShape(10.dp)
-                isNougatLocked -> RoundedCornerShape(4.dp)
-                else -> CircleShape
-            }
-            val lockBadgeBrush = when {
-                isXMaterialLocked -> when (tokens.timePhase) {
-                    DayTimePhase.MORNING -> Brush.linearGradient(
-                        listOf(Color(0xFFDFBE84), Color(0xFFB39055))
-                    )
-                    DayTimePhase.AFTERNOON -> Brush.linearGradient(
-                        listOf(Color(0xFF8CC5C2), Color(0xFF5D9693))
-                    )
-                    DayTimePhase.NIGHT -> Brush.linearGradient(
-                        listOf(Color(0xFFB0A4E3), Color(0xFF7B6FB3))
-                    )
-                }
-                isYaruLocked -> Brush.linearGradient(
-                    listOf(Color(0xFFE95420), Color(0xFF77216F))
-                )
-                isNougatLocked -> Brush.linearGradient(
-                    listOf(Color(0xFF00BFA5), Color(0xFF263238))
-                )
-                else -> Brush.verticalGradient(
-                    0.0f to Color(0xFF66DAFF),
-                    0.5f to Color(0xFF0099E5),
-                    1.0f to Color(0xFF006FB8)
-                )
-            }
-            val lockedTitle = when {
-                isXMaterialLocked -> lang.t("Palet Obsidian XMaterial You Terkunci", "XMaterial You Obsidian Palette Locked")
-                isYaruLocked -> lang.t("Jingga Yaru & Aubergine Terkunci", "Yaru Orange & Aubergine Locked")
-                isNougatLocked -> lang.t("Palet Material Android Nougat Terkunci", "Android Nougat Material Palette Locked")
-                else -> lang.t("Biru Aero Terkunci", "Aero Sky Blue Locked")
-            }
-            val lockedDesc = when {
-                isXMaterialLocked -> lang.t(
-                    "XMaterial You memadukan obsidian gelap yang tenang dengan aksen logam fase waktu (Fajar Emas, Siang Platinum, Malam Moonstone). Warna kustommu tetap aman untuk tema lain.",
-                    "XMaterial You pairs calm dark obsidian surfaces with refined phase-metal accents (Obsidian Dawn, Obsidian Day, Obsidian Night). Your custom color stays saved for other themes."
-                )
-                isYaruLocked -> lang.t(
-                    "Ubuntu Yaru mengunci aksen jingga Yaru dan permukaan aubergine matte agar karakter visualnya tetap utuh. Warna kustommu tetap aman untuk tema standar.",
-                    "Ubuntu Yaru locks Yaru orange and warm aubergine matte surfaces to preserve its signature visual character. Your custom color stays saved for standard themes."
-                )
-                isNougatLocked -> lang.t(
-                    "Android Nougat mengunci aksen teal klasik (#00BFA5) dan panel slate gelap (#21272B) khas Android 7 agar nuansa klasiknya tetap autentik. Warna kustommu tetap aman untuk tema standar.",
-                    "Android Nougat locks classic Android 7 teal (#00BFA5) and dark slate panels (#21272B) to preserve its retro Material look. Your custom color stays saved for standard themes."
-                )
-                else -> lang.t(
-                    "Tema Frutiger Aero mengunci warna aksen biru langit khas Y2K agar nuansa kaca glossy tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
-                    "Frutiger Aero locks its signature Y2K sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
-                )
-            }
-
-            val lockedBannerShape = when {
-                isXMaterialLocked -> tokens.subtleCardShape
-                isYaruLocked -> RoundedCornerShape(12.dp)
-                isNougatLocked -> RoundedCornerShape(4.dp)
-                else -> RoundedCornerShape(14.dp)
-            }
-            val lockedBannerBg = when {
-                isXMaterialLocked -> Color(0xFF101218)
-                isYaruLocked -> Color(0xFF2B2029)
-                isNougatLocked -> Color(0xFF263238)
-                else -> tokens.accentColor.copy(alpha = 0.14f)
-            }
+            val lockBadgeShape = CircleShape
+            val lockBadgeBrush = Brush.verticalGradient(
+                0.0f to Color(0xFF66DAFF),
+                0.5f to Color(0xFF0099E5),
+                1.0f to Color(0xFF006FB8)
+            )
+            val lockedTitle = lang.t("Biru Aero Terkunci", "Aero Sky Blue Locked")
+            val lockedDesc = lang.t(
+                "Tema Frutiger Aero mengunci warna aksen biru langit khas Y2K agar nuansa kaca glossy tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
+                "Frutiger Aero locks its signature Y2K sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
+            )
             IronPulseTonalSurface(
-                shape = lockedBannerShape,
-                baseColor = lockedBannerBg,
-                border = BorderStroke(
-                    if (isXMaterialLocked) 0.9.dp else 1.dp,
-                    tokens.accentColor.copy(alpha = 0.42f)
-                ),
+                shape = RoundedCornerShape(14.dp),
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.42f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("accent_locked_banner")
@@ -2278,17 +2336,13 @@ fun AccentAndTintSettingsCard(
                             .size(38.dp)
                             .clip(lockBadgeShape)
                             .background(lockBadgeBrush)
-                            .border(
-                                1.dp,
-                                Color.White.copy(alpha = if (isXMaterialLocked || isYaruLocked || isNougatLocked) 0.35f else 0.80f),
-                                lockBadgeShape
-                            ),
+                            .border(1.dp, Color.White.copy(alpha = 0.80f), lockBadgeShape),
                         contentAlignment = Alignment.Center
                     ) {
                         ThemedIcon(
                             icon = IronPulseIcon.LOCK,
                             contentDescription = lang.t("Warna aksen terkunci", "Accent color locked"),
-                            tint = if (isXMaterialLocked) tokens.onAccentColor else Color.White,
+                            tint = Color.White,
                             size = 18.dp
                         )
                     }
@@ -2408,101 +2462,6 @@ fun AccentAndTintSettingsCard(
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isActive) Color.White else tokens.palette.onSurface,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (isXMaterialLocked) {
-                IronPulseTonalSurface(
-                    shape = tokens.subtleCardShape,
-                    baseColor = tokens.wellBg,
-                    border = BorderStroke(0.95.dp, tokens.accentColor.copy(alpha = 0.36f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("xmaterial_phase_preview_strip")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = lang.t("Aura Fase Obsidian XMaterial You", "XMaterial You Obsidian Phase"),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurface
-                                )
-                                Text(
-                                    text = lang.t(
-                                        "Obsidian gelap tenang dengan Fajar Emas, Siang Platinum & Malam Moonstone (18:00).",
-                                        "Calm dark obsidian with Champagne Gold dawn, Platinum Jade day & Moonstone night (18:00)."
-                                    ),
-                                    fontSize = 11.sp,
-                                    color = tokens.palette.onSurfaceVariant
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            IronPulseTonalSurface(
-                                shape = RoundedCornerShape(999.dp),
-                                baseColor = lerp(tokens.wellBg, tokens.accentColor, 0.16f),
-                                border = BorderStroke(0.9.dp, tokens.accentTextColor.copy(alpha = 0.45f))
-                            ) {
-                                Text(
-                                    text = when (tokens.timePhase) {
-                                        DayTimePhase.MORNING -> lang.t("Fajar Emas", "Obsidian Dawn")
-                                        DayTimePhase.AFTERNOON -> lang.t("Siang Platinum", "Obsidian Day")
-                                        DayTimePhase.NIGHT -> lang.t("Malam Moonstone", "Obsidian Night")
-                                    },
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.accentTextColor,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val quickModes = listOf(
-                                Triple(DayTimeMode.AUTO, lang.t("Auto", "Auto"), "xmaterial_phase_btn_auto"),
-                                Triple(DayTimeMode.MORNING, lang.t("Pagi", "Dawn"), "xmaterial_phase_btn_morning"),
-                                Triple(DayTimeMode.AFTERNOON, lang.t("Siang", "Day"), "xmaterial_phase_btn_afternoon"),
-                                Triple(DayTimeMode.NIGHT, lang.t("Malam", "Night"), "xmaterial_phase_btn_night")
-                            )
-                            quickModes.forEach { (mode, label, tag) ->
-                                val isActive = selectedDayTimeMode == mode
-                                IronPulseTonalSurface(
-                                    onClick = { onSelectDayTimeMode?.invoke(mode) },
-                                    shape = tokens.buttonShape,
-                                    baseColor = if (isActive) tokens.accentColor else tokens.controlBg,
-                                    isAccent = isActive,
-                                    pressedScale = 0.95f,
-                                    border = BorderStroke(
-                                        if (isActive) 1.dp else 0.9.dp,
-                                        if (isActive) tokens.accentColor else tokens.surfaceBorderColor
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag(tag),
-                                    visualModifier = Modifier.height(38.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isActive) tokens.onAccentColor else tokens.palette.onSurface,
                                             maxLines = 1
                                         )
                                     }
@@ -3196,18 +3155,10 @@ private fun ThemePreviewCard(
     val fontPack = remember(theme) { resolveThemeFontPack(theme) }
     val isAeroPreview = theme == UiTheme.FRUTIGER_AERO
     val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
-    val isXMaterialPreview = theme == UiTheme.XMATERIAL_YOU
-    val isXMaterialMorningPreview = isXMaterialPreview && tokens.timePhase == DayTimePhase.MORNING
-    val isXMaterialAfternoonPreview = isXMaterialPreview && tokens.timePhase == DayTimePhase.AFTERNOON
-    val isXMaterialNightPreview = isXMaterialPreview && tokens.timePhase == DayTimePhase.NIGHT
 
     val cardShape = when (theme) {
-        UiTheme.CARBON_FORGE -> CutCornerShape(8.dp)
-        UiTheme.UBUNTU_YARU -> RoundedCornerShape(12.dp)
         UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
-        UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(4.dp)
         UiTheme.FRUTIGER_AERO -> RoundedCornerShape(18.dp)
-        UiTheme.XMATERIAL_YOU -> RoundedCornerShape(28.dp)
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
     }
 
@@ -3256,24 +3207,8 @@ private fun ThemePreviewCard(
         ) {
             val previewShape = when (theme) {
                 UiTheme.MATERIAL_YOU -> RoundedCornerShape(14.dp)
-                UiTheme.CARBON_FORGE -> CutCornerShape(6.dp)
-                UiTheme.UBUNTU_YARU -> RoundedCornerShape(8.dp)
                 UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
-                UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(4.dp)
                 UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
-                UiTheme.XMATERIAL_YOU -> RoundedCornerShape(18.dp)
-            }
-            val xMaterialBorderBrush = remember(tokens.timePhase) {
-                val metal = when (tokens.timePhase) {
-                    DayTimePhase.MORNING -> Color(0xFFDFBE84)
-                    DayTimePhase.AFTERNOON -> Color(0xFF8CC5C2)
-                    DayTimePhase.NIGHT -> Color(0xFFB0A4E3)
-                }
-                Brush.verticalGradient(
-                    0.0f to metal.copy(alpha = 0.54f),
-                    0.5f to Color.White.copy(alpha = 0.14f),
-                    1.0f to Color(0xFF23252F)
-                )
             }
             Column(
                 modifier = Modifier
@@ -3281,25 +3216,15 @@ private fun ThemePreviewCard(
                     .height(66.dp)
                     .clip(previewShape)
                     .drawWithCache {
-                        val cellPx = (2.dp.toPx()).roundToInt().coerceIn(4, 8)
-                        val grainScale = density.roundToInt().coerceIn(1, 3)
                         val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
-                        val facetCellPx = (12.dp.toPx()).roundToInt().coerceIn(18, 36)
                         val baseBg = when (theme) {
                             UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
-                            UiTheme.CARBON_FORGE -> Color(0xFF0E1218)
-                            UiTheme.UBUNTU_YARU -> Color(0xFF2D1729)
                             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
-                            UiTheme.ANDROID_NOUGAT -> Color(0xFF21272B)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
-                            UiTheme.XMATERIAL_YOU -> Color(0xFF0A0B10)
                         }
                         val shaderBrush = when (theme) {
-                            UiTheme.CARBON_FORGE -> ThemeMaterialShaderCache.getCarbonTwillBrush(cellPx = cellPx, subtle = false)
-                            UiTheme.UBUNTU_YARU -> ThemeMaterialShaderCache.getYaruMatteGrainBrush(pixelScale = grainScale, subtle = false)
                             UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
-                            UiTheme.XMATERIAL_YOU -> ThemeMaterialShaderCache.getPrismaticFacetBrush(cellPx = facetCellPx, isNight = isXMaterialNightPreview)
-                            UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO, UiTheme.ANDROID_NOUGAT -> null
+                            UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> null
                         }
                         val finishBrush = when (theme) {
                             UiTheme.MATERIAL_YOU -> Brush.radialGradient(
@@ -3307,24 +3232,9 @@ private fun ThemePreviewCard(
                                 center = Offset(size.width * 0.85f, size.height * 0.20f),
                                 radius = (size.width * 0.85f).coerceAtLeast(1f)
                             )
-                            UiTheme.CARBON_FORGE -> Brush.verticalGradient(
-                                0.0f to Color.White.copy(alpha = 0.09f),
-                                0.45f to Color.Transparent,
-                                1.0f to Color.Black.copy(alpha = 0.30f)
-                            )
-                            UiTheme.UBUNTU_YARU -> Brush.linearGradient(
-                                colors = listOf(Color(0x52E95420), Color(0x3677216F), Color.Transparent),
-                                start = Offset(0f, 0f),
-                                end = Offset(size.width, size.height)
-                            )
                             UiTheme.AMOLED_STEALTH -> Brush.verticalGradient(
-                                0.0f to previewAccent.copy(alpha = 0.14f),
-                                0.45f to Color.Transparent
-                            )
-                            UiTheme.ANDROID_NOUGAT -> Brush.verticalGradient(
-                                0.0f to Color(0xFF2B3338),
-                                0.55f to Color(0xFF21272B),
-                                1.0f to Color(0xFF1B2024)
+                                0.0f to previewAccent.copy(alpha = 0.16f),
+                                0.48f to Color.Transparent
                             )
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) {
                                 Brush.linearGradient(
@@ -3341,18 +3251,6 @@ private fun ThemePreviewCard(
                                     1.0f to Color(0xFF7BE8B8),
                                     start = Offset.Zero,
                                     end = Offset(size.width, size.height)
-                                )
-                            }
-                            UiTheme.XMATERIAL_YOU -> {
-                                val phaseMetal = when (tokens.timePhase) {
-                                    DayTimePhase.MORNING -> Color(0xFFDFBE84)
-                                    DayTimePhase.AFTERNOON -> Color(0xFF8CC5C2)
-                                    DayTimePhase.NIGHT -> Color(0xFFB0A4E3)
-                                }
-                                Brush.verticalGradient(
-                                    0.0f to phaseMetal.copy(alpha = 0.12f),
-                                    0.45f to Color.Transparent,
-                                    1.0f to Color(0xFF06070A)
                                 )
                             }
                         }
@@ -3381,16 +3279,10 @@ private fun ThemePreviewCard(
                                 close()
                             }
                         } else null
-                        val xMatSheen = if (isXMaterialPreview) {
-                            Brush.verticalGradient(
-                                colors = listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
-                            )
-                        } else null
                         onDrawBehind {
                             drawRect(baseBg)
                             if (shaderBrush != null) {
-                                val sAlpha = if (theme == UiTheme.XMATERIAL_YOU) 0.55f else 0.90f
-                                drawRect(shaderBrush, alpha = sAlpha)
+                                drawRect(shaderBrush, alpha = 0.90f)
                             }
                             drawRect(finishBrush)
                             if (aeroFlareBrush != null) {
@@ -3428,9 +3320,6 @@ private fun ThemePreviewCard(
                                     )
                                 )
                             }
-                            if (isXMaterialPreview && xMatSheen != null) {
-                                drawRect(xMatSheen)
-                            }
                             if (theme == UiTheme.AMOLED_STEALTH) {
                                 val bLen = 5.5.dp.toPx()
                                 val bPad = 2.dp.toPx()
@@ -3444,47 +3333,17 @@ private fun ThemePreviewCard(
                                 drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad, size.height - bPad - bLen), bSw)
                                 drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad - bLen, size.height - bPad), bSw)
                                 drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad, size.height - bPad - bLen), bSw)
-                            } else if (theme == UiTheme.CARBON_FORGE) {
-                                drawRect(
-                                    color = previewAccent,
-                                    topLeft = Offset(0f, 14.dp.toPx()),
-                                    size = androidx.compose.ui.geometry.Size(2.2.dp.toPx(), size.height - 20.dp.toPx())
-                                )
-                            } else if (theme == UiTheme.UBUNTU_YARU) {
-                                drawLine(
-                                    color = Color(0xFFE95420),
-                                    start = Offset(size.width * 0.34f, size.height - 2.dp.toPx()),
-                                    end = Offset(size.width * 0.66f, size.height - 2.dp.toPx()),
-                                    strokeWidth = 2.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                            } else if (theme == UiTheme.ANDROID_NOUGAT) {
-                                drawLine(
-                                    color = Color(0xFF00BFA5),
-                                    start = Offset(0f, 14.dp.toPx()),
-                                    end = Offset(size.width, 14.dp.toPx()),
-                                    strokeWidth = 1.5.dp.toPx()
-                                )
                             }
                         }
                     }
-                    .then(
-                        if (isXMaterialPreview) {
-                            Modifier.border(0.95.dp, xMaterialBorderBrush, previewShape)
-                        } else {
-                            Modifier.border(
-                                1.dp,
-                                when (theme) {
-                                    UiTheme.CARBON_FORGE -> Color.White.copy(alpha = 0.26f)
-                                    UiTheme.UBUNTU_YARU -> Color(0xFF141414)
-                                    UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.52f)
-                                    UiTheme.ANDROID_NOUGAT -> Color(0xFF455A64)
-                                    UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
-                                    else -> previewAccent.copy(alpha = 0.36f)
-                                },
-                                previewShape
-                            )
-                        }
+                    .border(
+                        1.dp,
+                        when (theme) {
+                            UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
+                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
+                            UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
+                        },
+                        previewShape
                     )
             ) {
                 // Dedicated mini OS header strip — zero overlap with emblem/icons below
@@ -3495,11 +3354,7 @@ private fun ThemePreviewCard(
                         .background(
                             when (theme) {
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
-                                UiTheme.XMATERIAL_YOU -> Color(0xFF101218)
-                                UiTheme.UBUNTU_YARU -> Color(0xCC1E1920)
-                                UiTheme.AMOLED_STEALTH -> Color(0xFF06080B)
-                                UiTheme.ANDROID_NOUGAT -> Color(0xFF263238)
-                                UiTheme.CARBON_FORGE -> Color(0xCC181E28)
+                                UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
                                 UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
                             }
                         )
@@ -3516,37 +3371,17 @@ private fun ThemePreviewCard(
                                 when {
                                     isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
                                     isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
-                                    isXMaterialMorningPreview -> Color(0xFFDFBE84).copy(alpha = 0.90f)
-                                    isXMaterialAfternoonPreview -> Color(0xFF8CC5C2).copy(alpha = 0.90f)
-                                    isXMaterialNightPreview -> Color(0xFFB0A4E3).copy(alpha = 0.90f)
                                     else -> previewAccent.copy(alpha = 0.85f)
                                 }
                             )
                     )
                     when (theme) {
-                        UiTheme.UBUNTU_YARU -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                            Box(Modifier.size(3.5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
-                            Box(Modifier.size(3.5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
-                            Box(Modifier.size(3.5.dp).clip(CircleShape).background(Color(0xFFE95420)))
-                        }
                         UiTheme.FRUTIGER_AERO -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF38BDF8)))
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22C55E)))
                         }
-                        UiTheme.XMATERIAL_YOU -> {
-                            val dotMetal = when (tokens.timePhase) {
-                                DayTimePhase.MORNING -> Color(0xFFDFBE84)
-                                DayTimePhase.AFTERNOON -> Color(0xFF8CC5C2)
-                                DayTimePhase.NIGHT -> Color(0xFFB0A4E3)
-                            }
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(dotMetal))
-                        }
                         UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
-                        UiTheme.ANDROID_NOUGAT -> Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Box(Modifier.size(4.dp).clip(RoundedCornerShape(1.dp)).background(Color(0xFF00BFA5)))
-                            Box(Modifier.size(4.dp).clip(RoundedCornerShape(1.dp)).background(Color(0xFF4FC3F7)))
-                        }
-                        else -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.75f)))
+                        UiTheme.MATERIAL_YOU -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.75f)))
                     }
                 }
                 HorizontalDivider(
@@ -3554,8 +3389,6 @@ private fun ThemePreviewCard(
                     color = when {
                         isAeroNightPreview -> Color(0x667DD3FC)
                         isAeroPreview -> Color(0x550082C8)
-                        isXMaterialPreview -> previewAccent.copy(alpha = 0.28f)
-                        theme == UiTheme.ANDROID_NOUGAT -> Color(0xFF37474F)
                         else -> Color.White.copy(alpha = 0.10f)
                     }
                 )
@@ -3587,7 +3420,6 @@ private fun ThemePreviewCard(
                                     when {
                                         isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
                                         isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
-                                        isXMaterialPreview -> Color(0xFFF4F2EE).copy(alpha = 0.88f)
                                         else -> Color.White.copy(alpha = 0.75f)
                                     }
                                 )
@@ -3599,9 +3431,6 @@ private fun ThemePreviewCard(
                             val iconTint = when {
                                 isAeroNightPreview -> Color(0xFF38BDF8)
                                 isAeroPreview -> Color(0xFF005F9E)
-                                isXMaterialMorningPreview -> Color(0xFFDFBE84)
-                                isXMaterialAfternoonPreview -> Color(0xFF8CC5C2)
-                                isXMaterialNightPreview -> Color(0xFFB0A4E3)
                                 else -> previewAccent
                             }
                             ThemedIcon(
@@ -3617,7 +3446,6 @@ private fun ThemePreviewCard(
                                 tint = when {
                                     isAeroNightPreview -> Color(0xFFF0F8FF).copy(alpha = 0.90f)
                                     isAeroPreview -> Color(0xFF073257)
-                                    isXMaterialPreview -> Color(0xFFF4F2EE).copy(alpha = 0.92f)
                                     else -> Color.White.copy(alpha = 0.85f)
                                 },
                                 size = 12.dp,

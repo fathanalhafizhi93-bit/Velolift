@@ -18,22 +18,6 @@ val PlusJakartaSansFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.ExtraBold)
 )
 
-val ChakraPetchFamily = FontFamily(
-    Font(R.font.chakra_petch, FontWeight.Normal),
-    Font(R.font.chakra_petch, FontWeight.Medium),
-    Font(R.font.chakra_petch, FontWeight.SemiBold),
-    Font(R.font.chakra_petch, FontWeight.Bold),
-    Font(R.font.chakra_petch, FontWeight.ExtraBold)
-)
-
-val UbuntuFamily = FontFamily(
-    Font(R.font.ubuntu, FontWeight.Normal),
-    Font(R.font.ubuntu, FontWeight.Medium),
-    Font(R.font.ubuntu, FontWeight.SemiBold),
-    Font(R.font.ubuntu, FontWeight.Bold),
-    Font(R.font.ubuntu, FontWeight.ExtraBold)
-)
-
 val SpaceGroteskFamily = FontFamily(
     Font(R.font.space_grotesk, FontWeight.Normal),
     Font(R.font.space_grotesk, FontWeight.Medium),
@@ -75,20 +59,6 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         fontDisplayName = "Plus Jakarta Sans",
         osBadgeLabel = "M3 OS"
     )
-    UiTheme.CARBON_FORGE -> ThemeFontPack(
-        displayFont = ChakraPetchFamily,
-        bodyFont = ChakraPetchFamily,
-        monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "Chakra Petch",
-        osBadgeLabel = "FORGE"
-    )
-    UiTheme.UBUNTU_YARU -> ThemeFontPack(
-        displayFont = UbuntuFamily,
-        bodyFont = UbuntuFamily,
-        monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "Ubuntu",
-        osBadgeLabel = "YARU"
-    )
     UiTheme.AMOLED_STEALTH -> ThemeFontPack(
         displayFont = JetBrainsMonoFamily,
         bodyFont = SpaceGroteskFamily,
@@ -103,20 +73,6 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         fontDisplayName = "Nunito Aero",
         osBadgeLabel = "AERO"
     )
-    UiTheme.XMATERIAL_YOU -> ThemeFontPack(
-        displayFont = SpaceGroteskFamily,
-        bodyFont = PlusJakartaSansFamily,
-        monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "Space Grotesk + Jakarta",
-        osBadgeLabel = "X-M3"
-    )
-    UiTheme.ANDROID_NOUGAT -> ThemeFontPack(
-        displayFont = FontFamily.SansSerif,
-        bodyFont = FontFamily.SansSerif,
-        monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "Roboto Classic",
-        osBadgeLabel = "NOUGAT"
-    )
 }
 
 fun buildIronPulseTypography(theme: UiTheme): Typography {
@@ -124,19 +80,13 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
     val display = pack.displayFont
     val body = pack.bodyFont
     val displayTracking = when (theme) {
-        UiTheme.CARBON_FORGE -> 0.5.sp
-        UiTheme.AMOLED_STEALTH -> 0.4.sp
-        UiTheme.ANDROID_NOUGAT -> 0.sp
+        UiTheme.AMOLED_STEALTH -> 0.35.sp
         UiTheme.FRUTIGER_AERO -> (-0.2).sp
-        UiTheme.XMATERIAL_YOU -> (-0.25).sp
-        else -> 0.sp
+        UiTheme.MATERIAL_YOU -> 0.sp
     }
     val labelTracking = when (theme) {
-        UiTheme.CARBON_FORGE -> 0.6.sp
         UiTheme.AMOLED_STEALTH -> 0.5.sp
-        UiTheme.ANDROID_NOUGAT -> 0.15.sp
-        UiTheme.XMATERIAL_YOU -> 0.25.sp
-        else -> 0.1.sp
+        UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> 0.1.sp
     }
 
     return Typography(

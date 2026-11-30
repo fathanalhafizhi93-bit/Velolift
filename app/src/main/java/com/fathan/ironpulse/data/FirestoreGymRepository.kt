@@ -549,7 +549,7 @@ class FirestoreGymRepository(
     suspend fun saveWorkoutLog(
         uid: String,
         log: WorkoutLog,
-        existedBefore: Boolean
+        @Suppress("UNUSED_PARAMETER") existedBefore: Boolean = true
     ) {
         val docRef = db.collection("users").document(uid)
             .collection("workoutLogs").document(log.dateKey)
@@ -563,34 +563,90 @@ class FirestoreGymRepository(
         }
 
         try {
-            if (!existedBefore) {
-                docRef.set(
-                    mapOf(
-                        "userId" to uid,
-                        "dateKey" to log.dateKey,
-                        "dayKey" to log.dayKey.key,
-                        "focusTitle" to safeFocus,
-                        "entries" to entriesPayload,
-                        "completed" to log.completed,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            } else {
-                docRef.update(
-                    mapOf(
-                        "focusTitle" to safeFocus,
-                        "entries" to entriesPayload,
-                        "completed" to log.completed,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            }
+            docRef.update(
+                mapOf(
+                    "focusTitle" to safeFocus,
+                    "entries" to entriesPayload,
+                    "completed" to log.completed,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, if (!existedBefore) OP_CREATE else OP_UPDATE, path)
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                try {
+                    docRef.set(
+                        mapOf(
+                            "userId" to uid,
+                            "dateKey" to log.dateKey,
+                            "dayKey" to log.dayKey.key,
+                            "focusTitle" to safeFocus,
+                            "entries" to entriesPayload,
+                            "completed" to log.completed,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                    return
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (setErr: Exception) {
+                    handleFirestoreError(setErr, OP_CREATE, path)
+                    throw setErr
+                }
+            }
+            handleFirestoreError(e, OP_UPDATE, path)
             throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OP_UPDATE, path)
+            throw e
+        }
+    }
+
+    /**
+     * Rule-compliant migration of local offline data into an authenticated user's Firestore collections.
+     * Respects immutable `createdAt`, `userId`, `email` rules and update key whitelists.
+     */
+    suspend fun migrateLocalDataToCloud(
+        uid: String,
+        profile: UserProfile?,
+        schedules: Map<DayKey, DaySchedule>,
+        logs: List<WorkoutLog>,
+        customRingtones: List<CustomRingtone>
+    ) {
+        if (profile != null) {
+            updateProfile(
+                uid = uid,
+                displayName = profile.displayName.takeIf { it.isNotBlank() && it != "Atlet Velolift" },
+                defaultRingtoneId = profile.defaultRingtoneId.takeIf { it.isNotBlank() },
+                restRingtoneId = profile.restRingtoneId.takeIf { it.isNotBlank() },
+                volume = profile.volume,
+                notificationsEnabled = profile.notificationsEnabled,
+                snoozeMinutes = profile.snoozeMinutes,
+                autoStartRestTimer = profile.autoStartRestTimer
+            )
+        }
+        if (schedules.isNotEmpty()) {
+            replaceAllSchedules(uid, schedules)
+        }
+        if (customRingtones.isNotEmpty()) {
+            val ringtonesCol = db.collection("users").document(uid).collection("ringtones")
+            val existingToneIds = runCatching {
+                ringtonesCol.whereEqualTo("userId", uid).get().await().documents.map { it.id }.toSet()
+            }.getOrDefault(emptySet())
+            customRingtones.forEach { tone ->
+                val safeId = tone.id.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(128)
+                if (safeId.isNotEmpty() && safeId !in existingToneIds) {
+                    runCatching { addCustomRingtone(uid, tone.copy(id = safeId, userId = uid)) }
+                }
+            }
+        }
+        logs.forEach { log ->
+            val hasWork = log.completed || log.entries.any { e -> e.sets.any { it.completed } }
+            if (hasWork) {
+                saveWorkoutLog(uid, log.copy(userId = uid), existedBefore = true)
+            }
         }
     }
 

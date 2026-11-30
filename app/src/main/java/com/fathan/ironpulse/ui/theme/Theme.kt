@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -178,51 +177,6 @@ fun resolvePhaseThemeTokens(phase: DayTimePhase, isLight: Boolean = false): Phas
     )
 }
 
-fun resolveXMaterialPhaseTokens(phase: DayTimePhase): PhaseThemeTokens = when (phase) {
-    DayTimePhase.MORNING -> PhaseThemeTokens(
-        phase = phase,
-        accentHex = "#DFBE84",
-        accentBrightHex = "#F3E0BE",
-        accent = Color(0xFFDFBE84),
-        accentBright = Color(0xFFF3E0BE),
-        heroStart = Color(0xFA121318),
-        heroMid = Color(0xF60C0D11),
-        heroEnd = Color(0xFA08090C),
-        heroBorder = Color(0x4ADFBE84),
-        headerBorder = Color(0x2CDFBE84),
-        glowPrimary = Color(0x1EDFBE84),
-        glowSecondary = Color(0x12F3E0BE)
-    )
-    DayTimePhase.AFTERNOON -> PhaseThemeTokens(
-        phase = phase,
-        accentHex = "#8CC5C2",
-        accentBrightHex = "#C6E6E4",
-        accent = Color(0xFF8CC5C2),
-        accentBright = Color(0xFFC6E6E4),
-        heroStart = Color(0xFA111317),
-        heroMid = Color(0xF60C0D11),
-        heroEnd = Color(0xFA08090C),
-        heroBorder = Color(0x4A8CC5C2),
-        headerBorder = Color(0x2C8CC5C2),
-        glowPrimary = Color(0x1E8CC5C2),
-        glowSecondary = Color(0x12C6E6E4)
-    )
-    DayTimePhase.NIGHT -> PhaseThemeTokens(
-        phase = phase,
-        accentHex = "#B0A4E3",
-        accentBrightHex = "#DDD6FA",
-        accent = Color(0xFFB0A4E3),
-        accentBright = Color(0xFFDDD6FA),
-        heroStart = Color(0xFA121218),
-        heroMid = Color(0xF60C0D11),
-        heroEnd = Color(0xFA08090C),
-        heroBorder = Color(0x4AB0A4E3),
-        headerBorder = Color(0x2CB0A4E3),
-        glowPrimary = Color(0x1EB0A4E3),
-        glowSecondary = Color(0x12DDD6FA)
-    )
-}
-
 @Immutable
 data class IronPulseThemeTokens(
     val uiTheme: UiTheme,
@@ -257,10 +211,8 @@ data class IronPulseThemeTokens(
     val buttonHasGloss: Boolean,
     val isLightTheme: Boolean = false,
     val isAeroNight: Boolean = false,
-    val isXMaterial: Boolean = false,
-    val isXMaterialNight: Boolean = false,
     val accentLocked: Boolean = false,
-    val fontPack: ThemeFontPack = resolveThemeFontPack(UiTheme.MATERIAL_YOU),
+    val fontPack: ThemeFontPack = resolveThemeFontPack(UiTheme.AMOLED_STEALTH),
     val timePhase: DayTimePhase,
     val phaseTokens: PhaseThemeTokens,
     val performance: PerformancePreferences,
@@ -313,30 +265,10 @@ val LocalScrollActiveState = staticCompositionLocalOf<State<Boolean>> { mutableS
 
 /**
  * Hardware-accelerated repeating GPU shader textures cached once per density/mode key.
- * Zero per-card CPU Path loops: Carbon 2x2 twill and Ubuntu Yaru warm matte stipple
- * render in a single GPU pass at 120 FPS.
+ * Zero per-card CPU Path loops: AMOLED Stealth micro-dot stealth matrix renders in a single GPU pass.
  */
 object ThemeMaterialShaderCache {
-    private val carbonCache = ConcurrentHashMap<Long, ShaderBrush>()
-    private val yaruCache = ConcurrentHashMap<Long, ShaderBrush>()
     private val stealthCache = ConcurrentHashMap<Long, ShaderBrush>()
-    private val prismaticCache = ConcurrentHashMap<Long, ShaderBrush>()
-
-    fun getCarbonTwillBrush(cellPx: Int, subtle: Boolean = false): ShaderBrush {
-        val safeCell = cellPx.coerceIn(3, 12)
-        val key = (safeCell.toLong() shl 1) or (if (subtle) 1L else 0L)
-        return carbonCache[key] ?: synchronized(carbonCache) {
-            carbonCache[key] ?: buildCarbonTwillBrush(safeCell, subtle).also { carbonCache[key] = it }
-        }
-    }
-
-    fun getYaruMatteGrainBrush(pixelScale: Int = 2, subtle: Boolean = false): ShaderBrush {
-        val safeScale = pixelScale.coerceIn(1, 4)
-        val key = (safeScale.toLong() shl 1) or (if (subtle) 1L else 0L)
-        return yaruCache[key] ?: synchronized(yaruCache) {
-            yaruCache[key] ?: buildYaruMatteGrainBrush(safeScale, subtle).also { yaruCache[key] = it }
-        }
-    }
 
     fun getAmoledStealthMatrixBrush(cellPx: Int = 6, subtle: Boolean = false): ShaderBrush {
         val safeCell = cellPx.coerceIn(4, 14)
@@ -344,80 +276,6 @@ object ThemeMaterialShaderCache {
         return stealthCache[key] ?: synchronized(stealthCache) {
             stealthCache[key] ?: buildAmoledStealthMatrixBrush(safeCell, subtle).also { stealthCache[key] = it }
         }
-    }
-
-    fun getPrismaticFacetBrush(cellPx: Int = 28, isNight: Boolean = false): ShaderBrush {
-        val safeCell = cellPx.coerceIn(16, 48)
-        val key = (safeCell.toLong() shl 1) or (if (isNight) 1L else 0L)
-        return prismaticCache[key] ?: synchronized(prismaticCache) {
-            prismaticCache[key] ?: buildPrismaticFacetBrush(safeCell, isNight).also { prismaticCache[key] = it }
-        }
-    }
-
-    private fun buildCarbonTwillBrush(cell: Int, subtle: Boolean): ShaderBrush {
-        val period = cell * 4
-        val tileSize = period * 2
-        val bitmap = Bitmap.createBitmap(tileSize, tileSize, Bitmap.Config.ARGB_8888)
-        val canvas = AndroidCanvas(bitmap)
-        val hiPaint = Paint().apply {
-            color = android.graphics.Color.argb(if (subtle) 12 else 18, 255, 255, 255)
-            isAntiAlias = false
-        }
-        val midPaint = Paint().apply {
-            color = android.graphics.Color.argb(if (subtle) 6 else 10, 210, 224, 244)
-            isAntiAlias = false
-        }
-        val shPaint = Paint().apply {
-            color = android.graphics.Color.argb(if (subtle) 58 else 78, 0, 0, 0)
-            isAntiAlias = false
-        }
-
-        for (row in 0 until 8) {
-            for (col in 0 until 8) {
-                val phase = ((col % 4) - (row % 4) + 4) % 4
-                val left = col * cell.toFloat()
-                val top = row * cell.toFloat()
-                val right = left + cell
-                val bottom = top + cell
-                when (phase) {
-                    0 -> canvas.drawRect(left, top, right, bottom, hiPaint)
-                    1 -> canvas.drawRect(left, top, right, bottom, midPaint)
-                    2 -> canvas.drawRect(left, top, right, bottom, shPaint)
-                }
-            }
-        }
-        val imageShader = ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
-        return ShaderBrush(imageShader)
-    }
-
-    private fun buildYaruMatteGrainBrush(scale: Int, subtle: Boolean): ShaderBrush {
-        val grid = 20
-        val tileSize = grid * scale
-        val bitmap = Bitmap.createBitmap(tileSize, tileSize, Bitmap.Config.ARGB_8888)
-        val canvas = AndroidCanvas(bitmap)
-        val paint = Paint().apply { isAntiAlias = false }
-
-        for (y in 0 until grid) {
-            for (x in 0 until grid) {
-                val h = ((x * 374761393) xor (y * 668265263)) and 0xFF
-                if (h > 210) {
-                    paint.color = android.graphics.Color.argb(if (subtle) 7 else 11, 255, 245, 238)
-                } else if (h < 42) {
-                    paint.color = android.graphics.Color.argb(if (subtle) 9 else 14, 10, 8, 8)
-                } else {
-                    continue
-                }
-                canvas.drawRect(
-                    (x * scale).toFloat(),
-                    (y * scale).toFloat(),
-                    ((x + 1) * scale).toFloat(),
-                    ((y + 1) * scale).toFloat(),
-                    paint
-                )
-            }
-        }
-        val imageShader = ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
-        return ShaderBrush(imageShader)
     }
 
     private fun buildAmoledStealthMatrixBrush(cell: Int, subtle: Boolean): ShaderBrush {
@@ -446,39 +304,6 @@ object ThemeMaterialShaderCache {
         val imageShader = ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
         return ShaderBrush(imageShader)
     }
-
-    private fun buildPrismaticFacetBrush(cell: Int, isNight: Boolean): ShaderBrush {
-        val tileSize = cell * 2
-        val bitmap = Bitmap.createBitmap(tileSize, tileSize, Bitmap.Config.ARGB_8888)
-        val canvas = AndroidCanvas(bitmap)
-        val primaryLine = Paint().apply {
-            color = if (isNight) {
-                android.graphics.Color.argb(20, 167, 139, 250)
-            } else {
-                android.graphics.Color.argb(24, 255, 255, 255)
-            }
-            strokeWidth = 1.25f
-            isAntiAlias = true
-        }
-        val spectralLine = Paint().apply {
-            color = if (isNight) {
-                android.graphics.Color.argb(14, 34, 211, 238)
-            } else {
-                android.graphics.Color.argb(11, 56, 189, 248)
-            }
-            strokeWidth = 1f
-            isAntiAlias = true
-        }
-        val s = tileSize.toFloat()
-        val half = s * 0.5f
-        // Diagonal faceted prism mesh rendered once into a GPU repeating tile
-        canvas.drawLine(0f, half, half, 0f, primaryLine)
-        canvas.drawLine(half, s, s, half, primaryLine)
-        canvas.drawLine(0f, half, half, s, spectralLine)
-        canvas.drawLine(half, 0f, s, half, spectralLine)
-        val imageShader = ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
-        return ShaderBrush(imageShader)
-    }
 }
 
 @Composable
@@ -491,20 +316,10 @@ fun Modifier.ironGlassSurface(
     val radius = radiusOverride ?: tokens.cardRadius
     val shape = remember(tokens.uiTheme, subtle, radiusOverride, tokens.cardShape, tokens.subtleCardShape) {
         when (tokens.uiTheme) {
-            UiTheme.CARBON_FORGE -> CutCornerShape(radius.coerceAtMost(8.dp))
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(radius.coerceAtMost(6.dp))
-            UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(radius.coerceAtMost(4.dp))
-            UiTheme.XMATERIAL_YOU -> if (radiusOverride != null) {
-                RoundedCornerShape(radiusOverride)
-            } else if (subtle) {
-                tokens.subtleCardShape
-            } else {
-                tokens.cardShape
-            }
+            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(radius.coerceAtMost(8.dp))
             else -> RoundedCornerShape(radius)
         }
     }
-    val tint = tokens.effectiveTintColor
     val borderColor = borderOverride ?: if (subtle) tokens.subtleBorderColor else tokens.surfaceBorderColor
 
     return when (tokens.uiTheme) {
@@ -561,127 +376,9 @@ fun Modifier.ironGlassSurface(
                 }
                 .border(1.dp, borderColor, shape)
         }
-        UiTheme.UBUNTU_YARU -> {
-            // Authentic Ubuntu GNOME Libadwaita surface — warm aubergine-slate depth, matte stipple grain & glowing Yaru stripe
-            val outerBorder = borderOverride ?: if (subtle) Color(0xFF171419) else Color(0xFF110F13)
-            this
-                .clip(shape)
-                .drawWithCache {
-                    val strokePx = 1.dp.toPx()
-                    val grainScale = density.roundToInt().coerceIn(1, 3)
-                    val yaruGrain = ThemeMaterialShaderCache.getYaruMatteGrainBrush(
-                        pixelScale = grainScale,
-                        subtle = subtle
-                    )
-                    val baseFill = Brush.verticalGradient(
-                        0.0f to if (subtle) Color(0xFF252128) else Color(0xFF332B36),
-                        0.45f to if (subtle) Color(0xFF201D22) else Color(0xFF2A262D),
-                        1.0f to if (subtle) Color(0xFF1B181E) else Color(0xFF231F26)
-                    )
-                    val headerSheen = Brush.verticalGradient(
-                        0.0f to Color(0xFF5D274D).copy(alpha = if (subtle) 0.12f else 0.28f),
-                        0.34f to Color.Transparent
-                    )
-                    val innerRim = Color.White.copy(alpha = if (subtle) 0.05f else 0.11f)
-                    val bottomAubergineRim = Color(0xFFE95420).copy(alpha = if (subtle) 0.04f else 0.10f)
-                    val yaruStripe = Color(0xFFE95420).copy(alpha = 0.90f)
-                    val yaruGlow = Color(0xFFE95420).copy(alpha = 0.18f)
-                    val stripeStart = 14.dp.toPx()
-                    val stripeLen = (size.width * 0.16f).coerceIn(22.dp.toPx(), 54.dp.toPx())
-                    onDrawBehind {
-                        drawRect(baseFill)
-                        drawRect(yaruGrain)
-                        drawRect(headerSheen)
-                        drawLine(
-                            color = innerRim,
-                            start = Offset(strokePx * 1.5f, strokePx * 1.0f),
-                            end = Offset(size.width - strokePx * 1.5f, strokePx * 1.0f),
-                            strokeWidth = strokePx * 0.85f
-                        )
-                        if (!subtle && size.width > 120.dp.toPx()) {
-                            drawLine(
-                                color = yaruGlow,
-                                start = Offset(stripeStart - 2.dp.toPx(), strokePx * 2.2f),
-                                end = Offset(stripeStart + stripeLen + 2.dp.toPx(), strokePx * 2.2f),
-                                strokeWidth = strokePx * 4.5f,
-                                cap = StrokeCap.Round
-                            )
-                            drawLine(
-                                color = yaruStripe,
-                                start = Offset(stripeStart, strokePx * 1.15f),
-                                end = Offset(stripeStart + stripeLen, strokePx * 1.15f),
-                                strokeWidth = strokePx * 2.2f,
-                                cap = StrokeCap.Round
-                            )
-                            drawLine(
-                                color = bottomAubergineRim,
-                                start = Offset(stripeStart, size.height - strokePx * 1.1f),
-                                end = Offset(size.width - stripeStart, size.height - strokePx * 1.1f),
-                                strokeWidth = strokePx * 0.8f
-                            )
-                        }
-                    }
-                }
-                .border(1.dp, outerBorder, shape)
-        }
-        UiTheme.CARBON_FORGE -> {
-            // Forged Carbon & CNC Machined Steel Plate — GPU 2x2 twill weave, brushed metallic bevel & crisp accent bar
-            val baseBg = tint.copy(alpha = if (subtle) 0.96f else 1f)
-            this
-                .clip(shape)
-                .drawWithCache {
-                    val strokePx = 1.dp.toPx()
-                    val cellPx = (2.dp.toPx()).roundToInt().coerceIn(4, 8)
-                    val carbonTwill = ThemeMaterialShaderCache.getCarbonTwillBrush(
-                        cellPx = cellPx,
-                        subtle = subtle
-                    )
-                    val sheenBrush = Brush.verticalGradient(
-                        0.0f to Color.White.copy(alpha = if (subtle) 0.045f else 0.095f),
-                        0.26f to Color.Transparent,
-                        0.72f to Color.Transparent,
-                        1.0f to Color.Black.copy(alpha = if (subtle) 0.20f else 0.32f)
-                    )
-                    val rimColor = Color(0xFFE2E8F0).copy(alpha = if (subtle) 0.14f else 0.28f)
-                    val chamferShadow = Color.Black.copy(alpha = 0.42f)
-                    val accentBar = tokens.accentColor.copy(alpha = 0.94f)
-                    val accentHalo = tokens.accentColor.copy(alpha = 0.20f)
-                    onDrawBehind {
-                        drawRect(baseBg)
-                        drawRect(carbonTwill)
-                        drawRect(sheenBrush)
-                        drawLine(
-                            color = rimColor,
-                            start = Offset(0f, strokePx * 0.7f),
-                            end = Offset(size.width, strokePx * 0.7f),
-                            strokeWidth = strokePx
-                        )
-                        drawLine(
-                            color = chamferShadow,
-                            start = Offset(0f, strokePx * 1.8f),
-                            end = Offset(size.width, strokePx * 1.8f),
-                            strokeWidth = strokePx * 0.7f
-                        )
-                        if (!subtle && size.height > 44.dp.toPx()) {
-                            val barH = (size.height - 20.dp.toPx()).coerceAtLeast(10f)
-                            drawRect(
-                                color = accentHalo,
-                                topLeft = Offset(0f, 8.dp.toPx()),
-                                size = androidx.compose.ui.geometry.Size(5.5.dp.toPx(), barH + 4.dp.toPx())
-                            )
-                            drawRect(
-                                color = accentBar,
-                                topLeft = Offset(0f, 10.dp.toPx()),
-                                size = androidx.compose.ui.geometry.Size(2.6.dp.toPx(), barH)
-                            )
-                        }
-                    }
-                }
-                .border(1.dp, borderColor, shape)
-        }
         UiTheme.AMOLED_STEALTH -> {
-            // Pure Black Tactical HUD Module — OLED-first deep black, subtle perimeter matrix & precision corner reticles
-            val baseBg = if (subtle) Color(0xFF020304) else Color(0xFF040609)
+            // Polished Pure Black Tactical HUD Module — stepped obsidian elevation, hairline edge & precision corner reticles
+            val baseBg = if (subtle) Color(0xFF04060A) else Color(0xFF070A0F)
             this
                 .clip(shape)
                 .drawWithCache {
@@ -693,21 +390,29 @@ fun Modifier.ironGlassSurface(
                             subtle = true
                         )
                     } else null
+                    val activeAccent = borderOverride ?: tokens.accentColor
                     val topAura = if (!subtle && !tokens.performance.noAmbientGlow) {
                         Brush.verticalGradient(
-                            0.0f to (borderOverride ?: tokens.accentColor).copy(alpha = 0.075f),
-                            0.28f to Color.Transparent
+                            0.0f to activeAccent.copy(alpha = 0.085f),
+                            0.32f to Color.Transparent
                         )
                     } else null
-                    val bracketStroke = (if (subtle) 1.0.dp else 1.5.dp).toPx()
-                    val arm = (if (subtle) 4.dp else 7.5.dp).toPx()
-                    val activeAccent = borderOverride ?: tokens.accentColor
-                    val bracketColor = activeAccent.copy(alpha = if (subtle) 0.48f else 0.88f)
-                    val scanLineColor = activeAccent.copy(alpha = 0.28f)
+                    val cornerGlow = if (!subtle && !tokens.performance.noAmbientGlow) {
+                        Brush.radialGradient(
+                            colors = listOf(activeAccent.copy(alpha = 0.06f), Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.90f),
+                            radius = size.maxDimension.coerceAtLeast(160f) * 0.60f
+                        )
+                    } else null
+                    val bracketStroke = (if (subtle) 1.0.dp else 1.55.dp).toPx()
+                    val arm = (if (subtle) 4.dp else 8.dp).toPx()
+                    val bracketColor = activeAccent.copy(alpha = if (subtle) 0.52f else 0.92f)
+                    val scanLineColor = activeAccent.copy(alpha = 0.34f)
                     onDrawBehind {
                         drawRect(baseBg)
                         if (matrixBrush != null) drawRect(matrixBrush)
                         if (topAura != null) drawRect(topAura)
+                        if (cornerGlow != null) drawRect(cornerGlow)
                         if (size.width > 80.dp.toPx() && size.height > 36.dp.toPx()) {
                             val p = strokePx * 1.15f
                             if (!subtle) {
@@ -728,13 +433,13 @@ fun Modifier.ironGlassSurface(
                                         color = scanLineColor,
                                         start = Offset(size.width * 0.34f, p),
                                         end = Offset(size.width * 0.66f, p),
-                                        strokeWidth = strokePx * 0.9f
+                                        strokeWidth = strokePx * 0.95f
                                     )
                                     drawLine(
-                                        color = scanLineColor.copy(alpha = 0.18f),
+                                        color = scanLineColor.copy(alpha = 0.20f),
                                         start = Offset(size.width * 0.40f, size.height - p),
                                         end = Offset(size.width * 0.60f, size.height - p),
-                                        strokeWidth = strokePx * 0.8f
+                                        strokeWidth = strokePx * 0.85f
                                     )
                                 }
                             } else {
@@ -746,7 +451,7 @@ fun Modifier.ironGlassSurface(
                         }
                     }
                 }
-                .border(0.9.dp, borderColor.copy(alpha = if (subtle) 0.42f else 0.64f), shape)
+                .border(0.95.dp, borderColor.copy(alpha = if (subtle) 0.48f else 0.72f), shape)
         }
         UiTheme.FRUTIGER_AERO -> {
             if (tokens.isAeroNight) {
@@ -831,98 +536,6 @@ fun Modifier.ironGlassSurface(
                     .border(1.dp, aeroOuterBorder, shape)
             }
         }
-        UiTheme.XMATERIAL_YOU -> {
-            // Luxury Dark Obsidian Glass — prismatic facet refraction, deep obsidian body & brushed phase-metal rim
-            val phaseMetal = tokens.phaseTokens.accent
-            val phaseBright = tokens.phaseTokens.accentBright
-            val obsidianRimBrush = if (borderOverride != null) {
-                Brush.verticalGradient(
-                    0.0f to borderOverride,
-                    1.0f to borderOverride.copy(alpha = 0.65f)
-                )
-            } else {
-                Brush.verticalGradient(
-                    0.0f to if (subtle) phaseMetal.copy(alpha = 0.24f) else phaseBright.copy(alpha = 0.42f),
-                    0.45f to if (subtle) Color(0xFF272934) else phaseMetal.copy(alpha = 0.22f),
-                    1.0f to Color(0xFF1E2029)
-                )
-            }
-            this
-                .clip(shape)
-                .drawWithCache {
-                    val strokePx = 1.dp.toPx()
-                    val facetCellPx = (14.dp.toPx()).roundToInt().coerceIn(20, 44)
-                    val facetBrush = if (!subtle && !tokens.performance.noAmbientGlow) {
-                        ThemeMaterialShaderCache.getPrismaticFacetBrush(
-                            cellPx = facetCellPx,
-                            isNight = tokens.isXMaterialNight
-                        )
-                    } else null
-                    val baseFill = Brush.verticalGradient(
-                        0.0f to if (subtle) Color(0xF60E0F14) else Color(0xFA14151D),
-                        0.55f to if (subtle) Color(0xF60A0B0F) else Color(0xFA0C0D12),
-                        1.0f to if (subtle) Color(0xF808090C) else Color(0xFC08090D)
-                    )
-                    val topSatin = Brush.verticalGradient(
-                        0.0f to Color.White.copy(alpha = if (subtle) 0.020f else 0.045f),
-                        0.34f to phaseBright.copy(alpha = if (subtle) 0.010f else 0.022f),
-                        0.72f to Color.Transparent
-                    )
-                    val jewelCornerGlow = if (!subtle && !tokens.performance.noAmbientGlow) {
-                        Brush.radialGradient(
-                            colors = listOf(phaseBright.copy(alpha = 0.065f), Color.Transparent),
-                            center = Offset(size.width * 0.12f, 0f),
-                            radius = size.width.coerceAtLeast(180f) * 0.65f
-                        )
-                    } else null
-                    val topHairline = if (subtle) {
-                        phaseBright.copy(alpha = 0.14f)
-                    } else {
-                        phaseBright.copy(alpha = 0.30f)
-                    }
-                    onDrawBehind {
-                        drawRect(baseFill)
-                        if (facetBrush != null) drawRect(facetBrush, alpha = 0.42f)
-                        drawRect(topSatin)
-                        if (jewelCornerGlow != null) drawRect(jewelCornerGlow)
-                        if (size.width > 36.dp.toPx()) {
-                            drawLine(
-                                color = topHairline,
-                                start = Offset(strokePx * 2f, strokePx * 0.95f),
-                                end = Offset(size.width - strokePx * 2f, strokePx * 0.95f),
-                                strokeWidth = strokePx * 0.9f
-                            )
-                        }
-                    }
-                }
-                .border(if (subtle) 0.9.dp else 1.dp, obsidianRimBrush, shape)
-        }
-        UiTheme.ANDROID_NOUGAT -> {
-            // Classic Android 7 Nougat Material Card — slate grey card, crisp 1dp top edge light & subtle elevation feel
-            val baseBg = if (subtle) Color(0xFF252C31) else Color(0xFF2B3338)
-            val nougatBorder = borderOverride ?: Color(0xFF455A64).copy(alpha = if (subtle) 0.55f else 0.78f)
-            val topEdgeTint = Color.White.copy(alpha = if (subtle) 0.06f else 0.10f)
-            this
-                .clip(shape)
-                .drawWithCache {
-                    val strokePx = 1.dp.toPx()
-                    val cardSheen = Brush.verticalGradient(
-                        0.0f to Color.White.copy(alpha = if (subtle) 0.025f else 0.045f),
-                        0.32f to Color.Transparent
-                    )
-                    onDrawBehind {
-                        drawRect(baseBg)
-                        drawRect(cardSheen)
-                        drawLine(
-                            color = topEdgeTint,
-                            start = Offset(0f, strokePx * 0.5f),
-                            end = Offset(size.width, strokePx * 0.5f),
-                            strokeWidth = strokePx
-                        )
-                    }
-                }
-                .border(1.dp, nougatBorder, shape)
-        }
     }
 }
 
@@ -934,26 +547,17 @@ fun Modifier.ironGlassBar(
     bottomHairlineColor: Color? = null
 ): Modifier {
     val shape = remember(shapeRadius) { RoundedCornerShape(shapeRadius) }
-    val tint = tokens.effectiveTintColor
 
     return this
         .clip(shape)
         .drawWithCache {
             val strokePx = 1.dp.toPx()
-            val cellPx = (2.dp.toPx()).roundToInt().coerceIn(4, 8)
-            val grainScale = density.roundToInt().coerceIn(1, 3)
             val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
-            val facetCellPx = (14.dp.toPx()).roundToInt().coerceIn(20, 44)
             val shaderBrush = when (tokens.uiTheme) {
-                UiTheme.CARBON_FORGE -> ThemeMaterialShaderCache.getCarbonTwillBrush(cellPx = cellPx, subtle = true)
-                UiTheme.UBUNTU_YARU -> ThemeMaterialShaderCache.getYaruMatteGrainBrush(pixelScale = grainScale, subtle = true)
                 UiTheme.AMOLED_STEALTH -> if (!tokens.performance.noAmbientGlow) {
                     ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = true)
                 } else null
-                UiTheme.XMATERIAL_YOU -> if (!tokens.performance.noAmbientGlow) {
-                    ThemeMaterialShaderCache.getPrismaticFacetBrush(cellPx = facetCellPx, isNight = tokens.isXMaterialNight)
-                } else null
-                UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO, UiTheme.ANDROID_NOUGAT -> null
+                UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> null
             }
             val primaryBrush = when (tokens.uiTheme) {
                 UiTheme.MATERIAL_YOU -> Brush.verticalGradient(
@@ -961,25 +565,12 @@ fun Modifier.ironGlassBar(
                     0.65f to tokens.palette.tertiary.copy(alpha = 0.02f),
                     1.0f to Color.Transparent
                 )
-                UiTheme.UBUNTU_YARU -> Brush.verticalGradient(
-                    0.0f to Color(0xFF3A1E32).copy(alpha = 0.88f),
-                    1.0f to Color(0xFF231F25)
-                )
-                UiTheme.CARBON_FORGE -> Brush.verticalGradient(
-                    0.0f to Color.White.copy(alpha = 0.06f),
-                    0.5f to Color.Transparent,
-                    1.0f to Color.Black.copy(alpha = 0.22f)
-                )
                 UiTheme.AMOLED_STEALTH -> if (!tokens.performance.noAmbientGlow) {
                     Brush.verticalGradient(
-                        0.0f to tokens.accentColor.copy(alpha = 0.045f),
-                        0.45f to Color.Transparent
+                        0.0f to tokens.accentColor.copy(alpha = 0.055f),
+                        0.50f to Color.Transparent
                     )
                 } else null
-                UiTheme.ANDROID_NOUGAT -> Brush.verticalGradient(
-                    0.0f to Color(0xFF283137),
-                    1.0f to Color(0xFF21272B)
-                )
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                     Brush.verticalGradient(
                         0.0f to Color(0xF628508A),
@@ -995,18 +586,7 @@ fun Modifier.ironGlassBar(
                         1.0f to Color(0xF7E8FDF3)
                     )
                 }
-                UiTheme.XMATERIAL_YOU -> Brush.verticalGradient(
-                    0.0f to Color(0xFA0C0D13),
-                    0.55f to Color(0xF80A0B10),
-                    1.0f to Color(0xF80E1016)
-                )
             }
-            val xMaterialSheen = if (tokens.uiTheme == UiTheme.XMATERIAL_YOU) {
-                Brush.verticalGradient(
-                    0.0f to tokens.phaseTokens.accentBright.copy(alpha = 0.04f),
-                    0.5f to Color.Transparent
-                )
-            } else null
             val aeroGlossOverlay = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO) {
                 Brush.verticalGradient(
                     0.0f to if (tokens.isAeroNight) Color(0xFFE0F4FF).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.72f),
@@ -1018,21 +598,15 @@ fun Modifier.ironGlassBar(
             } else null
             val solidBg = when (tokens.uiTheme) {
                 UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerLow
-                UiTheme.UBUNTU_YARU -> Color(0xFF221E24)
-                UiTheme.CARBON_FORGE -> tint
                 UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xF4162E52) else Color(0xF6F2FBFF)
-                UiTheme.XMATERIAL_YOU -> Color(0xFA090A0E)
-                UiTheme.ANDROID_NOUGAT -> Color(0xFF21272B)
             }
             onDrawBehind {
                 drawRect(solidBg)
                 if (shaderBrush != null) {
-                    val alpha = if (tokens.uiTheme == UiTheme.XMATERIAL_YOU) 0.32f else 0.85f
-                    drawRect(shaderBrush, alpha = alpha)
+                    drawRect(shaderBrush, alpha = 0.85f)
                 }
                 if (primaryBrush != null) drawRect(primaryBrush)
-                if (xMaterialSheen != null) drawRect(xMaterialSheen)
                 if (aeroGlossOverlay != null) drawRect(aeroGlossOverlay)
                 if (topHairlineColor != null) {
                     drawLine(
@@ -1282,11 +856,7 @@ fun IronPulseButton(
     val tokens = LocalIronPulseTokens.current
     if (tokens.uiTheme != UiTheme.FRUTIGER_AERO) {
         val themedBorder = border ?: when (tokens.uiTheme) {
-            UiTheme.CARBON_FORGE -> BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
-            UiTheme.AMOLED_STEALTH -> BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.58f))
-            UiTheme.ANDROID_NOUGAT -> BorderStroke(0.85.dp, Color.White.copy(alpha = 0.18f))
-            UiTheme.XMATERIAL_YOU -> BorderStroke(0.95.dp, tokens.phaseTokens.accentBright.copy(alpha = 0.44f))
-            UiTheme.UBUNTU_YARU -> BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+            UiTheme.AMOLED_STEALTH -> BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.62f))
             else -> null
         }
         Button(
@@ -1485,11 +1055,6 @@ fun IronPulseTheme(
     val isAero = uiTheme == UiTheme.FRUTIGER_AERO
     val isAeroNight = isAero && timePhase == DayTimePhase.NIGHT
     val isLightAero = isAero && !isAeroNight
-    val isXMaterial = uiTheme == UiTheme.XMATERIAL_YOU
-    val isXMaterialNight = isXMaterial && timePhase == DayTimePhase.NIGHT
-    val isYaru = uiTheme == UiTheme.UBUNTU_YARU
-    val isNougat = uiTheme == UiTheme.ANDROID_NOUGAT
-    // Reimagined XMaterial You is Rich Expressive Dark across ALL 3 phases (Morning, Afternoon, Night)
     val isLightTheme = isLightAero
     val isDefaultAccent = prefs.accentColorHex.equals(
         MaterialYouColorEngine.DEFAULT_ACCENT_COLOR,
@@ -1498,61 +1063,47 @@ fun IronPulseTheme(
     val effectiveAccentHex = when {
         // Frutiger Aero locks accent permanently to signature Aero Sky Blue (day & twilight night)
         isAero -> MaterialYouColorEngine.AERO_SKY_ACCENT
-        // XMaterial You locks an exclusive phase palette per Morning/Afternoon/Night
-        isXMaterial -> MaterialYouColorEngine.xmaterialAccentForPhase(timePhase)
-        // Ubuntu Yaru locks accent and surface permanently to Yaru Orange & Aubergine
-        isYaru -> MaterialYouColorEngine.YARU_ORANGE_ACCENT
-        // Android Nougat locks classic Material Teal 700/A700 & Android 7 Slate Grey
-        isNougat -> MaterialYouColorEngine.NOUGAT_TEAL_ACCENT
         uiTheme == UiTheme.AMOLED_STEALTH && isDefaultAccent -> MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
         else -> prefs.accentColorHex
     }
 
     val effectiveTintOverride = when {
-        isYaru -> MaterialYouColorEngine.defaultTintForTheme(UiTheme.UBUNTU_YARU)
-        isNougat -> MaterialYouColorEngine.defaultTintForTheme(UiTheme.ANDROID_NOUGAT)
-        isAero || isXMaterial -> null
+        isAero -> null
         else -> prefs.materialTintColorHex
     }
     val effectiveTintHex = effectiveTintOverride ?: when {
         isAeroNight -> "#162A52"
-        isXMaterial -> "#0E0F13"
-        isNougat -> "#21272B"
         else -> MaterialYouColorEngine.defaultTintForTheme(uiTheme)
     }
 
-    val palette = remember(effectiveAccentHex, effectiveTintOverride, uiTheme, isLightAero, isAeroNight, isXMaterial, isNougat, timePhase) {
+    val palette = remember(effectiveAccentHex, effectiveTintOverride, uiTheme, isLightAero, isAeroNight) {
         MaterialYouColorEngine.generateMaterialYouPalette(
             seedHex = effectiveAccentHex,
             surfaceTintOverrideHex = effectiveTintOverride,
             isLight = isLightAero,
-            isAeroNight = isAeroNight,
-            xMaterialPhase = if (isXMaterial) timePhase else null,
-            isNougat = isNougat
+            isAeroNight = isAeroNight
         )
     }
 
-    val phaseTokens = remember(timePhase, isLightAero, isAeroNight, isXMaterial) {
-        when {
-            isXMaterial -> resolveXMaterialPhaseTokens(timePhase)
-            isAeroNight -> {
-                // Soft Twilight Aero Night hero tokens — indigo-aqua glass with gentle aurora accents
-                PhaseThemeTokens(
-                    phase = DayTimePhase.NIGHT,
-                    accentHex = "#38BDF8",
-                    accentBrightHex = "#7DD3FC",
-                    accent = Color(0xFF38BDF8),
-                    accentBright = Color(0xFF7DD3FC),
-                    heroStart = Color(0xDE1C3A6B),
-                    heroMid = Color(0xDC16335A),
-                    heroEnd = Color(0xE011344A),
-                    heroBorder = Color(0x995BC6FA),
-                    headerBorder = Color(0x8838BDF8),
-                    glowPrimary = Color(0x3838BDF8),
-                    glowSecondary = Color(0x2E2DD4BF)
-                )
-            }
-            else -> resolvePhaseThemeTokens(timePhase, isLight = isLightAero)
+    val phaseTokens = remember(timePhase, isLightAero, isAeroNight) {
+        if (isAeroNight) {
+            // Soft Twilight Aero Night hero tokens — indigo-aqua glass with gentle aurora accents
+            PhaseThemeTokens(
+                phase = DayTimePhase.NIGHT,
+                accentHex = "#38BDF8",
+                accentBrightHex = "#7DD3FC",
+                accent = Color(0xFF38BDF8),
+                accentBright = Color(0xFF7DD3FC),
+                heroStart = Color(0xDE1C3A6B),
+                heroMid = Color(0xDC16335A),
+                heroEnd = Color(0xE011344A),
+                heroBorder = Color(0x995BC6FA),
+                headerBorder = Color(0x8838BDF8),
+                glowPrimary = Color(0x3838BDF8),
+                glowSecondary = Color(0x2E2DD4BF)
+            )
+        } else {
+            resolvePhaseThemeTokens(timePhase, isLight = isLightAero)
         }
     }
 
@@ -1568,175 +1119,92 @@ fun IronPulseTheme(
         prefs,
         isAero,
         isAeroNight,
-        isXMaterial,
-        isXMaterialNight,
         isLightTheme,
         fontPack
     ) {
         val canvasBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surface
-            UiTheme.UBUNTU_YARU -> Color(0xFF1F1C21)
-            UiTheme.CARBON_FORGE -> Color(0xFF07080B)
             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF162A52) else Color(0xFF7FD9FF)
-            UiTheme.XMATERIAL_YOU -> Color(0xFF060608)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF21272B)
         }
         val canvasSecondaryBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerLowest
-            UiTheme.UBUNTU_YARU -> Color(0xFF381630) // iconic Ubuntu aubergine desktop warmth
-            UiTheme.CARBON_FORGE -> Color(0xFF12161E)
             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0F3D3E) else Color(0xFFDFFCE9)
-            UiTheme.XMATERIAL_YOU -> Color(0xFF0A0B0F)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF1B2024)
         }
         val borderColor = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.outlineVariant
-            UiTheme.CARBON_FORGE -> Color(0xFFCBD5E1).copy(alpha = 0.24f)
-            UiTheme.UBUNTU_YARU -> Color(0xFF141216)
-            UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.32f)
+            UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.36f)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x995BC6FA) else Color(0xAA0099E5)
-            UiTheme.XMATERIAL_YOU -> phaseTokens.accent.copy(alpha = 0.28f)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF455A64).copy(alpha = 0.85f)
         }
         val subtleBorder = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.outlineVariant.copy(alpha = 0.65f)
-            UiTheme.CARBON_FORGE -> Color.White.copy(alpha = 0.14f)
-            UiTheme.UBUNTU_YARU -> Color(0xFF18151A)
-            UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.18f)
+            UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.20f)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x555BC6FA) else Color(0x660088CC)
-            UiTheme.XMATERIAL_YOU -> Color(0xFF262832)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF37474F).copy(alpha = 0.78f)
         }
         val cardRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 22.dp
-            UiTheme.CARBON_FORGE -> 8.dp
-            UiTheme.UBUNTU_YARU -> 12.dp
-            UiTheme.AMOLED_STEALTH -> 6.dp
+            UiTheme.AMOLED_STEALTH -> 8.dp
             UiTheme.FRUTIGER_AERO -> 18.dp
-            UiTheme.XMATERIAL_YOU -> 28.dp
-            UiTheme.ANDROID_NOUGAT -> 4.dp
         }
         val buttonRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 999.dp
-            UiTheme.CARBON_FORGE -> 6.dp
-            UiTheme.UBUNTU_YARU -> 10.dp
             UiTheme.AMOLED_STEALTH -> 6.dp
             UiTheme.FRUTIGER_AERO -> 999.dp
-            UiTheme.XMATERIAL_YOU -> 999.dp
-            UiTheme.ANDROID_NOUGAT -> 3.dp
         }
         val inputRadius = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> 6.dp
-            UiTheme.UBUNTU_YARU -> 10.dp
             UiTheme.AMOLED_STEALTH -> 6.dp
             UiTheme.MATERIAL_YOU -> 14.dp
             UiTheme.FRUTIGER_AERO -> 14.dp
-            UiTheme.XMATERIAL_YOU -> 18.dp
-            UiTheme.ANDROID_NOUGAT -> 4.dp
         }
         val bubbleRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 20.dp
-            UiTheme.CARBON_FORGE -> 8.dp
-            UiTheme.UBUNTU_YARU -> 12.dp
-            UiTheme.AMOLED_STEALTH -> 6.dp
+            UiTheme.AMOLED_STEALTH -> 8.dp
             UiTheme.FRUTIGER_AERO -> 18.dp
-            UiTheme.XMATERIAL_YOU -> 24.dp
-            UiTheme.ANDROID_NOUGAT -> 6.dp
         }
-        val cardShape: Shape = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> CutCornerShape(8.dp)
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
-            UiTheme.XMATERIAL_YOU -> RoundedCornerShape(28.dp)
-            UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(4.dp)
-            else -> RoundedCornerShape(cardRadius)
-        }
-        val subtleCardShape: Shape = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> CutCornerShape(8.dp)
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
-            UiTheme.XMATERIAL_YOU -> RoundedCornerShape(22.dp)
-            UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(4.dp)
-            else -> RoundedCornerShape(cardRadius)
-        }
-        val buttonShape: Shape = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> CutCornerShape(6.dp)
-            UiTheme.XMATERIAL_YOU -> RoundedCornerShape(999.dp)
-            UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(3.dp)
-            else -> RoundedCornerShape(buttonRadius)
-        }
-        val inputShape: Shape = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> CutCornerShape(6.dp)
-            UiTheme.XMATERIAL_YOU -> RoundedCornerShape(18.dp)
-            UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(4.dp)
-            else -> RoundedCornerShape(inputRadius)
-        }
+        val cardShape: Shape = RoundedCornerShape(cardRadius)
+        val subtleCardShape: Shape = RoundedCornerShape(cardRadius)
+        val buttonShape: Shape = RoundedCornerShape(buttonRadius)
+        val inputShape: Shape = RoundedCornerShape(inputRadius)
         val heroScrimAlpha = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> 0.42f
-            UiTheme.UBUNTU_YARU -> 0.52f
-            UiTheme.AMOLED_STEALTH -> 0.80f
+            UiTheme.AMOLED_STEALTH -> 0.86f
             UiTheme.MATERIAL_YOU -> 0.62f
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) 0.28f else 0.12f
-            UiTheme.XMATERIAL_YOU -> 0.44f
-            UiTheme.ANDROID_NOUGAT -> 0.56f
         }
         val wellBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerLowest
-            UiTheme.UBUNTU_YARU -> Color(0xFF211E23)
-            UiTheme.CARBON_FORGE -> Color(0xFF0A0C10)
-            UiTheme.AMOLED_STEALTH -> Color(0xFF020305)
+            UiTheme.AMOLED_STEALTH -> Color(0xFF030508)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xE0112442) else Color(0xF0EAF7FF)
-            UiTheme.XMATERIAL_YOU -> Color(0xFF07080B)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF1D2327)
         }
         val controlBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerHigh
-            UiTheme.UBUNTU_YARU -> Color(0xFF343037)
-            UiTheme.CARBON_FORGE -> Color(0xFF171C26)
-            UiTheme.AMOLED_STEALTH -> Color(0xFF0B0D12)
+            UiTheme.AMOLED_STEALTH -> Color(0xFF0D1219)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xEB1E3C66) else Color(0xFAFFFFFF)
-            UiTheme.XMATERIAL_YOU -> Color(0xFF14161D)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF323B41)
         }
         val subtleChipBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerHigh.copy(alpha = 0.78f)
-            UiTheme.UBUNTU_YARU -> Color(0xFF322D34)
-            UiTheme.CARBON_FORGE -> Color(0xFF141923)
-            UiTheme.AMOLED_STEALTH -> Color(0xFF080A0E)
+            UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xDC1B3860) else Color(0xE8DCF2FF)
-            UiTheme.XMATERIAL_YOU -> Color(0xFF181A22)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFF262E34)
         }
         val mutedTextColor = when (uiTheme) {
-            UiTheme.UBUNTU_YARU -> Color(0xFFBEB9B6)
             UiTheme.AMOLED_STEALTH -> Color(0xFF94A3B8)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFFB4D3EB) else Color(0xFF24496A)
-            UiTheme.ANDROID_NOUGAT -> Color(0xFFB0BEC5)
-            else -> palette.onSurfaceVariant
+            UiTheme.MATERIAL_YOU -> palette.onSurfaceVariant
         }
         val cardTopHighlight = when (uiTheme) {
-            UiTheme.CARBON_FORGE -> Color.White.copy(alpha = 0.22f)
-            UiTheme.UBUNTU_YARU -> Color.White.copy(alpha = 0.10f)
-            UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.42f)
+            UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.48f)
             UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.05f)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFFBAE6FD).copy(alpha = 0.48f) else Color.White.copy(alpha = 0.94f)
-            UiTheme.XMATERIAL_YOU -> phaseTokens.accentBright.copy(alpha = 0.34f)
-            UiTheme.ANDROID_NOUGAT -> Color.White.copy(alpha = 0.09f)
         }
         val accentTextColor = when {
             isLightAero -> Color(0xFF005F9E)
             isAeroNight -> Color(0xFF7DD3FC)
-            isXMaterial && timePhase == DayTimePhase.MORNING -> Color(0xFFEBCEA0)
-            isXMaterial && timePhase == DayTimePhase.AFTERNOON -> Color(0xFFA7D8D5)
-            isXMaterial -> Color(0xFFC5BBE9)
-            isNougat -> Color(0xFF64FFDA)
             else -> palette.primary
         }
         val dividerColor = when {
             isLightAero -> Color(0x280B4B75)
             isAeroNight -> Color(0x367DD3FC)
-            isXMaterial -> Color.White.copy(alpha = 0.07f)
-            isNougat -> Color(0xFF37474F)
+            uiTheme == UiTheme.AMOLED_STEALTH -> Color(0xFF151C26)
             else -> Color.White.copy(alpha = 0.09f)
         }
         val successColor = if (isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
@@ -1755,7 +1223,7 @@ fun IronPulseTheme(
             warningColor = warningColor,
             dangerColor = dangerColor,
             infoColor = infoColor,
-            effectiveTintColor = MaterialYouColorEngine.parseColor(effectiveTintHex, Color(0xFF1C1B22)),
+            effectiveTintColor = MaterialYouColorEngine.parseColor(effectiveTintHex, Color(0xFF070A0F)),
             canvasBg = canvasBg,
             canvasSecondaryBg = canvasSecondaryBg,
             wellBg = wellBg,
@@ -1777,9 +1245,7 @@ fun IronPulseTheme(
             buttonHasGloss = isAero,
             isLightTheme = isLightTheme,
             isAeroNight = isAeroNight,
-            isXMaterial = isXMaterial,
-            isXMaterialNight = isXMaterialNight,
-            accentLocked = isYaru || isAero || isXMaterial || isNougat,
+            accentLocked = isAero,
             fontPack = fontPack,
             timePhase = timePhase,
             phaseTokens = phaseTokens,

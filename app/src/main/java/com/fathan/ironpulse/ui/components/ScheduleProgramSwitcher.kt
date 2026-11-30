@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -252,7 +251,7 @@ private fun ScheduleStripCard(
         else listOf("S", "S", "R", "K", "J", "S", "M")
     }
 
-    val cardShape = if (tokens.isXMaterial) tokens.subtleCardShape else RoundedCornerShape(14.dp)
+    val cardShape = RoundedCornerShape(14.dp)
     IronPulseTonalSurface(
         onClick = onClick,
         enabled = enabled,
@@ -572,20 +571,12 @@ fun ScheduleProgramPreviewSheet(
     }
 
     val sheetShape = when (tokens.uiTheme) {
-        UiTheme.CARBON_FORGE -> CutCornerShape(topStart = 12.dp, topEnd = 12.dp)
         UiTheme.AMOLED_STEALTH -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
-        UiTheme.UBUNTU_YARU -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-        UiTheme.XMATERIAL_YOU -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
         UiTheme.FRUTIGER_AERO, UiTheme.MATERIAL_YOU -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     }
     val sheetBg = when (tokens.uiTheme) {
         UiTheme.AMOLED_STEALTH -> Color(0xFF05070B)
-        UiTheme.UBUNTU_YARU -> Color(0xFF2B272D)
-        UiTheme.CARBON_FORGE -> tokens.effectiveTintColor
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xFF14274E) else Color(0xFFF2FAFF)
-        UiTheme.XMATERIAL_YOU -> Color(0xFF0D0E13)
-        UiTheme.ANDROID_NOUGAT -> Color(0xFF263238)
         UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh
     }
 
@@ -601,11 +592,8 @@ fun ScheduleProgramPreviewSheet(
                     .padding(vertical = 12.dp)
                     .width(44.dp)
                     .height(4.dp)
-                    .clip(if (tokens.uiTheme == UiTheme.ANDROID_NOUGAT) RoundedCornerShape(2.dp) else RoundedCornerShape(999.dp))
-                    .background(
-                        if (tokens.uiTheme == UiTheme.UBUNTU_YARU) Color(0xFFE95420).copy(alpha = 0.85f)
-                        else tokens.accentColor.copy(alpha = 0.65f)
-                    )
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(tokens.accentColor.copy(alpha = 0.65f))
             )
         }
     ) {

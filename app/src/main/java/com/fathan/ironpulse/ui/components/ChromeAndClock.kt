@@ -47,7 +47,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -147,40 +146,17 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                 .testTag("os_backdrop_${tokens.uiTheme.wireValue}")
                 .drawWithCache {
                     val canvasColor = tokens.canvasBg
-                    val cellPx = (2.5.dp.toPx()).roundToInt().coerceIn(5, 10)
-                    val grainScale = density.roundToInt().coerceIn(1, 3)
                     val matrixCellPx = (3.5.dp.toPx()).roundToInt().coerceIn(6, 11)
-                    val facetCellPx = (18.dp.toPx()).roundToInt().coerceIn(24, 48)
                     val backdropShader = when {
-                        tokens.uiTheme == UiTheme.CARBON_FORGE ->
-                            ThemeMaterialShaderCache.getCarbonTwillBrush(cellPx = cellPx, subtle = true)
-                        tokens.uiTheme == UiTheme.UBUNTU_YARU ->
-                            ThemeMaterialShaderCache.getYaruMatteGrainBrush(pixelScale = grainScale, subtle = true)
                         tokens.uiTheme == UiTheme.AMOLED_STEALTH && !suppressGlow ->
                             ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = true)
-                        tokens.uiTheme == UiTheme.XMATERIAL_YOU && !suppressGlow ->
-                            ThemeMaterialShaderCache.getPrismaticFacetBrush(cellPx = facetCellPx, isNight = tokens.isXMaterialNight)
                         else -> null
                     }
                     val shaderAlpha = when (tokens.uiTheme) {
-                        UiTheme.CARBON_FORGE -> 0.58f
-                        UiTheme.UBUNTU_YARU -> 0.72f
                         UiTheme.AMOLED_STEALTH -> 0.45f
-                        UiTheme.XMATERIAL_YOU -> 0.36f
                         else -> 0.5f
                     }
                     val baseGradient = when (tokens.uiTheme) {
-                        UiTheme.UBUNTU_YARU -> Brush.verticalGradient(
-                            0.0f to Color(0xFF4F1841),
-                            0.32f to Color(0xFF31172C),
-                            0.68f to Color(0xFF1E1B20),
-                            1.0f to Color(0xFF151317)
-                        )
-                        UiTheme.CARBON_FORGE -> Brush.radialGradient(
-                            colors = listOf(Color(0xFF1A202C), Color(0xFF0B0D12), Color(0xFF050608)),
-                            center = Offset(size.width * 0.5f, size.height * 0.16f),
-                            radius = size.height.coerceAtLeast(800f) * 0.85f
-                        )
                         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.linearGradient(
                                 0.0f to Color(0xFF0D2145),
@@ -205,40 +181,14 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             0.45f to tokens.palette.surface,
                             1.0f to tokens.palette.surfaceContainerLowest
                         )
-                        UiTheme.XMATERIAL_YOU -> Brush.verticalGradient(
-                            0.0f to Color(0xFF0C0D12),
-                            0.38f to Color(0xFF08090C),
-                            0.76f to Color(0xFF060608),
-                            1.0f to Color(0xFF0A0B10)
-                        )
-                        UiTheme.ANDROID_NOUGAT -> Brush.verticalGradient(
-                            0.0f to Color(0xFF263238),
-                            0.35f to Color(0xFF21272B),
-                            1.0f to Color(0xFF1B2024)
-                        )
                         UiTheme.AMOLED_STEALTH -> null
                     }
                     val topGlow = when {
                         suppressGlow -> null
                         tokens.uiTheme == UiTheme.AMOLED_STEALTH -> Brush.radialGradient(
-                            colors = listOf(tokens.accentColor.copy(alpha = 0.06f), Color.Transparent),
+                            colors = listOf(tokens.accentColor.copy(alpha = 0.07f), Color.Transparent),
                             center = Offset(size.width * 0.5f, 0f),
                             radius = size.width.coerceAtLeast(480f) * 0.72f
-                        )
-                        tokens.uiTheme == UiTheme.ANDROID_NOUGAT -> Brush.radialGradient(
-                            colors = listOf(Color(0xFF00BFA5).copy(alpha = 0.08f), Color.Transparent),
-                            center = Offset(size.width * 0.25f, size.height * 0.05f),
-                            radius = size.width.coerceAtLeast(480f) * 0.78f
-                        )
-                        tokens.uiTheme == UiTheme.CARBON_FORGE -> Brush.radialGradient(
-                            colors = listOf(tokens.accentColor.copy(alpha = 0.11f), Color.Transparent),
-                            center = Offset(size.width * 0.88f, size.height * 0.12f),
-                            radius = size.width.coerceAtLeast(480f) * 0.78f
-                        )
-                        tokens.uiTheme == UiTheme.UBUNTU_YARU -> Brush.radialGradient(
-                            colors = listOf(Color(0x44E95420), Color(0x1E77216F), Color.Transparent),
-                            center = Offset(size.width * 0.14f, size.height * 0.08f),
-                            radius = size.width.coerceAtLeast(520f) * 0.96f
                         )
                         tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.radialGradient(
@@ -253,15 +203,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                                 radius = size.width.coerceAtLeast(520f) * 0.96f
                             )
                         }
-                        tokens.uiTheme == UiTheme.XMATERIAL_YOU -> Brush.radialGradient(
-                            colors = listOf(
-                                tokens.phaseTokens.accent.copy(alpha = 0.105f),
-                                tokens.phaseTokens.accentBright.copy(alpha = 0.036f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.16f, size.height * 0.06f),
-                            radius = size.width.coerceAtLeast(520f) * 0.88f
-                        )
                         else -> Brush.radialGradient(
                             colors = listOf(tokens.accentColor.copy(alpha = 0.14f), Color.Transparent),
                             center = Offset(size.width * 0.20f, size.height * 0.06f),
@@ -274,11 +215,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             colors = listOf(tokens.palette.tertiary.copy(alpha = 0.09f), Color.Transparent),
                             center = Offset(size.width * 0.86f, size.height * 0.72f),
                             radius = size.width.coerceAtLeast(520f) * 0.85f
-                        )
-                        tokens.uiTheme == UiTheme.UBUNTU_YARU -> Brush.radialGradient(
-                            colors = listOf(Color(0x26E95420), Color.Transparent),
-                            center = Offset(size.width * 0.88f, size.height * 0.84f),
-                            radius = size.width.coerceAtLeast(460f) * 0.75f
                         )
                         tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.radialGradient(
@@ -293,19 +229,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                                 radius = size.width.coerceAtLeast(520f) * 0.90f
                             )
                         }
-                        tokens.uiTheme == UiTheme.XMATERIAL_YOU -> Brush.radialGradient(
-                            colors = listOf(
-                                tokens.phaseTokens.accent.copy(alpha = 0.05f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.86f, size.height * 0.88f),
-                            radius = size.width.coerceAtLeast(480f) * 0.82f
-                        )
-                        tokens.uiTheme == UiTheme.ANDROID_NOUGAT -> Brush.radialGradient(
-                            colors = listOf(Color(0x144FC3F7), Color.Transparent),
-                            center = Offset(size.width * 0.84f, size.height * 0.86f),
-                            radius = size.width.coerceAtLeast(460f) * 0.72f
-                        )
                         else -> null
                     }
                     val aeroGlossSheen = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO && !suppressGlow) {
@@ -328,18 +251,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         }
                     } else null
 
-                    val nocturnalStarColor = Color(0xFFDDD6FA).copy(alpha = 0.22f)
-                    val nocturnalStars = if (tokens.uiTheme == UiTheme.XMATERIAL_YOU && !suppressGlow && tokens.isXMaterialNight) {
-                        listOf(
-                            Triple(Offset(size.width * 0.16f, size.height * 0.10f), 1.1.dp.toPx(), nocturnalStarColor),
-                            Triple(Offset(size.width * 0.46f, size.height * 0.14f), 0.9.dp.toPx(), nocturnalStarColor),
-                            Triple(Offset(size.width * 0.74f, size.height * 0.09f), 1.2.dp.toPx(), nocturnalStarColor),
-                            Triple(Offset(size.width * 0.88f, size.height * 0.20f), 1.0.dp.toPx(), nocturnalStarColor),
-                            Triple(Offset(size.width * 0.28f, size.height * 0.84f), 0.9.dp.toPx(), nocturnalStarColor),
-                            Triple(Offset(size.width * 0.78f, size.height * 0.78f), 1.1.dp.toPx(), nocturnalStarColor)
-                        )
-                    } else null
-
                     onDrawBehind {
                         drawRect(canvasColor)
                         if (baseGradient != null) drawRect(baseGradient)
@@ -347,11 +258,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         if (topGlow != null) drawRect(topGlow)
                         if (secondaryGlow != null) drawRect(secondaryGlow)
                         if (aeroGlossSheen != null) drawRect(aeroGlossSheen)
-                        if (nocturnalStars != null) {
-                            for (star in nocturnalStars) {
-                                drawCircle(color = star.third, radius = star.second, center = star.first)
-                            }
-                        }
                     }
                 }
         )
@@ -378,12 +284,7 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                 ),
                 label = "backdropBreathAlpha"
             )
-            val veilTint = when (tokens.uiTheme) {
-                UiTheme.XMATERIAL_YOU -> tokens.phaseTokens.accentBright
-                UiTheme.UBUNTU_YARU -> Color(0xFFE95420)
-                UiTheme.ANDROID_NOUGAT -> Color(0xFF00BFA5)
-                else -> tokens.accentColor
-            }
+            val veilTint = tokens.accentColor
             Spacer(
                 modifier = Modifier
                     .fillMaxSize()
@@ -595,30 +496,19 @@ fun IronPulseTopBar(
     val lang = tokens.lang
     val theme = tokens.uiTheme
     val isAero = theme == UiTheme.FRUTIGER_AERO
-    val isXMaterial = theme == UiTheme.XMATERIAL_YOU
-    val isCarbon = theme == UiTheme.CARBON_FORGE
     val isStealth = theme == UiTheme.AMOLED_STEALTH
-    val isNougat = theme == UiTheme.ANDROID_NOUGAT
 
     val iconShape = remember(theme) {
         when (theme) {
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(999.dp)
-            UiTheme.UBUNTU_YARU -> RoundedCornerShape(9.dp)
-            UiTheme.CARBON_FORGE -> CutCornerShape(6.dp)
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
-            UiTheme.ANDROID_NOUGAT -> RoundedCornerShape(4.dp)
             UiTheme.FRUTIGER_AERO -> CircleShape
-            UiTheme.XMATERIAL_YOU -> CircleShape
         }
     }
     val headerBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> tokens.palette.outlineVariant.copy(alpha = 0.65f)
-        UiTheme.CARBON_FORGE -> tokens.accentColor.copy(alpha = 0.42f)
-        UiTheme.UBUNTU_YARU -> Color(0xFF141216)
-        UiTheme.AMOLED_STEALTH -> tokens.accentColor.copy(alpha = 0.42f)
-        UiTheme.ANDROID_NOUGAT -> Color(0xFF37474F)
+        UiTheme.AMOLED_STEALTH -> tokens.accentColor.copy(alpha = 0.45f)
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x885BC6FA) else Color(0x990099E5)
-        UiTheme.XMATERIAL_YOU -> tokens.phaseTokens.headerBorder
     }
 
     val settingsActive = activeTab == AppTab.SETTINGS
@@ -668,34 +558,6 @@ fun IronPulseTopBar(
                 )
 
                 val ctaShape = tokens.buttonShape
-                val isYaru = theme == UiTheme.UBUNTU_YARU
-                val xMaterialBgBrush = remember {
-                    Brush.verticalGradient(
-                        0.0f to Color(0xFF1A1C26),
-                        0.55f to Color(0xFF111319),
-                        1.0f to Color(0xFF0C0D12)
-                    )
-                }
-                val xMaterialBorderBrush = remember(tokens.phaseTokens.accentBright, tokens.phaseTokens.accent) {
-                    Brush.verticalGradient(
-                        listOf(
-                            tokens.phaseTokens.accentBright.copy(alpha = 0.78f),
-                            tokens.phaseTokens.accent.copy(alpha = 0.44f)
-                        )
-                    )
-                }
-                val carbonCtaBrush = remember(tokens.accentColor) {
-                    Brush.verticalGradient(
-                        0.0f to tokens.accentColor,
-                        1.0f to tokens.accentColor.copy(alpha = 0.82f)
-                    )
-                }
-                val yaruCtaBrush = remember {
-                    Brush.verticalGradient(
-                        0.0f to Color(0xFFF06332),
-                        1.0f to Color(0xFFD14517)
-                    )
-                }
                 Box(
                     modifier = Modifier
                         .height(38.dp)
@@ -716,21 +578,9 @@ fun IronPulseTopBar(
                                         if (tokens.isAeroNight) Color(0x99BAE6FD) else Color.White.copy(alpha = 0.80f),
                                         ctaShape
                                     )
-                                isXMaterial -> Modifier
-                                    .background(xMaterialBgBrush, ctaShape)
-                                    .border(0.95.dp, xMaterialBorderBrush, ctaShape)
                                 isStealth -> Modifier
                                     .background(Color(0xFF000000), ctaShape)
                                     .border(1.15.dp, tokens.accentColor.copy(alpha = 0.90f), ctaShape)
-                                isNougat -> Modifier
-                                    .background(tokens.accentColor, ctaShape)
-                                    .border(0.85.dp, Color.White.copy(alpha = 0.22f), ctaShape)
-                                isCarbon -> Modifier
-                                    .background(carbonCtaBrush, ctaShape)
-                                    .border(1.dp, Color.White.copy(alpha = 0.36f), ctaShape)
-                                isYaru -> Modifier
-                                    .background(yaruCtaBrush, ctaShape)
-                                    .border(1.dp, Color.White.copy(alpha = 0.24f), ctaShape)
                                 else -> Modifier
                                     .background(tokens.accentColor, ctaShape)
                                     .border(0.85.dp, Color.White.copy(alpha = 0.20f), ctaShape)
@@ -739,11 +589,7 @@ fun IronPulseTopBar(
                         .clickable(onClick = onTestAlarm),
                     contentAlignment = Alignment.Center
                 ) {
-                    val ctaContentTint = when {
-                        isStealth -> tokens.accentColor
-                        isXMaterial -> tokens.accentTextColor
-                        else -> tokens.onAccentColor
-                    }
+                    val ctaContentTint = if (isStealth) tokens.accentColor else tokens.onAccentColor
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -784,39 +630,28 @@ private fun TopBarIconButton(
     val isAero = tokens.uiTheme == UiTheme.FRUTIGER_AERO
     val isAeroNight = tokens.isAeroNight
     val isStealth = tokens.uiTheme == UiTheme.AMOLED_STEALTH
-    val isXMaterial = tokens.uiTheme == UiTheme.XMATERIAL_YOU
-    val isNougat = tokens.uiTheme == UiTheme.ANDROID_NOUGAT
     val containerColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
         active && isStealth -> tokens.accentColor.copy(alpha = 0.16f)
-        active && isNougat -> tokens.accentColor.copy(alpha = 0.20f)
-        active && isXMaterial -> tokens.phaseTokens.accent.copy(alpha = 0.14f)
         active -> tokens.accentColor.copy(alpha = 0.22f)
         isAero -> if (isAeroNight) Color(0xD91E3D6B) else Color(0xF5FFFFFF)
         isStealth -> Color(0xFF05070A)
-        isNougat -> Color(0xFF2B3338)
-        isXMaterial -> Color(0xFF13151C)
         isMaterialYou -> tokens.palette.surfaceContainerHigh
         else -> tokens.controlBg
     }
     val borderColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF93E2FF) else Color(0xFF005F9E)
-        active && isXMaterial -> tokens.phaseTokens.accent.copy(alpha = 0.75f)
         active -> tokens.accentColor
         isAero -> if (isAeroNight) Color(0x885BC6FA) else Color(0x990082C8)
-        isStealth -> tokens.accentColor.copy(alpha = 0.42f)
-        isNougat -> Color(0xFF455A64)
-        isXMaterial -> Color(0xFF282A34)
+        isStealth -> tokens.accentColor.copy(alpha = 0.45f)
         isMaterialYou -> tokens.palette.outlineVariant
-        tokens.uiTheme == UiTheme.UBUNTU_YARU -> Color(0xFF141216)
         else -> Color.White.copy(alpha = 0.18f)
     }
     val tint = when {
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
         active && isAero -> Color.White
-        active && isXMaterial -> tokens.accentTextColor
         active -> tokens.accentColor
         isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
         else -> tokens.palette.onSurfaceVariant
@@ -827,27 +662,12 @@ private fun TopBarIconButton(
         shape = shape,
         baseColor = containerColor,
         isAccent = active && isAero,
-        border = BorderStroke(if (isXMaterial) 0.9.dp else 1.dp, borderColor),
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier,
         visualModifier = Modifier.size(38.dp)
     ) {
-        val iconSheenBrush = remember(tokens.uiTheme) {
-            when (tokens.uiTheme) {
-                UiTheme.UBUNTU_YARU, UiTheme.CARBON_FORGE -> Brush.verticalGradient(
-                    0.0f to Color.White.copy(alpha = 0.09f),
-                    0.45f to Color.Transparent
-                )
-                UiTheme.XMATERIAL_YOU -> Brush.verticalGradient(
-                    0.0f to Color.White.copy(alpha = 0.03f),
-                    0.5f to Color.Transparent
-                )
-                else -> null
-            }
-        }
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (iconSheenBrush != null) Modifier.background(iconSheenBrush) else Modifier),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(
@@ -871,12 +691,8 @@ fun IronPulseBottomNav(
     val lang = tokens.lang
     val theme = tokens.uiTheme
     val isMaterialYou = theme == UiTheme.MATERIAL_YOU
-    val isCarbon = theme == UiTheme.CARBON_FORGE
-    val isYaru = theme == UiTheme.UBUNTU_YARU
     val isStealth = theme == UiTheme.AMOLED_STEALTH
     val isAero = theme == UiTheme.FRUTIGER_AERO
-    val isXMaterial = theme == UiTheme.XMATERIAL_YOU
-    val isNougat = theme == UiTheme.ANDROID_NOUGAT
 
     val items = remember(lang) {
         listOf(
@@ -897,71 +713,24 @@ fun IronPulseBottomNav(
 
     val topBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> tokens.palette.outlineVariant.copy(alpha = 0.75f)
-        UiTheme.CARBON_FORGE -> tokens.accentColor.copy(alpha = 0.45f)
-        UiTheme.UBUNTU_YARU -> Color(0xFF141216)
-        UiTheme.AMOLED_STEALTH -> tokens.accentColor.copy(alpha = 0.48f)
+        UiTheme.AMOLED_STEALTH -> tokens.accentColor.copy(alpha = 0.50f)
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x885BC6FA) else Color(0xAA0099E5)
-        UiTheme.XMATERIAL_YOU -> tokens.phaseTokens.headerBorder
-        UiTheme.ANDROID_NOUGAT -> Color(0xFF37474F)
     }
 
-    // Outer wrapper differs per OS: Ubuntu Dock floats subtly, Aero has glossy taskbar rail,
-    // Carbon Forge has cockpit rocker bar, Stealth has pure black HUD rail, Material You has expressive M3 bar.
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("os_bottom_nav_${theme.wireValue}")
-            .then(
-                if (isYaru) {
-                    Modifier
-                        .drawWithCache {
-                            val grainScale = density.roundToInt().coerceIn(1, 3)
-                            val grain = ThemeMaterialShaderCache.getYaruMatteGrainBrush(grainScale, subtle = true)
-                            val topHairline = Color.White.copy(alpha = 0.08f)
-                            val strokePx = 1.dp.toPx()
-                            onDrawBehind {
-                                drawRect(Color(0xF0171319))
-                                drawRect(grain)
-                                drawLine(topHairline, Offset(0f, strokePx * 0.5f), Offset(size.width, strokePx * 0.5f), strokePx)
-                            }
-                        }
-                        .navigationBarsPadding()
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                } else {
-                    Modifier
-                        .ironGlassBar(tokens, topHairlineColor = topBorder)
-                        .navigationBarsPadding()
-                }
-            ),
+            .ironGlassBar(tokens, topHairlineColor = topBorder)
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
-                .then(
-                    if (isYaru) {
-                        Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .drawWithCache {
-                                val grainScale = density.roundToInt().coerceIn(1, 3)
-                                val grain = ThemeMaterialShaderCache.getYaruMatteGrainBrush(grainScale, subtle = true)
-                                val dockGrad = Brush.verticalGradient(
-                                    0.0f to Color(0xFF332B35),
-                                    1.0f to Color(0xFF252127)
-                                )
-                                onDrawBehind {
-                                    drawRect(dockGrad)
-                                    drawRect(grain)
-                                }
-                            }
-                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
-                    } else {
-                        Modifier
-                    }
-                )
                 .height(68.dp)
-                .padding(horizontal = if (isYaru || isAero) 8.dp else 4.dp)
+                .padding(horizontal = if (isAero) 8.dp else 4.dp)
         ) {
             val slotWidth = maxWidth / items.size
             val slotWidthPx = with(LocalDensity.current) { slotWidth.toPx() }
@@ -993,40 +762,10 @@ fun IronPulseBottomNav(
                         }
                         .width(slotWidth)
                         .fillMaxHeight()
-                        .padding(vertical = if (isYaru || isCarbon) 5.dp else 0.dp, horizontal = 3.dp),
-                    contentAlignment = when {
-                        isYaru -> Alignment.BottomCenter
-                        isStealth -> Alignment.Center
-                        else -> Alignment.TopCenter
-                    }
+                        .padding(horizontal = 3.dp),
+                    contentAlignment = if (isStealth) Alignment.Center else Alignment.TopCenter
                 ) {
                     when {
-                        isYaru -> {
-                            // Ubuntu Dock tile highlight + warm inner sheen + orange dock indicator pip
-                            val yaruTileBrush = remember {
-                                Brush.verticalGradient(
-                                    0.0f to Color.White.copy(alpha = 0.12f),
-                                    1.0f to Color(0xFFE95420).copy(alpha = 0.08f)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(yaruTileBrush)
-                                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(11.dp)),
-                                contentAlignment = Alignment.BottomCenter
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(bottom = 2.dp)
-                                        .width(20.dp)
-                                        .height(2.5.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFFE95420))
-                                )
-                            }
-                        }
                         isAero -> {
                             // Vista / Aqua Glossy Crystal Pill centered precisely on the 32dp icon stage
                             Box(
@@ -1046,30 +785,6 @@ fun IronPulseBottomNav(
                                         RoundedCornerShape(999.dp)
                                     )
                             )
-                        }
-                        isCarbon -> {
-                            // Industrial Rocker Plate + sleek top LED bar safely clear of icon
-                            val carbonPodBrush = remember(tokens.accentColor) {
-                                Brush.verticalGradient(
-                                    0.0f to tokens.accentColor.copy(alpha = 0.20f),
-                                    1.0f to tokens.accentColor.copy(alpha = 0.08f)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CutCornerShape(6.dp))
-                                    .background(carbonPodBrush)
-                                    .border(1.dp, tokens.accentColor.copy(alpha = 0.52f), CutCornerShape(6.dp)),
-                                contentAlignment = Alignment.TopCenter
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(28.dp)
-                                        .height(2.5.dp)
-                                        .background(tokens.accentColor)
-                                )
-                            }
                         }
                         isStealth -> {
                             // Crisp Tactical HUD corner brackets + bottom telemetry tick around active slot
@@ -1112,66 +827,6 @@ fun IronPulseBottomNav(
                                     )
                             )
                         }
-                        isXMaterial -> {
-                            // Luxury Dark Obsidian capsule nav pod with brushed phase-metal gradient rim & jewel dash
-                            val obsidianPodShape = RoundedCornerShape(999.dp)
-                            val obsidianBgBrush = remember {
-                                Brush.verticalGradient(
-                                    0.0f to Color(0xFF1F222C),
-                                    1.0f to Color(0xFF0E1015)
-                                )
-                            }
-                            val obsidianBorderBrush = remember(tokens.phaseTokens.accentBright, tokens.phaseTokens.accent) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        tokens.phaseTokens.accentBright.copy(alpha = 0.65f),
-                                        tokens.phaseTokens.accent.copy(alpha = 0.35f)
-                                    )
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .width(62.dp)
-                                    .height(32.dp)
-                                    .clip(obsidianPodShape)
-                                    .background(obsidianBgBrush)
-                                    .border(
-                                        0.95.dp,
-                                        obsidianBorderBrush,
-                                        obsidianPodShape
-                                    ),
-                                contentAlignment = Alignment.TopCenter
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(top = 2.dp)
-                                        .width(20.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(tokens.phaseTokens.accentBright.copy(alpha = 0.92f))
-                                )
-                            }
-                        }
-                        isNougat -> {
-                            // Classic Android <=7 Material tab highlight tile + crisp teal indicator bar
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(vertical = 4.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(Color(0xFF2B3338))
-                                    .border(1.dp, Color(0xFF455A64), RoundedCornerShape(4.dp))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .width(34.dp)
-                                        .height(3.dp)
-                                        .background(tokens.accentColor)
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -1187,7 +842,6 @@ fun IronPulseBottomNav(
                         targetValue = when {
                             isActive && isMaterialYou -> tokens.palette.onSurface
                             isActive && isAero -> if (tokens.isAeroNight) Color(0xFF7DD3FC) else Color(0xFF004B80)
-                            isActive && isXMaterial -> tokens.accentTextColor
                             isActive -> tokens.accentColor
                             isAero -> if (tokens.isAeroNight) Color(0xFFB4D3EB) else Color(0xFF1E496E)
                             else -> tokens.mutedTextColor
@@ -1220,7 +874,7 @@ fun IronPulseBottomNav(
                         contentAlignment = Alignment.TopCenter
                     ) {
                         Column(
-                            modifier = Modifier.padding(top = if (isYaru) 6.dp else 8.dp),
+                            modifier = Modifier.padding(top = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Top
                         ) {
@@ -1236,7 +890,6 @@ fun IronPulseBottomNav(
                                     tint = when {
                                         isActive && isMaterialYou -> tokens.palette.onSecondaryContainer
                                         isActive && isAero -> Color.White
-                                        isActive && isXMaterial -> tokens.onAccentColor
                                         else -> itemContentColor
                                     },
                                     size = 21.dp,
@@ -1248,7 +901,7 @@ fun IronPulseBottomNav(
                                     }
                                 )
                             }
-                            Spacer(modifier = Modifier.height(if (isYaru) 2.dp else 3.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             if (tab == AppTab.TODAY && activeTab != AppTab.WORKOUT) {
                                 BottomNavTodayLabel(
                                     defaultLabel = label,
@@ -1259,17 +912,11 @@ fun IronPulseBottomNav(
                                 )
                             } else {
                                 Text(
-                                    text = when {
-                                        isStealth -> label.uppercase()
-                                        else -> label
-                                    },
-                                    fontSize = when {
-                                        isStealth -> 9.5.sp
-                                        else -> 11.sp
-                                    },
+                                    text = if (isStealth) label.uppercase() else label,
+                                    fontSize = if (isStealth) 9.5.sp else 11.sp,
                                     fontFamily = tokens.fontPack.displayFont,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    letterSpacing = if (isStealth || isCarbon) 0.25.sp else 0.sp,
+                                    letterSpacing = if (isStealth) 0.25.sp else 0.sp,
                                     color = itemContentColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1300,19 +947,13 @@ private fun BottomNavTodayLabel(
     }
     val compactRestText by labelFlow.collectAsStateWithLifecycle(initialValue = null)
     val showCompactRest = compactRestText != null
-    val renderedText = compactRestText ?: when {
-        isStealth -> defaultLabel.uppercase()
-        else -> defaultLabel
-    }
+    val renderedText = compactRestText ?: if (isStealth) defaultLabel.uppercase() else defaultLabel
     Text(
         text = renderedText,
-        fontSize = when {
-            isStealth -> 9.5.sp
-            else -> 11.sp
-        },
+        fontSize = if (isStealth) 9.5.sp else 11.sp,
         fontFamily = if (showCompactRest) tokens.fontPack.monoFont else tokens.fontPack.displayFont,
         fontWeight = if (showCompactRest || isActive) FontWeight.Bold else FontWeight.Medium,
-        letterSpacing = if (isStealth || tokens.uiTheme == UiTheme.CARBON_FORGE) 0.25.sp else 0.sp,
+        letterSpacing = if (isStealth) 0.25.sp else 0.sp,
         color = if (showCompactRest) accentColor else defaultColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis

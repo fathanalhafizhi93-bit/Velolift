@@ -9,6 +9,7 @@ import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.PerformancePresetId
+import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
@@ -21,20 +22,19 @@ data class AppPreferences(
     val lang: AppLanguage = AppLanguage.ID,
     val clockFormat: ClockFormat = ClockFormat.H24,
     val todayThemeMode: DayTimeMode = DayTimeMode.AUTO,
-    val uiTheme: UiTheme = UiTheme.MATERIAL_YOU,
+    val uiTheme: UiTheme = UiTheme.AMOLED_STEALTH,
     val themeAnimationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
-    val accentColorHex: String = MaterialYouColorEngine.DEFAULT_ACCENT_COLOR,
+    val accentColorHex: String = MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT,
     val materialTintColorHex: String? = null,
     val hapticsEnabled: Boolean = true,
     val mascotVoiceEnabled: Boolean = true,
-    val mascotRestCountdownVoiceEnabled: Boolean = true,
-    val mascotActiveSetReminderEnabled: Boolean = true,
     val mascotPersonality: MascotPersonality = MascotPersonality.PARTNER,
     val performance: PerformancePreferences = PerformancePreferences(),
     val floatingOrbSideRight: Boolean = true,
     val floatingOrbYRatio: Float = 0.72f,
     val workoutFocusHudEnabled: Boolean = true,
-    val keepScreenOnWorkout: Boolean = true
+    val keepScreenOnWorkout: Boolean = true,
+    val storageMode: StorageMode = StorageMode.UNSELECTED
 )
 
 class PreferencesStore(context: Context) {
@@ -49,20 +49,19 @@ class PreferencesStore(context: Context) {
             lang = AppLanguage.fromWire(prefs.getString(KEY_LANG, "id")),
             clockFormat = ClockFormat.fromWire(prefs.getString(KEY_CLOCK_FORMAT, "24h")),
             todayThemeMode = DayTimeMode.fromWire(prefs.getString(KEY_TODAY_THEME_MODE, "auto")),
-            uiTheme = UiTheme.fromWire(prefs.getString(KEY_UI_THEME, "material-you")),
+            uiTheme = UiTheme.fromWire(prefs.getString(KEY_UI_THEME, UiTheme.AMOLED_STEALTH.wireValue)),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(
                 prefs.getString(KEY_THEME_ANIMATION_STYLE, ThemeAnimationStyle.SILK_GLIDE.wireValue)
             ),
             accentColorHex = MaterialYouColorEngine.normalizeHexColor(
-                prefs.getString(KEY_ACCENT_COLOR, MaterialYouColorEngine.DEFAULT_ACCENT_COLOR)
+                prefs.getString(KEY_ACCENT_COLOR, MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT),
+                MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
             ),
             materialTintColorHex = prefs.getString(KEY_MATERIAL_TINT, null)?.let {
                 if (Regex("^#[0-9A-Fa-f]{6}$").matches(it)) it.uppercase() else null
             },
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
             mascotVoiceEnabled = prefs.getBoolean(KEY_MASCOT_VOICE, true),
-            mascotRestCountdownVoiceEnabled = prefs.getBoolean(KEY_MASCOT_REST_COUNTDOWN_VOICE, true),
-            mascotActiveSetReminderEnabled = prefs.getBoolean(KEY_MASCOT_ACTIVE_SET_REMINDER, true),
             mascotPersonality = MascotPersonality.fromWire(
                 prefs.getString(KEY_MASCOT_PERSONALITY, MascotPersonality.PARTNER.wireValue)
             ),
@@ -74,7 +73,8 @@ class PreferencesStore(context: Context) {
             floatingOrbSideRight = prefs.getBoolean(KEY_ORB_SIDE_RIGHT, true),
             floatingOrbYRatio = prefs.getFloat(KEY_ORB_Y_RATIO, 0.72f).coerceIn(0.15f, 0.85f),
             workoutFocusHudEnabled = prefs.getBoolean(KEY_WORKOUT_FOCUS_HUD, true),
-            keepScreenOnWorkout = prefs.getBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, true)
+            keepScreenOnWorkout = prefs.getBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, true),
+            storageMode = StorageMode.fromWire(prefs.getString(KEY_STORAGE_MODE, StorageMode.UNSELECTED.wireValue))
         )
     }
 
@@ -106,7 +106,7 @@ class PreferencesStore(context: Context) {
         } else {
             val normalized = MaterialYouColorEngine.normalizeHexColor(
                 hex,
-                MaterialYouColorEngine.defaultTintForTheme(UiTheme.MATERIAL_YOU)
+                MaterialYouColorEngine.defaultTintForTheme(UiTheme.AMOLED_STEALTH)
             )
             prefs.edit().putString(KEY_MATERIAL_TINT, normalized).apply()
             _state.value = _state.value.copy(materialTintColorHex = normalized)
@@ -135,7 +135,11 @@ class PreferencesStore(context: Context) {
 
     fun resetThemeCustomization() {
         val current = _state.value
-        val nextAccent = MaterialYouColorEngine.DEFAULT_ACCENT_COLOR
+        val nextAccent = if (current.uiTheme == UiTheme.AMOLED_STEALTH) {
+            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+        } else {
+            MaterialYouColorEngine.DEFAULT_ACCENT_COLOR
+        }
         prefs.edit()
             .remove(KEY_MATERIAL_TINT)
             .putString(KEY_ACCENT_COLOR, nextAccent)
@@ -156,14 +160,9 @@ class PreferencesStore(context: Context) {
         _state.value = _state.value.copy(mascotVoiceEnabled = enabled)
     }
 
-    fun setMascotRestCountdownVoiceEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_MASCOT_REST_COUNTDOWN_VOICE, enabled).apply()
-        _state.value = _state.value.copy(mascotRestCountdownVoiceEnabled = enabled)
-    }
-
-    fun setMascotActiveSetReminderEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_MASCOT_ACTIVE_SET_REMINDER, enabled).apply()
-        _state.value = _state.value.copy(mascotActiveSetReminderEnabled = enabled)
+    fun setStorageMode(mode: StorageMode) {
+        prefs.edit().putString(KEY_STORAGE_MODE, mode.wireValue).apply()
+        _state.value = _state.value.copy(storageMode = mode)
     }
 
     fun setMascotPersonality(personality: MascotPersonality) {
@@ -297,8 +296,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_MATERIAL_TINT = "material_tint"
         private const val KEY_HAPTICS = "haptics_enabled"
         private const val KEY_MASCOT_VOICE = "mascot_voice_enabled"
-        private const val KEY_MASCOT_REST_COUNTDOWN_VOICE = "mascot_rest_countdown_voice_enabled"
-        private const val KEY_MASCOT_ACTIVE_SET_REMINDER = "mascot_active_set_reminder_enabled"
         private const val KEY_MASCOT_PERSONALITY = "mascot_personality"
         private const val KEY_PERF_NO_ANIM = "perf_no_anim"
         private const val KEY_PERF_NO_GLOW = "perf_no_glow"
@@ -307,5 +304,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_ORB_Y_RATIO = "floating_orb_y_ratio"
         private const val KEY_WORKOUT_FOCUS_HUD = "workout_focus_hud"
         private const val KEY_KEEP_SCREEN_ON_WORKOUT = "keep_screen_on_workout"
+        private const val KEY_STORAGE_MODE = "storage_mode"
     }
 }

@@ -56,7 +56,6 @@ import com.fathan.ironpulse.model.MascotExpression
 import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.MascotSpeechLine
 import com.fathan.ironpulse.model.TimePhasePose
-import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.ThemeBrandLockup
@@ -64,6 +63,7 @@ import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.rememberScaledResourceBitmap
 import com.fathan.ironpulse.ui.components.tactilePress
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
@@ -81,13 +81,13 @@ fun AuthScreen(
     authError: String?,
     onSelectLang: (AppLanguage) -> Unit,
     onSignInClick: () -> Unit,
+    onUseLocalStorageClick: () -> Unit = {},
     mascot: MascotUiState? = null,
     mascotEyeFlow: StateFlow<MascotEyeState>? = null
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
     val noAnim = tokens.performance.noAnimations
-    val isNougat = tokens.uiTheme == UiTheme.ANDROID_NOUGAT
     val backdropBitmap = rememberScaledResourceBitmap(R.drawable.gym_arena_backdrop, 1024)
 
     var mascotTapCount by remember { mutableIntStateOf(0) }
@@ -124,8 +124,8 @@ fun AuthScreen(
                 id = "auth_welcome_0",
                 headline = lang.t("Halo! Saya Pulse", "Hey! I'm Pulse"),
                 subline = lang.t(
-                    "Masuk dengan Google agar jadwal, alarm ringtone, dan medali bulananmu aman di Cloud.",
-                    "Sign in with Google to keep your workouts, custom alarms, and monthly medals synced."
+                    "Pilih masuk dengan Google untuk sinkronisasi Cloud, atau simpan privat langsung di perangkatmu.",
+                    "Sign in with Google for Cloud sync, or store everything privately right on your device."
                 ),
                 expression = loginExpressions[mascotTapCount % loginExpressions.size]
             )
@@ -195,7 +195,7 @@ fun AuthScreen(
         )
     }
 
-    val chipShape = if (isNougat) RoundedCornerShape(4.dp) else RoundedCornerShape(999.dp)
+    val chipShape = RoundedCornerShape(999.dp)
 
     Box(
         modifier = Modifier
@@ -252,8 +252,8 @@ fun AuthScreen(
                     fontSize = 21.sp
                 )
 
-                val toggleContainerShape = if (isNougat) RoundedCornerShape(4.dp) else RoundedCornerShape(12.dp)
-                val toggleOptionShape = if (isNougat) RoundedCornerShape(3.dp) else RoundedCornerShape(8.dp)
+                val toggleContainerShape = RoundedCornerShape(12.dp)
+                val toggleOptionShape = RoundedCornerShape(8.dp)
                 IronPulseTonalSurface(
                     shape = toggleContainerShape,
                     baseColor = tokens.wellBg.copy(alpha = 0.88f),
@@ -310,7 +310,7 @@ fun AuthScreen(
                             tokens = tokens,
                             subtle = true,
                             borderOverride = tokens.phaseTokens.accent.copy(alpha = 0.42f),
-                            radiusOverride = if (isNougat) 4.dp else 22.dp
+                            radiusOverride = 22.dp
                         )
                         .clickable {
                             if (!isCoolingDown) {
@@ -465,6 +465,32 @@ fun AuthScreen(
                     }
                 }
 
+                IronPulseOutlinedButton(
+                    onClick = onUseLocalStorageClick,
+                    enabled = !authLoading,
+                    shape = tokens.buttonShape,
+                    border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("local_storage_mode_button")
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.LOCK,
+                        contentDescription = null,
+                        tint = tokens.palette.onSurface,
+                        size = 18.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = lang.t("Simpan Lokal di Perangkat", "Store Locally on Device"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = tokens.palette.onSurface
+                    )
+                }
+
                 if (!authError.isNullOrBlank()) {
                     IronPulseTonalSurface(
                         shape = tokens.subtleCardShape,
@@ -484,11 +510,11 @@ fun AuthScreen(
                 }
             }
 
-            // Quiet Cloud Footer
+            // Storage Choice Footer
             Text(
                 text = lang.t(
-                    "Jadwal latihan, catatan set, dan medali tersinkron aman di akun Cloud Anda.",
-                    "Schedules, workout logs, and medals stay securely synced to your Cloud account."
+                    "Mode Lokal bekerja penuh tanpa internet dan bisa dihubungkan ke Google Cloud kapan saja lewat Pengaturan.",
+                    "Local Mode works fully offline and can be linked to Google Cloud anytime in Settings."
                 ),
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp,

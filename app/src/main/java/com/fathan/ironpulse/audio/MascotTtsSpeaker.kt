@@ -88,39 +88,6 @@ class MascotTtsSpeaker(context: Context) {
         }
     }
 
-    fun speakCountdownCue(
-        text: String,
-        lang: AppLanguage,
-        enabled: Boolean,
-        personality: MascotPersonality = MascotPersonality.PARTNER
-    ) {
-        if (!enabled || !ready) return
-        val engine = tts ?: return
-        val cleaned = text.trim()
-        if (cleaned.isEmpty()) return
-
-        runCatching {
-            val targetLocale = if (lang == AppLanguage.EN) Locale.US else Locale.forLanguageTag("id-ID")
-            val res = engine.setLanguage(targetLocale)
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                engine.language = Locale.US
-            }
-            when (personality) {
-                MascotPersonality.COACH -> {
-                    engine.setPitch(0.88f)
-                    engine.setSpeechRate(1.14f)
-                }
-                MascotPersonality.PARTNER -> {
-                    engine.setPitch(1.06f)
-                    engine.setSpeechRate(1.10f)
-                }
-            }
-            engine.speak(cleaned, TextToSpeech.QUEUE_FLUSH, null, "ironpulse_rest_countdown_cue")
-        }.onFailure {
-            _isSpeaking.value = false
-        }
-    }
-
     fun stop() {
         _isSpeaking.value = false
         runCatching { tts?.stop() }

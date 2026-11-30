@@ -156,26 +156,6 @@ private fun resolveThemeIconStyle(
         join = StrokeJoin.Round,
         cornerScale = 0.26f
     )
-    UiTheme.CARBON_FORGE -> ThemeIconStyle(
-        primary = tint,
-        secondary = Color(0xFFCBD5E1),
-        fillWash = tint.copy(alpha = 0.14f),
-        highlight = Color.White.copy(alpha = 0.55f),
-        strokeWidth = widthPx * 0.095f,
-        cap = StrokeCap.Square,
-        join = StrokeJoin.Miter,
-        cornerScale = 0.08f
-    )
-    UiTheme.UBUNTU_YARU -> ThemeIconStyle(
-        primary = tint,
-        secondary = Color(0xFFE95420),
-        fillWash = tint.copy(alpha = 0.12f),
-        highlight = Color(0xFFF6F5F4).copy(alpha = 0.45f),
-        strokeWidth = widthPx * 0.084f,
-        cap = StrokeCap.Round,
-        join = StrokeJoin.Round,
-        cornerScale = 0.18f
-    )
     UiTheme.AMOLED_STEALTH -> ThemeIconStyle(
         primary = tint,
         secondary = accent,
@@ -195,26 +175,6 @@ private fun resolveThemeIconStyle(
         cap = StrokeCap.Round,
         join = StrokeJoin.Round,
         cornerScale = 0.30f
-    )
-    UiTheme.XMATERIAL_YOU -> ThemeIconStyle(
-        primary = tint,
-        secondary = accent,
-        fillWash = tint.copy(alpha = 0.11f),
-        highlight = Color.White.copy(alpha = 0.60f),
-        strokeWidth = widthPx * 0.080f,
-        cap = StrokeCap.Round,
-        join = StrokeJoin.Round,
-        cornerScale = 0.20f
-    )
-    UiTheme.ANDROID_NOUGAT -> ThemeIconStyle(
-        primary = tint,
-        secondary = Color(0xFF00BFA5),
-        fillWash = tint.copy(alpha = 0.14f),
-        highlight = Color(0xFFB2DFDB),
-        strokeWidth = widthPx * 0.084f,
-        cap = StrokeCap.Square,
-        join = StrokeJoin.Miter,
-        cornerScale = 0.10f
     )
 }
 
@@ -265,86 +225,12 @@ private fun DrawScope.drawThemeIconUnderlay(
                 drawLine(c, Offset(w - p, h - p), Offset(w - p, h - p - arm), sw)
             }
         }
-        UiTheme.CARBON_FORGE -> {
-            if (filledBadge) {
-                val cut = w * 0.16f
-                val plate = Path().apply {
-                    moveTo(cut, w * 0.05f)
-                    lineTo(w - cut, w * 0.05f)
-                    lineTo(w * 0.95f, cut)
-                    lineTo(w * 0.95f, h - cut)
-                    lineTo(w - cut, h * 0.95f)
-                    lineTo(cut, h * 0.95f)
-                    lineTo(w * 0.05f, h - cut)
-                    lineTo(w * 0.05f, cut)
-                    close()
-                }
-                drawPath(plate, style.fillWash)
-                drawPath(plate, style.primary.copy(alpha = 0.38f), style = Stroke(w * 0.042f))
-            }
-        }
-        UiTheme.UBUNTU_YARU -> {
-            if (filledBadge) {
-                drawRoundRect(
-                    color = style.primary.copy(alpha = 0.12f),
-                    topLeft = Offset(w * 0.05f, h * 0.05f),
-                    size = Size(w * 0.90f, h * 0.90f),
-                    cornerRadius = CornerRadius(w * 0.24f, w * 0.24f)
-                )
-            }
-        }
         UiTheme.MATERIAL_YOU -> {
             if (filledBadge) {
                 drawCircle(
                     color = style.fillWash,
                     radius = w * 0.46f,
                     center = Offset(w * 0.5f, h * 0.5f)
-                )
-            }
-        }
-        UiTheme.XMATERIAL_YOU -> {
-            if (filledBadge) {
-                val inset = w * 0.05f
-                val bigR = w * 0.30f
-                val smallR = w * 0.10f
-                val obsidianSeal = Path().apply {
-                    moveTo(inset + bigR, inset)
-                    lineTo(w - inset - smallR, inset)
-                    quadraticBezierTo(w - inset, inset, w - inset, inset + smallR)
-                    lineTo(w - inset, h - inset - bigR)
-                    quadraticBezierTo(w - inset, h - inset, w - inset - bigR, h - inset)
-                    lineTo(inset + smallR, h - inset)
-                    quadraticBezierTo(inset, h - inset, inset, h - inset - smallR)
-                    lineTo(inset, inset + bigR)
-                    quadraticBezierTo(inset, inset, inset + bigR, inset)
-                    close()
-                }
-                drawPath(
-                    path = obsidianSeal,
-                    color = style.fillWash
-                )
-                drawPath(
-                    path = obsidianSeal,
-                    color = style.secondary.copy(alpha = 0.42f),
-                    style = Stroke(w * 0.040f)
-                )
-            }
-        }
-        UiTheme.ANDROID_NOUGAT -> {
-            if (filledBadge) {
-                val r = w * 0.12f
-                drawRoundRect(
-                    color = Color(0xFF263238),
-                    topLeft = Offset(w * 0.05f, h * 0.05f),
-                    size = Size(w * 0.90f, h * 0.90f),
-                    cornerRadius = CornerRadius(r, r)
-                )
-                drawRoundRect(
-                    color = style.secondary.copy(alpha = 0.72f),
-                    topLeft = Offset(w * 0.05f, h * 0.05f),
-                    size = Size(w * 0.90f, h * 0.90f),
-                    cornerRadius = CornerRadius(r, r),
-                    style = Stroke(w * 0.048f, join = StrokeJoin.Round)
                 )
             }
         }
@@ -377,39 +263,7 @@ private fun DrawScope.drawThemeIconOverlay(
                 size = Size(w * 0.07f, h * 0.07f)
             )
         }
-        UiTheme.CARBON_FORGE -> {
-            drawLine(
-                color = style.highlight.copy(alpha = 0.42f),
-                start = Offset(w * 0.20f, h * 0.09f),
-                end = Offset(w * 0.42f, h * 0.09f),
-                strokeWidth = w * 0.036f,
-                cap = StrokeCap.Square
-            )
-        }
-        UiTheme.UBUNTU_YARU -> {
-            drawCircle(
-                color = Color(0xFFE95420),
-                radius = w * 0.07f,
-                center = Offset(w * 0.82f, h * 0.82f)
-            )
-        }
         UiTheme.MATERIAL_YOU -> Unit
-        UiTheme.XMATERIAL_YOU -> {
-            drawCircle(
-                color = style.secondary.copy(alpha = 0.72f),
-                radius = w * 0.042f,
-                center = Offset(w * 0.78f, h * 0.20f)
-            )
-        }
-        UiTheme.ANDROID_NOUGAT -> {
-            drawLine(
-                color = Color.White.copy(alpha = 0.24f),
-                start = Offset(w * 0.14f, h * 0.08f),
-                end = Offset(w * 0.86f, h * 0.08f),
-                strokeWidth = w * 0.032f,
-                cap = StrokeCap.Round
-            )
-        }
     }
 }
 
@@ -428,20 +282,6 @@ private fun DrawScope.drawSemanticGlyph(
     when (icon) {
         IronPulseIcon.TODAY -> {
             when (theme) {
-                UiTheme.CARBON_FORGE -> {
-                    // Hexagonal forged ignition play badge
-                    val hex = Path().apply {
-                        moveTo(cx, h * 0.12f)
-                        lineTo(w * 0.85f, h * 0.31f)
-                        lineTo(w * 0.85f, h * 0.69f)
-                        lineTo(cx, h * 0.88f)
-                        lineTo(w * 0.15f, h * 0.69f)
-                        lineTo(w * 0.15f, h * 0.31f)
-                        close()
-                    }
-                    drawPath(hex, style.fillWash)
-                    drawPath(hex, style.primary, style = stroke)
-                }
                 UiTheme.AMOLED_STEALTH -> {
                     // Tactical reticle diamond + inner play chevron
                     val dia = Path().apply {
@@ -452,22 +292,6 @@ private fun DrawScope.drawSemanticGlyph(
                         close()
                     }
                     drawPath(dia, style.primary, style = thinStroke)
-                }
-                UiTheme.ANDROID_NOUGAT -> {
-                    // Android 7 Material crisp 4dp rounded card badge
-                    drawRoundRect(
-                        color = style.fillWash,
-                        topLeft = Offset(w * 0.13f, h * 0.13f),
-                        size = Size(w * 0.74f, h * 0.74f),
-                        cornerRadius = CornerRadius(w * 0.12f, w * 0.12f)
-                    )
-                    drawRoundRect(
-                        color = style.primary,
-                        topLeft = Offset(w * 0.13f, h * 0.13f),
-                        size = Size(w * 0.74f, h * 0.74f),
-                        cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
-                        style = stroke
-                    )
                 }
                 else -> {
                     drawCircle(style.fillWash, w * 0.38f, Offset(cx, cy))
@@ -503,12 +327,11 @@ private fun DrawScope.drawSemanticGlyph(
             drawLine(style.primary, Offset(w * 0.66f, h * 0.14f), Offset(w * 0.66f, h * 0.30f), style.strokeWidth, cap = style.cap)
             // Theme-distinct calendar day dots / blocks
             val dotPositions = listOf(0.34f to 0.58f, 0.50f to 0.58f, 0.66f to 0.58f, 0.34f to 0.72f, 0.50f to 0.72f)
-            dotPositions.forEachIndexed { i, (dx, dy) ->
-                val c = if (i == 2 && theme == UiTheme.UBUNTU_YARU) style.secondary else style.primary
-                if (theme == UiTheme.CARBON_FORGE || theme == UiTheme.AMOLED_STEALTH) {
-                    drawRect(c, Offset(w * dx - w * 0.04f, h * dy - h * 0.04f), Size(w * 0.08f, h * 0.08f))
+            dotPositions.forEach { (dx, dy) ->
+                if (theme == UiTheme.AMOLED_STEALTH) {
+                    drawRect(style.primary, Offset(w * dx - w * 0.04f, h * dy - h * 0.04f), Size(w * 0.08f, h * 0.08f))
                 } else {
-                    drawCircle(c, w * 0.045f, Offset(w * dx, h * dy))
+                    drawCircle(style.primary, w * 0.045f, Offset(w * dx, h * dy))
                 }
             }
         }
@@ -551,7 +374,7 @@ private fun DrawScope.drawSemanticGlyph(
         }
 
         IronPulseIcon.SETTINGS -> {
-            val teeth = if (theme == UiTheme.CARBON_FORGE || theme == UiTheme.AMOLED_STEALTH) 6 else 8
+            val teeth = if (theme == UiTheme.AMOLED_STEALTH) 6 else 8
             val outerR = w * 0.40f
             val innerR = w * 0.28f
             for (i in 0 until teeth) {
@@ -570,7 +393,7 @@ private fun DrawScope.drawSemanticGlyph(
         }
 
         IronPulseIcon.INFO -> {
-            if (theme == UiTheme.CARBON_FORGE || theme == UiTheme.AMOLED_STEALTH) {
+            if (theme == UiTheme.AMOLED_STEALTH) {
                 val cr = w * style.cornerScale
                 drawRoundRect(style.fillWash, Offset(w * 0.14f, h * 0.14f), Size(w * 0.72f, h * 0.72f), CornerRadius(cr, cr))
                 drawRoundRect(style.primary, Offset(w * 0.14f, h * 0.14f), Size(w * 0.72f, h * 0.72f), CornerRadius(cr, cr), style = stroke)
@@ -627,7 +450,7 @@ private fun DrawScope.drawSemanticGlyph(
         }
 
         IronPulseIcon.CHECK_CIRCLE -> {
-            if (theme == UiTheme.CARBON_FORGE || theme == UiTheme.AMOLED_STEALTH) {
+            if (theme == UiTheme.AMOLED_STEALTH) {
                 val cr = w * style.cornerScale
                 drawRoundRect(style.fillWash, Offset(w * 0.13f, h * 0.13f), Size(w * 0.74f, h * 0.74f), CornerRadius(cr, cr))
                 drawRoundRect(style.primary, Offset(w * 0.13f, h * 0.13f), Size(w * 0.74f, h * 0.74f), CornerRadius(cr, cr), style = stroke)

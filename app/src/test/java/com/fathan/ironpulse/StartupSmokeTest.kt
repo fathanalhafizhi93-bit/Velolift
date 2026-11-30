@@ -74,6 +74,9 @@ import com.fathan.ironpulse.data.GymPresets
 import com.fathan.ironpulse.data.LocalGymCacheStore
 import com.fathan.ironpulse.data.PreferencesStore
 import com.fathan.ironpulse.data.ProgramTemplatePresets
+import com.fathan.ironpulse.data.PulseBioState
+import com.fathan.ironpulse.data.PulseMindEngine
+import com.fathan.ironpulse.data.PulseSituation
 import com.fathan.ironpulse.data.ScheduleProfileStore
 import com.google.firebase.firestore.MemoryCacheSettings
 import com.google.firebase.firestore.MemoryEagerGcSettings
@@ -98,6 +101,8 @@ import com.fathan.ironpulse.model.RingtoneStorageMode
 import com.fathan.ironpulse.model.SavedCustomSchedule
 import com.fathan.ironpulse.model.ScheduleLibraryState
 import com.fathan.ironpulse.model.ScheduleProgramMerger
+import com.fathan.ironpulse.model.LOCAL_OFFLINE_UID
+import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
@@ -179,6 +184,7 @@ import com.fathan.ironpulse.ui.viewmodel.RestTimerDisplayState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -308,7 +314,7 @@ class StartupSmokeTest {
 
             IronPulseTheme(
                 prefs = AppPreferences(
-                    uiTheme = UiTheme.CARBON_FORGE,
+                    uiTheme = UiTheme.AMOLED_STEALTH,
                     lang = AppLanguage.ID
                 ),
                 timePhase = phase
@@ -416,19 +422,18 @@ class StartupSmokeTest {
     }
 
     @Test
-    fun uiTheme_hasSixThemesIncludingXMaterialYouAndLegacyFallback() {
-        assertEquals(7, UiTheme.entries.size)
-        assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("midnight-frosted"))
-        assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("aeroglass"))
-        assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("obsidian"))
-        assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("unknown-theme"))
-        assertEquals(UiTheme.CARBON_FORGE, UiTheme.fromWire("carbon-forge"))
-        assertEquals(UiTheme.UBUNTU_YARU, UiTheme.fromWire("ubuntu-yaru"))
+    fun uiTheme_hasThreeCuratedThemesWithAmoledDefaultAndLegacyFallback() {
+        assertEquals(3, UiTheme.entries.size)
+        assertEquals(UiTheme.AMOLED_STEALTH, AppPreferences().uiTheme)
+        assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("material-you"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("amoled-stealth"))
         assertEquals(UiTheme.FRUTIGER_AERO, UiTheme.fromWire("frutiger-aero"))
-        assertEquals(UiTheme.XMATERIAL_YOU, UiTheme.fromWire("xmaterial-you"))
-        assertEquals(UiTheme.ANDROID_NOUGAT, UiTheme.fromWire("android-nougat"))
-        assertEquals(UiTheme.ANDROID_NOUGAT, UiTheme.fromWire("terminal-cli"))
+        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("unknown-theme"))
+        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("carbon-forge"))
+        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("ubuntu-yaru"))
+        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("xmaterial-you"))
+        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("android-nougat"))
+        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("terminal-cli"))
     }
 
     @Test
@@ -1458,20 +1463,20 @@ class StartupSmokeTest {
     @Test
     fun allSixOsThemes_provideUniqueBundledFontPacksAndBadges() {
         val packs = UiTheme.entries.map { resolveThemeFontPack(it) }
-        assertEquals(7, packs.size)
+        assertEquals(3, packs.size)
         assertEquals(
             "Every theme must have a unique bundled display/body font pair",
-            7,
+            3,
             packs.map { it.displayFont to it.bodyFont }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique font display name",
-            7,
+            3,
             packs.map { it.fontDisplayName }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique OS badge label",
-            7,
+            3,
             packs.map { it.osBadgeLabel }.distinct().size
         )
     }
@@ -2030,7 +2035,7 @@ class StartupSmokeTest {
     }
 
     @Test
-    fun xMaterialYouTheme_switchesLightDayAndCosmicNightLocksExclusivePalettesAndSyncsPreviewStrip() {
+    fun amoledStealthDefault_usesTruePitchBlackCanvasWithHighContrastObsidianSurfaces() {
         fun linearChannel(c: Float): Double {
             val d = c.toDouble()
             return if (d <= 0.03928) d / 12.92 else Math.pow((d + 0.055) / 1.055, 2.4)
@@ -2049,54 +2054,35 @@ class StartupSmokeTest {
 
         val restFlow = MutableStateFlow(RestTimerDisplayState())
         var phaseSetter: ((DayTimePhase) -> Unit)? = null
-        var isLightTheme = false
-        var isXMaterialNight = false
-        var accentLocked = false
+        var isLightTheme = true
+        var accentLocked = true
         var accentColor: Color? = null
         var onSurfaceColor: Color? = null
         var accentTextColor: Color? = null
         var canvasBg: Color? = null
-        var cardShape: Shape? = null
-        var subtleCardShape: Shape? = null
-        var buttonShape: Shape? = null
-        var inputShape: Shape? = null
-        var cardRadius = 0.dp
-        var buttonRadius = 0.dp
-        var inputRadius = 0.dp
+        var cardSurface: Color? = null
         var buttonHasGloss = true
         var surfaceBorderColor: Color? = null
-        val selectedModes = mutableListOf<DayTimeMode>()
 
         composeRule.setContent {
             var activePhase by remember { mutableStateOf(DayTimePhase.MORNING) }
-            var activeMode by remember { mutableStateOf(DayTimeMode.AUTO) }
             phaseSetter = { activePhase = it }
             IronPulseTheme(
                 prefs = AppPreferences(
-                    uiTheme = UiTheme.XMATERIAL_YOU,
-                    accentColorHex = "#C8FF2E",
-                    materialTintColorHex = "#24192E",
+                    uiTheme = UiTheme.AMOLED_STEALTH,
                     lang = AppLanguage.ID,
-                    todayThemeMode = activeMode,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 ),
                 timePhase = activePhase
             ) {
                 val t = LocalIronPulseTokens.current
                 isLightTheme = t.isLightTheme
-                isXMaterialNight = t.isXMaterialNight
                 accentLocked = t.accentLocked
                 accentColor = t.accentColor
                 onSurfaceColor = t.palette.onSurface
                 accentTextColor = t.accentTextColor
                 canvasBg = t.canvasBg
-                cardShape = t.cardShape
-                subtleCardShape = t.subtleCardShape
-                buttonShape = t.buttonShape
-                inputShape = t.inputShape
-                cardRadius = t.cardRadius
-                buttonRadius = t.buttonRadius
-                inputRadius = t.inputRadius
+                cardSurface = t.palette.surface
                 buttonHasGloss = t.buttonHasGloss
                 surfaceBorderColor = t.surfaceBorderColor
 
@@ -2115,19 +2101,14 @@ class StartupSmokeTest {
                             onOpenSettings = {},
                             onTestAlarm = {}
                         )
-                        ThemeBrandLockup(theme = UiTheme.XMATERIAL_YOU, accentColor = t.accentColor)
+                        ThemeBrandLockup(theme = UiTheme.AMOLED_STEALTH, accentColor = t.accentColor)
                         AccentAndTintSettingsCard(
                             accentColorHex = t.accentColor.let { MaterialYouColorEngine.colorToHex(it) },
                             materialTintColorHex = null,
                             onSelectAccent = {},
                             onOpenAccentPicker = {},
                             onOpenTintPicker = {},
-                            onSelectMaterialTint = {},
-                            selectedDayTimeMode = activeMode,
-                            onSelectDayTimeMode = { mode ->
-                                activeMode = mode
-                                selectedModes.add(mode)
-                            }
+                            onSelectMaterialTint = {}
                         )
                         IronPulseBottomNav(
                             activeTab = AppTab.SETTINGS,
@@ -2139,80 +2120,19 @@ class StartupSmokeTest {
             }
         }
 
-        // Phase 1: Morning Dark Obsidian — Fajar Emas (Champagne Gold #DFBE84 + Obsidian #060608)
-        composeRule.waitForIdle()
-        assertFalse("XMaterial You Morning must be rich dark obsidian theme", isLightTheme)
-        assertFalse("XMaterial You Morning must not set isXMaterialNight", isXMaterialNight)
-        assertTrue("XMaterial You must lock exclusive phase palettes", accentLocked)
-        assertEquals(28.dp, cardRadius)
-        assertEquals(
-            "XMaterial You cards must use symmetrical soft 28dp rounded corners",
-            RoundedCornerShape(28.dp),
-            cardShape
-        )
-        assertEquals(
-            "XMaterial You subtle cards must use soft 22dp rounded corners",
-            RoundedCornerShape(22.dp),
-            subtleCardShape
-        )
-        assertEquals(999.dp, buttonRadius)
-        assertEquals(
-            "XMaterial You buttons must use full capsule pill shapes",
-            RoundedCornerShape(999.dp),
-            buttonShape
-        )
-        assertEquals(18.dp, inputRadius)
-        assertEquals(
-            "XMaterial You inputs must use symmetrical 18dp rounded corners",
-            RoundedCornerShape(18.dp),
-            inputShape
-        )
-        assertFalse("XMaterial You must use clean satin finish without Aero gloss", buttonHasGloss)
-        assertTrue("XMaterial You border must remain fine and understated", surfaceBorderColor!!.alpha <= 0.35f)
-        assertEquals(Color(0xFFDFBE84), accentColor)
-        assertEquals(Color(0xFF060608), canvasBg)
-        assertTrue(wcagContrast(onSurfaceColor!!, Color(0xFF0E0F13)) >= 4.5)
-        assertTrue(wcagContrast(accentTextColor!!, Color(0xFF0E0F13)) >= 4.5)
-        composeRule.onNodeWithTag("os_backdrop_xmaterial-you").assertIsDisplayed()
-        composeRule.onNodeWithTag("accent_locked_banner").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Palet Obsidian XMaterial You Terkunci").assertIsDisplayed()
-        composeRule.onNodeWithTag("xmaterial_phase_preview_strip").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Fajar Emas").assertIsDisplayed()
-        composeRule.onNodeWithTag("accent_pick_color_button").assertDoesNotExist()
-
-        // Phase 2: Afternoon Dark Obsidian — Siang Platinum (Platinum Jade #8CC5C2 + Obsidian #060608)
-        composeRule.runOnUiThread { phaseSetter?.invoke(DayTimePhase.AFTERNOON) }
-        composeRule.waitForIdle()
-        assertFalse("XMaterial You Afternoon must be rich dark obsidian theme", isLightTheme)
-        assertFalse(isXMaterialNight)
-        assertEquals(Color(0xFF8CC5C2), accentColor)
-        assertEquals(Color(0xFF060608), canvasBg)
-        assertTrue(wcagContrast(onSurfaceColor!!, Color(0xFF0E0F13)) >= 4.5)
-        assertTrue(wcagContrast(accentTextColor!!, Color(0xFF0E0F13)) >= 4.5)
-        composeRule.onNodeWithText("Siang Platinum").performScrollTo().assertIsDisplayed()
-
-        // Phase 3: Night Dark Obsidian — Malam Moonstone (Moonstone #B0A4E3 + Obsidian #060608)
-        composeRule.runOnUiThread { phaseSetter?.invoke(DayTimePhase.NIGHT) }
-        composeRule.waitForIdle()
-        assertFalse("XMaterial You Night must be rich dark obsidian theme", isLightTheme)
-        assertTrue("XMaterial You Night must enable isXMaterialNight", isXMaterialNight)
-        assertTrue(accentLocked)
-        assertEquals(Color(0xFFB0A4E3), accentColor)
-        assertEquals(Color(0xFF060608), canvasBg)
-        assertTrue(wcagContrast(onSurfaceColor!!, Color(0xFF0E0F13)) >= 4.5)
-        assertTrue(wcagContrast(accentTextColor!!, Color(0xFF0E0F13)) >= 4.5)
-        composeRule.onNodeWithText("Malam Moonstone").performScrollTo().assertIsDisplayed()
-
-        // Verify all 4 XMaterial You quick phase buttons trigger expected callbacks
-        composeRule.onNodeWithTag("xmaterial_phase_btn_morning").performScrollTo().performClick()
-        composeRule.onNodeWithTag("xmaterial_phase_btn_afternoon").performScrollTo().performClick()
-        composeRule.onNodeWithTag("xmaterial_phase_btn_night").performScrollTo().performClick()
-        composeRule.onNodeWithTag("xmaterial_phase_btn_auto").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        assertEquals(
-            listOf(DayTimeMode.MORNING, DayTimeMode.AFTERNOON, DayTimeMode.NIGHT, DayTimeMode.AUTO),
-            selectedModes
-        )
+        DayTimePhase.entries.forEach { phase ->
+            composeRule.runOnUiThread { phaseSetter?.invoke(phase) }
+            composeRule.waitForIdle()
+            assertFalse("AMOLED Stealth must stay pitch-dark across phases", isLightTheme)
+            assertFalse("AMOLED Stealth must allow custom accent colors", accentLocked)
+            assertFalse("AMOLED Stealth must avoid Aero gloss", buttonHasGloss)
+            assertEquals(Color(0xFF000000), canvasBg)
+            assertNotNull(surfaceBorderColor)
+            assertTrue(wcagContrast(onSurfaceColor!!, cardSurface!!) >= 7.0)
+            assertTrue(wcagContrast(accentTextColor!!, cardSurface!!) >= 4.5)
+            composeRule.onNodeWithTag("os_backdrop_amoled-stealth").assertIsDisplayed()
+            assertNotNull(accentColor)
+        }
     }
 
     @Test
@@ -2309,7 +2229,7 @@ class StartupSmokeTest {
                 userDisplayName = "Fathan",
                 userEmail = "fathan@ironpulse.app",
                 appPrefs = AppPreferences(
-                    uiTheme = UiTheme.XMATERIAL_YOU,
+                    uiTheme = UiTheme.AMOLED_STEALTH,
                     lang = AppLanguage.ID,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 )
@@ -2377,11 +2297,11 @@ class StartupSmokeTest {
         val exclusive = UiTheme.entries.filter { it.isExclusive }
 
         assertEquals(
-            listOf(UiTheme.MATERIAL_YOU, UiTheme.CARBON_FORGE, UiTheme.AMOLED_STEALTH),
+            listOf(UiTheme.AMOLED_STEALTH, UiTheme.MATERIAL_YOU),
             standard
         )
         assertEquals(
-            listOf(UiTheme.UBUNTU_YARU, UiTheme.FRUTIGER_AERO, UiTheme.XMATERIAL_YOU, UiTheme.ANDROID_NOUGAT),
+            listOf(UiTheme.FRUTIGER_AERO),
             exclusive
         )
 
@@ -2397,7 +2317,7 @@ class StartupSmokeTest {
     }
 
     @Test
-    fun ubuntuYaruTheme_locksYaruOrangeAndAubergineAndPreservesSavedCustomColors() {
+    fun frutigerAeroTheme_locksSkyAndTwilightPaletteAndPreservesSavedCustomColors() {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val store = PreferencesStore(context)
         store.resetThemeCustomization()
@@ -2405,27 +2325,22 @@ class StartupSmokeTest {
         store.setAccentColor("#FF4D8D")
         store.setMaterialTintColor("#112922")
 
-        // Switching to Ubuntu Yaru and back must NOT clobber the user's saved custom colors
-        store.setUiTheme(UiTheme.UBUNTU_YARU)
-        assertEquals(UiTheme.UBUNTU_YARU, store.state.value.uiTheme)
+        // Switching to Frutiger Aero and back must NOT clobber the user's saved custom colors
+        store.setUiTheme(UiTheme.FRUTIGER_AERO)
+        assertEquals(UiTheme.FRUTIGER_AERO, store.state.value.uiTheme)
         assertEquals("#FF4D8D", store.state.value.accentColorHex)
         assertEquals("#112922", store.state.value.materialTintColorHex)
 
-        store.setUiTheme(UiTheme.MATERIAL_YOU)
+        store.setUiTheme(UiTheme.AMOLED_STEALTH)
         assertEquals("#FF4D8D", store.state.value.accentColorHex)
         assertEquals("#112922", store.state.value.materialTintColorHex)
         store.resetThemeCustomization()
 
         var resolvedAccentLocked = false
-        var resolvedAccent: Color? = null
-        var resolvedTint: Color? = null
-        var resolvedCanvasBg: Color? = null
-        var resolvedSecondaryBg: Color? = null
-
         composeRule.setContent {
             IronPulseTheme(
                 prefs = AppPreferences(
-                    uiTheme = UiTheme.UBUNTU_YARU,
+                    uiTheme = UiTheme.FRUTIGER_AERO,
                     accentColorHex = "#FF4D8D",
                     materialTintColorHex = "#112922",
                     lang = AppLanguage.ID,
@@ -2434,10 +2349,6 @@ class StartupSmokeTest {
             ) {
                 val t = LocalIronPulseTokens.current
                 resolvedAccentLocked = t.accentLocked
-                resolvedAccent = t.accentColor
-                resolvedTint = t.effectiveTintColor
-                resolvedCanvasBg = t.canvasBg
-                resolvedSecondaryBg = t.canvasSecondaryBg
 
                 Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     AccentAndTintSettingsCard(
@@ -2453,14 +2364,9 @@ class StartupSmokeTest {
         }
 
         composeRule.waitForIdle()
-        assertTrue("Ubuntu Yaru must lock accent & aubergine customization", resolvedAccentLocked)
-        assertEquals(Color(0xFFE95420), resolvedAccent)
-        assertEquals(Color(0xFF2E182A), resolvedTint)
-        assertEquals(Color(0xFF1F1C21), resolvedCanvasBg)
-        assertEquals(Color(0xFF381630), resolvedSecondaryBg)
-
+        assertTrue("Frutiger Aero must lock accent & tint customization", resolvedAccentLocked)
         composeRule.onNodeWithTag("accent_locked_banner").assertIsDisplayed()
-        composeRule.onNodeWithText("Jingga Yaru & Aubergine Terkunci").assertIsDisplayed()
+        composeRule.onNodeWithTag("aero_phase_preview_strip").assertIsDisplayed()
         composeRule.onNodeWithTag("accent_pick_color_button").assertDoesNotExist()
         composeRule.onNodeWithTag("tint_pick_color_button").assertDoesNotExist()
     }
@@ -2511,15 +2417,12 @@ class StartupSmokeTest {
             // Both groups rendered cleanly inside ThemesGridCard on modern phone viewport
             composeRule.onNodeWithTag("themes_group_standard").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Tema Standar").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("theme_card_material-you").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("theme_card_carbon-forge").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("theme_card_amoled-stealth").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("theme_card_material-you").performScrollTo().assertIsDisplayed()
 
             composeRule.onNodeWithTag("themes_group_exclusive").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Tema Eksklusif").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("theme_card_ubuntu-yaru").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("theme_card_frutiger-aero").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("theme_card_xmaterial-you").performScrollTo().assertIsDisplayed()
 
             // Ensure separation is by group ONLY (no extra "Eksklusif" pills on individual cards)
             composeRule.onAllNodesWithText("Eksklusif").fetchSemanticsNodes().let { nodes ->
@@ -3114,7 +3017,7 @@ class StartupSmokeTest {
 
                 IronPulseTheme(
                     prefs = AppPreferences(
-                        uiTheme = UiTheme.CARBON_FORGE,
+                        uiTheme = UiTheme.AMOLED_STEALTH,
                         lang = AppLanguage.ID,
                         mascotPersonality = activePersonality,
                         performance = PerformancePreferences(noAnimations = false, staticMascot = false)
@@ -3218,7 +3121,7 @@ class StartupSmokeTest {
                 )
                 IronPulseTheme(
                     prefs = AppPreferences(
-                        uiTheme = UiTheme.CARBON_FORGE,
+                        uiTheme = UiTheme.AMOLED_STEALTH,
                         lang = AppLanguage.ID,
                         performance = PerformancePreferences(noAnimations = false, staticMascot = false)
                     )
@@ -3293,7 +3196,7 @@ class StartupSmokeTest {
 
         composeRule.setContent {
             var tabActive by remember { mutableStateOf(false) }
-            var theme by remember { mutableStateOf(UiTheme.CARBON_FORGE) }
+            var theme by remember { mutableStateOf(UiTheme.AMOLED_STEALTH) }
             var noAnim by remember { mutableStateOf(false) }
             tabActiveSetter = { tabActive = it }
             themeSetter = { theme = it }
@@ -3405,7 +3308,7 @@ class StartupSmokeTest {
 
                 IronPulseTheme(
                     prefs = AppPreferences(
-                        uiTheme = UiTheme.CARBON_FORGE,
+                        uiTheme = UiTheme.AMOLED_STEALTH,
                         lang = AppLanguage.ID,
                         performance = PerformancePreferences(noAnimations = false, staticMascot = false)
                     )
@@ -3568,17 +3471,14 @@ class StartupSmokeTest {
 
             composeRule.waitForIdle()
             listOf(
-                Triple(UiTheme.MATERIAL_YOU, DayTimePhase.MORNING, false),
-                Triple(UiTheme.UBUNTU_YARU, DayTimePhase.AFTERNOON, false),
-                Triple(UiTheme.CARBON_FORGE, DayTimePhase.MORNING, false),
+                Triple(UiTheme.AMOLED_STEALTH, DayTimePhase.MORNING, false),
                 Triple(UiTheme.AMOLED_STEALTH, DayTimePhase.NIGHT, false),
+                Triple(UiTheme.AMOLED_STEALTH, DayTimePhase.NIGHT, true),
+                Triple(UiTheme.MATERIAL_YOU, DayTimePhase.MORNING, false),
+                Triple(UiTheme.MATERIAL_YOU, DayTimePhase.AFTERNOON, true),
                 Triple(UiTheme.FRUTIGER_AERO, DayTimePhase.MORNING, false),
                 Triple(UiTheme.FRUTIGER_AERO, DayTimePhase.NIGHT, false),
-                Triple(UiTheme.XMATERIAL_YOU, DayTimePhase.NIGHT, false),
-                Triple(UiTheme.XMATERIAL_YOU, DayTimePhase.MORNING, true),
-                Triple(UiTheme.AMOLED_STEALTH, DayTimePhase.NIGHT, true),
-                Triple(UiTheme.ANDROID_NOUGAT, DayTimePhase.AFTERNOON, false),
-                Triple(UiTheme.ANDROID_NOUGAT, DayTimePhase.NIGHT, true)
+                Triple(UiTheme.FRUTIGER_AERO, DayTimePhase.NIGHT, true)
             ).forEach { (theme, phase, noGlow) ->
                 composeRule.runOnUiThread {
                     themeSetter?.invoke(theme)
@@ -3910,56 +3810,132 @@ class StartupSmokeTest {
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun androidNougatTheme_locksMaterialSlateTealPaletteUsesRobotoFontAndSettingsBanner() {
-        assertTrue(UiTheme.ANDROID_NOUGAT.isExclusive)
-        var resolvedAccentLocked = false
-        var resolvedAccent: Color? = null
-        var resolvedTint: Color? = null
-        var resolvedCardRadius: androidx.compose.ui.unit.Dp? = null
-        val fontPack = resolveThemeFontPack(UiTheme.ANDROID_NOUGAT)
+    fun authScreenAndViewModel_supportLocalDeviceStorageModeAndNonDestructiveExit() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(context)
+        }
+        PreferencesStore(context).setStorageMode(StorageMode.UNSELECTED)
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(context)
+            )[GymViewModel::class.java]
+            var localClicks = 0
+            var cloudClicks = 0
 
-        composeRule.setContent {
-            IronPulseTheme(
-                prefs = AppPreferences(
-                    uiTheme = UiTheme.ANDROID_NOUGAT,
-                    accentColorHex = "#FF4D8D",
-                    materialTintColorHex = "#112922",
-                    lang = AppLanguage.ID,
-                    performance = PerformancePreferences(noAnimations = true)
-                )
-            ) {
-                val t = LocalIronPulseTokens.current
-                resolvedAccentLocked = t.accentLocked
-                resolvedAccent = t.accentColor
-                resolvedTint = t.effectiveTintColor
-                resolvedCardRadius = t.cardRadius
-
-                Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    AccentAndTintSettingsCard(
-                        accentColorHex = "#FF4D8D",
-                        materialTintColorHex = "#112922",
-                        onSelectAccent = {},
-                        onOpenAccentPicker = {},
-                        onOpenTintPicker = {},
-                        onSelectMaterialTint = {}
-                    )
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                IronPulseTheme(prefs = vmState.appPrefs) {
+                    if (!vmState.isSignedIn) {
+                        AuthScreen(
+                            authLoading = vmState.authLoading,
+                            authError = vmState.authError,
+                            onSelectLang = { lang -> viewModel.setLang(lang) },
+                            onSignInClick = { cloudClicks += 1 },
+                            onUseLocalStorageClick = {
+                                localClicks += 1
+                                viewModel.chooseLocalStorageMode()
+                            }
+                        )
+                    } else {
+                        Box(modifier = Modifier.testTag("local_session_signed_in")) {
+                            Text(vmState.userUid ?: "")
+                        }
+                    }
                 }
             }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("google_sign_in_button").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("local_storage_mode_button").performScrollTo().assertIsDisplayed().performClick()
+            composeRule.waitForIdle()
+
+            assertEquals(1, localClicks)
+            assertEquals(0, cloudClicks)
+            assertTrue(viewModel.uiState.value.isSignedIn)
+            assertTrue(viewModel.uiState.value.isLocalMode)
+            assertEquals(StorageMode.LOCAL, viewModel.uiState.value.storageMode)
+            assertEquals(LOCAL_OFFLINE_UID, viewModel.uiState.value.userUid)
+            composeRule.onNodeWithTag("local_session_signed_in").assertIsDisplayed()
+
+            // Confirm local name & mutate schedule without Firebase
+            composeRule.runOnUiThread {
+                viewModel.confirmDisplayNameOnboarding("Atlet Lokal")
+                viewModel.updateScheduleFields(dayKey = DayKey.WED, isGymDay = true)
+            }
+            composeRule.waitForIdle()
+            assertEquals("Atlet Lokal", viewModel.uiState.value.userDisplayName)
+            assertTrue(viewModel.uiState.value.schedules[DayKey.WED]?.isGymDay == true)
+
+            // Sign out from local mode must keep local cache intact while returning to AuthScreen
+            composeRule.runOnUiThread { viewModel.signOut() }
+            composeRule.waitForIdle()
+            assertFalse(viewModel.uiState.value.isSignedIn)
+            assertEquals(StorageMode.UNSELECTED, viewModel.uiState.value.storageMode)
+            val cacheFile = java.io.File(context.filesDir, "ironpulse_cache_v1_${LOCAL_OFFLINE_UID}.json")
+            val cachedSnapshot = LocalGymCacheStore(context).loadSnapshot(LOCAL_OFFLINE_UID)
+            assertNotNull(
+                "Expected local snapshot to persist on signOut (fileExists=${cacheFile.exists()}, size=${cacheFile.length()}, dir=${context.filesDir.list()?.toList()})",
+                cachedSnapshot
+            )
+        } finally {
+            PreferencesStore(context).setStorageMode(StorageMode.UNSELECTED)
+            vmStore.clear()
         }
+    }
 
-        composeRule.waitForIdle()
-        assertTrue("Android Nougat must lock classic Material teal palette", resolvedAccentLocked)
-        assertEquals(Color(0xFF00BFA5), resolvedAccent)
-        assertEquals(Color(0xFF21272B), resolvedTint)
-        assertEquals(4.dp, resolvedCardRadius)
-        assertEquals(FontFamily.SansSerif, fontPack.displayFont)
-        assertEquals(FontFamily.SansSerif, fontPack.bodyFont)
-        assertEquals("NOUGAT", fontPack.osBadgeLabel)
+    @Test
+    fun pulseMindEngine_adaptsReasoningToTimePhasePettingBurstAndAvoidsImmediateRepeats() {
+        val initialBio = PulseBioState()
+        val baseSituation = PulseSituation(
+            lang = AppLanguage.ID,
+            personality = MascotPersonality.PARTNER,
+            timePhase = DayTimePhase.MORNING,
+            userName = "Fathan",
+            activeTab = AppTab.TODAY,
+            todayDayKey = DayKey.MON,
+            todaySchedule = GymPresets.createDefaultSchedules("u_mind")[DayKey.MON],
+            completedSets = 0,
+            totalSets = 6,
+            workoutHistory = emptyList(),
+            weeklyStreak = 3,
+            restRemainingSec = 0,
+            runningExerciseName = null,
+            nowMs = 1_730_000_000_000L
+        )
 
-        composeRule.onNodeWithTag("accent_locked_banner").assertIsDisplayed()
-        composeRule.onNodeWithText("Palet Material Android Nougat Terkunci").assertIsDisplayed()
-        composeRule.onNodeWithTag("accent_pick_color_button").assertDoesNotExist()
-        composeRule.onNodeWithTag("tint_pick_color_button").assertDoesNotExist()
+        val d1 = PulseMindEngine.evaluateInteraction(initialBio, baseSituation, roll = 0)
+        assertTrue(d1.line.headline.isNotBlank())
+        assertTrue(d1.nextBioState.recentMemoryTags.contains(d1.reasonTag))
+
+        // Immediate follow-up tap avoids repeating the same reasonTag
+        val d2 = PulseMindEngine.evaluateInteraction(
+            d1.nextBioState,
+            baseSituation.copy(nowMs = baseSituation.nowMs + 3_000L),
+            roll = 0
+        )
+        assertNotEquals(d1.reasonTag, d2.reasonTag)
+
+        // Petting boosts bond and lowers annoyance with cozy calm mood
+        val annoyedBio = d2.nextBioState.copy(annoyance = 0.7f, bond = 0.4f)
+        val petDecision = PulseMindEngine.evaluateInteraction(
+            annoyedBio,
+            baseSituation.copy(isPetting = true, nowMs = baseSituation.nowMs + 6_000L),
+            roll = 0
+        )
+        assertTrue(petDecision.nextBioState.bond > annoyedBio.bond)
+        assertTrue(petDecision.nextBioState.annoyance < annoyedBio.annoyance)
+        assertEquals(MascotExpression.COZY, petDecision.line.expression)
+
+        // Rapid burst >= 4 raises annoyance and reacts playfully/teasingly
+        val burstDecision = PulseMindEngine.evaluateInteraction(
+            petDecision.nextBioState,
+            baseSituation.copy(tapBurstCount = 5, nowMs = baseSituation.nowMs + 7_000L),
+            roll = 0
+        )
+        assertTrue(burstDecision.nextBioState.annoyance > petDecision.nextBioState.annoyance)
     }
 
     @Test
@@ -3981,7 +3957,7 @@ class StartupSmokeTest {
                 userDisplayName = "Fathan",
                 userEmail = "fathan@ironpulse.app",
                 appPrefs = AppPreferences(
-                    uiTheme = UiTheme.ANDROID_NOUGAT,
+                    uiTheme = UiTheme.AMOLED_STEALTH,
                     lang = AppLanguage.ID,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 )
@@ -4093,7 +4069,7 @@ class StartupSmokeTest {
         composeRule.setContent {
             IronPulseTheme(
                 prefs = AppPreferences(
-                    uiTheme = UiTheme.CARBON_FORGE,
+                    uiTheme = UiTheme.AMOLED_STEALTH,
                     lang = AppLanguage.ID,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 )
@@ -4369,12 +4345,12 @@ class StartupSmokeTest {
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun androidNougatChrome_rendersHeaderVersionChipAndClassicBottomTabs() {
+    fun amoledStealthChrome_rendersBrandHeaderAndBottomTabs() {
         val restFlow = MutableStateFlow(RestTimerDisplayState())
         composeRule.setContent {
             IronPulseTheme(
                 prefs = AppPreferences(
-                    uiTheme = UiTheme.ANDROID_NOUGAT,
+                    uiTheme = UiTheme.AMOLED_STEALTH,
                     lang = AppLanguage.ID,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 )
@@ -4396,14 +4372,12 @@ class StartupSmokeTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("theme_brand_lockup_${UiTheme.ANDROID_NOUGAT.wireValue}").assertIsDisplayed()
-        composeRule.onNodeWithTag("theme_brand_wordmark_${UiTheme.ANDROID_NOUGAT.wireValue}", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithTag("nougat_version_chip", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("7.0", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Hari Ini", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Jadwal", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Riwayat", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Gerakan", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_brand_lockup_${UiTheme.AMOLED_STEALTH.wireValue}").assertIsDisplayed()
+        composeRule.onNodeWithTag("theme_brand_wordmark_${UiTheme.AMOLED_STEALTH.wireValue}", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("HARI INI", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("JADWAL", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("RIWAYAT", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("GERAKAN", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

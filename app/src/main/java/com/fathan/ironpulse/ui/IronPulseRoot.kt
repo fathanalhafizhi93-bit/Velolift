@@ -84,7 +84,7 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fathan.ironpulse.model.MedalTier
-import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.ui.components.ActiveAlarmOverlay
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
 import com.fathan.ironpulse.ui.components.CooldownAlertModal
@@ -95,7 +95,6 @@ import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseTopBar
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.LocalTutorialSpotlightRegistry
-import com.fathan.ironpulse.ui.components.MascotSmartHubModal
 import com.fathan.ironpulse.ui.components.MedalUnlockCelebrationOverlay
 import com.fathan.ironpulse.ui.components.NamePromptModal
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
@@ -208,6 +207,7 @@ fun IronPulseRoot(
                     authError = state.authError,
                     onSelectLang = { viewModel.setLang(it) },
                     onSignInClick = onRequestGoogleSignIn,
+                    onUseLocalStorageClick = { viewModel.chooseLocalStorageMode() },
                     mascot = state.mascot,
                     mascotEyeFlow = viewModel.mascotEyeFlow
                 )
@@ -243,7 +243,6 @@ fun IronPulseRoot(
 
                     val modalBlocking = state.showNamePrompt ||
                         state.tutorialOpen ||
-                        state.mascotHubOpen ||
                         state.cooldownAlertTarget != null ||
                         state.activeTestAlarm != null ||
                         state.pendingMedalUnlock != null ||
@@ -254,7 +253,6 @@ fun IronPulseRoot(
                         state.activeTab,
                         state.showNamePrompt,
                         state.tutorialOpen,
-                        state.mascotHubOpen,
                         state.activeTestAlarm,
                         state.pendingMedalUnlock,
                         flyingMedalState,
@@ -264,7 +262,6 @@ fun IronPulseRoot(
                         derivedStateOf {
                             val hiddenByModal = state.showNamePrompt ||
                                 state.tutorialOpen ||
-                                state.mascotHubOpen ||
                                 state.activeTestAlarm != null ||
                                 state.pendingMedalUnlock != null ||
                                 flyingMedalState != null ||
@@ -298,11 +295,7 @@ fun IronPulseRoot(
                     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     val topBarContentHeight = 60.dp
-                    val bottomBarContentHeight = when {
-                        state.activeTab == AppTab.SETTINGS -> 0.dp
-                        tokens.uiTheme == UiTheme.UBUNTU_YARU -> 80.dp
-                        else -> 68.dp
-                    }
+                    val bottomBarContentHeight = if (state.activeTab == AppTab.SETTINGS) 0.dp else 68.dp
                     val innerPadding = PaddingValues(
                         top = statusBarTop + topBarContentHeight,
                         bottom = navBarBottom + bottomBarContentHeight
@@ -345,7 +338,7 @@ fun IronPulseRoot(
                                             homeLandingTickState = homeLandingTickState,
                                             isMascotVoiceSpeaking = mascotVoiceSpeaking,
                                             onMascotSpeechRevealFinished = { eventId -> viewModel.onMascotSpeechRevealFinished(eventId) },
-                                            onTapMascot = { viewModel.openMascotHub() },
+                                            onTapMascot = { viewModel.tapMascot() },
                                             onPetMascot = { viewModel.petMascot(true) },
                                             onReplayMascotVoice = { viewModel.replayMascotVoice() },
                                             onStartRestPreset = { secs, exName ->
@@ -411,6 +404,7 @@ fun IronPulseRoot(
                                             onRequestNotificationPermission = onRequestNotificationPermission,
                                             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
                                             onPickCustomRingtone = onPickCustomRingtone,
+                                            onRequestGoogleSignIn = onRequestGoogleSignIn,
                                             activeCategory = activeSettingsCategory,
                                             onSelectCategory = { activeSettingsCategory = it },
                                             subTabListStates = settingsSubTabListStates
@@ -443,8 +437,9 @@ fun IronPulseRoot(
                         }
 
                         // Floating Offline & Sync Error Banners anchored below TopBar
+                        val showOfflineBanner = state.storageMode == StorageMode.CLOUD && state.isOffline
                         AnimatedVisibility(
-                            visible = state.isOffline || !state.syncError.isNullOrBlank(),
+                            visible = showOfflineBanner || !state.syncError.isNullOrBlank(),
                             enter = if (noAnim) EnterTransition.None else expandVertically(tween(140)) + fadeIn(tween(120)),
                             exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(110)) + fadeOut(tween(100)),
                             modifier = Modifier
@@ -457,8 +452,8 @@ fun IronPulseRoot(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val bannerShape = if (tokens.uiTheme == UiTheme.ANDROID_NOUGAT) RoundedCornerShape(4.dp) else RoundedCornerShape(12.dp)
-                                if (state.isOffline) {
+                                val bannerShape = RoundedCornerShape(12.dp)
+                                if (showOfflineBanner) {
                                     Surface(
                                         color = Color(0xE61F180A),
                                         border = BorderStroke(1.dp, Color(0x88F59E0B)),
@@ -569,7 +564,7 @@ fun IronPulseRoot(
                             morphProgressSource = morphProgressSource,
                             homeLandingTickState = homeLandingTickState,
                             onSpeechRevealFinished = { eventId -> viewModel.onMascotSpeechRevealFinished(eventId) },
-                            onTapOrb = { viewModel.openMascotHub() },
+                            onTapOrb = { viewModel.tapMascot() },
                             onPetOrb = { viewModel.petMascot(true) },
                             onSaveAnchor = { sideRight, yRatio -> viewModel.setFloatingOrbAnchor(sideRight, yRatio) }
                         )
@@ -716,37 +711,6 @@ fun IronPulseRoot(
                                     flyingMedalState = null
                                     viewModel.triggerMedalLandingBurst()
                                 }
-                            )
-                        }
-
-                        if (state.mascotHubOpen) {
-                            MascotSmartHubModal(
-                                mascot = state.mascot,
-                                eyeStateFlow = viewModel.mascotEyeFlow,
-                                restTimerFlow = viewModel.restTimerDisplayFlow,
-                                todaySchedule = state.schedules[state.todayDayKey],
-                                suggestions = state.mascotProgressionSuggestions,
-                                nextPendingSet = state.nextPendingSetTarget,
-                                mascotVoiceEnabled = state.appPrefs.mascotVoiceEnabled,
-                                restCountdownVoiceEnabled = state.appPrefs.mascotRestCountdownVoiceEnabled,
-                                activeSetReminderEnabled = state.appPrefs.mascotActiveSetReminderEnabled,
-                                isVoiceSpeaking = mascotVoiceSpeaking,
-                                onPokeChat = { viewModel.pokeMascotForChat() },
-                                onReplayVoice = { viewModel.replayMascotVoice() },
-                                onApplySuggestion = { exId -> viewModel.applyProgressionSuggestion(exId) },
-                                onStartRestPreset = { secs, exName -> viewModel.startManualRestTimer(secs, exName) },
-                                onStopRest = { viewModel.stopRestTimer() },
-                                onOpenWorkoutExercise = { exId ->
-                                    viewModel.closeMascotHub()
-                                    viewModel.openWorkout(exId)
-                                },
-                                onToggleRestCountdownVoice = { enabled ->
-                                    viewModel.setMascotRestCountdownVoiceEnabled(enabled)
-                                },
-                                onToggleActiveSetReminder = { enabled ->
-                                    viewModel.setMascotActiveSetReminderEnabled(enabled)
-                                },
-                                onDismiss = { viewModel.closeMascotHub() }
                             )
                         }
                     }

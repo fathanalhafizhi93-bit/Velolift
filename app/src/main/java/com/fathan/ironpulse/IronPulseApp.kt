@@ -35,9 +35,7 @@ class IronPulseApp : Application() {
         appScope.launch(Dispatchers.Default) {
             runCatching {
                 GymPresets.EXERCISE_SEARCH_INDEX.size
-                val densityScale = resources.displayMetrics.density.toInt().coerceIn(1, 3)
-                ThemeMaterialShaderCache.getCarbonTwillBrush(cellPx = 6, subtle = true)
-                ThemeMaterialShaderCache.getYaruMatteGrainBrush(pixelScale = densityScale, subtle = true)
+                ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = 6, subtle = true)
             }
         }
     }

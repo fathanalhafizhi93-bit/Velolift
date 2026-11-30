@@ -416,13 +416,8 @@ fun TodayScreen(
         // 3. ELEVATED PRIMARY START WORKOUT CTA
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
-                val isNougat = tokens.uiTheme == UiTheme.ANDROID_NOUGAT
                 val ctaRadius = (tokens.cardRadius * 0.78f).coerceAtLeast(10.dp)
-                val ctaShape = when {
-                    isNougat -> RoundedCornerShape(4.dp)
-                    tokens.isXMaterial -> RoundedCornerShape(24.dp)
-                    else -> RoundedCornerShape(ctaRadius)
-                }
+                val ctaShape = RoundedCornerShape(ctaRadius)
                 val isAero = tokens.uiTheme == UiTheme.FRUTIGER_AERO
                 val ctaMotionSpec = LocalThemeMotionSpec.current
                 val pulseActive = tabActive && !noAnim && !tokens.performance.noAmbientGlow && LocalTabSettled.current
@@ -440,11 +435,7 @@ fun TodayScreen(
                 } else {
                     0.4f
                 }
-                val pulseGlowTint = when {
-                    isNougat -> Color(0xFF80CBC4)
-                    isAero -> if (tokens.isAeroNight) Color(0xFFBAE6FD) else Color.White
-                    else -> Color.White
-                }
+                val pulseGlowTint = if (isAero && tokens.isAeroNight) Color(0xFFBAE6FD) else Color.White
                 val ctaBorder = BorderStroke(
                     width = (1.15f + pulseBorderFactor * 0.95f).dp,
                     color = pulseGlowTint.copy(alpha = (0.36f + pulseBorderFactor * 0.56f).coerceIn(0f, 0.94f))
@@ -482,7 +473,7 @@ fun TodayScreen(
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .clip(if (isNougat) RoundedCornerShape(4.dp) else RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(Color.Black.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1178,17 +1169,17 @@ internal fun resolveClockCornerOrbPalette(tokens: IronPulseThemeTokens): ClockCo
     return if (tokens.isLightTheme) {
         when (phase) {
             DayTimePhase.MORNING -> ClockCornerOrbPalette(
-                orbCoreCenter = if (tokens.isXMaterial) Color(0xFFF43F5E).copy(alpha = 0.34f) else Color(0xFFF59E0B).copy(alpha = 0.34f),
+                orbCoreCenter = Color(0xFFF59E0B).copy(alpha = 0.34f),
                 orbCoreMid = Color(0xFFF59E0B).copy(alpha = 0.17f),
-                ringBright = if (tokens.isXMaterial) Color(0xFFE11D48).copy(alpha = 0.38f) else Color(0xFFD97706).copy(alpha = 0.38f),
+                ringBright = Color(0xFFD97706).copy(alpha = 0.38f),
                 ringAccent = Color(0xFFF59E0B).copy(alpha = 0.22f),
                 ringRest = Color(0xFFD97706).copy(alpha = 0.10f)
             )
             DayTimePhase.AFTERNOON -> ClockCornerOrbPalette(
                 orbCoreCenter = Color(0xFF0284C7).copy(alpha = 0.32f),
-                orbCoreMid = if (tokens.isXMaterial) Color(0xFF10B981).copy(alpha = 0.16f) else Color(0xFF38BDF8).copy(alpha = 0.17f),
+                orbCoreMid = Color(0xFF38BDF8).copy(alpha = 0.17f),
                 ringBright = Color(0xFF0284C7).copy(alpha = 0.37f),
-                ringAccent = if (tokens.isXMaterial) Color(0xFF059669).copy(alpha = 0.22f) else Color(0xFF0EA5E9).copy(alpha = 0.22f),
+                ringAccent = Color(0xFF0EA5E9).copy(alpha = 0.22f),
                 ringRest = Color(0xFF0284C7).copy(alpha = 0.10f)
             )
             DayTimePhase.NIGHT -> ClockCornerOrbPalette(
@@ -1201,65 +1192,38 @@ internal fun resolveClockCornerOrbPalette(tokens: IronPulseThemeTokens): ClockCo
         }
     } else {
         when (phase) {
-            DayTimePhase.MORNING -> if (tokens.isXMaterial) {
-                ClockCornerOrbPalette(
-                    orbCoreCenter = Color(0xFFDFBE84).copy(alpha = 0.32f),
-                    orbCoreMid = Color(0xFFF3E0BE).copy(alpha = 0.16f),
-                    ringBright = Color(0xFFF3E0BE).copy(alpha = 0.36f),
-                    ringAccent = Color(0xFFDFBE84).copy(alpha = 0.22f),
-                    ringRest = Color(0xFFDFBE84).copy(alpha = 0.10f)
-                )
-            } else {
-                ClockCornerOrbPalette(
-                    orbCoreCenter = Color(0xFFFBBF24).copy(alpha = 0.34f),
-                    orbCoreMid = Color(0xFFF97316).copy(alpha = 0.17f),
-                    ringBright = Color(0xFFFDE68A).copy(alpha = 0.38f),
-                    ringAccent = Color(0xFFF59E0B).copy(alpha = 0.23f),
-                    ringRest = Color(0xFFFBBF24).copy(alpha = 0.10f)
-                )
-            }
-            DayTimePhase.AFTERNOON -> if (tokens.isXMaterial) {
-                ClockCornerOrbPalette(
-                    orbCoreCenter = Color(0xFF8CC5C2).copy(alpha = 0.32f),
-                    orbCoreMid = Color(0xFFC6E6E4).copy(alpha = 0.16f),
-                    ringBright = Color(0xFFC6E6E4).copy(alpha = 0.36f),
-                    ringAccent = Color(0xFF8CC5C2).copy(alpha = 0.22f),
-                    ringRest = Color(0xFF8CC5C2).copy(alpha = 0.10f)
-                )
-            } else {
-                ClockCornerOrbPalette(
-                    orbCoreCenter = Color(0xFF38BDF8).copy(alpha = 0.33f),
-                    orbCoreMid = Color(0xFF0EA5E9).copy(alpha = 0.16f),
-                    ringBright = Color(0xFFBAE6FD).copy(alpha = 0.38f),
-                    ringAccent = Color(0xFF38BDF8).copy(alpha = 0.22f),
-                    ringRest = Color(0xFF38BDF8).copy(alpha = 0.10f)
-                )
-            }
+            DayTimePhase.MORNING -> ClockCornerOrbPalette(
+                orbCoreCenter = Color(0xFFFBBF24).copy(alpha = 0.34f),
+                orbCoreMid = Color(0xFFF97316).copy(alpha = 0.17f),
+                ringBright = Color(0xFFFDE68A).copy(alpha = 0.38f),
+                ringAccent = Color(0xFFF59E0B).copy(alpha = 0.23f),
+                ringRest = Color(0xFFFBBF24).copy(alpha = 0.10f)
+            )
+            DayTimePhase.AFTERNOON -> ClockCornerOrbPalette(
+                orbCoreCenter = Color(0xFF38BDF8).copy(alpha = 0.33f),
+                orbCoreMid = Color(0xFF0EA5E9).copy(alpha = 0.16f),
+                ringBright = Color(0xFFBAE6FD).copy(alpha = 0.38f),
+                ringAccent = Color(0xFF38BDF8).copy(alpha = 0.22f),
+                ringRest = Color(0xFF38BDF8).copy(alpha = 0.10f)
+            )
             DayTimePhase.NIGHT -> ClockCornerOrbPalette(
-                orbCoreCenter = when {
-                    tokens.isXMaterial || tokens.isXMaterialNight -> Color(0xFFB0A4E3).copy(alpha = 0.32f)
-                    tokens.isAeroNight -> Color(0xFF38BDF8).copy(alpha = 0.33f)
-                    else -> Color(0xFF818CF8).copy(alpha = 0.34f)
-                },
-                orbCoreMid = when {
-                    tokens.isXMaterial || tokens.isXMaterialNight -> Color(0xFFDDD6FA).copy(alpha = 0.16f)
-                    tokens.isAeroNight -> Color(0xFF2DD4BF).copy(alpha = 0.16f)
-                    else -> Color(0xFF6366F1).copy(alpha = 0.17f)
-                },
-                ringBright = when {
-                    tokens.isXMaterial || tokens.isXMaterialNight -> Color(0xFFDDD6FA).copy(alpha = 0.36f)
-                    tokens.isAeroNight -> Color(0xFF7DD3FC).copy(alpha = 0.38f)
-                    else -> Color(0xFFC7D2FE).copy(alpha = 0.38f)
-                },
-                ringAccent = when {
-                    tokens.isXMaterial || tokens.isXMaterialNight -> Color(0xFFB0A4E3).copy(alpha = 0.22f)
-                    else -> Color(0xFF818CF8).copy(alpha = 0.22f)
-                },
-                ringRest = if (tokens.isXMaterial || tokens.isXMaterialNight) {
-                    Color(0xFFB0A4E3).copy(alpha = 0.10f)
+                orbCoreCenter = if (tokens.isAeroNight) {
+                    Color(0xFF38BDF8).copy(alpha = 0.33f)
                 } else {
-                    Color(0xFF818CF8).copy(alpha = 0.10f)
-                }
+                    Color(0xFF818CF8).copy(alpha = 0.34f)
+                },
+                orbCoreMid = if (tokens.isAeroNight) {
+                    Color(0xFF2DD4BF).copy(alpha = 0.16f)
+                } else {
+                    Color(0xFF6366F1).copy(alpha = 0.17f)
+                },
+                ringBright = if (tokens.isAeroNight) {
+                    Color(0xFF7DD3FC).copy(alpha = 0.38f)
+                } else {
+                    Color(0xFFC7D2FE).copy(alpha = 0.38f)
+                },
+                ringAccent = Color(0xFF818CF8).copy(alpha = 0.22f),
+                ringRest = Color(0xFF818CF8).copy(alpha = 0.10f)
             )
         }
     }
@@ -1310,7 +1274,7 @@ internal fun HeroAnimatedAtmosphereLayer(
     val heroEnd = tokens.phaseTokens.heroEnd.copy(alpha = tokens.phaseTokens.heroEnd.alpha * scrimAlpha)
     val glowColor = tokens.phaseTokens.glowPrimary
     val accentBright = tokens.phaseTokens.accentBright
-    val orbPalette = remember(tokens.timePhase, tokens.isLightTheme, tokens.isXMaterial, tokens.isXMaterialNight, tokens.isAeroNight) {
+    val orbPalette = remember(tokens.timePhase, tokens.isLightTheme, tokens.isAeroNight) {
         resolveClockCornerOrbPalette(tokens)
     }
 

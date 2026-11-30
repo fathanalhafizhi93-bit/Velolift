@@ -50,6 +50,22 @@ enum class DayTimePhase(val wireValue: String) {
     }
 }
 
+const val LOCAL_OFFLINE_UID = "local_offline_user"
+
+enum class StorageMode(val wireValue: String) {
+    UNSELECTED("unselected"),
+    LOCAL("local"),
+    CLOUD("cloud");
+
+    companion object {
+        fun fromWire(raw: String?): StorageMode = when (raw) {
+            LOCAL.wireValue -> LOCAL
+            CLOUD.wireValue -> CLOUD
+            else -> UNSELECTED
+        }
+    }
+}
+
 enum class UiTheme(
     val wireValue: String,
     val titleId: String,
@@ -58,36 +74,20 @@ enum class UiTheme(
     val subtitleEn: String,
     val isExclusive: Boolean
 ) {
+    AMOLED_STEALTH(
+        wireValue = "amoled-stealth",
+        titleId = "AMOLED Stealth",
+        titleEn = "AMOLED Stealth",
+        subtitleId = "Hitam pekat OLED dengan aksen presisi dan kontras tinggi",
+        subtitleEn = "True pitch-black OLED surfaces with sharp precision lines",
+        isExclusive = false
+    ),
     MATERIAL_YOU(
         wireValue = "material-you",
         titleId = "Material You (M3)",
         titleEn = "Material You (M3)",
         subtitleId = "Lapisan tonal lembut dengan bentuk pil modern",
         subtitleEn = "Soft tonal layers with rounded pill controls",
-        isExclusive = false
-    ),
-    CARBON_FORGE(
-        wireValue = "carbon-forge",
-        titleId = "Carbon Forge",
-        titleEn = "Carbon Forge",
-        subtitleId = "Anyaman serat karbon gelap dengan garis bevel metalik",
-        subtitleEn = "Dark woven carbon pattern with sharp metallic bevels",
-        isExclusive = false
-    ),
-    UBUNTU_YARU(
-        wireValue = "ubuntu-yaru",
-        titleId = "Ubuntu Yaru",
-        titleEn = "Ubuntu Yaru",
-        subtitleId = "Matte gelap hangat berpadu jingga Yaru dan ungu aubergine",
-        subtitleEn = "Warm dark matte surfaces in Yaru orange and aubergine",
-        isExclusive = true
-    ),
-    AMOLED_STEALTH(
-        wireValue = "amoled-stealth",
-        titleId = "AMOLED Stealth",
-        titleEn = "AMOLED Stealth",
-        subtitleId = "Hitam pekat kontras tinggi dengan aksen garis presisi",
-        subtitleEn = "True pitch-black surfaces with sharp high-contrast lines",
         isExclusive = false
     ),
     FRUTIGER_AERO(
@@ -97,35 +97,15 @@ enum class UiTheme(
         subtitleId = "Kaca bening bernuansa langit biru cerah dan senja",
         subtitleEn = "Glossy translucent glass in bright sky blue and twilight",
         isExclusive = true
-    ),
-    XMATERIAL_YOU(
-        wireValue = "xmaterial-you",
-        titleId = "XMaterial You",
-        titleEn = "XMaterial You",
-        subtitleId = "Obsidian gelap tenang dengan aksen logam pagi, siang, dan malam",
-        subtitleEn = "Calm dark obsidian glass with dawn, day, and night metal accents",
-        isExclusive = true
-    ),
-    ANDROID_NOUGAT(
-        wireValue = "android-nougat",
-        titleId = "Android Nougat",
-        titleEn = "Android Nougat",
-        subtitleId = "Gaya Material klasik Android 7 dengan panel slate gelap dan aksen teal",
-        subtitleEn = "Classic Android 7 Material slate cards with crisp teal accents",
-        isExclusive = true
     );
 
     companion object {
         fun fromWire(raw: String?): UiTheme = when (raw) {
             MATERIAL_YOU.wireValue -> MATERIAL_YOU
-            CARBON_FORGE.wireValue -> CARBON_FORGE
-            UBUNTU_YARU.wireValue -> UBUNTU_YARU
-            AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
-            XMATERIAL_YOU.wireValue -> XMATERIAL_YOU
-            ANDROID_NOUGAT.wireValue, "terminal-cli" -> ANDROID_NOUGAT
-            // Legacy removed heavy glass themes map seamlessly to lightweight Material You
-            else -> MATERIAL_YOU
+            AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
+            // Default and retired themes route seamlessly to AMOLED Stealth
+            else -> AMOLED_STEALTH
         }
     }
 }

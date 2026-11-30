@@ -166,7 +166,7 @@ data class MascotOrbPalette(
 )
 
 /**
- * Resolves a harmonious 6-OS-Theme × 3-Day-Phase (18-combination) color palette for Pulse Mascot,
+ * Resolves a harmonious 3-OS-Theme × 3-Day-Phase color palette for Pulse Mascot,
  * keeping each theme's unmistakable OS character while adapting smoothly across Morning, Afternoon, and Night.
  */
 fun resolveMascotOrbPalette(
@@ -248,84 +248,12 @@ fun resolveMascotOrbPalette(
         )
     }
 
-    UiTheme.CARBON_FORGE -> when (phase) {
-        DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF2E251F),
-            coreMid = Color(0xFF161314),
-            coreEnd = Color(0xFF090A0D),
-            lowerBounce = Color(0x5AF59E0B),
-            haloPrimary = Color(0xFFF59E0B),
-            haloSecondary = Color(0xFFE2E8F0),
-            borderColor = Color(0xFFF59E0B),
-            expressionAccent = Color(0xFFFBBF24),
-            cardAccent = Color(0xFFFBBF24)
-        )
-        DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF242B37),
-            coreMid = Color(0xFF11151C),
-            coreEnd = Color(0xFF080A0E),
-            lowerBounce = accentColor.copy(alpha = 0.30f),
-            haloPrimary = accentColor,
-            haloSecondary = Color(0xFFE2E8F0),
-            borderColor = accentColor,
-            expressionAccent = accentColor,
-            cardAccent = accentColor
-        )
-        DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF182236),
-            coreMid = Color(0xFF0E1420),
-            coreEnd = Color(0xFF07090F),
-            lowerBounce = Color(0x5260A5FA),
-            haloPrimary = Color(0xFF60A5FA),
-            haloSecondary = Color(0xFFCBD5E1),
-            borderColor = Color(0xFF60A5FA),
-            expressionAccent = Color(0xFF93C5FD),
-            cardAccent = Color(0xFF93C5FD)
-        )
-    }
-
-    UiTheme.UBUNTU_YARU -> when (phase) {
-        DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF522335),
-            coreMid = Color(0xFF2E1E24),
-            coreEnd = Color(0xFF1B161B),
-            lowerBounce = Color(0x4DFB923C),
-            haloPrimary = Color(0xFFFF7849),
-            haloSecondary = Color(0xFFFBBF24),
-            borderColor = Color(0xFFFF7849),
-            expressionAccent = Color(0xFFFDBA74),
-            cardAccent = Color(0xFFFB923C)
-        )
-        DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF3E1C35),
-            coreMid = Color(0xFF261F25),
-            coreEnd = Color(0xFF1A171B),
-            lowerBounce = Color(0x44E95420),
-            haloPrimary = Color(0xFFE95420),
-            haloSecondary = Color(0xFF9E427A),
-            borderColor = Color(0xFFE95420),
-            expressionAccent = Color(0xFFFF8A5B),
-            cardAccent = Color(0xFFE95420)
-        )
-        DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF30163A),
-            coreMid = Color(0xFF1E1525),
-            coreEnd = Color(0xFF14111A),
-            lowerBounce = Color(0x4AC084FC),
-            haloPrimary = Color(0xFFC084FC),
-            haloSecondary = Color(0xFFD96B43),
-            borderColor = Color(0xFFD96B43),
-            expressionAccent = Color(0xFFE9D5FF),
-            cardAccent = Color(0xFFD8B4FE)
-        )
-    }
-
     UiTheme.AMOLED_STEALTH -> when (phase) {
         DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF000000),
-            coreMid = Color(0xFF000000),
+            coreStart = Color(0xFF141820),
+            coreMid = Color(0xFF070A0F),
             coreEnd = Color(0xFF000000),
-            lowerBounce = Color(0x30FBBF24),
+            lowerBounce = Color(0x4AFBBF24),
             haloPrimary = Color(0xFFFBBF24),
             haloSecondary = accentColor,
             borderColor = Color(0xFFFBBF24),
@@ -333,10 +261,10 @@ fun resolveMascotOrbPalette(
             cardAccent = Color(0xFFFBBF24)
         )
         DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF000000),
-            coreMid = Color(0xFF000000),
+            coreStart = Color(0xFF0E1824),
+            coreMid = Color(0xFF050A10),
             coreEnd = Color(0xFF000000),
-            lowerBounce = accentColor.copy(alpha = 0.22f),
+            lowerBounce = accentColor.copy(alpha = 0.34f),
             haloPrimary = accentColor,
             haloSecondary = accentColor,
             borderColor = accentColor,
@@ -344,87 +272,15 @@ fun resolveMascotOrbPalette(
             cardAccent = accentColor
         )
         DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF000000),
-            coreMid = Color(0xFF000000),
+            coreStart = Color(0xFF121628),
+            coreMid = Color(0xFF060912),
             coreEnd = Color(0xFF000000),
-            lowerBounce = Color(0x2E818CF8),
+            lowerBounce = Color(0x42818CF8),
             haloPrimary = Color(0xFF818CF8),
             haloSecondary = Color(0xFF38BDF8),
             borderColor = Color(0xFF818CF8),
             expressionAccent = Color(0xFFA5B4FC),
             cardAccent = Color(0xFFA5B4FC)
-        )
-    }
-
-    UiTheme.XMATERIAL_YOU -> when (phase) {
-        DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF1F1E24),
-            coreMid = Color(0xFF101015),
-            coreEnd = Color(0xFF060608),
-            lowerBounce = Color(0x42DFBE84),
-            haloPrimary = Color(0xFFDFBE84),
-            haloSecondary = Color(0xFFF3E0BE),
-            borderColor = Color(0x9CDFBE84),
-            expressionAccent = Color(0xFFF3E0BE),
-            cardAccent = Color(0xFFEBCEA0)
-        )
-        DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF1C2024),
-            coreMid = Color(0xFF0F1115),
-            coreEnd = Color(0xFF060608),
-            lowerBounce = Color(0x428CC5C2),
-            haloPrimary = Color(0xFF8CC5C2),
-            haloSecondary = Color(0xFFC6E6E4),
-            borderColor = Color(0x9C8CC5C2),
-            expressionAccent = Color(0xFFC6E6E4),
-            cardAccent = Color(0xFFA7D8D5)
-        )
-        DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF1D1D26),
-            coreMid = Color(0xFF0F1016),
-            coreEnd = Color(0xFF060608),
-            lowerBounce = Color(0x42B0A4E3),
-            haloPrimary = Color(0xFFB0A4E3),
-            haloSecondary = Color(0xFFDDD6FA),
-            borderColor = Color(0x9CB0A4E3),
-            expressionAccent = Color(0xFFDDD6FA),
-            cardAccent = Color(0xFFC5BBE9)
-        )
-    }
-
-    UiTheme.ANDROID_NOUGAT -> when (phase) {
-        DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF37474F),
-            coreMid = Color(0xFF263238),
-            coreEnd = Color(0xFF1B2327),
-            lowerBounce = Color(0x42FFB74D),
-            haloPrimary = Color(0xFF00BFA5),
-            haloSecondary = Color(0xFFFFCC80),
-            borderColor = Color(0xFF00BFA5),
-            expressionAccent = Color(0xFF80CBC4),
-            cardAccent = Color(0xFF64FFDA)
-        )
-        DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF37474F),
-            coreMid = Color(0xFF263238),
-            coreEnd = Color(0xFF1B2327),
-            lowerBounce = Color(0x4400BFA5),
-            haloPrimary = Color(0xFF00BFA5),
-            haloSecondary = Color(0xFF80CBC4),
-            borderColor = Color(0xFF00BFA5),
-            expressionAccent = Color(0xFF64FFDA),
-            cardAccent = Color(0xFF64FFDA)
-        )
-        DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF2E3B42),
-            coreMid = Color(0xFF212A2F),
-            coreEnd = Color(0xFF171E22),
-            lowerBounce = Color(0x404FC3F7),
-            haloPrimary = Color(0xFF00BFA5),
-            haloSecondary = Color(0xFF4FC3F7),
-            borderColor = Color(0xFF4FC3F7),
-            expressionAccent = Color(0xFF81D4FA),
-            cardAccent = Color(0xFF64FFDA)
         )
     }
 }
@@ -738,6 +594,35 @@ fun MascotOrbFace(
             .graphicsLayer { },
         contentAlignment = Alignment.Center
     ) {
+        // 2.5D breathing elliptical ground shadow anchored subtly beneath the floating sphere
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val phase = breathPhaseState.value
+                    val liftWave = if (runAnim) sin(phase - 0.28f) * idleBreathWeight else 0f
+                    val shadowScale = (1f - liftWave * 0.08f).coerceIn(0.88f, 1.08f)
+                    scaleX = shadowScale
+                    scaleY = shadowScale
+                    alpha = (1f - liftWave * 0.14f).coerceIn(0.75f, 1.0f)
+                }
+        ) {
+            val shadowW = this.size.width * 0.66f
+            val shadowH = this.size.height * 0.14f
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = if (tokens.isLightTheme) 0.22f else 0.48f),
+                        Color.Transparent
+                    ),
+                    center = Offset(this.size.width * 0.5f, this.size.height * 0.94f),
+                    radius = shadowW * 0.58f
+                ),
+                topLeft = Offset((this.size.width - shadowW) * 0.5f, this.size.height * 0.87f),
+                size = Size(shadowW, shadowH)
+            )
+        }
+
         // OS-distinct outer breathing halo / bezel ring (follows breath wave with organic phase lag)
         Canvas(
             modifier = Modifier
@@ -779,48 +664,9 @@ fun MascotOrbFace(
                         style = Stroke(sw * 0.9f)
                     )
                 }
-                UiTheme.CARBON_FORGE -> {
-                    // Brushed titanium mechanical bezel ring with phase-matched forge glow & 4 cardinal ticks
-                    drawCircle(
-                        brush = Brush.linearGradient(
-                            listOf(orbPalette.haloSecondary, Color(0xFF475569), orbPalette.haloPrimary)
-                        ),
-                        radius = r * 0.97f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 1.15f)
-                    )
-                    for (deg in listOf(0.0, 90.0, 180.0, 270.0)) {
-                        val rad = Math.toRadians(deg)
-                        val c = kotlin.math.cos(rad).toFloat()
-                        val s = kotlin.math.sin(rad).toFloat()
-                        drawLine(
-                            color = orbPalette.haloSecondary,
-                            start = Offset(cx + r * 0.84f * c, cy + r * 0.84f * s),
-                            end = Offset(cx + r * 1.01f * c, cy + r * 1.01f * s),
-                            strokeWidth = sw * 1.1f,
-                            cap = StrokeCap.Square
-                        )
-                    }
-                }
-                UiTheme.UBUNTU_YARU -> {
-                    // Ubuntu orbital ring with 3 phase-harmonized Yaru nodes
-                    drawCircle(
-                        color = orbPalette.haloPrimary.copy(alpha = 0.65f),
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 0.95f)
-                    )
-                    for (deg in listOf(-90.0, 30.0, 150.0)) {
-                        val rad = Math.toRadians(deg)
-                        val nx = cx + (r * 0.96f * kotlin.math.cos(rad)).toFloat()
-                        val ny = cy + (r * 0.96f * kotlin.math.sin(rad)).toFloat()
-                        drawCircle(Color(0xFF231D22), sw * 1.6f, Offset(nx, ny))
-                        drawCircle(orbPalette.haloPrimary, sw * 1.15f, Offset(nx, ny))
-                    }
-                }
                 UiTheme.AMOLED_STEALTH -> {
                     // Tactical HUD segmented holographic scan arcs harmonized for dawn / day / night-vision
-                    val hudColor = orbPalette.haloPrimary.copy(alpha = 0.84f)
+                    val hudColor = orbPalette.haloPrimary.copy(alpha = 0.88f)
                     for (start in listOf(-32f, 58f, 148f, 238f)) {
                         drawArc(
                             color = hudColor,
@@ -840,32 +686,6 @@ fun MascotOrbFace(
                         radius = r * 0.96f,
                         center = Offset(cx, cy),
                         style = Stroke(sw)
-                    )
-                }
-                UiTheme.XMATERIAL_YOU -> {
-                    // Fine dark obsidian horology halo with subtle precious-metal glint
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                orbPalette.haloPrimary.copy(alpha = 0.65f),
-                                Color(0xFF2C2E38),
-                                orbPalette.haloSecondary.copy(alpha = 0.55f),
-                                orbPalette.haloPrimary.copy(alpha = 0.65f)
-                            ),
-                            center = Offset(cx, cy)
-                        ),
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 0.85f)
-                    )
-                }
-                UiTheme.ANDROID_NOUGAT -> {
-                    // Classic Android 7 Material teal ring
-                    drawCircle(
-                        color = orbPalette.haloPrimary.copy(alpha = 0.72f),
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 0.85f)
                     )
                 }
             }
@@ -907,7 +727,7 @@ fun MascotOrbFace(
             }
         }
 
-        // Core OS-styled circular orb chassis (GPU graphicsLayer: bob + organic breath + talk pulse + squash/stretch + switch spin + head tilt)
+        // Core 2.5D glass-sphere orb chassis (GPU graphicsLayer: bob + organic breath + talk pulse + squash/stretch + switch spin + head tilt)
         Box(
             modifier = Modifier
                 .size(size * 0.875f)
@@ -940,118 +760,7 @@ fun MascotOrbFace(
                     val r = this.size.minDimension * 0.5f
                     when (theme) {
                         UiTheme.FRUTIGER_AERO -> {
-                            // 3D Glossy Aqua Crystal Water-Droplet Orb — harmonized for Morning, Day, & Twilight Night
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to orbPalette.coreStart,
-                                        0.58f to orbPalette.coreMid,
-                                        1.0f to orbPalette.coreEnd
-                                    ),
-                                    center = Offset(cx * 0.92f, cy * 0.82f),
-                                    radius = r * 1.12f
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                            // Phase-matched lower refraction bounce (sun-mint morning, emerald day, aurora teal night)
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy * 1.62f),
-                                    radius = r * 0.85f
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                            // Iconic Y2K glossy white gel upper dome reflection
-                            drawOval(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = if (tokens.isAeroNight) 0.46f else 0.62f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                topLeft = Offset(cx - r * 0.68f, cy - r * 0.88f),
-                                size = Size(r * 1.36f, r * 0.58f)
-                            )
-                        }
-                        UiTheme.CARBON_FORGE -> {
-                            // Anodized forged titanium core with phase-tuned diagonal metallic sheen
-                            drawCircle(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(orbPalette.coreStart, orbPalette.coreMid, orbPalette.coreEnd),
-                                    start = Offset(0f, 0f),
-                                    end = Offset(this.size.width, this.size.height)
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy * 1.45f),
-                                    radius = r * 0.9f
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                        }
-                        UiTheme.UBUNTU_YARU -> {
-                            // Warm aubergine GNOME matte orb with subtle phase warmth/twilight shift
-                            drawCircle(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(orbPalette.coreStart, orbPalette.coreMid, orbPalette.coreEnd)
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy * 1.5f),
-                                    radius = r * 0.85f
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                        }
-                        UiTheme.AMOLED_STEALTH -> {
-                            // Pitch-black tactical stealth visor with phase-matched HUD inner glow
-                            drawCircle(Color(0xFF000000), r, Offset(cx, cy))
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy),
-                                    radius = r
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                        }
-                        UiTheme.MATERIAL_YOU -> {
-                            // Expressive M3 tonal frosted core tuned to Morning / Afternoon / Night
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.coreStart, orbPalette.coreEnd),
-                                    center = Offset(cx * 0.78f, cy * 0.68f),
-                                    radius = r * 1.15f
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy * 1.55f),
-                                    radius = r * 0.85f
-                                ),
-                                radius = r,
-                                center = Offset(cx, cy)
-                            )
-                        }
-                        UiTheme.XMATERIAL_YOU -> {
-                            // Smoked obsidian crystal visor with delicate precious-metal specular highlight
+                            // 2.5D Glossy Aqua Crystal Water-Droplet Sphere
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colorStops = arrayOf(
@@ -1059,8 +768,8 @@ fun MascotOrbFace(
                                         0.56f to orbPalette.coreMid,
                                         1.0f to orbPalette.coreEnd
                                     ),
-                                    center = Offset(cx * 0.82f, cy * 0.74f),
-                                    radius = r * 1.12f
+                                    center = Offset(cx * 0.78f, cy * 0.68f),
+                                    radius = r * 1.18f
                                 ),
                                 radius = r,
                                 center = Offset(cx, cy)
@@ -1068,30 +777,24 @@ fun MascotOrbFace(
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy * 1.56f),
-                                    radius = r * 0.84f
+                                    center = Offset(cx * 1.04f, cy * 1.62f),
+                                    radius = r * 0.88f
                                 ),
                                 radius = r,
                                 center = Offset(cx, cy)
-                            )
-                            drawOval(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = 0.14f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                topLeft = Offset(cx - r * 0.62f, cy - r * 0.86f),
-                                size = Size(r * 1.24f, r * 0.44f)
                             )
                         }
-                        UiTheme.ANDROID_NOUGAT -> {
-                            // Classic Material 7 slate orb + crisp teal sheen
+                        UiTheme.AMOLED_STEALTH -> {
+                            // 2.5D Obsidian Tactical Glass Sphere with subtle internal depth & cyan/phase caustic
                             drawCircle(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(orbPalette.coreStart, orbPalette.coreMid, orbPalette.coreEnd),
-                                    center = Offset(cx * 0.85f, cy * 0.78f),
-                                    radius = r * 1.10f
+                                    colorStops = arrayOf(
+                                        0.0f to orbPalette.coreStart,
+                                        0.52f to orbPalette.coreMid,
+                                        1.0f to orbPalette.coreEnd
+                                    ),
+                                    center = Offset(cx * 0.76f, cy * 0.66f),
+                                    radius = r * 1.18f
                                 ),
                                 radius = r,
                                 center = Offset(cx, cy)
@@ -1099,35 +802,71 @@ fun MascotOrbFace(
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                    center = Offset(cx, cy * 1.50f),
-                                    radius = r * 0.85f
+                                    center = Offset(cx * 1.05f, cy * 1.56f),
+                                    radius = r * 0.90f
                                 ),
                                 radius = r,
                                 center = Offset(cx, cy)
                             )
-                            drawOval(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)
+                        }
+                        UiTheme.MATERIAL_YOU -> {
+                            // 2.5D Expressive M3 frosted crystal sphere tuned to Morning / Afternoon / Night
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to orbPalette.coreStart,
+                                        0.58f to orbPalette.coreMid,
+                                        1.0f to orbPalette.coreEnd
+                                    ),
+                                    center = Offset(cx * 0.78f, cy * 0.66f),
+                                    radius = r * 1.18f
                                 ),
-                                topLeft = Offset(cx - r * 0.58f, cy - r * 0.84f),
-                                size = Size(r * 1.16f, r * 0.38f)
+                                radius = r,
+                                center = Offset(cx, cy)
+                            )
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
+                                    center = Offset(cx * 1.04f, cy * 1.56f),
+                                    radius = r * 0.88f
+                                ),
+                                radius = r,
+                                center = Offset(cx, cy)
                             )
                         }
                     }
+                    // Spherical limb darkening + Fresnel rim light for convincing 3D curvature
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.62f to Color.Transparent,
+                                0.90f to Color.Black.copy(alpha = 0.28f),
+                                1.0f to orbPalette.borderColor.copy(alpha = 0.36f)
+                            ),
+                            center = Offset(cx, cy),
+                            radius = r
+                        ),
+                        radius = r,
+                        center = Offset(cx, cy)
+                    )
                 }
                 .border(
-                    width = when (theme) {
-                        UiTheme.FRUTIGER_AERO -> 2.2.dp
-                        UiTheme.XMATERIAL_YOU -> 1.5.dp
-                        UiTheme.ANDROID_NOUGAT -> 1.8.dp
-                        else -> 2.dp
-                    },
+                    width = if (theme == UiTheme.FRUTIGER_AERO) 2.2.dp else 2.dp,
                     color = orbPalette.borderColor,
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(size * 0.72f)) {
+            Canvas(
+                modifier = Modifier
+                    .size(size * 0.72f)
+                    .graphicsLayer {
+                        val parallaxPx = this.size.width * 0.048f
+                        translationX = (glanceXState.value * parallaxPx) + (headTiltState.value * 0.14f * this.density)
+                        translationY = glanceYState.value * parallaxPx * 0.85f
+                        scaleX = 1f - kotlin.math.abs(glanceXState.value) * 0.03f
+                    }
+            ) {
                 val u = this.size.width / 64f
                 fun px(v: Float) = v * u
                 fun pt(x: Float, y: Float) = Offset(px(x), px(y))
@@ -1457,11 +1196,7 @@ fun MascotOrbFace(
                             leftX, cornerY
                         )
                         pathA.close()
-                        val interiorColor = if (theme == UiTheme.ANDROID_NOUGAT) {
-                            Color(0xFF151C20)
-                        } else {
-                            Color(0xFF0C121C).copy(alpha = 0.74f)
-                        }
+                        val interiorColor = Color(0xFF0C121C).copy(alpha = 0.74f)
                         drawPath(pathA, interiorColor)
                         if (talkAperture > 0.36f && !isCoach) {
                             pathB.reset()
@@ -1713,6 +1448,43 @@ fun MascotOrbFace(
                     drawLine(Color(0xFFFDE68A), pt(49.5f, 10.5f), pt(49.5f, 12.2f), px(1.6f), cap = StrokeCap.Round)
                     drawLine(Color(0xFFFDE68A), pt(54f, 15.5f), pt(52.4f, 15.5f), px(1.6f), cap = StrokeCap.Round)
                 }
+            }
+            // Foreground curved glass dome specular & rim glint drawn OVER the recessed face Canvas
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = this.size.width * 0.5f
+                val cy = this.size.height * 0.5f
+                val r = this.size.minDimension * 0.5f
+                val domeAlpha = when (theme) {
+                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.36f else 0.48f
+                    UiTheme.MATERIAL_YOU -> 0.20f
+                    UiTheme.AMOLED_STEALTH -> 0.14f
+                }
+                // Upper curved glass crescent highlight
+                drawOval(
+                    brush = Brush.verticalGradient(
+                        0.0f to Color.White.copy(alpha = domeAlpha),
+                        0.65f to Color.White.copy(alpha = domeAlpha * 0.18f),
+                        1.0f to Color.Transparent
+                    ),
+                    topLeft = Offset(cx - r * 0.64f, cy - r * 0.88f),
+                    size = Size(r * 1.28f, r * 0.46f)
+                )
+                // Crisp catchlight dot at top-left quadrant
+                drawCircle(
+                    color = Color.White.copy(alpha = (domeAlpha * 1.15f).coerceAtMost(0.65f)),
+                    radius = r * 0.085f,
+                    center = Offset(cx - r * 0.38f, cy - r * 0.48f)
+                )
+                // Subtle lower rim internal caustic reflection arc
+                drawArc(
+                    color = orbPalette.expressionAccent.copy(alpha = 0.24f),
+                    startAngle = 32f,
+                    sweepAngle = 116f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r * 0.84f, cy - r * 0.84f),
+                    size = Size(r * 1.68f, r * 1.68f),
+                    style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
+                )
             }
         }
     }
@@ -2318,7 +2090,7 @@ fun FloatingMascotDock(
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .size(32.dp)
-                            .clip(if (tokens.uiTheme == UiTheme.ANDROID_NOUGAT) RoundedCornerShape(4.dp) else CircleShape)
+                            .clip(CircleShape)
                             .clickable { bubbleOpen = false },
                         contentAlignment = Alignment.Center
                     ) {
@@ -2387,7 +2159,7 @@ fun FloatingMascotDock(
                             }
                             .combinedClickable(
                                 onClick = {
-                                    bubbleOpen = false
+                                    bubbleOpen = true
                                     onTapOrb()
                                 },
                                 onLongClick = {
