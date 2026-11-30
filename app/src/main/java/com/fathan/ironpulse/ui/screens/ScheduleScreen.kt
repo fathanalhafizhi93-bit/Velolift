@@ -168,7 +168,16 @@ fun ScheduleScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
+                        text = lang.t("JADWAL MINGGUAN", "WEEKLY SPLIT"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.0.sp,
+                        color = tokens.accentTextColor
+                    )
+                    Text(
                         text = lang.t("Jadwal & Alarm Mingguan", "Weekly Schedule & Alarms"),
+                        fontFamily = tokens.fontPack.displayFont,
                         fontSize = 21.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface
@@ -184,7 +193,7 @@ fun ScheduleScreen(
                         ) {
                             Text(
                                 text = "$activeGymDaysCount/7 ${lang.t("Hari Gym", "Gym Days")} · $activeAlarmsCount ${lang.t("Alarm", "Alarms")}",
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = tokens.fontPack.monoFont,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = tokens.accentTextColor,
@@ -452,24 +461,34 @@ private fun DayScheduleCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = day.label(lang),
+                        fontFamily = tokens.fontPack.displayFont,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (sched.isGymDay) tokens.palette.onSurface else tokens.palette.onSurfaceVariant
                     )
                     if (isToday) {
-                        Text(
-                            text = "· ${lang.t("Hari Ini", "Today")}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.accentColor
-                        )
+                        IronPulseTonalSurface(
+                            shape = RoundedCornerShape(999.dp),
+                            baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                            border = BorderStroke(0.85.dp, tokens.accentColor.copy(alpha = 0.36f))
+                        ) {
+                            Text(
+                                text = lang.t("HARI INI", "TODAY"),
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                color = tokens.accentTextColor,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
                 Text(
@@ -478,6 +497,7 @@ private fun DayScheduleCard(
                     } else {
                         lang.t("Hari istirahat · alarm nonaktif", "Rest day · alarm off")
                     },
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 12.sp,
                     color = tokens.mutedTextColor
                 )

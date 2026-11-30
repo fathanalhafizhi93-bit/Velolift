@@ -69,7 +69,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -186,8 +185,17 @@ fun ExercisesScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
+                                text = lang.t("PROGRAM HARI", "ACTIVE SPLIT"),
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.9.sp,
+                                color = tokens.accentTextColor
+                            )
+                            Text(
                                 text = schedule?.focusTitle?.ifBlank { selectedDay.label(lang) } ?: selectedDay.label(lang),
-                                fontSize = 18.sp,
+                                fontFamily = tokens.fontPack.displayFont,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = tokens.palette.onSurface,
                                 maxLines = 1,
@@ -199,6 +207,7 @@ fun ExercisesScreen(
                                 } else {
                                     "${selectedDay.label(lang)} · ${lang.t("Pemulihan", "Rest Day")}"
                                 },
+                                fontFamily = tokens.fontPack.bodyFont,
                                 fontSize = 12.sp,
                                 color = tokens.palette.onSurfaceVariant,
                                 maxLines = 1,
@@ -216,11 +225,11 @@ fun ExercisesScreen(
                         ) {
                             Text(
                                 text = "${exercises.size}/30",
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = tokens.fontPack.monoFont,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = if (exercises.size >= 30) tokens.warningColor else tokens.accentTextColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -316,13 +325,14 @@ fun ExercisesScreen(
                             ) {
                                 Text(
                                     text = day.label(lang),
+                                    fontFamily = tokens.fontPack.displayFont,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface
                                 )
                                 Text(
                                     text = "$count",
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = tokens.fontPack.monoFont,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) tokens.onAccentColor.copy(alpha = 0.85f) else tokens.mutedTextColor
@@ -574,15 +584,23 @@ private fun ScheduledExerciseManageCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "#${index + 1}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.accentTextColor
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "#${index + 1}",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.accentTextColor
+                        )
+                    }
                     Text(
                         text = exercise.name,
+                        fontFamily = tokens.fontPack.displayFont,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.palette.onSurface,
@@ -592,6 +610,7 @@ private fun ScheduledExerciseManageCard(
                 }
                 Text(
                     text = summaryText,
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 12.sp,
                     color = tokens.palette.onSurfaceVariant,
                     maxLines = 1,
@@ -778,6 +797,7 @@ fun ExerciseLibraryFullScreen(
                                 "Pustaka Gerakan (${GymPresets.EXERCISE_LIBRARY.size})",
                                 "Exercise Library (${GymPresets.EXERCISE_LIBRARY.size})"
                             ),
+                            fontFamily = tokens.fontPack.displayFont,
                             fontSize = 18.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = tokens.palette.onSurface,
@@ -786,6 +806,7 @@ fun ExerciseLibraryFullScreen(
                         )
                         Text(
                             text = "$selectedDayLabel · ${lang.t("Menampilkan ${filtered.size} gerakan", "Showing ${filtered.size} movements")}",
+                            fontFamily = tokens.fontPack.bodyFont,
                             fontSize = 12.sp,
                             color = tokens.palette.onSurfaceVariant,
                             maxLines = 1,
@@ -802,7 +823,7 @@ fun ExerciseLibraryFullScreen(
                     ) {
                         Text(
                             text = lang.t("$remainingSlots slot", "$remainingSlots left"),
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = tokens.fontPack.monoFont,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (remainingSlots <= 0) tokens.warningColor else tokens.accentTextColor,

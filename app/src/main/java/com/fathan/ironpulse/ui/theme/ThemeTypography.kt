@@ -80,13 +80,13 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
     val display = pack.displayFont
     val body = pack.bodyFont
     val displayTracking = when (theme) {
-        UiTheme.AMOLED_STEALTH -> 0.35.sp
-        UiTheme.FRUTIGER_AERO -> (-0.2).sp
-        UiTheme.MATERIAL_YOU -> 0.sp
+        UiTheme.AMOLED_STEALTH -> 0.15.sp
+        UiTheme.FRUTIGER_AERO -> (-0.25).sp
+        UiTheme.MATERIAL_YOU -> (-0.15).sp
     }
     val labelTracking = when (theme) {
-        UiTheme.AMOLED_STEALTH -> 0.5.sp
-        UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> 0.1.sp
+        UiTheme.AMOLED_STEALTH -> 0.55.sp
+        UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> 0.2.sp
     }
 
     return Typography(
@@ -116,9 +116,9 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         ),
         headlineMedium = TextStyle(
             fontFamily = display,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = 25.sp,
-            lineHeight = 31.sp,
+            lineHeight = 30.sp,
             letterSpacing = displayTracking
         ),
         headlineSmall = TextStyle(
@@ -183,8 +183,8 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         ),
         labelSmall = TextStyle(
             fontFamily = display,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.5.sp,
             lineHeight = 14.sp,
             letterSpacing = labelTracking,
             fontFeatureSettings = "tnum"

@@ -79,7 +79,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -743,7 +742,8 @@ private fun SettingsOverviewHeroCard(
             ) {
                 Text(
                     text = rawName,
-                    fontSize = 17.sp,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 17.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
@@ -756,6 +756,7 @@ private fun SettingsOverviewHeroCard(
                         profile?.email ?: state.userEmail
                             ?: lang.t("Kelola profil & preferensi aplikasi", "Manage profile & app preferences")
                     },
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 11.5.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
@@ -841,8 +842,11 @@ private fun SettingsOverviewHeroCard(
                                 .border(0.8.dp, tokens.surfaceBorderColor, CircleShape)
                         )
                         Text(
-                            text = lang.t("Gaya Tema", "Theme Look"),
-                            fontSize = 10.sp,
+                            text = lang.t("GAYA TEMA", "THEME LOOK"),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp,
                             color = tokens.mutedTextColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -850,6 +854,7 @@ private fun SettingsOverviewHeroCard(
                     }
                     Text(
                         text = themeTitle,
+                        fontFamily = tokens.fontPack.displayFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.palette.onSurface,
@@ -875,14 +880,18 @@ private fun SettingsOverviewHeroCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = lang.t("Bahasa & Jam", "Lang & Clock"),
-                        fontSize = 10.sp,
+                        text = lang.t("BAHASA & JAM", "LANG & CLOCK"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
                         color = tokens.mutedTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${state.appPrefs.lang.name} · $clockLabel",
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.palette.onSurface,
@@ -908,8 +917,11 @@ private fun SettingsOverviewHeroCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = lang.t("Jadwal Alarm", "Next Alarm"),
-                        fontSize = 10.sp,
+                        text = lang.t("JADWAL ALARM", "NEXT ALARM"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
                         color = tokens.mutedTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -917,6 +929,7 @@ private fun SettingsOverviewHeroCard(
                     Text(
                         text = nextAlarm?.let { "${it.dayLabel.take(3)} ${it.alarmTime}" }
                             ?: lang.t("Nonaktif", "Off"),
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (nextAlarm != null) tokens.accentTextColor else tokens.palette.onSurface,
@@ -1073,6 +1086,7 @@ private fun SettingsCategoryRow(
         ) {
             Text(
                 text = title,
+                fontFamily = tokens.fontPack.displayFont,
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.onSurface,
@@ -1081,6 +1095,7 @@ private fun SettingsCategoryRow(
             )
             Text(
                 text = summary,
+                fontFamily = tokens.fontPack.bodyFont,
                 fontSize = 12.sp,
                 color = tokens.mutedTextColor,
                 maxLines = 1,
@@ -1183,6 +1198,7 @@ private fun SettingsPinnedHeader(
 
         Text(
             text = headerTitle,
+            fontFamily = tokens.fontPack.displayFont,
             fontSize = 19.sp,
             fontWeight = FontWeight.ExtraBold,
             color = tokens.palette.onSurface,
@@ -4177,9 +4193,10 @@ private fun LiveClockPreviewBadge(
             lang
         )
     }
+    val tokens = LocalIronPulseTokens.current
     Text(
         text = livePreviewTime,
-        fontFamily = FontFamily.Monospace,
+        fontFamily = tokens.fontPack.monoFont,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         color = accentColor

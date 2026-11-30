@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -157,6 +156,7 @@ fun HistoryModeSwitcher(
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = label,
+                    fontFamily = tokens.fontPack.displayFont,
                     fontSize = 11.5.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                     color = if (selected) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
@@ -306,13 +306,23 @@ private fun VolumeTrendCard(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
+                    text = lang.t("ANALITIK VOLUME", "VOLUME ANALYTICS"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp,
+                    color = tokens.accentTextColor
+                )
+                Text(
                     text = lang.t("Tren Volume Latihan", "Training Volume Trend"),
-                    fontSize = 17.sp,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 17.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
                 )
                 Text(
                     text = "${summary.totalSessions} ${lang.t("sesi", "sessions")} · ${period.label(lang)}",
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 12.sp,
                     color = tokens.palette.onSurfaceVariant
                 )
@@ -518,12 +528,23 @@ private fun ExerciseProgressCard(
             .testTag("exercise_progress_card"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = lang.t("Progres Kekuatan per Gerakan", "Strength Progress by Exercise"),
-            fontSize = 17.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = tokens.palette.onSurface
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = lang.t("PROGRES KEKUATAN", "STRENGTH PROGRESSION"),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                color = tokens.infoColor
+            )
+            Text(
+                text = lang.t("Progres Kekuatan per Gerakan", "Strength Progress by Exercise"),
+                fontFamily = tokens.fontPack.displayFont,
+                fontSize = 17.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = tokens.palette.onSurface
+            )
+        }
 
         if (options.isEmpty()) {
             EmptyAnalyticsNote(
@@ -835,10 +856,19 @@ private fun PersonalRecordsCard(
                     size = 20.dp,
                     filledBadge = true
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = lang.t("REKOR PRIBADI", "PERSONAL BESTS"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.9.sp,
+                        color = tokens.accentTextColor
+                    )
                     Text(
                         text = lang.t("Hall of Fame Rekor Pribadi", "Personal Records Hall of Fame"),
-                        fontSize = 16.5.sp,
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface
                     )
@@ -847,6 +877,7 @@ private fun PersonalRecordsCard(
                             "${records.size} gerakan tercatat · Urut rekor terbaik",
                             "${records.size} tracked movements · Ranked by best PR"
                         ),
+                        fontFamily = tokens.fontPack.bodyFont,
                         fontSize = 11.5.sp,
                         color = tokens.palette.onSurfaceVariant
                     )
@@ -992,6 +1023,7 @@ private fun PersonalRecordRowCard(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = rec.name,
+                    fontFamily = tokens.fontPack.displayFont,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface,
@@ -1000,6 +1032,7 @@ private fun PersonalRecordRowCard(
                 )
                 Text(
                     text = "${rec.muscleGroup.label(lang)} · ${rec.sessionCount} ${lang.t("sesi", "sessions")}",
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 11.sp,
                     color = tokens.palette.onSurfaceVariant
                 )

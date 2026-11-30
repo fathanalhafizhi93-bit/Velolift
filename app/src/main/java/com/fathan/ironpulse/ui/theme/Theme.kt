@@ -331,27 +331,27 @@ fun Modifier.ironGlassSurface(
                     val strokePx = 1.dp.toPx()
                     val topSheen = if (!subtle) {
                         Brush.verticalGradient(
-                            0.0f to tokens.palette.primary.copy(alpha = 0.085f),
-                            0.42f to Color.Transparent
+                            0.0f to tokens.palette.primary.copy(alpha = 0.065f),
+                            0.38f to Color.Transparent
                         )
                     } else {
                         Brush.verticalGradient(
-                            0.0f to tokens.palette.primary.copy(alpha = 0.03f),
-                            0.35f to Color.Transparent
+                            0.0f to tokens.palette.primary.copy(alpha = 0.025f),
+                            0.32f to Color.Transparent
                         )
                     }
                     val cornerWarmth = if (!subtle && !tokens.performance.noAmbientGlow) {
                         Brush.radialGradient(
                             colors = listOf(
-                                tokens.palette.tertiary.copy(alpha = 0.065f),
+                                tokens.palette.tertiary.copy(alpha = 0.055f),
                                 Color.Transparent
                             ),
                             center = Offset(size.width * 0.92f, size.height * 0.92f),
-                            radius = size.maxDimension.coerceAtLeast(160f) * 0.72f
+                            radius = size.maxDimension.coerceAtLeast(160f) * 0.68f
                         )
                     } else null
-                    val innerLip = Color.White.copy(alpha = if (subtle) 0.05f else 0.105f)
-                    val bottomEdge = tokens.palette.secondary.copy(alpha = if (subtle) 0.03f else 0.075f)
+                    val innerLip = Color.White.copy(alpha = if (subtle) 0.045f else 0.09f)
+                    val bottomEdge = tokens.palette.secondary.copy(alpha = if (subtle) 0.025f else 0.055f)
                     onDrawBehind {
                         drawRect(baseBg)
                         drawRect(topSheen)
@@ -361,30 +361,31 @@ fun Modifier.ironGlassSurface(
                                 color = innerLip,
                                 start = Offset(strokePx * 2f, strokePx * 1.1f),
                                 end = Offset(size.width - strokePx * 2f, strokePx * 1.1f),
-                                strokeWidth = strokePx * 0.9f
+                                strokeWidth = strokePx * 0.85f
                             )
                             if (!subtle) {
                                 drawLine(
                                     color = bottomEdge,
                                     start = Offset(strokePx * 3f, size.height - strokePx * 1.1f),
                                     end = Offset(size.width - strokePx * 3f, size.height - strokePx * 1.1f),
-                                    strokeWidth = strokePx * 0.8f
+                                    strokeWidth = strokePx * 0.75f
                                 )
                             }
                         }
                     }
                 }
-                .border(1.dp, borderColor, shape)
+                .border(0.95.dp, borderColor, shape)
         }
         UiTheme.AMOLED_STEALTH -> {
-            // Polished Pure Black Tactical HUD Module — stepped obsidian elevation, hairline edge & precision corner reticles
-            val baseBg = if (subtle) Color(0xFF04060A) else Color(0xFF070A0F)
+            // Crisp Pure Black Athletic Telemetry Surface — calibrated obsidian elevation + restrained focal reticles
+            val baseBg = if (subtle) Color(0xFF04060A) else Color(0xFF070A10)
+            val isFocal = !subtle && borderOverride != null
             this
                 .clip(shape)
                 .drawWithCache {
                     val strokePx = 1.dp.toPx()
                     val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
-                    val matrixBrush = if (!tokens.performance.noAmbientGlow) {
+                    val matrixBrush = if (!subtle && !tokens.performance.noAmbientGlow) {
                         ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(
                             cellPx = matrixCellPx,
                             subtle = true
@@ -393,29 +394,29 @@ fun Modifier.ironGlassSurface(
                     val activeAccent = borderOverride ?: tokens.accentColor
                     val topAura = if (!subtle && !tokens.performance.noAmbientGlow) {
                         Brush.verticalGradient(
-                            0.0f to activeAccent.copy(alpha = 0.085f),
-                            0.32f to Color.Transparent
+                            0.0f to activeAccent.copy(alpha = if (isFocal) 0.08f else 0.045f),
+                            0.30f to Color.Transparent
                         )
                     } else null
-                    val cornerGlow = if (!subtle && !tokens.performance.noAmbientGlow) {
+                    val cornerGlow = if (isFocal && !tokens.performance.noAmbientGlow) {
                         Brush.radialGradient(
-                            colors = listOf(activeAccent.copy(alpha = 0.06f), Color.Transparent),
+                            colors = listOf(activeAccent.copy(alpha = 0.055f), Color.Transparent),
                             center = Offset(size.width * 0.92f, size.height * 0.90f),
-                            radius = size.maxDimension.coerceAtLeast(160f) * 0.60f
+                            radius = size.maxDimension.coerceAtLeast(160f) * 0.56f
                         )
                     } else null
-                    val bracketStroke = (if (subtle) 1.0.dp else 1.55.dp).toPx()
-                    val arm = (if (subtle) 4.dp else 8.dp).toPx()
-                    val bracketColor = activeAccent.copy(alpha = if (subtle) 0.52f else 0.92f)
-                    val scanLineColor = activeAccent.copy(alpha = 0.34f)
+                    val bracketStroke = (if (isFocal) 1.3.dp else 1.0.dp).toPx()
+                    val arm = (if (isFocal) 6.5.dp else 4.5.dp).toPx()
+                    val bracketColor = activeAccent.copy(alpha = if (isFocal) 0.84f else 0.44f)
+                    val topHairlineColor = activeAccent.copy(alpha = if (isFocal) 0.28f else 0.12f)
                     onDrawBehind {
                         drawRect(baseBg)
-                        if (matrixBrush != null) drawRect(matrixBrush)
+                        if (matrixBrush != null) drawRect(matrixBrush, alpha = 0.72f)
                         if (topAura != null) drawRect(topAura)
                         if (cornerGlow != null) drawRect(cornerGlow)
                         if (size.width > 80.dp.toPx() && size.height > 36.dp.toPx()) {
-                            val p = strokePx * 1.15f
-                            if (!subtle) {
+                            val p = strokePx * 1.1f
+                            if (isFocal) {
                                 drawLine(bracketColor, Offset(p, p), Offset(p + arm, p), bracketStroke)
                                 drawLine(bracketColor, Offset(p, p), Offset(p, p + arm), bracketStroke)
 
@@ -430,19 +431,13 @@ fun Modifier.ironGlassSurface(
 
                                 if (size.width > 160.dp.toPx()) {
                                     drawLine(
-                                        color = scanLineColor,
-                                        start = Offset(size.width * 0.34f, p),
-                                        end = Offset(size.width * 0.66f, p),
-                                        strokeWidth = strokePx * 0.95f
-                                    )
-                                    drawLine(
-                                        color = scanLineColor.copy(alpha = 0.20f),
-                                        start = Offset(size.width * 0.40f, size.height - p),
-                                        end = Offset(size.width * 0.60f, size.height - p),
+                                        color = topHairlineColor,
+                                        start = Offset(size.width * 0.32f, p),
+                                        end = Offset(size.width * 0.68f, p),
                                         strokeWidth = strokePx * 0.85f
                                     )
                                 }
-                            } else {
+                            } else if (!subtle) {
                                 drawLine(bracketColor, Offset(p, p), Offset(p + arm, p), bracketStroke)
                                 drawLine(bracketColor, Offset(p, p), Offset(p, p + arm), bracketStroke)
                                 drawLine(bracketColor, Offset(size.width - p, size.height - p), Offset(size.width - p - arm, size.height - p), bracketStroke)
@@ -451,7 +446,11 @@ fun Modifier.ironGlassSurface(
                         }
                     }
                 }
-                .border(0.95.dp, borderColor.copy(alpha = if (subtle) 0.48f else 0.72f), shape)
+                .border(
+                    width = if (subtle) 0.85.dp else 0.95.dp,
+                    color = borderColor.copy(alpha = if (subtle) 0.42f else 0.64f),
+                    shape = shape
+                )
         }
         UiTheme.FRUTIGER_AERO -> {
             if (tokens.isAeroNight) {

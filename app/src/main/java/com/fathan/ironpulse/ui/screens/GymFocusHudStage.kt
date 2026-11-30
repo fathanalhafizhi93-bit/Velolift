@@ -231,22 +231,33 @@ fun GymFocusHudStage(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')} · $doneCount/${entry.sets.size} ${lang.t("Set", "Sets")}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (allDone) Color(0xFF4ADE80) else tokens.accentTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val pillAccent = if (allDone) tokens.successColor else tokens.accentTextColor
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(pillAccent.copy(alpha = 0.14f))
+                            .border(0.85.dp, pillAccent.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 10.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')} · $doneCount/${entry.sets.size} ${lang.t("Set", "Sets")}",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = pillAccent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
                         text = entry.name,
+                        fontFamily = tokens.fontPack.displayFont,
                         fontSize = 24.sp,
                         lineHeight = 28.sp,
                         fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp,
                         color = tokens.palette.onSurface,
                         textAlign = TextAlign.Center,
                         maxLines = 2,

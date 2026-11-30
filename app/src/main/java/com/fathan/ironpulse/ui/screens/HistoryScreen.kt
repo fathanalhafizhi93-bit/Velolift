@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -290,11 +289,20 @@ fun HistoryScreen(
                     .fillMaxWidth()
                     .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                     .ironGlassSurface(tokens)
-                    .padding(16.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
+                    text = lang.t("CATATAN LATIHAN", "TRAINING LOGBOOK"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp,
+                    color = tokens.accentTextColor
+                )
+                Text(
                     text = lang.t("Riwayat & Kalender Latihan", "History & Workout Calendar"),
+                    fontFamily = tokens.fontPack.displayFont,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
@@ -304,6 +312,7 @@ fun HistoryScreen(
                         "Ketuk tanggal untuk melihat set, beban & durasi.",
                         "Tap a date to inspect sets, load & duration."
                     ),
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 12.5.sp,
                     color = tokens.palette.onSurfaceVariant
                 )
@@ -402,6 +411,7 @@ fun HistoryScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = monthTitle,
+                                fontFamily = tokens.fontPack.displayFont,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = tokens.palette.onSurface
@@ -506,7 +516,7 @@ fun HistoryScreen(
                                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                 Text(
                                                     text = "${cell.dayOfMonth}",
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = tokens.fontPack.monoFont,
                                                     fontSize = 13.sp,
                                                     fontWeight = if (isSelected || isToday || isMedalVerified) FontWeight.ExtraBold else FontWeight.Medium,
                                                     color = when {
@@ -577,8 +587,9 @@ fun HistoryScreen(
                             )
                             Text(
                                 text = readableDate,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontFamily = tokens.fontPack.displayFont,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = tokens.palette.onSurface
                             )
                         }
@@ -666,7 +677,8 @@ fun HistoryScreen(
 
                         Text(
                             text = selectedLog.focusTitle,
-                            fontSize = 17.sp,
+                            fontFamily = tokens.fontPack.displayFont,
+                            fontSize = 17.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = tokens.palette.onSurface
                         )
@@ -806,7 +818,7 @@ fun HistoryScreen(
                                             ) {
                                                 Text(
                                                     text = label,
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = tokens.fontPack.monoFont,
                                                     fontSize = 11.sp,
                                                     fontWeight = if (s.completed) FontWeight.Bold else FontWeight.Normal,
                                                     color = if (s.completed) tokens.accentTextColor else tokens.palette.onSurfaceVariant
@@ -839,21 +851,40 @@ private fun HistoryKpiCard(
     Column(
         modifier = modifier
             .ironGlassSurface(tokens)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = 12.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ThemedIcon(icon = icon, contentDescription = null, tint = accent, size = 20.dp, filledBadge = true)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label.uppercase(),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp,
+                color = tokens.mutedTextColor,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(accent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                ThemedIcon(icon = icon, contentDescription = null, tint = accent, size = 14.dp)
+            }
+        }
         Text(
             text = value,
             fontFamily = tokens.fontPack.monoFont,
             fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = tokens.palette.onSurface
-        )
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            color = tokens.palette.onSurfaceVariant,
+            color = tokens.palette.onSurface,
             maxLines = 1
         )
     }

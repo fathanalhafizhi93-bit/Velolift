@@ -121,13 +121,23 @@ private fun MuscleAnalyticsBundle(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
+                        text = lang.t("ANALITIK OTOT", "MUSCLE ANALYTICS"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.9.sp,
+                        color = tokens.accentTextColor
+                    )
+                    Text(
                         text = lang.t("Peta Panas Aktivitas Otot", "Muscle Activity Heatmap"),
-                        fontSize = 17.sp,
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 17.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface
                     )
                     Text(
                         text = "${summary.totalCompletedSets} ${lang.t("set selesai", "completed sets")} · ${period.label(lang)}",
+                        fontFamily = tokens.fontPack.bodyFont,
                         fontSize = 12.sp,
                         color = tokens.palette.onSurfaceVariant
                     )
@@ -208,12 +218,23 @@ private fun MuscleAnalyticsBundle(
                 .testTag("muscle_balance_card"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = lang.t("Keseimbangan Otot & Fokus", "Training Balance & Focus"),
-                fontSize = 16.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = tokens.palette.onSurface
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = lang.t("RASIO LATIHAN", "TRAINING RATIO"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp,
+                    color = tokens.infoColor
+                )
+                Text(
+                    text = lang.t("Keseimbangan Otot & Fokus", "Training Balance & Focus"),
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = tokens.palette.onSurface
+                )
+            }
 
             if (summary.totalCompletedSets == 0) {
                 EmptyAnalyticsNote(
@@ -307,7 +328,8 @@ private fun MuscleAnalyticsBundle(
         ) {
             Text(
                 text = lang.t("Rincian per Kelompok Otot", "Muscle Group Breakdown"),
-                fontSize = 16.5.sp,
+                fontFamily = tokens.fontPack.displayFont,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = tokens.palette.onSurface
             )
@@ -446,7 +468,8 @@ private fun MuscleGroupBreakdownRow(
                 )
                 Text(
                     text = stat.muscleGroup.label(lang),
-                    fontSize = 14.sp,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
                 )

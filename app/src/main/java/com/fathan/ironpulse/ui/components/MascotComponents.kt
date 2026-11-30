@@ -1795,7 +1795,7 @@ fun TodayMascot(
             .ironGlassSurface(
                 tokens = tokens,
                 subtle = true,
-                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.42f else 0.34f),
+                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.40f else 0.34f),
                 radiusOverride = tokens.bubbleRadius
             )
             .combinedClickable(
@@ -1803,9 +1803,9 @@ fun TodayMascot(
                 onClick = onTapMascot,
                 onLongClick = onPetMascot
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         var orbCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         val tabSettled = LocalTabSettled.current
@@ -1820,7 +1820,7 @@ fun TodayMascot(
         }
         Box(
             modifier = Modifier
-                .size(50.dp)
+                .size(52.dp)
                 .onGloballyPositioned { coords ->
                     orbCoords = coords
                     if (coords.isAttached) {
@@ -1853,7 +1853,7 @@ fun TodayMascot(
             MascotOrbFace(
                 mascot = mascot,
                 eyeStateFlow = eyeStateFlow,
-                size = 50.dp,
+                size = 52.dp,
                 animActive = orbAnimActiveProvider?.invoke() ?: orbAnimActive,
                 isTalking = mascotIsTalking
             )
@@ -1864,16 +1864,24 @@ fun TodayMascot(
                 .weight(1f)
                 .graphicsLayer { alpha = textAlphaAnim.value }
         ) {
-            if (mascot.personality == MascotPersonality.COACH) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
-                    text = tokens.lang.t("COACH · FOKUS", "COACH · STRICT"),
+                    text = if (mascot.personality == MascotPersonality.COACH) {
+                        tokens.lang.t("COACH · FOKUS", "COACH · FOCUS")
+                    } else {
+                        tokens.lang.t("PULSE · PENDAMPING", "PULSE · COMPANION")
+                    },
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 9.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.85.sp,
                     color = phaseColor
                 )
-                Spacer(modifier = Modifier.height(1.dp))
             }
+            Spacer(modifier = Modifier.height(2.dp))
             val shownHeadline = buildPerLetterFadeText(
                 source = displayedLine.headline,
                 revealCursor = headlineRevealAnim.value,
@@ -1888,19 +1896,21 @@ fun TodayMascot(
             )
             Text(
                 text = shownHeadline,
-                fontSize = 14.sp,
+                fontFamily = tokens.fontPack.displayFont,
+                fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.onSurface,
-                lineHeight = 18.sp,
+                lineHeight = 19.sp,
                 modifier = Modifier.testTag("mascot_speech_headline")
             )
             if (displayedLine.subline.isNotEmpty() && (shownSubline.isNotEmpty() || !isRevealingSpeech)) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = shownSubline,
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 12.sp,
                     color = tokens.mutedTextColor,
-                    lineHeight = 16.sp,
+                    lineHeight = 16.5.sp,
                     modifier = Modifier.testTag("mascot_speech_subline")
                 )
             }
@@ -1910,16 +1920,25 @@ fun TodayMascot(
             IconButton(
                 onClick = { onReplayVoice() },
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .tactilePress(disabledByPerf = tokens.performance.noAnimations)
                     .testTag("mascot_replay_voice_button")
             ) {
-                ThemedIcon(
-                    icon = IronPulseIcon.VOLUME,
-                    contentDescription = "Speak mascot line",
-                    tint = phaseColor,
-                    size = 18.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(phaseColor.copy(alpha = 0.13f))
+                        .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.VOLUME,
+                        contentDescription = "Speak mascot line",
+                        tint = phaseColor,
+                        size = 16.dp
+                    )
+                }
             }
         }
     }

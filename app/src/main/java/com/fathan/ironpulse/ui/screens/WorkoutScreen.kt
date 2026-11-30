@@ -294,7 +294,7 @@ fun WorkoutScreen(
                                 }
                                 Text(
                                     text = "$completedSets/$totalSets",
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = tokens.fontPack.monoFont,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.palette.onSurface
@@ -671,13 +671,14 @@ private fun ExerciseSwitcherRail(
                 ) {
                     Text(
                         text = "${idx + 1}.",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSelected) tokens.onAccentColor else tokens.accentColor
+                        color = if (isSelected) tokens.onAccentColor else tokens.accentTextColor
                     )
                     Text(
                         text = entry.name,
+                        fontFamily = tokens.fontPack.displayFont,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface,
@@ -787,17 +788,18 @@ private fun WorkoutFloatingRestBar(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = GymModelHelpers.formatRestDuration(restRemaining),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (restRemaining == 0) {
-                        if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
+                        tokens.successColor
                     } else {
                         tokens.palette.onSurface
                     }
                 )
                 Text(
                     text = restLabel.ifBlank { lang.t("Istirahat antar set", "Between-set rest") },
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 11.5.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
@@ -813,7 +815,7 @@ private fun WorkoutFloatingRestBar(
             ) {
                 Text(
                     text = "+15$secUnit",
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = tokens.palette.onSurface,
@@ -926,28 +928,38 @@ private fun ExerciseCockpitCard(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Spotlight Header
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')}",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.accentColor
-                )
-                Text("·", fontSize = 12.sp, color = tokens.mutedTextColor)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(tokens.accentColor.copy(alpha = 0.14f))
+                        .border(0.85.dp, tokens.accentColor.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')}",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.accentTextColor
+                    )
+                }
                 Text(
                     text = entry.muscleGroup.label(lang),
+                    fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = tokens.mutedTextColor
                 )
                 if (!spec?.equipment.isNullOrBlank()) {
                     Text("·", fontSize = 12.sp, color = tokens.mutedTextColor)
                     Text(
                         text = spec?.equipment ?: "",
+                        fontFamily = tokens.fontPack.bodyFont,
                         fontSize = 12.sp,
                         color = tokens.mutedTextColor,
                         maxLines = 1,
@@ -958,9 +970,11 @@ private fun ExerciseCockpitCard(
 
             Text(
                 text = entry.name,
+                fontFamily = tokens.fontPack.displayFont,
                 fontSize = 24.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.3).sp,
                 color = tokens.palette.onSurface
             )
 
@@ -975,7 +989,7 @@ private fun ExerciseCockpitCard(
                         } else {
                             "${lang.t("Target", "Target")} ${spec.targetSets}×${spec.targetReps}"
                         },
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 12.sp,
                         color = tokens.palette.onSurfaceVariant
                     )
@@ -986,21 +1000,17 @@ private fun ExerciseCockpitCard(
                 if (spec != null) {
                     Text(
                         text = "· ${lang.t("Istirahat", "Rest")} ${spec.restSeconds}$secUnit",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 12.sp,
                         color = tokens.mutedTextColor
                     )
                 }
                 Text(
                     text = "· $doneCount/${entry.sets.size} ${lang.t("Set", "Sets")}",
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (allDone) {
-                        if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
-                    } else {
-                        tokens.accentColor
-                    }
+                    color = if (allDone) tokens.successColor else tokens.accentTextColor
                 )
             }
         }
