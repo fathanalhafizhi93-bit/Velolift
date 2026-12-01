@@ -1921,6 +1921,100 @@ class StartupSmokeTest {
     }
 
     @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun todayScreen_completedSetsSwitchesCtaToCalmTonalAndDisablesSheen() {
+        val defaultSchedules = GymPresets.createDefaultSchedules("u_today_done").toMutableMap()
+        val mondayExercises = GymPresets.createDefaultSchedules("u_today_done")[DayKey.MON]?.exercises ?: emptyList()
+        val activeDay = DayKey.MON
+        val activeSched = (defaultSchedules[activeDay] ?: return).copy(
+            isGymDay = true,
+            focusTitle = "Push Day",
+            exercises = mondayExercises.ifEmpty {
+                listOf(
+                    com.fathan.ironpulse.model.ExerciseItem(
+                        id = "ex_bench",
+                        name = "Barbell Bench Press",
+                        muscleGroup = MuscleGroup.DADA,
+                        equipment = "Barbell",
+                        targetSets = 1,
+                        targetReps = "10",
+                        targetWeightKg = 60.0,
+                        restSeconds = 90,
+                        notes = ""
+                    )
+                )
+            }
+        )
+        defaultSchedules[activeDay] = activeSched
+        val completedEntries = activeSched.exercises.map { ex ->
+            WorkoutLogEntry(
+                exerciseId = ex.id,
+                name = ex.name,
+                muscleGroup = ex.muscleGroup,
+                sets = listOf(WorkoutSetLog(setNumber = 1, weightKg = 60.0, reps = 10, completed = true))
+            )
+        }
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u_today_done",
+            dataLoading = false,
+            historyLoading = false,
+            schedules = defaultSchedules,
+            todayDayKey = activeDay,
+            effectiveTodayEntries = completedEntries
+        )
+        val clockFlow = MutableStateFlow(1_730_000_000L)
+        val restFlow = MutableStateFlow(RestTimerDisplayState())
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        var openWorkoutCalls = 0
+        val listState = androidx.compose.foundation.lazy.LazyListState()
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.MATERIAL_YOU,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = false, staticMascot = true)
+                )
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
+                    TodayScreen(
+                        state = uiState,
+                        listState = listState,
+                        contentPadding = PaddingValues(0.dp),
+                        clockSecondsFlow = clockFlow,
+                        restTimerFlow = restFlow,
+                        mascotEyeFlow = eyeFlow,
+                        onTapMascot = {},
+                        onReplayMascotVoice = {},
+                        onStartRestPreset = { _, _ -> },
+                        onToggleRestPauseOrStart = {},
+                        onAdjustRest = {},
+                        onResetRest = {},
+                        onOpenWorkout = { openWorkoutCalls += 1 },
+                        onOpenSchedule = {},
+                        onOpenExercisesForDay = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
+        composeRule.onNode(
+            hasText("Semua set hari ini selesai") and hasAnyAncestor(hasTestTag("start_workout_cta")),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
+        composeRule.onNode(
+            hasText("Catat set, beban & repetisi"),
+            useUnmergedTree = true
+        ).assertDoesNotExist()
+
+        composeRule.onNodeWithTag("start_workout_cta").performClick()
+        assertEquals(1, openWorkoutCalls)
+    }
+
+    @Test
     fun preferencesStore_keepScreenOnWorkoutDefaultsTrueAndPersistsToggle() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val store = PreferencesStore(context)
@@ -2748,7 +2842,7 @@ class StartupSmokeTest {
                 }
             }
 
-            composeRule.mainClock.advanceTimeBy(100L)
+            composeRule.mainClock.advanceTimeBy(120L)
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("medal_unlock_celebration_overlay").assertIsDisplayed()
             composeRule.onNodeWithTag("medal_3d_spinning_emblem", useUnmergedTree = true).assertIsDisplayed()
@@ -2759,15 +2853,9 @@ class StartupSmokeTest {
             ).assertIsDisplayed()
             composeRule.onNodeWithText("Pulse ikut bersorak!", useUnmergedTree = true).assertIsDisplayed()
 
-            // Normal unlock must remain locked for the full 5 seconds even if tapped
+            // Tapping anywhere dismisses the medal overlay immediately without any 5-second lock
             composeRule.onNodeWithTag("medal_unlock_celebration_overlay").performClick()
-            composeRule.mainClock.advanceTimeBy(4700L)
-            composeRule.waitForIdle()
-            assertNull(flightTriggeredSource)
-            composeRule.onNodeWithTag("medal_unlock_celebration_overlay").assertIsDisplayed()
-
-            // Once 5000ms elapses, curved flight to History triggers automatically
-            composeRule.mainClock.advanceTimeBy(400L)
+            composeRule.mainClock.advanceTimeBy(80L)
             composeRule.waitForIdle()
             assertNotNull(flightTriggeredSource)
             composeRule.onNodeWithTag("medal_unlock_celebration_overlay").assertDoesNotExist()
@@ -3507,47 +3595,32 @@ class StartupSmokeTest {
     }
 
     @Test
-    fun twoThemeAnimationStyles_resolveDistinctChoreographiesAndMigrateLegacyWireValues() {
-        assertEquals(2, ThemeAnimationStyle.entries.size)
-        assertEquals(2, ThemeAnimationStyle.entries.map { it.wireValue }.toSet().size)
-
-        val resolvedSpecs = ThemeAnimationStyle.entries.map { MotionStyleCatalog.resolve(it) }
-        assertEquals(2, resolvedSpecs.map { it.style }.toSet().size)
-        assertEquals(2, resolvedSpecs.map { it.tabChoreography }.toSet().size)
+    fun unifiedFluidAnimationStyle_resolvesHorizontalGlideAndMigratesAllLegacyWireValues() {
+        assertEquals(1, ThemeAnimationStyle.entries.size)
         assertEquals(TabChoreography.HORIZONTAL_GLIDE, MotionStyleCatalog.resolve(ThemeAnimationStyle.SILK_GLIDE).tabChoreography)
-        assertEquals(TabChoreography.VERTICAL_ELASTIC, MotionStyleCatalog.resolve(ThemeAnimationStyle.ELASTIC_POP).tabChoreography)
         assertEquals(IronPulseMotion.ReturnMorphSpring, MotionStyleCatalog.resolve(ThemeAnimationStyle.SILK_GLIDE).mascotReturnSpring)
 
-        // Legacy wire values map cleanly to the 2 curated styles
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("fluid-silk"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("zen-breath"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("depth-zoom"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("prismatic-bloom"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("tactical-radar"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("instant-snap"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("hyper-snap"))
-        assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire("carbon-mech"))
-        assertEquals(ThemeAnimationStyle.ELASTIC_POP, ThemeAnimationStyle.fromWire("elastic-pop"))
-        assertEquals(ThemeAnimationStyle.ELASTIC_POP, ThemeAnimationStyle.fromWire("elastic-bounce"))
-        assertEquals(ThemeAnimationStyle.ELASTIC_POP, ThemeAnimationStyle.fromWire("ubuntu-dock"))
-        assertEquals(ThemeAnimationStyle.ELASTIC_POP, ThemeAnimationStyle.fromWire("flip-3d"))
-        assertEquals(ThemeAnimationStyle.ELASTIC_POP, ThemeAnimationStyle.fromWire("velocity-flip"))
-        assertEquals(ThemeAnimationStyle.ELASTIC_POP, ThemeAnimationStyle.fromWire("aero-crystal"))
+        // All legacy wire values migrate cleanly to the unified Fluid Horizontal style
+        listOf(
+            "fluid", "silk-glide", "fluid-silk", "zen-breath", "depth-zoom",
+            "prismatic-bloom", "tactical-radar", "instant-snap", "hyper-snap",
+            "carbon-mech", "elastic-pop", "elastic-bounce", "ubuntu-dock",
+            "flip-3d", "velocity-flip", "aero-crystal", "unknown-wire"
+        ).forEach { legacy ->
+            assertEquals(ThemeAnimationStyle.SILK_GLIDE, ThemeAnimationStyle.fromWire(legacy))
+        }
 
         val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
         val store = PreferencesStore(ctx)
-        ThemeAnimationStyle.entries.forEach { style ->
-            store.setThemeAnimationStyle(style)
-            assertEquals(style, store.state.value.themeAnimationStyle)
-            val freshStore = PreferencesStore(ctx)
-            assertEquals(style, freshStore.state.value.themeAnimationStyle)
-        }
         store.setThemeAnimationStyle(ThemeAnimationStyle.SILK_GLIDE)
+        assertEquals(ThemeAnimationStyle.SILK_GLIDE, store.state.value.themeAnimationStyle)
+        val freshStore = PreferencesStore(ctx)
+        assertEquals(ThemeAnimationStyle.SILK_GLIDE, freshStore.state.value.themeAnimationStyle)
     }
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun settingsConfigurationSubpage_displaysTwoAnimationStyleCardsAndThemeSubpageExcludesMotionControls() {
+    fun settingsConfigurationSubpage_excludesRemovedAnimationStylePickerAndKeepsPerformanceAndMedalPreview() {
         val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
         if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
             com.google.firebase.FirebaseApp.initializeApp(ctx)
@@ -3576,7 +3649,8 @@ class StartupSmokeTest {
                 }
                 IronPulseTheme(prefs = uiState.appPrefs) {
                     val spec = LocalThemeMotionSpec.current
-                    assertEquals(vmState.appPrefs.themeAnimationStyle, spec.style)
+                    assertEquals(ThemeAnimationStyle.SILK_GLIDE, spec.style)
+                    assertEquals(TabChoreography.HORIZONTAL_GLIDE, spec.tabChoreography)
                     CompositionLocalProvider(LocalTabActive provides true) {
                         SettingsScreen(
                             state = uiState,
@@ -3594,28 +3668,16 @@ class StartupSmokeTest {
             }
 
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("theme_animation_style_card"))
-            composeRule.onNodeWithTag("theme_animation_style_card").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("anim_style_live_preview").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("anim_styles_grid").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("theme_animation_style_card").assertDoesNotExist()
+            composeRule.onNodeWithTag("anim_style_live_preview").assertDoesNotExist()
+            composeRule.onNodeWithTag("anim_styles_grid").assertDoesNotExist()
+            composeRule.onNodeWithTag("anim_style_card_elastic-pop").assertDoesNotExist()
+            composeRule.onNodeWithTag("anim_style_card_silk-glide").assertDoesNotExist()
 
-            ThemeAnimationStyle.entries.forEach { style ->
-                composeRule.onNodeWithTag("anim_style_card_${style.wireValue}")
-                    .performScrollTo()
-                    .assertIsDisplayed()
-            }
-
-            composeRule.onNodeWithTag("anim_style_card_elastic-pop")
-                .performScrollTo()
-                .performClick()
-            composeRule.waitForIdle()
-            assertEquals(ThemeAnimationStyle.ELASTIC_POP, viewModel.uiState.value.appPrefs.themeAnimationStyle)
-
-            composeRule.onNodeWithTag("anim_style_card_silk-glide")
-                .performScrollTo()
-                .performClick()
-            composeRule.waitForIdle()
-            assertEquals(ThemeAnimationStyle.SILK_GLIDE, viewModel.uiState.value.appPrefs.themeAnimationStyle)
+            composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("settings_disable_animations_switch"))
+            composeRule.onNodeWithTag("settings_disable_animations_switch").assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("medal_animation_preview_card"))
+            composeRule.onNodeWithTag("medal_animation_preview_card").assertIsDisplayed()
 
             // Switching to THEME category must NOT duplicate motion/animation controls
             composeRule.runOnUiThread { activeCatSetter?.invoke(SettingsCategory.THEME) }
@@ -3623,8 +3685,6 @@ class StartupSmokeTest {
             composeRule.onNodeWithTag("theme_animation_style_card").assertDoesNotExist()
             composeRule.onNodeWithTag("settings_theme_anim_quick_toggle").assertDoesNotExist()
             composeRule.onNodeWithTag("settings_theme_medal_preview_shortcut").assertDoesNotExist()
-
-            viewModel.setThemeAnimationStyle(ThemeAnimationStyle.SILK_GLIDE)
         } finally {
             vmStore.clear()
         }
@@ -3748,7 +3808,7 @@ class StartupSmokeTest {
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun persistedTabStage_elasticPop_glidesVerticallyAlongYAxis() {
+    fun persistedTabStage_unifiedFluidGlide_alwaysGlidesHorizontallyWithZeroVerticalDrift() {
         var activeTabSetter: ((AppTab) -> Unit)? = null
         var scheduleTopPx = Float.NaN
         var scheduleLeftPx = Float.NaN
@@ -3761,11 +3821,11 @@ class StartupSmokeTest {
                 val saveableStateHolder = rememberSaveableStateHolder()
                 val uiState = IronPulseUiState(
                     authReady = true,
-                    userUid = "u_stage_vertical",
+                    userUid = "u_stage_horizontal",
                     activeTab = activeTab,
                     appPrefs = AppPreferences(
                         uiTheme = UiTheme.MATERIAL_YOU,
-                        themeAnimationStyle = ThemeAnimationStyle.ELASTIC_POP,
+                        themeAnimationStyle = ThemeAnimationStyle.fromWire("elastic-pop"),
                         lang = AppLanguage.ID,
                         performance = PerformancePreferences(noAnimations = false, staticMascot = false)
                     )
@@ -3780,7 +3840,7 @@ class StartupSmokeTest {
                         prewarmInBackground = false
                     ) { tab, _ ->
                         when (tab) {
-                            AppTab.TODAY -> Box(Modifier.fillMaxSize().testTag("vert_tab_today")) { Text("Today") }
+                            AppTab.TODAY -> Box(Modifier.fillMaxSize().testTag("horiz_tab_today")) { Text("Today") }
                             AppTab.SCHEDULE -> Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -3791,7 +3851,7 @@ class StartupSmokeTest {
                                             scheduleLeftPx = rect.left
                                         }
                                     }
-                                    .testTag("vert_tab_schedule")
+                                    .testTag("horiz_tab_schedule")
                             ) { Text("Schedule") }
                             else -> Box(Modifier.fillMaxSize())
                         }
@@ -3806,9 +3866,9 @@ class StartupSmokeTest {
             }
             composeRule.mainClock.advanceTimeBy(64)
 
-            assertTrue("Expected ELASTIC_POP vertical slide top > 40f, got $scheduleTopPx", scheduleTopPx > 40f)
-            assertTrue("Expected ELASTIC_POP vertical slide horizontal drift minimal, got $scheduleLeftPx", scheduleLeftPx < 80f)
-            composeRule.onNodeWithTag("vert_tab_schedule").assertIsDisplayed()
+            assertTrue("Expected horizontal fluid slide left > 20f, got $scheduleLeftPx", scheduleLeftPx > 20f)
+            assertTrue("Expected horizontal-only glide with minimal vertical scale shift < 20f, got $scheduleTopPx", kotlin.math.abs(scheduleTopPx) < 20f)
+            composeRule.onNodeWithTag("horiz_tab_schedule").assertIsDisplayed()
         } finally {
             composeRule.mainClock.autoAdvance = true
         }

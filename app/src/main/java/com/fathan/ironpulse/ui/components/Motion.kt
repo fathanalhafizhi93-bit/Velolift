@@ -144,8 +144,7 @@ object IronPulseMotion {
 
 @Immutable
 enum class TabChoreography {
-    HORIZONTAL_GLIDE,
-    VERTICAL_ELASTIC
+    HORIZONTAL_GLIDE
 }
 
 @Immutable
@@ -171,7 +170,7 @@ data class ThemeMotionSpec(
     val navIndicatorSpring: SpringSpec<Float>,
     val navIconSpring: SpringSpec<Float>,
     val navActiveScale: Float,
-    // 5. CTA sheen (exclusively for primary Start Workout CTA)
+    // 5. CTA sheen (exclusively for active incomplete Start Workout CTA)
     val sheenPeakAlpha: Float,
     val sheenDurationMs: Int,
     // 6. Hero atmosphere & clock orbital ring
@@ -194,81 +193,46 @@ data class ThemeMotionSpec(
 )
 
 object MotionStyleCatalog {
-    private val specs: Map<ThemeAnimationStyle, ThemeMotionSpec> = mapOf(
-        ThemeAnimationStyle.SILK_GLIDE to ThemeMotionSpec(
-            style = ThemeAnimationStyle.SILK_GLIDE,
-            tabChoreography = TabChoreography.HORIZONTAL_GLIDE,
-            tabSlideSpring = spring(dampingRatio = 0.92f, stiffness = 920f),
-            tabSlideFraction = 0.28f,
-            tabEnterScale = 0.992f,
-            tabExitScale = 0.99f,
-            tabPerspectiveDeg = 0f,
-            cardRevealSpring = spring(dampingRatio = 0.88f, stiffness = 860f),
-            cardFadeMs = 85,
-            cardSlideYDp = 8f,
-            cardSlideXDp = 0f,
-            cardStartScale = 0.985f,
-            pressSpring = spring(dampingRatio = 0.78f, stiffness = 920f),
-            pressDepthFactor = 0.85f,
-            navIndicatorSpring = spring(dampingRatio = 0.84f, stiffness = 860f),
-            navIconSpring = spring(dampingRatio = 0.78f, stiffness = 880f),
-            navActiveScale = 1.05f,
-            sheenPeakAlpha = 0.44f,
-            sheenDurationMs = 2400,
-            heroBreathMs = 4600,
-            heroOrbitMs = 15000,
-            heroAuraSwing = 0.055f,
-            surfaceRimAlpha = 0.14f,
-            modalSpring = spring(dampingRatio = 0.86f, stiffness = 860f),
-            modalFadeMs = 85,
-            modalStartScale = 0.96f,
-            backdropCadenceScale = 1.12f,
-            backdropBreathAlpha = 0.055f,
-            mascotMorphSpring = spring(dampingRatio = 0.80f, stiffness = 720f),
-            mascotReturnSpring = IronPulseMotion.ReturnMorphSpring,
-            progressFillMs = 140
-        ),
-        ThemeAnimationStyle.ELASTIC_POP to ThemeMotionSpec(
-            style = ThemeAnimationStyle.ELASTIC_POP,
-            tabChoreography = TabChoreography.VERTICAL_ELASTIC,
-            tabSlideSpring = spring(dampingRatio = 0.72f, stiffness = 820f),
-            tabSlideFraction = 0.34f,
-            tabEnterScale = 0.97f,
-            tabExitScale = 0.97f,
-            tabPerspectiveDeg = 0f,
-            cardRevealSpring = spring(dampingRatio = 0.68f, stiffness = 820f),
-            cardFadeMs = 85,
-            cardSlideYDp = 11f,
-            cardSlideXDp = 0f,
-            cardStartScale = 0.965f,
-            pressSpring = spring(dampingRatio = 0.62f, stiffness = 860f),
-            pressDepthFactor = 1.10f,
-            navIndicatorSpring = spring(dampingRatio = 0.68f, stiffness = 800f),
-            navIconSpring = spring(dampingRatio = 0.64f, stiffness = 840f),
-            navActiveScale = 1.09f,
-            sheenPeakAlpha = 0.48f,
-            sheenDurationMs = 2200,
-            heroBreathMs = 4200,
-            heroOrbitMs = 13200,
-            heroAuraSwing = 0.075f,
-            surfaceRimAlpha = 0.18f,
-            modalSpring = spring(dampingRatio = 0.68f, stiffness = 820f),
-            modalFadeMs = 85,
-            modalStartScale = 0.93f,
-            backdropCadenceScale = 1.05f,
-            backdropBreathAlpha = 0.065f,
-            mascotMorphSpring = spring(dampingRatio = 0.68f, stiffness = 700f),
-            mascotReturnSpring = spring(dampingRatio = 0.72f, stiffness = 640f),
-            progressFillMs = 150
-        )
+    val fluidSpec: ThemeMotionSpec = ThemeMotionSpec(
+        style = ThemeAnimationStyle.SILK_GLIDE,
+        tabChoreography = TabChoreography.HORIZONTAL_GLIDE,
+        tabSlideSpring = spring(dampingRatio = 0.92f, stiffness = 780f),
+        tabSlideFraction = 0.26f,
+        tabEnterScale = 0.992f,
+        tabExitScale = 0.992f,
+        tabPerspectiveDeg = 0f,
+        cardRevealSpring = spring(dampingRatio = 0.90f, stiffness = 780f),
+        cardFadeMs = 110,
+        cardSlideYDp = 0f,
+        cardSlideXDp = 12f,
+        cardStartScale = 0.986f,
+        pressSpring = spring(dampingRatio = 0.80f, stiffness = 880f),
+        pressDepthFactor = 0.90f,
+        navIndicatorSpring = spring(dampingRatio = 0.86f, stiffness = 780f),
+        navIconSpring = spring(dampingRatio = 0.82f, stiffness = 840f),
+        navActiveScale = 1.05f,
+        sheenPeakAlpha = 0.42f,
+        sheenDurationMs = 2400,
+        heroBreathMs = 4600,
+        heroOrbitMs = 15000,
+        heroAuraSwing = 0.055f,
+        surfaceRimAlpha = 0.14f,
+        modalSpring = spring(dampingRatio = 0.88f, stiffness = 780f),
+        modalFadeMs = 105,
+        modalStartScale = 0.965f,
+        backdropCadenceScale = 1.12f,
+        backdropBreathAlpha = 0.05f,
+        mascotMorphSpring = spring(dampingRatio = 0.84f, stiffness = 680f),
+        mascotReturnSpring = IronPulseMotion.ReturnMorphSpring,
+        progressFillMs = 160
     )
 
-    fun resolve(style: ThemeAnimationStyle): ThemeMotionSpec =
-        specs[style] ?: specs.getValue(ThemeAnimationStyle.SILK_GLIDE)
+    fun resolve(@Suppress("UNUSED_PARAMETER") style: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE): ThemeMotionSpec =
+        fluidSpec
 }
 
 val LocalThemeMotionSpec = staticCompositionLocalOf {
-    MotionStyleCatalog.resolve(ThemeAnimationStyle.SILK_GLIDE)
+    MotionStyleCatalog.fluidSpec
 }
 
 /**

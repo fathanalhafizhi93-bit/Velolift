@@ -918,9 +918,7 @@ fun IronPulseTheme(
         )
     }
 
-    val motionSpec = remember(prefs.themeAnimationStyle) {
-        MotionStyleCatalog.resolve(prefs.themeAnimationStyle)
-    }
+    val motionSpec = MotionStyleCatalog.fluidSpec
 
     val colorScheme = remember(tokens) {
         if (tokens.isLightTheme) {

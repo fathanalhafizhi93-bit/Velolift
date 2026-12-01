@@ -430,12 +430,18 @@ fun TodayScreen(
             )
         }
 
-        // 3. ELEVATED PRIMARY START WORKOUT CTA
+        // 3. ELEVATED PRIMARY START WORKOUT CTA (Calm tonal & sheen OFF once all sets complete)
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
                 val ctaRadius = (tokens.cardRadius * 0.85f).coerceAtLeast(12.dp)
                 val ctaShape = RoundedCornerShape(ctaRadius)
                 val ctaMotionSpec = LocalThemeMotionSpec.current
+                val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
+                val ctaBg = if (allExercisesDone) tokens.controlBg else tokens.accentColor
+                val ctaContentColor = if (allExercisesDone) tokens.palette.onSurface else tokens.onAccentColor
+                val ctaSubColor = if (allExercisesDone) tokens.mutedTextColor else tokens.onAccentColor.copy(alpha = 0.84f)
+                val ctaBadgeBg = if (allExercisesDone) tokens.successColor.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.16f)
+                val ctaBadgeTextColor = if (allExercisesDone) tokens.successColor else tokens.onAccentColor
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -444,84 +450,91 @@ fun TodayScreen(
                     IronPulseTonalSurface(
                         onClick = { onOpenWorkout(null) },
                         shape = ctaShape,
-                        baseColor = tokens.accentColor,
-                        isAccent = true,
-                        contentColor = tokens.onAccentColor,
+                        baseColor = ctaBg,
+                        isAccent = !allExercisesDone,
+                        contentColor = ctaContentColor,
                         border = null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("start_workout_cta")
                     ) {
                         GpuSheenOverlay(
-                            active = tabActive && !noAnim && !tokens.performance.noAmbientGlow,
+                            active = !allExercisesDone && tabActive && !noAnim && !tokens.performance.noAmbientGlow,
                             tint = Color.White,
                             peakAlpha = ctaMotionSpec.sheenPeakAlpha,
                             durationMs = ctaMotionSpec.sheenDurationMs,
                             modifier = Modifier.matchParentSize()
                         )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(Color.Black.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ThemedIcon(
-                                icon = IronPulseIcon.EXERCISES,
-                                contentDescription = null,
-                                tint = tokens.onAccentColor,
-                                size = 20.dp
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                text = startBtnLabel,
-                                fontFamily = tokens.fontPack.displayFont,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tokens.onAccentColor
-                            )
-                            Text(
-                                text = lang.t("Catat set, beban & repetisi", "Log sets, load & reps"),
-                                fontFamily = tokens.fontPack.bodyFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = tokens.onAccentColor.copy(alpha = 0.84f)
-                            )
-                        }
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(Color.Black.copy(alpha = 0.16f))
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(
+                                        if (allExercisesDone) tokens.successColor.copy(alpha = 0.14f)
+                                        else Color.Black.copy(alpha = 0.14f)
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "${summary.completedSets}/${summary.totalSets}",
-                                    fontFamily = tokens.fontPack.monoFont,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 12.5.sp,
-                                    color = tokens.onAccentColor
+                                ThemedIcon(
+                                    icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.EXERCISES,
+                                    contentDescription = null,
+                                    tint = if (allExercisesDone) tokens.successColor else tokens.onAccentColor,
+                                    size = 20.dp
                                 )
                             }
-                            ThemedIcon(
-                                icon = IronPulseIcon.FORWARD,
-                                contentDescription = null,
-                                tint = tokens.onAccentColor,
-                                size = 18.dp
-                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(
+                                    text = startBtnLabel,
+                                    fontFamily = tokens.fontPack.displayFont,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = ctaContentColor
+                                )
+                                Text(
+                                    text = if (allExercisesDone) {
+                                        lang.t("Semua set hari ini selesai", "All sets completed today")
+                                    } else {
+                                        lang.t("Catat set, beban & repetisi", "Log sets, load & reps")
+                                    },
+                                    fontFamily = tokens.fontPack.bodyFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = ctaSubColor
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(ctaBadgeBg)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "${summary.completedSets}/${summary.totalSets}",
+                                        fontFamily = tokens.fontPack.monoFont,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 12.5.sp,
+                                        color = ctaBadgeTextColor
+                                    )
+                                }
+                                ThemedIcon(
+                                    icon = IronPulseIcon.FORWARD,
+                                    contentDescription = null,
+                                    tint = if (allExercisesDone) tokens.mutedTextColor else tokens.onAccentColor,
+                                    size = 18.dp
+                                )
+                            }
                         }
-                    }
                     }
                 }
             }

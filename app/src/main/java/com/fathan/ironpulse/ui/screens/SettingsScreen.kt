@@ -98,16 +98,13 @@ import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.RingtoneStorageMode
-import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.components.AboutContentCards
 import com.fathan.ironpulse.ui.components.ConfirmDeleteDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.MascotOrbFace
-import com.fathan.ironpulse.ui.components.MotionStyleCatalog
 import com.fathan.ironpulse.ui.components.ProceduralMedalEmblem
-import com.fathan.ironpulse.ui.components.TabChoreography
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -393,15 +390,6 @@ fun SettingsScreen(
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
-                        item(key = "theme_animation_styles", contentType = "theme_animation_styles") {
-                            ThemeAnimationStyleCard(
-                                selectedStyle = state.appPrefs.themeAnimationStyle,
-                                onSelectStyle = { viewModel.setThemeAnimationStyle(it) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
                         item(key = "performance_card", contentType = "performance_card") {
                             PerformanceSettingsCard(
                                 perf = state.appPrefs.performance,
@@ -414,7 +402,7 @@ fun SettingsScreen(
                                     )
                                 },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -423,7 +411,7 @@ fun SettingsScreen(
                                 perf = state.appPrefs.performance,
                                 onPreviewMedal = { tier -> viewModel.previewMedalUnlock(tier) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -1667,370 +1655,6 @@ private fun ThemesGridCard(
     }
 }
 
-@Composable
-private fun ThemeAnimationStyleCard(
-    selectedStyle: ThemeAnimationStyle,
-    onSelectStyle: (ThemeAnimationStyle) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalIronPulseTokens.current
-    val lang = tokens.lang
-    val noAnim = tokens.performance.noAnimations
-    val previewSpec = remember(selectedStyle) { MotionStyleCatalog.resolve(selectedStyle) }
-    var replayTick by remember { mutableIntStateOf(0) }
-    val demoProgress = remember { Animatable(1f) }
-    val navStepIndex = remember(replayTick, selectedStyle) {
-        (selectedStyle.ordinal + replayTick) % 3
-    }
-    val navDemoProgress = remember { Animatable(navStepIndex.toFloat()) }
-
-    LaunchedEffect(selectedStyle, replayTick, noAnim) {
-        if (noAnim) {
-            demoProgress.snapTo(1f)
-            navDemoProgress.snapTo(navStepIndex.toFloat())
-        } else {
-            demoProgress.snapTo(0f)
-            demoProgress.animateTo(1f, previewSpec.tabSlideSpring)
-        }
-    }
-    LaunchedEffect(navStepIndex, noAnim) {
-        if (noAnim) {
-            navDemoProgress.snapTo(navStepIndex.toFloat())
-        } else {
-            navDemoProgress.animateTo(navStepIndex.toFloat(), previewSpec.navIndicatorSpring)
-        }
-    }
-
-    val stylePairs = remember { ThemeAnimationStyle.entries.chunked(2) }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .ironGlassSurface(tokens)
-            .padding(16.dp)
-            .testTag("theme_animation_style_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = lang.t(
-                        "Gaya Animasi (2 Pilihan)",
-                        "Animation Style (2 Presets)"
-                    ),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-                Text(
-                    text = lang.t(
-                        "Pilih karakter gerak halus mengalir atau pantulan kenyal dinamis.",
-                        "Choose between smooth horizontal glide or playful elastic pop."
-                    ),
-                    fontSize = 11.5.sp,
-                    color = tokens.palette.onSurfaceVariant
-                )
-            }
-            if (selectedStyle != ThemeAnimationStyle.SILK_GLIDE) {
-                TextButton(
-                    onClick = {
-                        onSelectStyle(ThemeAnimationStyle.SILK_GLIDE)
-                        replayTick += 1
-                    }
-                ) {
-                    ThemedIcon(IronPulseIcon.REFRESH, contentDescription = null, tint = tokens.accentTextColor, size = 15.dp)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(lang.t("Default", "Default"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tokens.accentTextColor)
-                }
-            }
-        }
-
-        if (noAnim) {
-            IronPulseTonalSurface(
-                shape = tokens.subtleCardShape,
-                baseColor = tokens.warningColor.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, tokens.warningColor.copy(alpha = 0.42f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("anim_style_paused_notice")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemedIcon(IronPulseIcon.INFO, contentDescription = null, tint = tokens.warningColor, size = 16.dp)
-                    Text(
-                        text = lang.t(
-                            "Mode Tanpa Animasi aktif — matikan Tanpa Animasi Gerak di Profil Performa di bawah untuk melihat gaya gerak penuh.",
-                            "Disable Animations is active — turn off Disable Animations in Performance below to preview full motion."
-                        ),
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        color = tokens.palette.onSurface
-                    )
-                }
-            }
-        }
-
-        // Interactive GPU Live Motion Sandbox (distinct choreography preview, no moving sheen)
-        IronPulseTonalSurface(
-            onClick = { replayTick += 1 },
-            shape = tokens.subtleCardShape,
-            baseColor = tokens.wellBg,
-            border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.32f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("anim_style_live_preview")
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(tokens.accentColor)
-                        )
-                        Text(
-                            text = selectedStyle.title(lang),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.palette.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    IronPulseTonalSurface(
-                        shape = tokens.buttonShape,
-                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
-                        border = BorderStroke(0.85.dp, tokens.accentColor.copy(alpha = 0.35f))
-                    ) {
-                        Text(
-                            text = lang.t("Ketuk Uji Gerak", "Tap to Replay"),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.accentTextColor,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-
-                // Animated demo row: mini page choreography card + gliding indicator rail
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .clip(tokens.subtleCardShape)
-                            .graphicsLayer {
-                                val p = demoProgress.value
-                                val inv = 1f - p
-                                when (previewSpec.tabChoreography) {
-                                    TabChoreography.HORIZONTAL_GLIDE -> {
-                                        translationX = inv * 28.dp.toPx()
-                                        translationY = 0f
-                                        val s = 0.96f + 0.04f * p.coerceIn(0f, 1.04f)
-                                        scaleX = s
-                                        scaleY = s
-                                        rotationY = 0f
-                                    }
-                                    TabChoreography.VERTICAL_ELASTIC -> {
-                                        translationX = 0f
-                                        translationY = inv * 24.dp.toPx()
-                                        scaleX = 0.92f + 0.08f * p.coerceIn(0f, 1.12f)
-                                        scaleY = 1.06f - 0.06f * p.coerceIn(0f, 1.12f)
-                                        rotationY = 0f
-                                    }
-                                }
-                            }
-                            .background(tokens.controlBg)
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(tokens.buttonShape)
-                                    .background(tokens.accentColor.copy(alpha = 0.22f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(tokens.accentColor)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = selectedStyle.tag(lang),
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurface,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = selectedStyle.subtitle(lang),
-                                    fontSize = 9.5.sp,
-                                    color = tokens.mutedTextColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-
-                    // Mini 3-slot gliding nav indicator preview
-                    Box(
-                        modifier = Modifier
-                            .width(84.dp)
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(tokens.controlBg)
-                            .padding(3.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    val slotPx = (84.dp - 6.dp).toPx() / 3f
-                                    translationX = navDemoProgress.value * slotPx
-                                }
-                                .width(26.dp)
-                                .height(28.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(tokens.accentColor)
-                        )
-                    }
-                }
-            }
-        }
-
-        // 5 Selectable Animation Style Cards (2 + 2 + 1 full-width)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("anim_styles_grid"),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            stylePairs.forEach { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    pair.forEach { style ->
-                        val isSelected = style == selectedStyle
-                        val cardColor = if (isSelected) {
-                            lerp(tokens.controlBg, tokens.accentColor, if (tokens.isLightTheme) 0.16f else 0.14f)
-                        } else {
-                            tokens.controlBg
-                        }
-                        val cardBorder = if (isSelected) tokens.accentColor else tokens.subtleBorderColor
-                        IronPulseTonalSurface(
-                            onClick = {
-                                onSelectStyle(style)
-                                replayTick += 1
-                            },
-                            shape = tokens.subtleCardShape,
-                            baseColor = cardColor,
-                            pressedScale = 0.96f,
-                            border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, cardBorder),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("anim_style_card_${style.wireValue}")
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 11.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = style.tag(lang),
-                                        fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) tokens.accentTextColor else tokens.mutedTextColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) tokens.accentColor else tokens.wellBg
-                                            )
-                                            .border(
-                                                1.dp,
-                                                if (isSelected) tokens.accentColor else tokens.subtleBorderColor,
-                                                CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isSelected) {
-                                            ThemedIcon(
-                                                icon = IronPulseIcon.CHECK,
-                                                contentDescription = null,
-                                                tint = tokens.onAccentColor,
-                                                size = 10.dp
-                                            )
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = style.title(lang),
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = style.subtitle(lang),
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 14.sp,
-                                    color = tokens.mutedTextColor,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun ColorPairTemplatesCard(
@@ -3049,8 +2673,8 @@ private fun MedalAnimationPreviewCard(
                 )
                 Text(
                     text = lang.t(
-                        "Uji medali 3D berputar 5 detik, kilau cahaya, konfeti & melesat ke Riwayat.",
-                        "Test the 5-second 3D spinning medal, light rays, confetti & flight to History."
+                        "Uji tampilan medali baru dengan kilau halus dan muncul pegas cepat.",
+                        "Preview the smooth medal shimmer and crisp spring reveal."
                     ),
                     fontSize = 11.5.sp,
                     color = tokens.palette.onSurfaceVariant
@@ -3087,10 +2711,7 @@ private fun MedalAnimationPreviewCard(
                     shape = tokens.subtleCardShape,
                     baseColor = if (isSelected) lerp(tokens.controlBg, tokens.accentColor, 0.16f) else tokens.wellBg,
                     pressedScale = 0.96f,
-                    border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) tokens.accentColor else tokens.subtleBorderColor
-                    ),
+                    border = null,
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 56.dp)
@@ -3107,7 +2728,7 @@ private fun MedalAnimationPreviewCard(
                             tier = tier,
                             size = 28.dp,
                             shineEnabled = isSelected,
-                            ambientFloat3D = isSelected
+                            ambientFloat3D = false
                         )
                         Text(
                             text = tier.shortLabel(lang),

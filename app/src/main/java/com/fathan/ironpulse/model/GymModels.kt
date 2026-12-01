@@ -120,22 +120,13 @@ enum class ThemeAnimationStyle(
     val tagEn: String
 ) {
     SILK_GLIDE(
-        wireValue = "silk-glide",
-        titleId = "Silk Glide",
-        titleEn = "Silk Glide",
-        subtitleId = "Geser horizontal seimbang dan halus di seluruh layar.",
-        subtitleEn = "Balanced horizontal glide with silky damped settles.",
-        tagId = "Halus Mengalir",
-        tagEn = "Horizontal"
-    ),
-    ELASTIC_POP(
-        wireValue = "elastic-pop",
-        titleId = "Elastic Pop",
-        titleEn = "Elastic Pop",
-        subtitleId = "Naik-turun vertikal dengan pantulan pegas kenyal di UI & maskot.",
-        subtitleEn = "Vertical elevator slide with playful rubbery spring overshoot.",
-        tagId = "Kenyal Dinamis",
-        tagEn = "Vertical Pop"
+        wireValue = "fluid",
+        titleId = "Fluid Horizontal",
+        titleEn = "Fluid Horizontal",
+        subtitleId = "Transisi geser horizontal yang tenang, halus, dan cepat di semua elemen.",
+        subtitleEn = "Calm, silky horizontal glide across all tabs, cards, and controls.",
+        tagId = "Fluid",
+        tagEn = "Fluid"
     );
 
     fun title(lang: AppLanguage): String = lang.t(titleId, titleEn)
@@ -143,15 +134,7 @@ enum class ThemeAnimationStyle(
     fun tag(lang: AppLanguage): String = lang.t(tagId, tagEn)
 
     companion object {
-        fun fromWire(raw: String?): ThemeAnimationStyle = when (raw) {
-            ELASTIC_POP.wireValue,
-            "elastic-bounce",
-            "ubuntu-dock",
-            "flip-3d",
-            "velocity-flip",
-            "aero-crystal" -> ELASTIC_POP
-            else -> SILK_GLIDE
-        }
+        fun fromWire(raw: String?): ThemeAnimationStyle = SILK_GLIDE
     }
 }
 

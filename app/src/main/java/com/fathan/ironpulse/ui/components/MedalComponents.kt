@@ -189,22 +189,19 @@ fun ProceduralMedalEmblem(
     val noAnim = tokens.performance.noAnimations
     val suppressGlow = tokens.performance.noAmbientGlow
     val runShine = shineEnabled && tier != MedalTier.NONE && !noAnim && tabActive && tabSettled
-    val runFloat3D = ambientFloat3D && runShine
 
     val staticSweep = remember { mutableFloatStateOf(0.35f) }
     val staticZero = remember { mutableFloatStateOf(0f) }
 
     val sweepState: State<Float>
     val pulseState: State<Float>
-    val rayAngleState: State<Float>
-    val floatPhaseState: State<Float>
     if (runShine) {
         val infinite = rememberInfiniteTransition(label = "medalShineInfinite")
         sweepState = infinite.animateFloat(
             initialValue = -0.35f,
             targetValue = 1.35f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "medalSweep"
@@ -213,38 +210,14 @@ fun ProceduralMedalEmblem(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "medalPulse"
         )
-        rayAngleState = infinite.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 15000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "medalRays"
-        )
-        floatPhaseState = if (runFloat3D) {
-            infinite.animateFloat(
-                initialValue = 0f,
-                targetValue = (2.0 * PI).toFloat(),
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 4400, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "medalFloat3D"
-            )
-        } else {
-            staticZero
-        }
     } else {
         sweepState = staticSweep
         pulseState = staticZero
-        rayAngleState = staticZero
-        floatPhaseState = staticZero
     }
 
     val burstAnim = remember { Animatable(0f) }
@@ -253,7 +226,7 @@ fun ProceduralMedalEmblem(
             burstAnim.snapTo(0.01f)
             burstAnim.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 880, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
             )
             burstAnim.snapTo(0f)
         }
@@ -261,13 +234,15 @@ fun ProceduralMedalEmblem(
 
     val pal = remember(tier) { resolveMedalPalette(tier) }
     val density = LocalDensity.current.density
-    val floatPhase = floatPhaseState.value
     val burst = burstAnim.value
-    val reboundWave = if (burst > 0.005f) sin(burst * 3f * PI).toFloat() * (1f - burst) else 0f
-    val effectiveYaw = yawDegrees + (if (runFloat3D) sin(floatPhase) * 10.5f else 0f) + reboundWave * 28f
-    val effectivePitch = pitchDegrees + (if (runFloat3D) cos(floatPhase * 1.2f) * 6.5f else 0f) + reboundWave * 14f
-    val effectiveRoll = rollDegrees + (if (runFloat3D) sin(floatPhase * 0.8f) * 2.2f else 0f) + reboundWave * 6f
-    val reboundScale = 1f + reboundWave * 0.08f
+    val effectiveYaw = yawDegrees
+    val effectivePitch = pitchDegrees
+    val effectiveRoll = rollDegrees
+    val pulseScale = if (burst > 0.005f) {
+        1f + sin(burst * PI).toFloat() * 0.06f
+    } else {
+        1f
+    }
 
     Box(
         modifier = modifier
@@ -276,8 +251,8 @@ fun ProceduralMedalEmblem(
                 cameraDistance = 14f * density
                 rotationX = (effectivePitch * 0.58f).coerceIn(-36f, 36f)
                 rotationZ = effectiveRoll
-                scaleX = reboundScale
-                scaleY = reboundScale
+                scaleX = pulseScale
+                scaleY = pulseScale
             },
         contentAlignment = Alignment.Center
     ) {
@@ -327,14 +302,14 @@ fun ProceduralMedalEmblem(
                 return@Canvas
             }
 
-            // 1. Soft aura & refined ambient rays behind the sculpted 3D coin
+            // 1. Soft calm radial aura behind the sculpted medal
             if (!suppressGlow) {
-                val auraR = coinR * (1.62f + pulse * 0.14f)
+                val auraR = coinR * (1.52f + pulse * 0.08f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            pal.auraGlow.copy(alpha = 0.30f + pulse * 0.12f),
-                            pal.auraGlow.copy(alpha = 0.08f),
+                            pal.auraGlow.copy(alpha = 0.24f + pulse * 0.08f),
+                            pal.auraGlow.copy(alpha = 0.06f),
                             Color.Transparent
                         ),
                         center = center,
@@ -343,37 +318,6 @@ fun ProceduralMedalEmblem(
                     radius = auraR,
                     center = center
                 )
-
-                rotate(degrees = rayAngleState.value, pivot = center) {
-                    val rayCount = 8
-                    for (i in 0 until rayCount) {
-                        val angleRad = (i * (360f / rayCount)) * (PI / 180.0)
-                        val rInner = coinR * 1.06f
-                        val rOuter = coinR * (1.42f + (i % 2) * 0.16f)
-                        val startPt = Offset(
-                            center.x + (cos(angleRad) * rInner).toFloat(),
-                            center.y + (sin(angleRad) * rInner).toFloat()
-                        )
-                        val endPt = Offset(
-                            center.x + (cos(angleRad) * rOuter).toFloat(),
-                            center.y + (sin(angleRad) * rOuter).toFloat()
-                        )
-                        drawLine(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    pal.rimHighlight.copy(alpha = 0.24f + pulse * 0.12f),
-                                    Color.Transparent
-                                ),
-                                start = startPt,
-                                end = endPt
-                            ),
-                            start = startPt,
-                            end = endPt,
-                            strokeWidth = 1.6.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-                }
             }
 
             // Compute 3D yaw & pitch projection + extruded coin thickness
@@ -742,51 +686,16 @@ fun ProceduralMedalEmblem(
                 }
             }
 
-            // 7. Twinkling rim sparkles (anchored gently outside rotated silhouette)
-            if (runShine && !suppressGlow) {
-                val sparkleAlpha = (0.35f + pulse * 0.65f).coerceIn(0f, 1f)
-                drawFourPointSparkle(
-                    center = Offset(center.x + coinR * 0.80f * faceScaleX + frontShiftX, center.y - coinR * 0.64f),
-                    radius = coinR * (0.13f + pulse * 0.07f),
-                    color = Color.White.copy(alpha = sparkleAlpha)
-                )
-                drawFourPointSparkle(
-                    center = Offset(center.x - coinR * 0.82f * faceScaleX + frontShiftX, center.y + coinR * 0.58f),
-                    radius = coinR * (0.10f + (1f - pulse) * 0.06f),
-                    color = pal.rimHighlight.copy(alpha = 0.35f + (1f - pulse) * 0.55f)
-                )
-            }
-
-            // 8. Landing Arrival Shockwave + Sparkle Burst
-            if (burst > 0f) {
+            // 7. Soft single expanding halo ring on arrival/unlock burst
+            if (burst > 0f && !suppressGlow) {
                 val burstAlpha = (1f - burst).coerceIn(0f, 1f)
-                val shockR = coinR * (1.0f + burst * 0.95f)
+                val shockR = coinR * (1.02f + burst * 0.68f)
                 drawCircle(
-                    color = pal.auraGlow.copy(alpha = burstAlpha * 0.85f),
+                    color = pal.auraGlow.copy(alpha = burstAlpha * 0.55f),
                     radius = shockR,
                     center = center,
-                    style = Stroke(width = (3.4f * (1f - burst * 0.6f)).dp.toPx())
+                    style = Stroke(width = (2.4f * (1f - burst * 0.5f)).dp.toPx())
                 )
-                drawCircle(
-                    color = Color.White.copy(alpha = burstAlpha * 0.65f),
-                    radius = coinR * (0.95f + burst * 0.55f),
-                    center = center,
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
-                val particleCount = 10
-                for (i in 0 until particleCount) {
-                    val ang = (i * (360f / particleCount) + 18f) * (PI / 180.0)
-                    val dist = coinR * (0.85f + burst * 0.95f)
-                    val pCenter = Offset(
-                        center.x + (cos(ang) * dist).toFloat(),
-                        center.y + (sin(ang) * dist).toFloat()
-                    )
-                    drawFourPointSparkle(
-                        center = pCenter,
-                        radius = coinR * 0.14f * (1f - burst * 0.5f),
-                        color = (if (i % 2 == 0) Color.White else pal.auraGlow).copy(alpha = burstAlpha)
-                    )
-                }
             }
         }
     }
@@ -906,26 +815,6 @@ private fun DrawScope.drawFacetedStarCrest(
     }
 }
 
-private fun DrawScope.drawFourPointSparkle(
-    center: Offset,
-    radius: Float,
-    color: Color
-) {
-    val inner = radius * 0.24f
-    val path = Path().apply {
-        moveTo(center.x, center.y - radius)
-        lineTo(center.x + inner, center.y - inner)
-        lineTo(center.x + radius, center.y)
-        lineTo(center.x + inner, center.y + inner)
-        lineTo(center.x, center.y + radius)
-        lineTo(center.x - inner, center.y + inner)
-        lineTo(center.x - radius, center.y)
-        lineTo(center.x - inner, center.y - inner)
-        close()
-    }
-    drawPath(path, color)
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Interactive3DMedalEmblem(
@@ -938,9 +827,9 @@ fun Interactive3DMedalEmblem(
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
     val scope = rememberCoroutineScope()
-    val touchYaw = remember { Animatable(0f) }
-    val touchPitch = remember { Animatable(0f) }
-    val tapSpin = remember { Animatable(0f) }
+    val touchTiltX = remember { Animatable(0f) }
+    val touchTiltY = remember { Animatable(0f) }
+    var tapBurstTick by remember { mutableIntStateOf(0) }
 
     Box(
         modifier = modifier
@@ -952,32 +841,30 @@ fun Interactive3DMedalEmblem(
                                 onDrag = { change, dragAmount ->
                                     change.consume()
                                     scope.launch {
-                                        touchYaw.snapTo(touchYaw.value + dragAmount.x * 1.15f)
-                                        touchPitch.snapTo((touchPitch.value - dragAmount.y * 0.55f).coerceIn(-34f, 34f))
+                                        touchTiltX.snapTo((touchTiltX.value + dragAmount.x * 0.35f).coerceIn(-18f, 18f))
+                                        touchTiltY.snapTo((touchTiltY.value - dragAmount.y * 0.35f).coerceIn(-18f, 18f))
                                     }
                                 },
                                 onDragEnd = {
                                     scope.launch {
-                                        val nearestTurn = kotlin.math.round(touchYaw.value / 360f) * 360f
                                         launch {
-                                            touchYaw.animateTo(
-                                                targetValue = nearestTurn,
-                                                animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow)
+                                            touchTiltX.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
                                             )
-                                            touchYaw.snapTo(0f)
                                         }
                                         launch {
-                                            touchPitch.animateTo(
+                                            touchTiltY.animateTo(
                                                 targetValue = 0f,
-                                                animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow)
+                                                animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
                                             )
                                         }
                                     }
                                 },
                                 onDragCancel = {
                                     scope.launch {
-                                        launch { touchYaw.animateTo(0f, spring()) }
-                                        launch { touchPitch.animateTo(0f, spring()) }
+                                        launch { touchTiltX.animateTo(0f, spring()) }
+                                        launch { touchTiltY.animateTo(0f, spring()) }
                                     }
                                 }
                             )
@@ -985,20 +872,7 @@ fun Interactive3DMedalEmblem(
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = {
-                                scope.launch {
-                                    val start = tapSpin.value % 360f
-                                    tapSpin.snapTo(start)
-                                    tapSpin.animateTo(
-                                        targetValue = start + 360f,
-                                        animationSpec = tween(
-                                            durationMillis = 820,
-                                            easing = CubicBezierEasing(0.14f, 0.88f, 0.24f, 1.0f)
-                                        )
-                                    )
-                                    tapSpin.snapTo(0f)
-                                }
-                            }
+                            onClick = { tapBurstTick += 1 }
                         )
                 } else {
                     Modifier
@@ -1010,10 +884,10 @@ fun Interactive3DMedalEmblem(
             tier = tier,
             size = size,
             shineEnabled = shineEnabled,
-            landingBurstTick = landingBurstTick,
-            yawDegrees = touchYaw.value + tapSpin.value,
-            pitchDegrees = touchPitch.value,
-            ambientFloat3D = true
+            landingBurstTick = landingBurstTick + tapBurstTick,
+            yawDegrees = touchTiltX.value,
+            pitchDegrees = touchTiltY.value,
+            ambientFloat3D = false
         )
     }
 }
@@ -1281,111 +1155,51 @@ fun MedalUnlockCelebrationOverlay(
     val pal = remember(event.tier) { resolveMedalPalette(event.tier) }
     val sourceOffsetHolder = remember { mutableListOf(Offset.Zero) }
 
-    val medalPopScale = remember { Animatable(if (noAnim) 1f else 0.34f) }
-    val medalSpinY = remember { Animatable(0f) }
-    val medalPitchX = remember { Animatable(0f) }
-    val medalRollZ = remember { Animatable(0f) }
-    val shockwaveProgress = remember { Animatable(if (noAnim) 1f else 0f) }
-    val showcaseFade = remember { Animatable(if (noAnim) 1f else 0f) }
-    var remainingSeconds by remember(event) { mutableIntStateOf(5) }
-    val hasTriggeredFlight = remember(event) { booleanArrayOf(false) }
+    val overlayFade = remember { Animatable(if (noAnim) 1f else 0f) }
+    val cardScale = remember { Animatable(if (noAnim) 1f else 0.90f) }
+    val medalPopScale = remember { Animatable(if (noAnim) 1f else 0.82f) }
+    var burstTick by remember(event) { mutableIntStateOf(0) }
+    val hasDismissed = remember(event) { booleanArrayOf(false) }
 
-    val triggerFlight = {
-        if (!hasTriggeredFlight[0]) {
-            hasTriggeredFlight[0] = true
-            onStartFlightToHistory(sourceOffsetHolder.firstOrNull() ?: Offset.Zero)
+    val triggerDismiss: () -> Unit = {
+        if (!hasDismissed[0]) {
+            hasDismissed[0] = true
+            if (event.isPreview && onDismissPreview != null) {
+                onDismissPreview()
+            } else {
+                onStartFlightToHistory(sourceOffsetHolder.firstOrNull() ?: Offset.Zero)
+            }
         }
     }
 
     LaunchedEffect(event, noAnim) {
-        remainingSeconds = 5
         if (!noAnim) {
-            showcaseFade.snapTo(0f)
-            medalPopScale.snapTo(0.34f)
-            medalSpinY.snapTo(0f)
-            medalPitchX.snapTo(20f)
-            medalRollZ.snapTo(-10f)
-            shockwaveProgress.snapTo(0f)
+            overlayFade.snapTo(0f)
+            cardScale.snapTo(0.90f)
+            medalPopScale.snapTo(0.82f)
+            burstTick = 1
             coroutineScope {
                 launch {
-                    showcaseFade.animateTo(1f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                    overlayFade.animateTo(1f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    cardScale.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(dampingRatio = 0.86f, stiffness = 580f)
+                    )
                 }
                 launch {
                     medalPopScale.animateTo(
-                        targetValue = 1.0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.56f,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
+                        targetValue = 1f,
+                        animationSpec = spring(dampingRatio = 0.76f, stiffness = 520f)
                     )
-                }
-                launch {
-                    shockwaveProgress.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing))
-                }
-                launch {
-                    // Fast initial 3D spin that decelerates smoothly and faces cleanly forward
-                    delay(140L)
-                    medalSpinY.animateTo(
-                        targetValue = 1440f,
-                        animationSpec = tween(
-                            durationMillis = 4280,
-                            easing = CubicBezierEasing(0.10f, 0.94f, 0.22f, 1.0f)
-                        )
-                    )
-                }
-                launch {
-                    medalPitchX.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(
-                            durationMillis = 3900,
-                            easing = CubicBezierEasing(0.16f, 0.88f, 0.28f, 1.0f)
-                        )
-                    )
-                }
-                launch {
-                    medalRollZ.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(
-                            durationMillis = 3400,
-                            easing = FastOutSlowInEasing
-                        )
-                    )
-                }
-                launch {
-                    for (sec in 5 downTo 1) {
-                        remainingSeconds = sec
-                        delay(1000L)
-                    }
                 }
             }
         } else {
-            showcaseFade.snapTo(1f)
+            overlayFade.snapTo(1f)
+            cardScale.snapTo(1f)
             medalPopScale.snapTo(1f)
-            medalSpinY.snapTo(0f)
-            medalPitchX.snapTo(0f)
-            medalRollZ.snapTo(0f)
-            shockwaveProgress.snapTo(1f)
-            for (sec in 5 downTo 1) {
-                remainingSeconds = sec
-                delay(1000L)
-            }
         }
-        triggerFlight()
-    }
-
-    val ambientTick = if (!noAnim) {
-        val inf = rememberInfiniteTransition(label = "medalShowcaseAmbient")
-        inf.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 4800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "showcaseAmbientTick"
-        )
-    } else {
-        remember { mutableFloatStateOf(0.25f) }
     }
 
     val celebrateMascot = remember(mascot) {
@@ -1395,323 +1209,183 @@ fun MedalUnlockCelebrationOverlay(
         )
     }
 
-    // Lock Back during the full 5-second showcase on normal unlocks; only preview allows closing early.
     BackHandler(enabled = true) {
-        if (event.isPreview && onDismissPreview != null) {
-            onDismissPreview()
-        }
+        triggerDismiss()
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = showcaseFade.value }
+            .graphicsLayer { alpha = overlayFade.value }
+            .background(Color(0x9906080D))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = {}
+                onClick = triggerDismiss
             )
             .statusBarsPadding()
             .navigationBarsPadding()
+            .padding(horizontal = 24.dp)
             .testTag("medal_unlock_celebration_overlay"),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle radial spotlight backdrop + rotating light rays + shockwave + celebratory confetti
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width * 0.5f, size.height * 0.44f)
-            val spotRadius = size.maxDimension * 0.68f
-            drawRect(Color(0x9607090F))
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        pal.auraGlow.copy(alpha = 0.28f),
-                        pal.faceMid.copy(alpha = 0.14f),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = spotRadius
-                ),
-                radius = spotRadius,
-                center = center
-            )
-
-            val tick = ambientTick.value
-            if (!tokens.performance.noAmbientGlow && !noAnim) {
-                // Delicate rotating light beams behind the 3D extruded coin
-                val rayCount = 12
-                val baseAngle = tick * 360f
-                val beamLen = 178.dp.toPx()
-                for (r in 0 until rayCount) {
-                    val deg = baseAngle + r * (360f / rayCount)
-                    val rad = Math.toRadians(deg.toDouble())
-                    val end = Offset(
-                        x = center.x + (cos(rad) * beamLen).toFloat(),
-                        y = center.y + (sin(rad) * beamLen).toFloat()
-                    )
-                    drawLine(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                pal.auraGlow.copy(alpha = if (r % 2 == 0) 0.30f else 0.14f),
-                                Color.Transparent
-                            ),
-                            start = center,
-                            end = end
-                        ),
-                        start = center,
-                        end = end,
-                        strokeWidth = (if (r % 2 == 0) 6.dp else 3.dp).toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
-
-                // Expanding burst shockwave ring on impact
-                val sw = shockwaveProgress.value
-                if (sw in 0.01f..0.99f) {
-                    drawCircle(
-                        color = pal.rimHighlight.copy(alpha = (1f - sw) * 0.65f),
-                        radius = 48.dp.toPx() + sw * 136.dp.toPx(),
-                        center = center,
-                        style = Stroke(width = ((1f - sw) * 5.dp.toPx()).coerceAtLeast(1f))
-                    )
-                }
-
-                // Celebratory confetti & 4-point sparkles showering across viewport
-                val particles = 38
-                for (i in 0 until particles) {
-                    val xFrac = ((i * 37 + 13) % 100) / 100f
-                    val yBase = ((i * 23) % 100) / 100f
-                    val yFrac = (yBase + tick * (1.05f + (i % 4) * 0.16f)) % 1f
-                    val sway = sin((tick * 2f * PI + i * 0.75).toDouble()).toFloat() * 20.dp.toPx()
-                    val pos = Offset(size.width * xFrac + sway, size.height * yFrac)
-                    val col = when (i % 4) {
-                        0 -> pal.auraGlow
-                        1 -> Color.White
-                        2 -> tokens.accentColor
-                        else -> pal.rimHighlight
-                    }.copy(alpha = 0.86f)
-                    when (i % 3) {
-                        0 -> drawFourPointSparkle(pos, (4.8f + (i % 3) * 1.8f).dp.toPx(), col)
-                        1 -> rotate(degrees = (tick * 420f + i * 28f), pivot = pos) {
-                            drawRect(
-                                color = col,
-                                topLeft = Offset(pos.x - 4.5.dp.toPx(), pos.y - 2.dp.toPx()),
-                                size = Size(9.dp.toPx(), 4.dp.toPx())
-                            )
-                        }
-                        else -> drawCircle(col, radius = (2.8f + (i % 2) * 1.6f).dp.toPx(), center = pos)
-                    }
-                }
-            }
-        }
-
-        // Top-right close chip strictly in Settings preview mode
-        if (event.isPreview && onDismissPreview != null) {
-            IronPulseTonalSurface(
-                onClick = onDismissPreview,
-                shape = RoundedCornerShape(999.dp),
-                baseColor = Color(0xCC12151C),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .testTag("medal_preview_close_button")
-            ) {
-                Text(
-                    text = lang.t("Tutup", "Close"),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-        }
-
-        // Center-stage floating typography + 3D spinning medal + cheering Pulse mascot (zero dialog card)
-        Column(
+        IronPulseTonalSurface(
+            shape = RoundedCornerShape(28.dp),
+            baseColor = tokens.palette.surfaceContainerHigh,
+            border = null,
             modifier = Modifier
-                .widthIn(max = 420.dp)
+                .widthIn(max = 380.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .graphicsLayer {
+                    scaleX = cardScale.value
+                    scaleY = cardScale.value
+                }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = triggerDismiss
+                )
         ) {
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(pal.auraGlow.copy(alpha = 0.18f))
-                        .border(1.dp, pal.auraGlow.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .background(pal.auraGlow.copy(alpha = 0.14f))
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = if (event.isPreview) {
-                            lang.t("PRATINJAU MEDALI · ${formatShortMonthLabel(event.monthKey, lang)}", "MEDAL PREVIEW · ${formatShortMonthLabel(event.monthKey, lang)}")
+                            lang.t(
+                                "PRATINJAU MEDALI · ${formatShortMonthLabel(event.monthKey, lang)}",
+                                "MEDAL PREVIEW · ${formatShortMonthLabel(event.monthKey, lang)}"
+                            )
                         } else {
-                            lang.t("MEDALI BARU · ${formatShortMonthLabel(event.monthKey, lang)}", "NEW MEDAL · ${formatShortMonthLabel(event.monthKey, lang)}")
+                            lang.t(
+                                "MEDALI BARU · ${formatShortMonthLabel(event.monthKey, lang)}",
+                                "NEW MEDAL · ${formatShortMonthLabel(event.monthKey, lang)}"
+                            )
                         },
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.9.sp,
-                        color = pal.rimHighlight
+                        letterSpacing = 0.8.sp,
+                        color = pal.auraGlow
                     )
                 }
 
-                Text(
-                    text = event.tier.title(lang),
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = lang.t(
-                        "${event.verifiedDays} hari gym sah bulan ini",
-                        "${event.verifiedDays} verified gym days this month"
-                    ),
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.82f),
-                    textAlign = TextAlign.Center
-                )
-            }
+                Box(
+                    modifier = Modifier
+                        .size(144.dp)
+                        .graphicsLayer {
+                            scaleX = medalPopScale.value
+                            scaleY = medalPopScale.value
+                        }
+                        .onGloballyPositioned { coords ->
+                            val b = coords.boundsInRoot()
+                            sourceOffsetHolder.clear()
+                            sourceOffsetHolder.add(Offset(b.center.x, b.center.y))
+                        }
+                        .testTag("medal_3d_spinning_emblem"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ProceduralMedalEmblem(
+                        tier = event.tier,
+                        size = 136.dp,
+                        shineEnabled = true,
+                        landingBurstTick = burstTick,
+                        yawDegrees = 0f,
+                        pitchDegrees = 0f,
+                        rollDegrees = 0f,
+                        ambientFloat3D = false
+                    )
+                }
 
-            // Center extruded 3D spinning coin tracked for exact curved flight origin
-            Box(
-                modifier = Modifier
-                    .size(168.dp)
-                    .graphicsLayer {
-                        scaleX = medalPopScale.value
-                        scaleY = medalPopScale.value
-                    }
-                    .onGloballyPositioned { coords ->
-                        val b = coords.boundsInRoot()
-                        sourceOffsetHolder.clear()
-                        sourceOffsetHolder.add(Offset(b.center.x, b.center.y))
-                    }
-                    .testTag("medal_3d_spinning_emblem"),
-                contentAlignment = Alignment.Center
-            ) {
-                ProceduralMedalEmblem(
-                    tier = event.tier,
-                    size = 148.dp,
-                    shineEnabled = true,
-                    yawDegrees = medalSpinY.value,
-                    pitchDegrees = medalPitchX.value,
-                    rollDegrees = medalRollZ.value
-                )
-            }
-
-            // Cheering Pulse mascot + live 5-second countdown indicator
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xB811151E))
-                    .border(1.dp, pal.auraGlow.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                MascotOrbFace(
-                    mascot = celebrateMascot,
-                    eyeStateFlow = mascotEyeFlow,
-                    size = 48.dp,
-                    animActive = !noAnim
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = lang.t("Pulse ikut bersorak!", "Pulse is cheering!"),
-                        fontSize = 13.sp,
+                        text = event.tier.title(lang),
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
+                        color = tokens.palette.onSurface,
+                        textAlign = TextAlign.Center
                     )
                     Text(
                         text = lang.t(
-                            "Meluncur ke Riwayat dalam ${remainingSeconds}d...",
-                            "Flying to History in ${remainingSeconds}s..."
+                            "${event.verifiedDays} hari gym sah bulan ini",
+                            "${event.verifiedDays} verified gym days this month"
                         ),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = pal.rimHighlight,
-                        modifier = Modifier.testTag("medal_countdown_text")
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = tokens.palette.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(tokens.wellBg)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    MascotOrbFace(
+                        mascot = celebrateMascot,
+                        eyeStateFlow = mascotEyeFlow,
+                        size = 40.dp,
+                        animActive = !noAnim
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = lang.t("Pulse ikut bersorak!", "Pulse is cheering!"),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurface
+                        )
+                        Text(
+                            text = lang.t(
+                                "Ketuk layar untuk lanjut",
+                                "Tap anywhere to continue"
+                            ),
+                            fontSize = 11.5.sp,
+                            color = tokens.palette.onSurfaceVariant,
+                            modifier = Modifier.testTag("medal_countdown_text")
+                        )
+                    }
+                }
+
+                IronPulseButton(
+                    onClick = triggerDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (event.isPreview) tokens.controlBg else tokens.accentColor,
+                        contentColor = if (event.isPreview) tokens.palette.onSurface else tokens.onAccentColor
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(
+                            if (event.isPreview) "medal_preview_close_button"
+                            else "medal_unlock_continue_button"
+                        )
+                ) {
+                    Text(
+                        text = if (event.isPreview) {
+                            lang.t("Tutup", "Close")
+                        } else {
+                            lang.t("Lihat di Riwayat", "View in History")
+                        },
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun FlyingMedalOverlay(
-    tier: MedalTier,
-    startCenter: Offset,
-    targetCenter: Offset,
-    onFlightFinished: () -> Unit
-) {
-    val density = LocalDensity.current
-    val startSizeDp = 124.dp
-    val endSizeDp = 86.dp
-    val progress = remember { Animatable(0f) }
-
-    LaunchedEffect(startCenter, targetCenter) {
-        progress.snapTo(0f)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing)
-        )
-        onFlightFinished()
-    }
-
-    val p = progress.value
-    val curSizeDp = startSizeDp + (endSizeDp - startSizeDp) * p
-    val curSizePx = with(density) { curSizeDp.toPx() }
-    val resolvedTarget = if (targetCenter == Offset.Zero) {
-        Offset(startCenter.x * 0.45f, with(density) { 175.dp.toPx() })
-    } else {
-        targetCenter
-    }
-    // Parabolic arc lift mid-flight
-    val arcLiftPx = with(density) { 68.dp.toPx() } * sin(p * PI).toFloat()
-    val curX = startCenter.x + (resolvedTarget.x - startCenter.x) * p
-    val curY = startCenter.y + (resolvedTarget.y - startCenter.y) * p - arcLiftPx
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Soft sparkle trail behind flying medal
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val pal = resolveMedalPalette(tier)
-            for (i in 1..5) {
-                val tp = (p - i * 0.055f).coerceIn(0f, 1f)
-                val tLift = 68.dp.toPx() * sin(tp * PI).toFloat()
-                val tx = startCenter.x + (resolvedTarget.x - startCenter.x) * tp
-                val ty = startCenter.y + (resolvedTarget.y - startCenter.y) * tp - tLift
-                drawFourPointSparkle(
-                    center = Offset(tx, ty),
-                    radius = (12f - i * 1.8f).dp.toPx(),
-                    color = pal.auraGlow.copy(alpha = (0.78f - i * 0.14f) * (1f - p * 0.35f))
-                )
-            }
-        }
-
-        val flightYaw = p * 720f
-        val flightPitch = (sin(p * PI).toFloat() * 24f)
-        val flightRoll = (sin(p * PI).toFloat() * -14f)
-        ProceduralMedalEmblem(
-            tier = tier,
-            size = curSizeDp,
-            shineEnabled = true,
-            yawDegrees = flightYaw,
-            pitchDegrees = flightPitch,
-            rollDegrees = flightRoll,
-            modifier = Modifier.offset {
-                IntOffset(
-                    x = (curX - curSizePx * 0.5f).roundToInt(),
-                    y = (curY - curSizePx * 0.5f).roundToInt()
-                )
-            }
-        )
     }
 }
 

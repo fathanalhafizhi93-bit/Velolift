@@ -83,14 +83,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.StatsViewMode
 import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.ui.components.ActiveAlarmOverlay
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
 import com.fathan.ironpulse.ui.components.CooldownAlertModal
 import com.fathan.ironpulse.ui.components.FloatingMascotDock
-import com.fathan.ironpulse.ui.components.FlyingMedalOverlay
 import com.fathan.ironpulse.ui.components.IronPulseBottomNav
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseTopBar
@@ -100,7 +98,6 @@ import com.fathan.ironpulse.ui.components.MedalUnlockCelebrationOverlay
 import com.fathan.ironpulse.ui.components.NamePromptModal
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
 import com.fathan.ironpulse.ui.components.PulseMascotTutorialOverlay
-import com.fathan.ironpulse.ui.components.TabChoreography
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightRegistry
 import com.fathan.ironpulse.ui.screens.AuthScreen
@@ -230,8 +227,6 @@ fun IronPulseRoot(
                     val spotlightRegistry = remember { TutorialSpotlightRegistry() }
                     spotlightRegistry.active = state.tutorialOpen
                     val tourScrollScope = rememberCoroutineScope()
-                    var medalSlotTargetCenter by remember { mutableStateOf(Offset.Zero) }
-                    var flyingMedalState by remember { mutableStateOf<Pair<MedalTier, Offset>?>(null) }
                     var showExerciseLibraryScreen by remember { mutableStateOf(false) }
                     var activeStatsMode by remember { mutableStateOf(StatsViewMode.CHARTS_AND_PR) }
 
@@ -266,7 +261,6 @@ fun IronPulseRoot(
                         state.cooldownAlertTarget != null ||
                         state.activeTestAlarm != null ||
                         state.pendingMedalUnlock != null ||
-                        flyingMedalState != null ||
                         showExerciseLibraryScreen
 
                     val showFloatingMascotState = remember(
@@ -275,7 +269,6 @@ fun IronPulseRoot(
                         state.tutorialOpen,
                         state.activeTestAlarm,
                         state.pendingMedalUnlock,
-                        flyingMedalState,
                         showExerciseLibraryScreen,
                         todayListState
                     ) {
@@ -284,7 +277,6 @@ fun IronPulseRoot(
                                 state.tutorialOpen ||
                                 state.activeTestAlarm != null ||
                                 state.pendingMedalUnlock != null ||
-                                flyingMedalState != null ||
                                 showExerciseLibraryScreen
                             if (hiddenByModal) {
                                 false
@@ -399,7 +391,7 @@ fun IronPulseRoot(
                                             listState = historyListState,
                                             landingBurstTick = state.medalLandingBurstTick,
                                             liveSessionElapsedSecondsFlow = viewModel.liveSessionElapsedSecondsFlow,
-                                            onMedalSlotPositioned = { medalSlotTargetCenter = it }
+                                            onMedalSlotPositioned = {}
                                         )
 
                                         AppTab.STATS -> StatsScreen(
@@ -708,46 +700,24 @@ fun IronPulseRoot(
                             )
                         }
 
-                        // Monthly Medal Unlock Celebration + Flight to History Top Showcase
+                        // Monthly Medal Unlock Overlay -> smooth transition to History Showcase
                         val unlockEvent = state.pendingMedalUnlock
-                        if (unlockEvent != null && flyingMedalState == null) {
+                        if (unlockEvent != null) {
                             MedalUnlockCelebrationOverlay(
                                 event = unlockEvent,
                                 mascot = state.mascot,
                                 mascotEyeFlow = viewModel.mascotEyeFlow,
-                                onStartFlightToHistory = { sourceCenter ->
-                                    if (noAnim || sourceCenter == Offset.Zero) {
-                                        viewModel.confirmMedalUnlockAndFlyToHistory()
-                                        navigateToTab(AppTab.HISTORY)
-                                        tourScrollScope.launch {
-                                            historyListState.scrollToItem(0)
-                                            viewModel.triggerMedalLandingBurst()
-                                        }
-                                    } else {
-                                        flyingMedalState = unlockEvent.tier to sourceCenter
-                                        viewModel.confirmMedalUnlockAndFlyToHistory()
-                                        navigateToTab(AppTab.HISTORY)
-                                        tourScrollScope.launch {
-                                            historyListState.scrollToItem(0)
-                                        }
+                                onStartFlightToHistory = { _ ->
+                                    viewModel.confirmMedalUnlockAndFlyToHistory()
+                                    navigateToTab(AppTab.HISTORY)
+                                    tourScrollScope.launch {
+                                        historyListState.scrollToItem(0)
+                                        viewModel.triggerMedalLandingBurst()
                                     }
                                 },
                                 onDismissPreview = if (unlockEvent.isPreview) {
                                     { viewModel.dismissMedalUnlockPreview() }
                                 } else null
-                            )
-                        }
-
-                        val flight = flyingMedalState
-                        if (flight != null) {
-                            FlyingMedalOverlay(
-                                tier = flight.first,
-                                startCenter = flight.second,
-                                targetCenter = medalSlotTargetCenter,
-                                onFlightFinished = {
-                                    flyingMedalState = null
-                                    viewModel.triggerMedalLandingBurst()
-                                }
                             )
                         }
                     }
@@ -1029,31 +999,15 @@ internal fun PersistedTabStage(
                                     } else {
                                         placeable.placeWithLayer(0, 0) {
                                             alpha = 1f
-                                            when (motionSpec.tabChoreography) {
-                                                TabChoreography.HORIZONTAL_GLIDE -> {
-                                                    translationX = off * (w + gapPx)
-                                                    translationY = 0f
-                                                    scaleX = s
-                                                    scaleY = s
-                                                    rotationY = 0f
-                                                    transformOrigin = if (off >= 0f) {
-                                                        TransformOrigin(0f, 0.5f)
-                                                    } else {
-                                                        TransformOrigin(1f, 0.5f)
-                                                    }
-                                                }
-                                                TabChoreography.VERTICAL_ELASTIC -> {
-                                                    translationX = 0f
-                                                    translationY = off * (h + gapPx)
-                                                    scaleX = lerp(1f, 0.94f, absOff)
-                                                    scaleY = lerp(1f, 1.04f, absOff)
-                                                    rotationY = 0f
-                                                    transformOrigin = if (off >= 0f) {
-                                                        TransformOrigin(0.5f, 0f)
-                                                    } else {
-                                                        TransformOrigin(0.5f, 1f)
-                                                    }
-                                                }
+                                            translationX = off * (w + gapPx)
+                                            translationY = 0f
+                                            scaleX = s
+                                            scaleY = s
+                                            rotationY = 0f
+                                            transformOrigin = if (off >= 0f) {
+                                                TransformOrigin(0f, 0.5f)
+                                            } else {
+                                                TransformOrigin(1f, 0.5f)
                                             }
                                         }
                                     }
