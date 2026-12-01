@@ -27,6 +27,7 @@ import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.TodayMascot
 import com.fathan.ironpulse.ui.screens.HistoryScreen
+import com.fathan.ironpulse.ui.screens.StatsScreen
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
@@ -250,22 +251,35 @@ class MascotCoachAndSettingsTest {
                 )
             ) {
                 CompositionLocalProvider(LocalTabActive provides true) {
-                    HistoryScreen(
-                        state = uiState,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(),
-                        onStartTodayWorkout = {}
-                    )
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            HistoryScreen(
+                                state = uiState,
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(),
+                                onStartTodayWorkout = {}
+                            )
+                        }
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            StatsScreen(
+                                state = uiState,
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues()
+                            )
+                        }
+                    }
                 }
             }
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("history_mode_calendar").assertIsDisplayed()
-        composeRule.onNodeWithTag("history_mode_charts_pr").performClick()
-        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("history_monthly_medal_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("stats_mode_charts_pr").assertIsDisplayed()
         composeRule.onNodeWithTag("volume_trend_card").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("history_mode_muscle").performClick()
+        composeRule.onNodeWithTag("stats_mode_muscle").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("muscle_heatmap_card").assertIsDisplayed()
     }

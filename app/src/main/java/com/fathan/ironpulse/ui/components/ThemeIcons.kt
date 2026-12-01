@@ -32,6 +32,7 @@ enum class IronPulseIcon {
     TODAY,
     SCHEDULE,
     HISTORY,
+    STATS,
     EXERCISES,
     SETTINGS,
     INFO,
@@ -851,6 +852,17 @@ private fun DrawScope.drawSemanticGlyph(
             }
             drawPath(z1, style.primary, style = stroke)
             drawPath(z2, style.primary, style = thinStroke)
+        }
+
+        IronPulseIcon.STATS -> {
+            val cr = w * style.cornerScale * 0.55f
+            val baseY = h * 0.82f
+            drawLine(style.primary, Offset(w * 0.14f, baseY), Offset(w * 0.86f, baseY), style.strokeWidth * 0.85f, cap = style.cap)
+            // Three ascending bars with subtle wash fill on middle/tall bar
+            drawRoundRect(style.primary, Offset(w * 0.19f, h * 0.52f), Size(w * 0.15f, h * 0.30f), CornerRadius(cr, cr))
+            drawRoundRect(style.fillWash, Offset(w * 0.425f, h * 0.34f), Size(w * 0.15f, h * 0.48f), CornerRadius(cr, cr))
+            drawRoundRect(style.primary, Offset(w * 0.425f, h * 0.34f), Size(w * 0.15f, h * 0.48f), CornerRadius(cr, cr), style = thinStroke)
+            drawRoundRect(style.primary, Offset(w * 0.66f, h * 0.18f), Size(w * 0.15f, h * 0.64f), CornerRadius(cr, cr))
         }
 
         IronPulseIcon.MORE_VERT -> {

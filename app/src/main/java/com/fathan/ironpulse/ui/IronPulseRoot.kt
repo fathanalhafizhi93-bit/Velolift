@@ -83,8 +83,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fathan.ironpulse.model.HistoryViewMode
 import com.fathan.ironpulse.model.MedalTier
+import com.fathan.ironpulse.model.StatsViewMode
 import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.ui.components.ActiveAlarmOverlay
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
@@ -110,6 +110,7 @@ import com.fathan.ironpulse.ui.screens.HistoryScreen
 import com.fathan.ironpulse.ui.screens.ScheduleScreen
 import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
+import com.fathan.ironpulse.ui.screens.StatsScreen
 import com.fathan.ironpulse.ui.screens.TodayScreen
 import com.fathan.ironpulse.ui.screens.WorkoutScreen
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
@@ -220,6 +221,7 @@ fun IronPulseRoot(
                     val workoutListState = rememberLazyListState()
                     val scheduleListState = rememberLazyListState()
                     val historyListState = rememberLazyListState()
+                    val statsListState = rememberLazyListState()
                     val exercisesListState = rememberLazyListState()
                     val settingsSubTabListStates = remember {
                         (listOf("HUB") + SettingsCategory.entries.map { it.name }).associateWith { LazyListState() }
@@ -231,7 +233,7 @@ fun IronPulseRoot(
                     var medalSlotTargetCenter by remember { mutableStateOf(Offset.Zero) }
                     var flyingMedalState by remember { mutableStateOf<Pair<MedalTier, Offset>?>(null) }
                     var showExerciseLibraryScreen by remember { mutableStateOf(false) }
-                    var activeHistoryMode by remember { mutableStateOf(HistoryViewMode.CALENDAR) }
+                    var activeStatsMode by remember { mutableStateOf(StatsViewMode.CHARTS_AND_PR) }
 
                     var lastActiveTabForExercisesReset by remember { mutableStateOf(state.activeTab) }
                     LaunchedEffect(state.activeTab, state.selectedExerciseDayKey) {
@@ -247,10 +249,11 @@ fun IronPulseRoot(
                         state.activeTab,
                         showExerciseLibraryScreen,
                         activeSettingsCategory,
-                        activeHistoryMode
+                        activeStatsMode
                     ) {
                         val subView = when (state.activeTab) {
-                            AppTab.HISTORY -> activeHistoryMode.wireValue
+                            AppTab.HISTORY -> "calendar"
+                            AppTab.STATS -> activeStatsMode.wireValue
                             AppTab.EXERCISES -> if (showExerciseLibraryScreen) "library" else "day_exercises"
                             AppTab.SETTINGS -> activeSettingsCategory?.name ?: "HUB"
                             else -> null
@@ -302,6 +305,7 @@ fun IronPulseRoot(
                         AppTab.WORKOUT -> workoutListState
                         AppTab.SCHEDULE -> scheduleListState
                         AppTab.HISTORY -> historyListState
+                        AppTab.STATS -> statsListState
                         AppTab.EXERCISES -> exercisesListState
                         AppTab.SETTINGS -> settingsSubTabListStates[activeSettingsCategory?.name ?: "HUB"]
                     }
@@ -395,12 +399,18 @@ fun IronPulseRoot(
                                             listState = historyListState,
                                             landingBurstTick = state.medalLandingBurstTick,
                                             liveSessionElapsedSecondsFlow = viewModel.liveSessionElapsedSecondsFlow,
-                                            onMedalSlotPositioned = { medalSlotTargetCenter = it },
+                                            onMedalSlotPositioned = { medalSlotTargetCenter = it }
+                                        )
+
+                                        AppTab.STATS -> StatsScreen(
+                                            state = tabState,
+                                            contentPadding = innerPadding,
+                                            listState = statsListState,
                                             onSubModeChanged = { mode ->
-                                                activeHistoryMode = mode
-                                                if (state.activeTab == AppTab.HISTORY) {
+                                                activeStatsMode = mode
+                                                if (state.activeTab == AppTab.STATS) {
                                                     viewModel.reportMascotScreenContext(
-                                                        tab = AppTab.HISTORY,
+                                                        tab = AppTab.STATS,
                                                         subViewTag = mode.wireValue
                                                     )
                                                 }
@@ -659,6 +669,7 @@ fun IronPulseRoot(
                                             AppTab.SCHEDULE -> scheduleListState.scrollToItem(0)
                                             AppTab.EXERCISES -> exercisesListState.scrollToItem(0)
                                             AppTab.HISTORY -> historyListState.scrollToItem(0)
+                                            AppTab.STATS -> statsListState.scrollToItem(0)
                                             AppTab.SETTINGS -> {
                                                 activeSettingsCategory = null
                                                 settingsSubTabListStates["HUB"]?.scrollToItem(0)
@@ -887,6 +898,7 @@ internal fun PersistedTabStage(
             val warmOrder = listOf(
                 AppTab.SCHEDULE,
                 AppTab.HISTORY,
+                AppTab.STATS,
                 AppTab.EXERCISES,
                 AppTab.WORKOUT,
                 AppTab.SETTINGS

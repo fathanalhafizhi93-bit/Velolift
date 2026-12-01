@@ -110,6 +110,7 @@ enum class AppTab {
     WORKOUT,
     SCHEDULE,
     HISTORY,
+    STATS,
     EXERCISES,
     SETTINGS
 }
@@ -1301,7 +1302,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             haptics.tabSwitch()
         }
         _activeTab.value = tab
-        if (tab != AppTab.HISTORY && tab != AppTab.SETTINGS && tab != AppTab.EXERCISES) {
+        if (tab != AppTab.HISTORY && tab != AppTab.STATS && tab != AppTab.SETTINGS && tab != AppTab.EXERCISES) {
             reportMascotScreenContext(tab, subViewTag = null)
         }
     }

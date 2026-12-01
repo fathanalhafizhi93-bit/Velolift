@@ -49,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -93,8 +92,8 @@ fun ScheduleTopProgramStrip(
             .fillMaxWidth()
             .testTag("schedule_top_program_strip")
             .ironGlassSurface(tokens)
-            .padding(vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Header Row: Section title + Quick Save button
         Row(
@@ -238,8 +237,8 @@ private fun ScheduleStripCard(
 
     val borderCol = when {
         isActive -> tokens.accentColor
-        isOfficial -> tokens.surfaceBorderColor
-        else -> tokens.phaseTokens.accent.copy(alpha = 0.42f)
+        isOfficial -> tokens.subtleBorderColor
+        else -> tokens.phaseTokens.accent.copy(alpha = 0.28f)
     }
     val containerCol = when {
         isActive -> tokens.accentColor.copy(alpha = 0.14f)
@@ -259,7 +258,7 @@ private fun ScheduleStripCard(
         baseColor = containerCol,
         isAccent = isActive,
         pressedScale = 0.97f,
-        border = BorderStroke(if (isActive) 1.5.dp else 1.dp, borderCol),
+        border = BorderStroke(if (isActive) 1.35.dp else 0.75.dp, borderCol),
         modifier = Modifier
             .width(172.dp)
             .testTag(testTagName)
@@ -318,7 +317,7 @@ private fun ScheduleStripCard(
 
                 Text(
                     text = daysBadge,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = tokens.mutedTextColor
@@ -731,7 +730,7 @@ fun ScheduleProgramPreviewSheet(
                                     ) {
                                         Text(
                                             text = day.shortLabel(lang),
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = tokens.fontPack.monoFont,
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = if (isGym) tokens.accentTextColor else tokens.mutedTextColor,
@@ -754,7 +753,7 @@ fun ScheduleProgramPreviewSheet(
                                     } else {
                                         lang.t("Istirahat", "Rest")
                                     },
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = tokens.fontPack.monoFont,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (isGym) tokens.accentColor else tokens.mutedTextColor

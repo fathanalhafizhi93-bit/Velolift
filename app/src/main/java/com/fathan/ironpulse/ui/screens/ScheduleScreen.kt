@@ -59,7 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,10 +127,10 @@ fun ScheduleScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 14.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
@@ -164,8 +163,8 @@ fun ScheduleScreen(
                         .fillMaxWidth()
                         .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                         .ironGlassSurface(tokens)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
                         text = lang.t("JADWAL MINGGUAN", "WEEKLY SPLIT"),
@@ -452,8 +451,8 @@ private fun DayScheduleCard(
             .fillMaxWidth()
             .testTag("schedule_day_card_${day.key}")
             .ironGlassSurface(tokens, subtle = !sched.isGymDay)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(if (sched.isGymDay) 18.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Row 1: Day Title + Today tag + Gym Day Toggle + Exercises link
         Row(
@@ -514,7 +513,7 @@ private fun DayScheduleCard(
                     shape = RoundedCornerShape(10.dp),
                     baseColor = if (sched.isGymDay) tokens.accentColor else tokens.controlBg,
                     isAccent = sched.isGymDay,
-                    border = if (sched.isGymDay) null else BorderStroke(1.dp, tokens.subtleBorderColor),
+                    border = if (sched.isGymDay) null else BorderStroke(0.75.dp, tokens.subtleBorderColor),
                     modifier = Modifier.testTag("schedule_toggle_gym_day_${day.key}")
                 ) {
                     Text(
@@ -533,7 +532,7 @@ private fun DayScheduleCard(
                         onClick = onOpenExercises,
                         shape = RoundedCornerShape(10.dp),
                         baseColor = tokens.controlBg,
-                        border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                        border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
                         modifier = Modifier.testTag("schedule_open_exercises_${day.key}")
                     ) {
                         Row(
@@ -622,9 +621,9 @@ private fun DayScheduleCard(
                     IronPulseTonalSurface(
                         onClick = onStartEditingFocus,
                         shape = tokens.inputShape,
-                        baseColor = tokens.wellBg,
+                        baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.72f else 0.78f),
                         pressedScale = 0.985f,
-                        border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                        border = null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("schedule_focus_edit_${day.key}")
@@ -681,12 +680,12 @@ private fun DayScheduleCard(
                         IronPulseTonalSurface(
                             onClick = onOpenTimePicker,
                             shape = tokens.inputShape,
-                            baseColor = tokens.wellBg,
-                            border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                            baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.72f else 0.78f),
+                            border = null,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("schedule_alarm_time_${day.key}"),
-                            visualModifier = Modifier.height(46.dp)
+                            visualModifier = Modifier.height(48.dp)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp),
@@ -701,8 +700,8 @@ private fun DayScheduleCard(
                                 )
                                 Text(
                                     text = GymModelHelpers.formatAlarmTime(sched.alarmTime, tokens.clockFormat, lang),
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 13.5.sp,
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.palette.onSurface,
                                     maxLines = 1,
@@ -716,12 +715,13 @@ private fun DayScheduleCard(
                             shape = tokens.inputShape,
                             baseColor = if (sched.alarmEnabled) tokens.accentColor.copy(alpha = 0.16f) else tokens.controlBg,
                             isAccent = sched.alarmEnabled,
-                            border = BorderStroke(
-                                1.dp,
-                                if (sched.alarmEnabled) tokens.accentColor.copy(alpha = 0.5f) else tokens.subtleBorderColor
-                            ),
+                            border = if (sched.alarmEnabled) {
+                                BorderStroke(0.85.dp, tokens.accentColor.copy(alpha = 0.45f))
+                            } else {
+                                null
+                            },
                             modifier = Modifier.testTag("schedule_alarm_toggle_${day.key}"),
-                            visualModifier = Modifier.size(46.dp)
+                            visualModifier = Modifier.size(48.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 ThemedIcon(
@@ -754,12 +754,12 @@ private fun DayScheduleCard(
                         IronPulseTonalSurface(
                             onClick = { ringtoneMenuOpen = true },
                             shape = tokens.inputShape,
-                            baseColor = tokens.wellBg,
-                            border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                            baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.72f else 0.78f),
+                            border = null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("schedule_ringtone_${day.key}"),
-                            visualModifier = Modifier.height(46.dp)
+                            visualModifier = Modifier.height(48.dp)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp),

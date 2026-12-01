@@ -157,10 +157,10 @@ fun ExercisesScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 12.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
@@ -174,9 +174,9 @@ fun ExercisesScreen(
                         .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
                         .tutorialSpotlightTarget(TutorialSpotlightTarget.EXERCISES_HEADER)
                         .ironGlassSurface(tokens)
-                        .padding(14.dp)
+                        .padding(18.dp)
                         .testTag("exercises_day_card"),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -247,7 +247,7 @@ fun ExercisesScreen(
                             ),
                             modifier = Modifier
                                 .weight(1.2f)
-                                .height(46.dp)
+                                .height(48.dp)
                                 .testTag("open_exercise_library_button"),
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
@@ -267,10 +267,10 @@ fun ExercisesScreen(
                         IronPulseOutlinedButton(
                             onClick = { showCreateCustomModal = true },
                             shape = tokens.buttonShape,
-                            border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+                            border = BorderStroke(0.85.dp, tokens.subtleBorderColor),
                             modifier = Modifier
                                 .weight(0.9f)
-                                .height(46.dp)
+                                .height(48.dp)
                                 .testTag("open_custom_exercise_button"),
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
@@ -308,18 +308,16 @@ fun ExercisesScreen(
                             baseColor = if (isSelected) tokens.accentColor else tokens.controlBg,
                             isAccent = isSelected,
                             pressedScale = 0.94f,
-                            border = BorderStroke(
-                                1.dp,
-                                when {
-                                    isSelected -> tokens.accentColor
-                                    isToday -> tokens.accentColor.copy(alpha = 0.45f)
-                                    else -> tokens.surfaceBorderColor
-                                }
-                            ),
-                            modifier = Modifier.testTag("exercises_day_chip_${day.key}")
+                            border = when {
+                                isSelected -> BorderStroke(1.dp, tokens.accentColor)
+                                isToday -> BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f))
+                                else -> null
+                            },
+                            modifier = Modifier.testTag("exercises_day_chip_${day.key}"),
+                            visualModifier = Modifier.heightIn(min = 42.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -358,9 +356,8 @@ fun ExercisesScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(tokens.subtleCardShape)
-                                .background(tokens.accentColor.copy(alpha = 0.12f))
-                                .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.subtleCardShape),
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(tokens.accentColor.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
                             ThemedIcon(
@@ -558,16 +555,16 @@ private fun ScheduledExerciseManageCard(
     IronPulseTonalSurface(
         onClick = onInspect,
         shape = tokens.cardShape,
-        baseColor = tokens.palette.surfaceContainerLow,
-        border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+        baseColor = tokens.palette.surfaceContainer,
+        border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
         modifier = modifier
             .fillMaxWidth()
             .testTag("exercise_card_${exercise.id}")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             MuscleAnatomyThumbnail(
                 anatomy = anatomy,
@@ -578,30 +575,23 @@ private fun ScheduledExerciseManageCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "#${index + 1}",
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = tokens.accentTextColor
-                        )
-                    }
+                    Text(
+                        text = "#${index + 1}",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.accentTextColor
+                    )
                     Text(
                         text = exercise.name,
                         fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 15.sp,
+                        fontSize = 15.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.palette.onSurface,
                         maxLines = 2,
@@ -622,7 +612,7 @@ private fun ScheduledExerciseManageCard(
                 IconButton(
                     onClick = { menuExpanded = true },
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .testTag("exercise_more_${exercise.id}")
                 ) {
                     ThemedIcon(

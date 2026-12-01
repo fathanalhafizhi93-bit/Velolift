@@ -672,7 +672,7 @@ object PulseMindEngine {
         // 6. Full Tab + Sub-View Contextual Awareness
         val subViewWeight = if (s.isAutoContextEvent) 105 else 86
         when (s.activeTab) {
-            AppTab.HISTORY -> {
+            AppTab.STATS, AppTab.HISTORY -> {
                 when (s.subViewTag) {
                     "charts_pr" -> {
                         val pr = s.topPr
@@ -787,7 +787,7 @@ object PulseMindEngine {
                             d = PulseMindDecision(
                                 nextBioState = bio,
                                 line = MascotSpeechLine(
-                                    id = "mind_tab_history",
+                                    id = if (s.activeTab == AppTab.STATS) "mind_tab_stats" else "mind_tab_history",
                                     headline = lang.t("Sudah $totalDone sesi tercatat!", "$totalDone sessions logged!"),
                                     subline = if (s.weeklyStreak >= 2) {
                                         lang.t(
@@ -796,8 +796,8 @@ object PulseMindEngine {
                                         )
                                     } else {
                                         lang.t(
-                                            "Coba buka tab Grafik & PR atau Analitik Otot di atas untuk melihat perkembanganmu.",
-                                            "Try the Charts & PR or Muscle Analytics tabs above for deep progress insights."
+                                            "Cek kalender riwayat untuk rincian sesi atau buka tab Statistik untuk grafik & PR.",
+                                            "Tap any calendar date for session details, or open Stats for charts & PRs."
                                         )
                                     },
                                     expression = if (totalDone > 0) MascotExpression.PROUD else MascotExpression.CURIOUS
@@ -805,7 +805,7 @@ object PulseMindEngine {
                                 mood = if (totalDone > 0) MascotMood.MILESTONE else MascotMood.READY,
                                 suggestedPose = TimePhasePose.SPARKLE,
                                 chirpVariant = if (totalDone > 0) "milestone" else "ready",
-                                reasonTag = "tab_history"
+                                reasonTag = if (s.activeTab == AppTab.STATS) "tab_stats" else "tab_history"
                             )
                         )
                     }

@@ -510,6 +510,11 @@ enum class HistoryViewMode(val wireValue: String) {
     MUSCLE_ANALYTICS("muscle_analytics")
 }
 
+enum class StatsViewMode(val wireValue: String) {
+    CHARTS_AND_PR("charts_pr"),
+    MUSCLE_ANALYTICS("muscle_analytics")
+}
+
 enum class AnalyticsPeriod(
     val days: Int?,
     val shortId: String,

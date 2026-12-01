@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,16 +104,16 @@ private fun MuscleAnalyticsBundle(
         selectedGroup?.let { regionsForMuscleGroup(it) } ?: emptySet()
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 1. Anatomical Heatmap Card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                 .ironGlassSurface(tokens)
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("muscle_heatmap_card"),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -184,11 +185,6 @@ private fun MuscleAnalyticsBundle(
                                 baseColor = if (isSel) tokens.accentColor else tokens.wellBg,
                                 isAccent = isSel
                             )
-                            .border(
-                                1.dp,
-                                if (isSel) tokens.accentColor else tokens.subtleBorderColor,
-                                tokens.buttonShape
-                            )
                             .clip(tokens.buttonShape)
                             .clickable(role = Role.Tab) {
                                 selectedGroup = if (isSel) null else group
@@ -214,9 +210,9 @@ private fun MuscleAnalyticsBundle(
                 .fillMaxWidth()
                 .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                 .ironGlassSurface(tokens)
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("muscle_balance_card"),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -273,11 +269,10 @@ private fun MuscleAnalyticsBundle(
                             .fillMaxWidth()
                             .ironTonalControl(
                                 tokens = tokens,
-                                shape = tokens.subtleCardShape,
+                                shape = RoundedCornerShape(14.dp),
                                 baseColor = tokens.warningColor.copy(alpha = 0.14f),
                                 isAccent = false
                             )
-                            .border(1.dp, tokens.warningColor.copy(alpha = 0.45f), tokens.subtleCardShape)
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -322,14 +317,14 @@ private fun MuscleAnalyticsBundle(
                 .fillMaxWidth()
                 .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
                 .ironGlassSurface(tokens)
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("muscle_breakdown_card"),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
                 text = lang.t("Rincian per Kelompok Otot", "Muscle Group Breakdown"),
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = 17.sp,
+                fontSize = 17.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = tokens.palette.onSurface
             )
@@ -340,15 +335,28 @@ private fun MuscleAnalyticsBundle(
                 if (sel == null) all else listOfNotNull(summary.groupStats[sel]) + all.filter { it.muscleGroup != sel }
             }
 
-            orderedStats.forEach { stat ->
-                MuscleGroupBreakdownRow(
-                    stat = stat,
-                    highlighted = selectedGroup == stat.muscleGroup,
-                    onClick = {
-                        selectedGroup = if (selectedGroup == stat.muscleGroup) null else stat.muscleGroup
-                    },
-                    lang = lang
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(tokens.wellBg)
+            ) {
+                orderedStats.forEachIndexed { idx, stat ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = tokens.dividerColor
+                        )
+                    }
+                    MuscleGroupBreakdownRow(
+                        stat = stat,
+                        highlighted = selectedGroup == stat.muscleGroup,
+                        onClick = {
+                            selectedGroup = if (selectedGroup == stat.muscleGroup) null else stat.muscleGroup
+                        },
+                        lang = lang
+                    )
+                }
             }
         }
     }
@@ -396,7 +404,6 @@ private fun BalanceSplitBar(
                 .height(10.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(999.dp))
         ) {
             if (leftValue == 0 && rightValue == 0) {
                 Spacer(modifier = Modifier.weight(1f))
@@ -436,16 +443,16 @@ private fun MuscleGroupBreakdownRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens, subtle = true)
-            .border(
-                width = if (highlighted) 1.5.dp else 1.dp,
-                color = if (highlighted) tokens.accentColor else tokens.subtleBorderColor,
-                shape = tokens.cardShape
+            .then(
+                if (highlighted) {
+                    Modifier.background(tokens.accentColor.copy(alpha = 0.12f))
+                } else {
+                    Modifier
+                }
             )
-            .clip(tokens.cardShape)
             .clickable(role = Role.Button) { onClick() }
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

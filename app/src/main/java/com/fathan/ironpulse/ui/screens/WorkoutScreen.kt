@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,7 +67,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -174,10 +174,10 @@ fun WorkoutScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 14.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + if (hasExercises && !hudEnabled) 148.dp else 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 640.dp)
@@ -314,7 +314,6 @@ fun WorkoutScreen(
                                     baseColor = tokens.wellBg,
                                     isAccent = false
                                 )
-                                .border(1.dp, tokens.surfaceBorderColor, RoundedCornerShape(999.dp))
                                 .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -924,8 +923,8 @@ private fun ExerciseCockpitCard(
             .fillMaxWidth()
             .ironGlassSurface(tokens, borderOverride = cardBorder)
             .then(if (noAnim) Modifier else Modifier.animateContentSize(IronPulseMotion.FluidCardSpring))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Spotlight Header
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -937,7 +936,6 @@ private fun ExerciseCockpitCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(tokens.accentColor.copy(alpha = 0.14f))
-                        .border(0.85.dp, tokens.accentColor.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -1024,7 +1022,7 @@ private fun ExerciseCockpitCard(
                 onClick = { onStartRest(spec?.restSeconds ?: 60) },
                 shape = RoundedCornerShape(999.dp),
                 baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.38f))
+                border = null
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -1051,7 +1049,7 @@ private fun ExerciseCockpitCard(
                     onClick = onToggleNotes,
                     shape = RoundedCornerShape(999.dp),
                     baseColor = tokens.controlBg,
-                    border = BorderStroke(1.dp, tokens.subtleBorderColor)
+                    border = null
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -1085,7 +1083,6 @@ private fun ExerciseCockpitCard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
                     .padding(12.dp)
             ) {
                 Text(
@@ -1135,7 +1132,7 @@ private fun ExerciseCockpitCard(
             ) {
                 Text(
                     text = "${lang.t("Timer Gerakan", "Exercise Timer")} · #$activeSetNumber",
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (tokens.isLightTheme) Color(0xFF0284C7) else Color(0xFF38BDF8)
@@ -1164,7 +1161,7 @@ private fun ExerciseCockpitCard(
                             ) {
                                 Text(
                                     text = "S${s.setNumber}",
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = tokens.fontPack.monoFont,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = when {
@@ -1188,7 +1185,6 @@ private fun ExerciseCockpitCard(
                             baseColor = tokens.controlBg,
                             isAccent = false
                         )
-                        .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(999.dp))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1233,7 +1229,7 @@ private fun ExerciseCockpitCard(
 
                 Text(
                     text = GymModelHelpers.formatTimerClock(displayClockSeconds),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 42.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
@@ -1244,7 +1240,7 @@ private fun ExerciseCockpitCard(
                     } else {
                         "${lang.t("Stopwatch dari 00:00 · Target", "Stopwatch from 00:00 · Target")} ${GymModelHelpers.formatCompactDuration(activeTargetSeconds, lang)}"
                     },
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 12.sp,
                     color = tokens.mutedTextColor
                 )
@@ -1340,36 +1336,29 @@ private fun ExerciseCockpitCard(
             }
         }
 
-        // SET ROWS
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            entry.sets.forEach { setRow ->
+        // SET ROWS (grouped inside one calm container with hairline dividers)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.56f else 0.54f))
+        ) {
+            entry.sets.forEachIndexed { setIdx, setRow ->
                 val isNextActiveSet = !allDone && setRow.setNumber == firstIncompleteSet
                 val rowDur = if (setRow.durationSeconds > 0) setRow.durationSeconds else defaultTargetDur
 
                 val rowBg = when {
-                    setRow.completed -> Color(0x1A16A34A)
+                    setRow.completed -> Color(0x1616A34A)
                     mode == ExerciseTrackingMode.TIMER && setRow.setNumber == activeSetNumber -> Color(0x1238BDF8)
-                    isNextActiveSet -> tokens.subtleChipBg
-                    else -> tokens.wellBg
-                }
-                val rowBorder = when {
-                    setRow.completed -> Color(0x7316A34A)
-                    mode == ExerciseTrackingMode.TIMER && setRow.setNumber == activeSetNumber -> Color(0x7338BDF8)
-                    isNextActiveSet -> tokens.accentColor.copy(alpha = 0.48f)
-                    else -> tokens.subtleBorderColor
+                    isNextActiveSet -> tokens.accentColor.copy(alpha = 0.08f)
+                    else -> Color.Transparent
                 }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .ironTonalControl(
-                            tokens = tokens,
-                            shape = RoundedCornerShape(16.dp),
-                            baseColor = rowBg,
-                            isAccent = false
-                        )
-                        .border(1.dp, rowBorder, RoundedCornerShape(16.dp))
-                        .padding(12.dp),
+                        .background(rowBg)
+                        .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // Top Line: SET N + Isolated Cooldown/Done Button
@@ -1385,27 +1374,27 @@ private fun ExerciseCockpitCard(
                             val doneGreen = if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
                             Text(
                                 text = "SET ${setRow.setNumber}",
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = tokens.fontPack.monoFont,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = when {
                                     setRow.completed -> doneGreen
-                                    isNextActiveSet -> tokens.accentColor
+                                    isNextActiveSet -> tokens.accentTextColor
                                     else -> tokens.palette.onSurfaceVariant
                                 }
                             )
                             if (isNextActiveSet && !setRow.completed) {
                                 Text(
                                     text = lang.t("Berikutnya", "Up next"),
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = tokens.accentColor
+                                    color = tokens.accentTextColor
                                 )
                             }
                             if (setRow.completed) {
                                 Text(
                                     text = lang.t("Selesai", "Done"),
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = doneGreen
                                 )
@@ -1480,6 +1469,10 @@ private fun ExerciseCockpitCard(
                             )
                         }
                     }
+                }
+
+                if (setIdx < entry.sets.lastIndex) {
+                    HorizontalDivider(color = tokens.dividerColor)
                 }
             }
         }
@@ -1567,7 +1560,7 @@ private fun SetCompletePillButton(
             if (isBlockedByCooldown) {
                 Text(
                     text = "$cooldownRemaining$secUnit",
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = tokens.infoColor
@@ -1629,9 +1622,9 @@ internal fun WorkoutSessionSummaryCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens, borderOverride = tokens.successColor.copy(alpha = 0.60f))
-            .padding(16.dp)
+            .padding(18.dp)
             .testTag("workout_session_summary_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1674,18 +1667,34 @@ internal fun WorkoutSessionSummaryCard(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.56f else 0.58f))
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             SummaryStatPill(
                 label = lang.t("Gerakan", "Exercises"),
                 value = "$doneExercises/$totalExercises",
                 modifier = Modifier.weight(1f)
             )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(28.dp)
+                    .background(tokens.dividerColor)
+            )
             SummaryStatPill(
                 label = lang.t("Total Set", "Sets Done"),
                 value = "$completedSets",
                 modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(28.dp)
+                    .background(tokens.dividerColor)
             )
             SummaryStatPill(
                 label = volumeOrTimeLabel,
@@ -1758,30 +1767,23 @@ private fun SummaryStatPill(
 ) {
     val tokens = LocalIronPulseTokens.current
     Column(
-        modifier = modifier
-            .ironTonalControl(
-                tokens = tokens,
-                shape = RoundedCornerShape(12.dp),
-                baseColor = tokens.wellBg,
-                isAccent = false
-            )
-            .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        modifier = modifier.padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
-            text = label,
-            fontSize = 10.5.sp,
-            color = tokens.mutedTextColor,
+            text = value,
+            fontFamily = tokens.fontPack.monoFont,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = tokens.palette.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = value,
-            fontFamily = tokens.fontPack.monoFont,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = tokens.palette.onSurface,
+            text = label,
+            fontSize = 10.5.sp,
+            color = tokens.mutedTextColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1815,18 +1817,20 @@ private fun WorkoutMedalVerificationStrip(
             .testTag("workout_medal_verification_strip")
             .ironTonalControl(
                 tokens = tokens,
-                shape = RoundedCornerShape(12.dp),
-                baseColor = if (verified) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
+                shape = RoundedCornerShape(14.dp),
+                baseColor = if (verified) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg.copy(alpha = 0.72f),
                 isAccent = verified
             )
-            .border(
-                1.dp,
-                if (verified) tokens.accentColor.copy(alpha = 0.45f) else tokens.subtleBorderColor,
-                RoundedCornerShape(12.dp)
+            .then(
+                if (verified) {
+                    Modifier.border(0.85.dp, tokens.accentColor.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
+                } else {
+                    Modifier
+                }
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ThemedIcon(
             icon = if (verified) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.TIMER,

@@ -146,16 +146,8 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                 .testTag("os_backdrop_${tokens.uiTheme.wireValue}")
                 .drawWithCache {
                     val canvasColor = tokens.canvasBg
-                    val matrixCellPx = (3.5.dp.toPx()).roundToInt().coerceIn(6, 11)
-                    val backdropShader = when {
-                        tokens.uiTheme == UiTheme.AMOLED_STEALTH && !suppressGlow ->
-                            ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = true)
-                        else -> null
-                    }
-                    val shaderAlpha = when (tokens.uiTheme) {
-                        UiTheme.AMOLED_STEALTH -> 0.45f
-                        else -> 0.5f
-                    }
+                    val backdropShader: androidx.compose.ui.graphics.ShaderBrush? = null
+                    val shaderAlpha = 0f
                     val baseGradient = when (tokens.uiTheme) {
                         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.linearGradient(
@@ -501,15 +493,11 @@ fun IronPulseTopBar(
     val iconShape = remember(theme) {
         when (theme) {
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(999.dp)
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
+            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(12.dp)
             UiTheme.FRUTIGER_AERO -> CircleShape
         }
     }
-    val headerBorder = when (theme) {
-        UiTheme.MATERIAL_YOU -> tokens.palette.outlineVariant.copy(alpha = 0.52f)
-        UiTheme.AMOLED_STEALTH -> tokens.accentColor.copy(alpha = 0.38f)
-        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x805BC6FA) else Color(0x880099E5)
-    }
+    val headerBorder = tokens.dividerColor
 
     val settingsActive = activeTab == AppTab.SETTINGS
 
@@ -546,7 +534,7 @@ fun IronPulseTopBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TopBarIconButton(
                     icon = IronPulseIcon.SETTINGS,
@@ -559,28 +547,20 @@ fun IronPulseTopBar(
 
                 val ctaShape = tokens.buttonShape
                 val ctaContentTint = if (isStealth) tokens.accentColor else tokens.onAccentColor
-                val ctaContainerColor = if (isStealth) Color(0xFF05080D) else tokens.accentColor
-                val ctaBorder = when {
-                    isAero -> BorderStroke(
-                        1.dp,
-                        if (tokens.isAeroNight) Color(0x99BAE6FD) else Color.White.copy(alpha = 0.80f)
-                    )
-                    isStealth -> BorderStroke(1.1.dp, tokens.accentColor.copy(alpha = 0.82f))
-                    else -> BorderStroke(0.85.dp, Color.White.copy(alpha = 0.16f))
-                }
+                val ctaContainerColor = if (isStealth) tokens.accentColor.copy(alpha = 0.16f) else tokens.accentColor
                 IronPulseTonalSurface(
                     onClick = onTestAlarm,
                     shape = ctaShape,
                     baseColor = ctaContainerColor,
                     isAccent = !isStealth,
-                    border = ctaBorder,
+                    border = null,
                     contentColor = ctaContentTint,
                     pressedScale = 0.95f,
                     modifier = Modifier.testTag("topbar_test_alarm_button"),
                     visualModifier = Modifier.height(38.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(horizontal = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -595,7 +575,7 @@ fun IronPulseTopBar(
                             fontSize = 11.5.sp,
                             fontFamily = tokens.fontPack.displayFont,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = if (isStealth) 0.3.sp else 0.1.sp,
+                            letterSpacing = if (isStealth) 0.25.sp else 0.1.sp,
                             color = ctaContentTint,
                             maxLines = 1
                         )
@@ -623,21 +603,12 @@ private fun TopBarIconButton(
     val containerColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
-        active && isStealth -> tokens.accentColor.copy(alpha = 0.16f)
+        active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
         active -> tokens.accentColor.copy(alpha = 0.22f)
-        isAero -> if (isAeroNight) Color(0xD91E3D6B) else Color(0xF5FFFFFF)
-        isStealth -> Color(0xFF05070A)
+        isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
+        isStealth -> Color(0xFF141B26)
         isMaterialYou -> tokens.palette.surfaceContainerHigh
         else -> tokens.controlBg
-    }
-    val borderColor = when {
-        active && isMaterialYou -> tokens.palette.secondaryContainer
-        active && isAero -> if (isAeroNight) Color(0xFF93E2FF) else Color(0xFF005F9E)
-        active -> tokens.accentColor
-        isAero -> if (isAeroNight) Color(0x885BC6FA) else Color(0x990082C8)
-        isStealth -> tokens.accentColor.copy(alpha = 0.45f)
-        isMaterialYou -> tokens.palette.outlineVariant
-        else -> Color.White.copy(alpha = 0.18f)
     }
     val tint = when {
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
@@ -652,7 +623,7 @@ private fun TopBarIconButton(
         shape = shape,
         baseColor = containerColor,
         isAccent = active && isAero,
-        border = BorderStroke(1.dp, borderColor),
+        border = null,
         modifier = modifier,
         visualModifier = Modifier.size(38.dp)
     ) {
@@ -689,6 +660,7 @@ fun IronPulseBottomNav(
             Triple(AppTab.TODAY, lang.t("Hari Ini", "Today"), IronPulseIcon.TODAY),
             Triple(AppTab.SCHEDULE, lang.t("Jadwal", "Schedule"), IronPulseIcon.SCHEDULE),
             Triple(AppTab.HISTORY, lang.t("Riwayat", "History"), IronPulseIcon.HISTORY),
+            Triple(AppTab.STATS, lang.t("Statistik", "Stats"), IronPulseIcon.STATS),
             Triple(AppTab.EXERCISES, lang.t("Gerakan", "Exercises"), IronPulseIcon.EXERCISES)
         )
     }
@@ -697,15 +669,12 @@ fun IronPulseBottomNav(
         AppTab.TODAY, AppTab.WORKOUT -> 0
         AppTab.SCHEDULE -> 1
         AppTab.HISTORY -> 2
-        AppTab.EXERCISES -> 3
+        AppTab.STATS -> 3
+        AppTab.EXERCISES -> 4
         AppTab.SETTINGS -> -1
     }
 
-    val topBorder = when (theme) {
-        UiTheme.MATERIAL_YOU -> tokens.palette.outlineVariant.copy(alpha = 0.55f)
-        UiTheme.AMOLED_STEALTH -> tokens.accentColor.copy(alpha = 0.38f)
-        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x805BC6FA) else Color(0x900099E5)
-    }
+    val topBorder = tokens.dividerColor
 
     Box(
         modifier = Modifier
@@ -720,13 +689,12 @@ fun IronPulseBottomNav(
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .height(66.dp)
-                .padding(horizontal = if (isAero) 8.dp else 6.dp)
+                .padding(horizontal = 4.dp)
         ) {
             val slotWidth = maxWidth / items.size
             val slotWidthPx = with(LocalDensity.current) { slotWidth.toPx() }
 
             val motionSpec = LocalThemeMotionSpec.current
-            // Exact-aligned gliding GPU spring indicator customized per OS — Frame-0 updateTransition
             if (activeIdx >= 0) {
                 val indicatorTransition = updateTransition(
                     targetState = activeIdx,
@@ -752,48 +720,36 @@ fun IronPulseBottomNav(
                         }
                         .width(slotWidth)
                         .fillMaxHeight()
-                        .padding(horizontal = 3.dp),
+                        .padding(horizontal = 2.dp),
                     contentAlignment = if (isStealth) Alignment.Center else Alignment.TopCenter
                 ) {
                     when {
                         isAero -> {
-                            // Vista / Aqua Glossy Crystal Pill centered precisely on the 32dp icon stage
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 7.dp)
-                                    .width(64.dp)
-                                    .height(32.dp)
+                                    .padding(top = 8.dp)
+                                    .width(52.dp)
+                                    .height(30.dp)
                                     .ironTonalControl(
                                         tokens = tokens,
                                         shape = RoundedCornerShape(999.dp),
                                         baseColor = tokens.accentColor,
                                         isAccent = true
                                     )
-                                    .border(
-                                        1.dp,
-                                        if (tokens.isAeroNight) Color(0xCCE0F4FF) else Color.White.copy(alpha = 0.88f),
-                                        RoundedCornerShape(999.dp)
-                                    )
                             )
                         }
                         isStealth -> {
-                            // Crisp Athletic HUD Pill + top indicator tick around active slot
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(vertical = 5.dp, horizontal = 4.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(tokens.accentColor.copy(alpha = 0.08f))
-                                    .border(
-                                        0.9.dp,
-                                        tokens.accentColor.copy(alpha = 0.42f),
-                                        RoundedCornerShape(7.dp)
-                                    )
+                                    .padding(vertical = 6.dp, horizontal = 3.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(tokens.accentColor.copy(alpha = 0.12f))
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .width(24.dp)
+                                        .width(20.dp)
                                         .height(2.dp)
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(tokens.accentColor)
@@ -803,16 +759,11 @@ fun IronPulseBottomNav(
                         isMaterialYou -> {
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 7.dp)
-                                    .width(64.dp)
-                                    .height(32.dp)
+                                    .padding(top = 8.dp)
+                                    .width(54.dp)
+                                    .height(30.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(tokens.palette.secondaryContainer)
-                                    .border(
-                                        0.85.dp,
-                                        tokens.palette.primary.copy(alpha = 0.24f),
-                                        RoundedCornerShape(999.dp)
-                                    )
                             )
                         }
                     }
@@ -868,8 +819,8 @@ fun IronPulseBottomNav(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .width(60.dp)
-                                    .height(32.dp),
+                                    .width(52.dp)
+                                    .height(30.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 ThemedIcon(
@@ -880,7 +831,7 @@ fun IronPulseBottomNav(
                                         isActive && isAero -> Color.White
                                         else -> itemContentColor
                                     },
-                                    size = 21.dp,
+                                    size = 20.dp,
                                     filledBadge = false,
                                     modifier = Modifier.graphicsLayer {
                                         val s = iconScaleState.value
@@ -901,10 +852,10 @@ fun IronPulseBottomNav(
                             } else {
                                 Text(
                                     text = if (isStealth) label.uppercase() else label,
-                                    fontSize = if (isStealth) 9.5.sp else 11.sp,
+                                    fontSize = if (isStealth) 9.sp else 10.5.sp,
                                     fontFamily = tokens.fontPack.displayFont,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    letterSpacing = if (isStealth) 0.25.sp else 0.sp,
+                                    letterSpacing = if (isStealth) 0.2.sp else 0.sp,
                                     color = itemContentColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -938,10 +889,10 @@ private fun BottomNavTodayLabel(
     val renderedText = compactRestText ?: if (isStealth) defaultLabel.uppercase() else defaultLabel
     Text(
         text = renderedText,
-        fontSize = if (isStealth) 9.5.sp else 11.sp,
+        fontSize = if (isStealth) 9.sp else 10.5.sp,
         fontFamily = if (showCompactRest) tokens.fontPack.monoFont else tokens.fontPack.displayFont,
         fontWeight = if (showCompactRest || isActive) FontWeight.Bold else FontWeight.Medium,
-        letterSpacing = if (isStealth) 0.25.sp else 0.sp,
+        letterSpacing = if (isStealth) 0.2.sp else 0.sp,
         color = if (showCompactRest) accentColor else defaultColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
@@ -1100,7 +1051,7 @@ fun LiveFluidClockSlot(
                 IronPulseTonalSurface(
                     shape = periodPillShape,
                     baseColor = periodPillBg,
-                    border = periodPillBorder,
+                    border = null,
                     modifier = Modifier.align(Alignment.CenterVertically)
                 ) {
                     Text(
@@ -1170,7 +1121,6 @@ fun TactileStepperControl(
                     baseColor = tokens.wellBg,
                     isAccent = false
                 )
-                .border(1.dp, tokens.subtleBorderColor, tokens.inputShape)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

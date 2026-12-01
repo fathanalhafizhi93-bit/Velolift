@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -187,16 +186,16 @@ fun GymFocusHudStage(
         modifier = modifier
             .fillMaxWidth()
             .testTag("gym_focus_hud_stage"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. CLEAN COMPACT ACTIVE EXERCISE HEADER (01/04 + Prev/Next + Big Title)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .ironGlassSurface(tokens, borderOverride = cardBorder)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .testTag("hud_exercise_header_card"),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -351,7 +350,7 @@ fun GymFocusHudStage(
                         ) {
                             Text(
                                 text = "S${s.setNumber}",
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = tokens.fontPack.monoFont,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = labelColor
@@ -420,9 +419,9 @@ fun GymFocusHudStage(
                     tokens = tokens,
                     borderOverride = if (activeSet.completed) Color(0x8016A34A) else tokens.accentColor.copy(alpha = 0.45f)
                 )
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("hud_active_set_card"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -435,14 +434,14 @@ fun GymFocusHudStage(
                 ) {
                     Text(
                         text = "SET #${activeSet.setNumber}",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (activeSet.completed) Color(0xFF4ADE80) else tokens.accentColor
                     )
                     Text(
                         text = "/ ${entry.sets.size}",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 13.sp,
                         color = tokens.mutedTextColor
                     )
@@ -818,7 +817,7 @@ private fun HudRestTimerRingCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = GymModelHelpers.formatRestDuration(restRemaining),
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (restRemaining == 0) tokens.successColor else tokens.palette.onSurface,
@@ -826,7 +825,7 @@ private fun HudRestTimerRingCard(
                     )
                     Text(
                         text = "/ ${GymModelHelpers.formatRestDuration(restTotal)}",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 12.sp,
                         color = tokens.mutedTextColor
                     )
@@ -851,7 +850,7 @@ private fun HudRestTimerRingCard(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "-15$secUnit",
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = tokens.fontPack.monoFont,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = tokens.palette.onSurface
@@ -900,7 +899,7 @@ private fun HudRestTimerRingCard(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "+15$secUnit",
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = tokens.fontPack.monoFont,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = tokens.palette.onSurface
@@ -991,7 +990,7 @@ private fun HudRestTimerRingCard(
                         ) {
                             Text(
                                 text = "$secs$secUnit",
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = tokens.fontPack.monoFont,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (isRecommended) tokens.accentTextColor else tokens.palette.onSurface
@@ -1030,11 +1029,10 @@ private fun HudGiantStepper(
             .ironTonalControl(
                 tokens = tokens,
                 shape = RoundedCornerShape(16.dp),
-                baseColor = tokens.wellBg,
+                baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.72f else 0.76f),
                 isAccent = false
             )
-            .border(1.dp, tokens.surfaceBorderColor, RoundedCornerShape(16.dp))
-            .padding(12.dp)
+            .padding(14.dp)
             .testTag(cardTag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1080,9 +1078,9 @@ private fun HudGiantStepper(
                     ),
                     textStyle = TextStyle(
                         color = tokens.accentColor,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 26.sp,
+                        fontSize = 28.sp,
                         textAlign = TextAlign.Center
                     ),
                     cursorBrush = SolidColor(tokens.accentColor),
@@ -1097,8 +1095,8 @@ private fun HudGiantStepper(
                 ) {
                     Text(
                         text = valueText,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 28.sp,
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 30.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface,
                         maxLines = 1,
@@ -1128,7 +1126,7 @@ private fun HudGiantStepper(
                 shape = tokens.buttonShape,
                 baseColor = tokens.controlBg,
                 pressedScale = 0.92f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                border = null,
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -1137,7 +1135,7 @@ private fun HudGiantStepper(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = decrementLabel,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface
@@ -1153,7 +1151,7 @@ private fun HudGiantStepper(
                 shape = tokens.buttonShape,
                 baseColor = tokens.accentColor.copy(alpha = 0.18f),
                 pressedScale = 0.92f,
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f)),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.40f)),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -1162,7 +1160,7 @@ private fun HudGiantStepper(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = incrementLabel,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.accentTextColor
@@ -1273,7 +1271,7 @@ private fun HudExerciseTimerStage(
 
         Text(
             text = GymModelHelpers.formatTimerClock(displayClockSeconds),
-            fontFamily = FontFamily.Monospace,
+            fontFamily = tokens.fontPack.monoFont,
             fontSize = 44.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (timerRunning) tokens.infoColor else tokens.palette.onSurface,
@@ -1439,7 +1437,7 @@ private fun HudCompleteSetButton(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = lang.t("Tunggu $cooldownRemaining$secUnit", "Wait $cooldownRemaining$secUnit"),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.infoColor

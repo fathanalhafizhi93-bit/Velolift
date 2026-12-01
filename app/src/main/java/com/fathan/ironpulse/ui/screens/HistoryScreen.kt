@@ -29,34 +29,27 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
-import com.fathan.ironpulse.model.HistoryViewMode
 import com.fathan.ironpulse.model.MonthlyMedalEvaluator
-import com.fathan.ironpulse.model.VerificationRejectReason
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
@@ -97,8 +90,7 @@ fun HistoryScreen(
     listState: LazyListState = rememberLazyListState(),
     landingBurstTick: Int = 0,
     liveSessionElapsedSecondsFlow: StateFlow<Int>? = null,
-    onMedalSlotPositioned: (Offset) -> Unit = {},
-    onSubModeChanged: (HistoryViewMode) -> Unit = {}
+    onMedalSlotPositioned: (Offset) -> Unit = {}
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -107,14 +99,6 @@ fun HistoryScreen(
     val todayCal = remember(state.todayDateKey) { parseDateKeyToCalendar(state.todayDateKey) }
     val currentYear = todayCal.get(Calendar.YEAR)
     val currentMonth = todayCal.get(Calendar.MONTH)
-
-    var historyMode by rememberSaveable { mutableStateOf(HistoryViewMode.CALENDAR) }
-    var analyticsPeriod by rememberSaveable { mutableStateOf(AnalyticsPeriod.DAYS_30) }
-    LaunchedEffect(historyMode, tabActive) {
-        if (tabActive) {
-            onSubModeChanged(historyMode)
-        }
-    }
 
     var viewYear by remember(currentYear, currentMonth) { mutableIntStateOf(currentYear) }
     var viewMonth by remember(currentYear, currentMonth) { mutableIntStateOf(currentMonth) }
@@ -217,10 +201,10 @@ fun HistoryScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 14.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
@@ -244,79 +228,6 @@ fun HistoryScreen(
                 onMedalSlotPositioned = onMedalSlotPositioned,
                 modifier = Modifier.staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
             )
-        }
-
-        // 1. Sub-view Mode Switcher (Calendar / Charts & PR / Muscle Analytics)
-        item(key = "history_mode_switcher", contentType = "mode_switcher") {
-            HistoryModeSwitcher(
-                selectedMode = historyMode,
-                onSelectMode = { historyMode = it },
-                lang = lang,
-                modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-            )
-        }
-
-        when (historyMode) {
-            HistoryViewMode.CHARTS_AND_PR -> {
-                historyChartsAndPrItems(
-                    mergedLogs = mergedLogs,
-                    todayDateKey = state.todayDateKey,
-                    period = analyticsPeriod,
-                    onSelectPeriod = { analyticsPeriod = it },
-                    lang = lang,
-                    tabActive = tabActive,
-                    noAnim = noAnim
-                )
-            }
-
-            HistoryViewMode.MUSCLE_ANALYTICS -> {
-                historyMuscleAnalyticsItems(
-                    mergedLogs = mergedLogs,
-                    todayDateKey = state.todayDateKey,
-                    period = analyticsPeriod,
-                    onSelectPeriod = { analyticsPeriod = it },
-                    lang = lang,
-                    tabActive = tabActive,
-                    noAnim = noAnim
-                )
-            }
-
-            HistoryViewMode.CALENDAR -> {
-        // Header Card
-        item(key = "history_header", contentType = "header") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                    .ironGlassSurface(tokens)
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = lang.t("CATATAN LATIHAN", "TRAINING LOGBOOK"),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.0.sp,
-                    color = tokens.accentTextColor
-                )
-                Text(
-                    text = lang.t("Riwayat & Kalender Latihan", "History & Workout Calendar"),
-                    fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = tokens.palette.onSurface
-                )
-                Text(
-                    text = lang.t(
-                        "Ketuk tanggal untuk melihat set, beban & durasi.",
-                        "Tap a date to inspect sets, load & duration."
-                    ),
-                    fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 12.5.sp,
-                    color = tokens.palette.onSurfaceVariant
-                )
-            }
         }
 
         // Loading skeleton vs KPI & Calendar
@@ -346,29 +257,43 @@ fun HistoryScreen(
                 }
             }
         } else {
-            // 3 KPI Summary Cards
+            // Unified 3-column KPI Summary Strip
             item(key = "history_kpis", contentType = "kpis") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                        .ironGlassSurface(tokens)
+                        .padding(horizontal = 10.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HistoryKpiCard(
+                    HistoryKpiColumn(
                         icon = IronPulseIcon.CHECK_CIRCLE,
                         label = lang.t("Sesi Selesai", "Sessions"),
                         value = "$completedSessions",
                         accent = tokens.accentTextColor,
                         modifier = Modifier.weight(1f)
                     )
-                    HistoryKpiCard(
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(38.dp)
+                            .background(tokens.dividerColor)
+                    )
+                    HistoryKpiColumn(
                         icon = IronPulseIcon.FLAME,
                         label = lang.t("Streak Mgg", "Wk Streak"),
                         value = "$weeklyStreak${lang.t("m", "w")}",
                         accent = tokens.warningColor,
                         modifier = Modifier.weight(1f)
                     )
-                    HistoryKpiCard(
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(38.dp)
+                            .background(tokens.dividerColor)
+                    )
+                    HistoryKpiColumn(
                         icon = IronPulseIcon.EXERCISES,
                         label = lang.t("Vol. Bulan", "Mo. Vol"),
                         value = formattedMonthlyVolume,
@@ -386,8 +311,8 @@ fun HistoryScreen(
                         .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                         .tutorialSpotlightTarget(TutorialSpotlightTarget.HISTORY_CALENDAR)
                         .ironGlassSurface(tokens)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -466,11 +391,11 @@ fun HistoryScreen(
 
                     // Calendar Grid (Chunked in rows of 7)
                     val rows = calendarCells.chunked(7)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         rows.forEach { week ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 week.forEach { cell ->
                                     if (cell == null) {
@@ -492,10 +417,10 @@ fun HistoryScreen(
                                         }
                                         val border = when {
                                             isSelected -> tokens.accentColor
-                                            isToday -> tokens.palette.onSurface.copy(alpha = 0.45f)
-                                            isMedalVerified -> tokens.accentColor.copy(alpha = 0.52f)
-                                            isShortLog -> tokens.infoColor.copy(alpha = 0.48f)
-                                            else -> tokens.subtleBorderColor
+                                            isToday -> tokens.palette.onSurface.copy(alpha = 0.42f)
+                                            isMedalVerified -> tokens.accentColor.copy(alpha = 0.45f)
+                                            isShortLog -> tokens.infoColor.copy(alpha = 0.40f)
+                                            else -> null
                                         }
 
                                         Box(
@@ -505,11 +430,17 @@ fun HistoryScreen(
                                                 .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
                                                 .ironTonalControl(
                                                     tokens = tokens,
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     baseColor = bg,
                                                     isAccent = isMedalVerified
                                                 )
-                                                .border(if (isSelected) 2.dp else 1.dp, border, RoundedCornerShape(10.dp))
+                                                .then(
+                                                    if (border != null) {
+                                                        Modifier.border(if (isSelected) 2.dp else 1.dp, border, RoundedCornerShape(12.dp))
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                )
                                                 .clickable { selectedDateKey = cell.dateKey },
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -567,8 +498,8 @@ fun HistoryScreen(
                         .fillMaxWidth()
                         .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
                         .ironGlassSurface(tokens)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -601,10 +532,7 @@ fun HistoryScreen(
                             IronPulseTonalSurface(
                                 shape = RoundedCornerShape(999.dp),
                                 baseColor = if (full) tokens.accentColor.copy(alpha = 0.16f) else tokens.infoColor.copy(alpha = 0.16f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (full) tokens.accentColor.copy(alpha = 0.45f) else tokens.infoColor.copy(alpha = 0.45f)
-                                )
+                                border = null
                             ) {
                                 Text(
                                     text = if (full) lang.t("Selesai Penuh", "Completed") else "$doneSets/$totalSets set",
@@ -689,7 +617,7 @@ fun HistoryScreen(
                                 .fillMaxWidth()
                                 .ironTonalControl(
                                     tokens = tokens,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     baseColor = if (selectedVerif.isVerified) {
                                         tokens.accentColor.copy(alpha = 0.14f)
                                     } else {
@@ -697,12 +625,7 @@ fun HistoryScreen(
                                     },
                                     isAccent = selectedVerif.isVerified
                                 )
-                                .border(
-                                    1.dp,
-                                    if (selectedVerif.isVerified) tokens.accentColor.copy(alpha = 0.45f) else tokens.infoColor.copy(alpha = 0.40f),
-                                    RoundedCornerShape(10.dp)
-                                )
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -733,23 +656,39 @@ fun HistoryScreen(
                         }
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(tokens.wellBg)
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            SessionStatPill(
+                            SessionStatItem(
                                 icon = IronPulseIcon.CHECK_CIRCLE,
                                 text = "$doneSets/$totalSets set",
                                 modifier = Modifier.weight(1f)
                             )
                             if (totalVolume > 0) {
-                                SessionStatPill(
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(20.dp)
+                                        .background(tokens.dividerColor)
+                                )
+                                SessionStatItem(
                                     icon = IronPulseIcon.EXERCISES,
                                     text = "${NumberFormat.getNumberInstance(Locale.US).format(totalVolume.toInt())} kg",
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             if (totalTimedSeconds > 0) {
-                                SessionStatPill(
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(20.dp)
+                                        .background(tokens.dividerColor)
+                                )
+                                SessionStatItem(
                                     icon = IronPulseIcon.TIMER,
                                     text = GymModelHelpers.formatCompactDuration(totalTimedSeconds, lang),
                                     modifier = Modifier.weight(1f)
@@ -757,13 +696,23 @@ fun HistoryScreen(
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            selectedLog.entries.forEach { entry ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(tokens.wellBg)
+                        ) {
+                            selectedLog.entries.forEachIndexed { idx, entry ->
+                                if (idx > 0) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        color = tokens.dividerColor
+                                    )
+                                }
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .ironGlassSurface(tokens, subtle = true)
-                                        .padding(12.dp),
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(
@@ -773,7 +722,7 @@ fun HistoryScreen(
                                     ) {
                                         Text(
                                             text = entry.name,
-                                            fontSize = 14.sp,
+                                            fontSize = 14.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = tokens.palette.onSurface,
                                             modifier = Modifier.weight(1f)
@@ -802,19 +751,12 @@ fun HistoryScreen(
                                             }
                                             Box(
                                                 modifier = Modifier
-                                                    .ironTonalControl(
-                                                        tokens = tokens,
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        baseColor = if (s.completed) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
-                                                        isAccent = false
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(
+                                                        if (s.completed) tokens.accentColor.copy(alpha = 0.14f)
+                                                        else tokens.subtleChipBg
                                                     )
-                                                    .border(
-                                                        1.dp,
-                                                        if (s.completed) tokens.accentColor.copy(alpha = 0.45f)
-                                                        else tokens.subtleBorderColor,
-                                                        RoundedCornerShape(8.dp)
-                                                    )
-                                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    .padding(horizontal = 9.dp, vertical = 5.dp)
                                             ) {
                                                 Text(
                                                     text = label,
@@ -833,14 +775,12 @@ fun HistoryScreen(
                 }
             }
         }
-            }
         }
-    }
     }
 }
 
 @Composable
-private fun HistoryKpiCard(
+private fun HistoryKpiColumn(
     icon: IronPulseIcon,
     label: String,
     value: String,
@@ -849,40 +789,29 @@ private fun HistoryKpiCard(
 ) {
     val tokens = LocalIronPulseTokens.current
     Column(
-        modifier = modifier
-            .ironGlassSurface(tokens)
-            .padding(horizontal = 12.dp, vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier.padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            ThemedIcon(icon = icon, contentDescription = null, tint = accent, size = 13.dp)
             Text(
                 text = label.uppercase(),
                 fontFamily = tokens.fontPack.monoFont,
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.6.sp,
+                letterSpacing = 0.5.sp,
                 color = tokens.mutedTextColor,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
+                maxLines = 1
             )
-            Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(accent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                ThemedIcon(icon = icon, contentDescription = null, tint = accent, size = 14.dp)
-            }
         }
         Text(
             text = value,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 20.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = tokens.palette.onSurface,
             maxLines = 1
@@ -911,32 +840,26 @@ private fun CalendarLegendItem(
 }
 
 @Composable
-private fun SessionStatPill(
+private fun SessionStatItem(
     icon: IronPulseIcon,
     text: String,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     Row(
-        modifier = modifier
-            .ironTonalControl(
-                tokens = tokens,
-                shape = RoundedCornerShape(10.dp),
-                baseColor = tokens.wellBg,
-                isAccent = false
-            )
-            .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+        modifier = modifier.padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.Center
     ) {
         ThemedIcon(icon = icon, contentDescription = null, tint = tokens.accentColor, size = 14.dp)
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold,
-            color = tokens.palette.onSurface
+            color = tokens.palette.onSurface,
+            maxLines = 1
         )
     }
 }

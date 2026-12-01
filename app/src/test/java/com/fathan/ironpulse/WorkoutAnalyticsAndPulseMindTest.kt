@@ -271,7 +271,7 @@ class WorkoutAnalyticsAndPulseMindTest {
 
         val chartsRemark = PulseMindEngine.evaluateTabContext(
             prevBio = partnerBio,
-            situation = baseSituation(tab = AppTab.HISTORY, subViewTag = "charts_pr", nowMs = 40_000L)
+            situation = baseSituation(tab = AppTab.STATS, subViewTag = "charts_pr", nowMs = 40_000L)
                 .copy(topPr = records.firstOrNull())
         )
         assertTrue(
@@ -281,7 +281,7 @@ class WorkoutAnalyticsAndPulseMindTest {
 
         val muscleRemark = PulseMindEngine.evaluateTabContext(
             prevBio = partnerBio,
-            situation = baseSituation(tab = AppTab.HISTORY, subViewTag = "muscle_analytics", nowMs = 80_000L)
+            situation = baseSituation(tab = AppTab.STATS, subViewTag = "muscle_analytics", nowMs = 80_000L)
                 .copy(
                     dominantMuscle = muscle.dominantMuscle,
                     undertrainedMuscle = muscle.undertrainedMuscle

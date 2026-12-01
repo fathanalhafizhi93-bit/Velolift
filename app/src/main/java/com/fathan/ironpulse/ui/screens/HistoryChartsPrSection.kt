@@ -62,7 +62,6 @@ import com.fathan.ironpulse.model.ExerciseProgressOption
 import com.fathan.ironpulse.model.ExerciseProgressPoint
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
-import com.fathan.ironpulse.model.HistoryViewMode
 import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.VolumeTrendPoint
 import com.fathan.ironpulse.model.VolumeTrendSummary
@@ -84,88 +83,6 @@ import kotlin.math.roundToInt
 private enum class StrengthChartMetric {
     EST_1RM,
     MAX_WEIGHT
-}
-
-@Composable
-fun HistoryModeSwitcher(
-    selectedMode: HistoryViewMode,
-    onSelectMode: (HistoryViewMode) -> Unit,
-    lang: AppLanguage,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalIronPulseTokens.current
-    val noAnim = tokens.performance.noAnimations
-    val containerShape = RoundedCornerShape(16.dp)
-    val pillShape = RoundedCornerShape(12.dp)
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .ironGlassSurface(tokens)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        HistoryViewMode.entries.forEach { mode ->
-            val selected = mode == selectedMode
-            val (tag, label, icon) = when (mode) {
-                HistoryViewMode.CALENDAR -> Triple(
-                    "history_mode_calendar",
-                    lang.t("Kalender", "Calendar"),
-                    IronPulseIcon.SCHEDULE
-                )
-                HistoryViewMode.CHARTS_AND_PR -> Triple(
-                    "history_mode_charts_pr",
-                    lang.t("Grafik & PR", "Charts & PR"),
-                    IronPulseIcon.SPARKLE
-                )
-                HistoryViewMode.MUSCLE_ANALYTICS -> Triple(
-                    "history_mode_muscle",
-                    lang.t("Analitik Otot", "Muscle Stats"),
-                    IronPulseIcon.EXERCISES
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .tactilePress(disabledByPerf = noAnim)
-                    .ironTonalControl(
-                        tokens = tokens,
-                        shape = pillShape,
-                        baseColor = if (selected) tokens.accentColor.copy(alpha = 0.20f) else tokens.wellBg,
-                        isAccent = selected
-                    )
-                    .border(
-                        width = if (selected) 1.5.dp else 1.dp,
-                        color = if (selected) tokens.accentColor else tokens.subtleBorderColor,
-                        shape = pillShape
-                    )
-                    .clip(pillShape)
-                    .clickable(role = Role.Tab) { onSelectMode(mode) }
-                    .padding(horizontal = 8.dp, vertical = 10.dp)
-                    .testTag(tag),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                ThemedIcon(
-                    icon = icon,
-                    contentDescription = null,
-                    tint = if (selected) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
-                    size = 15.dp
-                )
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(
-                    text = label,
-                    fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 11.5.sp,
-                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = if (selected) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -199,11 +116,6 @@ fun AnalyticsPeriodRow(
                         shape = chipShape,
                         baseColor = if (selected) tokens.accentColor else tokens.wellBg,
                         isAccent = selected
-                    )
-                    .border(
-                        1.dp,
-                        if (selected) tokens.accentColor else tokens.subtleBorderColor,
-                        chipShape
                     )
                     .clip(chipShape)
                     .clickable(role = Role.Tab) { onSelectPeriod(period) }
@@ -295,9 +207,9 @@ private fun VolumeTrendCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp)
+            .padding(18.dp)
             .testTag("volume_trend_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -316,7 +228,7 @@ private fun VolumeTrendCard(
                 Text(
                     text = lang.t("Tren Volume Latihan", "Training Volume Trend"),
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 17.5.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
                 )
@@ -336,7 +248,7 @@ private fun VolumeTrendCard(
                 IronPulseTonalSurface(
                     shape = RoundedCornerShape(999.dp),
                     baseColor = badgeColor.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.45f))
+                    border = null
                 ) {
                     Text(
                         text = "$sign$formatted%",
@@ -351,14 +263,24 @@ private fun VolumeTrendCard(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(tokens.wellBg)
+                .padding(vertical = 10.dp, horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             AnalyticsMiniStat(
                 label = lang.t("Total Volume", "Total Volume"),
                 value = formatVolumeKg(summary.totalVolumeKg),
                 accent = tokens.accentTextColor,
                 modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(28.dp)
+                    .background(tokens.dividerColor)
             )
             AnalyticsMiniStat(
                 label = lang.t("Rata-Rata / Sesi", "Avg / Session"),
@@ -458,12 +380,11 @@ private fun VolumeTrendCard(
                     .fillMaxWidth()
                     .ironTonalControl(
                         tokens = tokens,
-                        shape = tokens.subtleCardShape,
+                        shape = RoundedCornerShape(14.dp),
                         baseColor = tokens.wellBg,
                         isAccent = false
                     )
-                    .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.subtleCardShape)
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -524,9 +445,9 @@ private fun ExerciseProgressCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp)
+            .padding(18.dp)
             .testTag("exercise_progress_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -540,7 +461,7 @@ private fun ExerciseProgressCard(
             Text(
                 text = lang.t("Progres Kekuatan per Gerakan", "Strength Progress by Exercise"),
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = 17.5.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = tokens.palette.onSurface
             )
@@ -567,13 +488,8 @@ private fun ExerciseProgressCard(
                             .ironTonalControl(
                                 tokens = tokens,
                                 shape = tokens.buttonShape,
-                                baseColor = if (isSelected) tokens.accentColor.copy(alpha = 0.20f) else tokens.wellBg,
+                                baseColor = if (isSelected) tokens.accentColor else tokens.wellBg,
                                 isAccent = isSelected
-                            )
-                            .border(
-                                1.dp,
-                                if (isSelected) tokens.accentColor else tokens.subtleBorderColor,
-                                tokens.buttonShape
                             )
                             .clip(tokens.buttonShape)
                             .clickable(role = Role.Tab) { selectedKey = opt.exerciseKey }
@@ -585,7 +501,7 @@ private fun ExerciseProgressCard(
                             text = "${opt.name} (${opt.sessionCount})",
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (isSelected) tokens.accentTextColor else tokens.palette.onSurface,
+                            color = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface,
                             maxLines = 1
                         )
                     }
@@ -609,11 +525,6 @@ private fun ExerciseProgressCard(
                                     shape = RoundedCornerShape(10.dp),
                                     baseColor = if (active) tokens.infoColor.copy(alpha = 0.18f) else tokens.wellBg,
                                     isAccent = active
-                                )
-                                .border(
-                                    1.dp,
-                                    if (active) tokens.infoColor else tokens.subtleBorderColor,
-                                    RoundedCornerShape(10.dp)
                                 )
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable(role = Role.Tab) { metric = m }
@@ -754,12 +665,11 @@ private fun ExerciseProgressCard(
                         .fillMaxWidth()
                         .ironTonalControl(
                             tokens = tokens,
-                            shape = tokens.subtleCardShape,
+                            shape = RoundedCornerShape(14.dp),
                             baseColor = tokens.wellBg,
                             isAccent = false
                         )
-                        .border(1.dp, tokens.infoColor.copy(alpha = 0.38f), tokens.subtleCardShape)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -836,9 +746,9 @@ private fun PersonalRecordsCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp)
+            .padding(18.dp)
             .testTag("pr_hall_of_fame_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -955,8 +865,19 @@ private fun PersonalRecordsCard(
                 )
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                filtered.forEach { rec ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(tokens.wellBg)
+            ) {
+                filtered.forEachIndexed { idx, rec ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = tokens.dividerColor
+                        )
+                    }
                     PersonalRecordRowCard(rec = rec, lang = lang)
                 }
             }
@@ -982,11 +903,6 @@ private fun PrMuscleChip(
                 baseColor = if (selected) tokens.accentColor else tokens.wellBg,
                 isAccent = selected
             )
-            .border(
-                1.dp,
-                if (selected) tokens.accentColor else tokens.subtleBorderColor,
-                tokens.buttonShape
-            )
             .clip(tokens.buttonShape)
             .clickable(role = Role.Tab) { onClick() }
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1010,10 +926,9 @@ private fun PersonalRecordRowCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens, subtle = true)
-            .padding(12.dp)
+            .padding(horizontal = 14.dp, vertical = 13.dp)
             .testTag("pr_card_${rec.exerciseKey}"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1024,7 +939,7 @@ private fun PersonalRecordRowCard(
                 Text(
                     text = rec.name,
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 14.5.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
@@ -1033,7 +948,7 @@ private fun PersonalRecordRowCard(
                 Text(
                     text = "${rec.muscleGroup.label(lang)} · ${rec.sessionCount} ${lang.t("sesi", "sessions")}",
                     fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     color = tokens.palette.onSurfaceVariant
                 )
             }
@@ -1066,8 +981,12 @@ private fun PersonalRecordRowCard(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(tokens.subtleChipBg)
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             when {
                 rec.trackingMode == ExerciseTrackingMode.TIMER -> {
@@ -1077,6 +996,7 @@ private fun PersonalRecordRowCard(
                         accent = tokens.accentTextColor,
                         modifier = Modifier.weight(1f)
                     )
+                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
                     AnalyticsMiniStat(
                         label = lang.t("Tanggal", "Achieved"),
                         value = GymModelHelpers.formatReadableDate(rec.bestDurationDateKey.ifBlank { rec.latestDateKey }, lang),
@@ -1091,6 +1011,7 @@ private fun PersonalRecordRowCard(
                         accent = tokens.accentTextColor,
                         modifier = Modifier.weight(1f)
                     )
+                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
                     AnalyticsMiniStat(
                         label = lang.t("Tanggal", "Achieved"),
                         value = GymModelHelpers.formatReadableDate(rec.bestRepsDateKey.ifBlank { rec.latestDateKey }, lang),
@@ -1105,12 +1026,14 @@ private fun PersonalRecordRowCard(
                         accent = tokens.accentTextColor,
                         modifier = Modifier.weight(1f)
                     )
+                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
                     AnalyticsMiniStat(
                         label = "Est. 1RM",
                         value = "${GymModelHelpers.formatWeight(rec.bestEst1RmKg)} kg",
                         accent = tokens.infoColor,
                         modifier = Modifier.weight(1f)
                     )
+                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
                     AnalyticsMiniStat(
                         label = lang.t("Vol. Sesi", "Best Vol"),
                         value = formatVolumeKg(rec.bestSessionVolumeKg),
@@ -1132,15 +1055,8 @@ internal fun AnalyticsMiniStat(
 ) {
     val tokens = LocalIronPulseTokens.current
     Column(
-        modifier = modifier
-            .ironTonalControl(
-                tokens = tokens,
-                shape = RoundedCornerShape(10.dp),
-                baseColor = tokens.wellBg,
-                isAccent = false
-            )
-            .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(10.dp))
-            .padding(horizontal = 9.dp, vertical = 7.dp),
+        modifier = modifier.padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
@@ -1154,7 +1070,7 @@ internal fun AnalyticsMiniStat(
         Text(
             text = value,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 12.5.sp,
+            fontSize = 13.5.sp,
             fontWeight = FontWeight.ExtraBold,
             color = accent,
             maxLines = 1,
@@ -1171,11 +1087,10 @@ internal fun EmptyAnalyticsNote(text: String) {
             .fillMaxWidth()
             .ironTonalControl(
                 tokens = tokens,
-                shape = tokens.subtleCardShape,
+                shape = RoundedCornerShape(14.dp),
                 baseColor = tokens.wellBg,
                 isAccent = false
             )
-            .border(1.dp, tokens.subtleBorderColor, tokens.subtleCardShape)
             .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {

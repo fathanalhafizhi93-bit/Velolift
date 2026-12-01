@@ -224,7 +224,7 @@ fun SettingsScreen(
                     top = contentPadding.calculateTopPadding() + headerHeightDp + 18.dp,
                     bottom = contentPadding.calculateBottomPadding() + 40.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("settings_list")
@@ -257,30 +257,49 @@ fun SettingsScreen(
                                 listOf(SettingsCategory.SYSTEM, SettingsCategory.ABOUT)
                             )
                         )
-                        var staggerIdx = 1
-                        hubSections.forEach { (sectionKey, sectionTitle, cats) ->
-                            item(key = "hub_section_$sectionKey", contentType = "settings_hub_section") {
-                                SettingsHubSectionHeader(
-                                    title = sectionTitle,
+                        hubSections.forEachIndexed { sectionIndex, (sectionKey, sectionTitle, cats) ->
+                            item(
+                                key = "hub_section_card_$sectionKey",
+                                contentType = "settings_hub_group_card"
+                            ) {
+                                Column(
                                     modifier = Modifier
-                                        .padding(top = 6.dp)
-                                        .testTag("settings_section_$sectionKey")
-                                )
-                            }
-                            itemsIndexed(
-                                items = cats,
-                                key = { _, it -> "settings_hub_${it.name}" },
-                                contentType = { _, _ -> "settings_hub_row" }
-                            ) { _, cat ->
-                                val itemIdx = staggerIdx++
-                                SettingsCategoryRow(
-                                    category = cat,
-                                    state = state,
-                                    onClick = { selectCategory(cat) },
-                                    modifier = Modifier
-                                        .staggeredCardEntrance(itemIdx, active = tabActive, disabledByPerf = noAnim)
-                                        .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                                )
+                                        .fillMaxWidth()
+                                        .staggeredCardEntrance(
+                                            sectionIndex + 1,
+                                            active = tabActive,
+                                            disabledByPerf = noAnim
+                                        )
+                                        .then(if (noAnim) itemAnimMod else Modifier.animateItem()),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    SettingsHubSectionHeader(
+                                        title = sectionTitle,
+                                        modifier = Modifier
+                                            .padding(top = 2.dp)
+                                            .testTag("settings_section_$sectionKey")
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .ironGlassSurface(tokens)
+                                            .clip(tokens.cardShape)
+                                    ) {
+                                        cats.forEachIndexed { rowIdx, cat ->
+                                            if (rowIdx > 0) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 74.dp, end = 16.dp),
+                                                    color = tokens.dividerColor
+                                                )
+                                            }
+                                            SettingsCategoryRow(
+                                                category = cat,
+                                                state = state,
+                                                onClick = { selectCategory(cat) }
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -703,8 +722,8 @@ private fun SettingsOverviewHeroCard(
                     drawRect(glow)
                 }
             }
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
             modifier = Modifier
@@ -803,140 +822,136 @@ private fun SettingsOverviewHeroCard(
             }
         }
 
-        HorizontalDivider(color = tokens.subtleBorderColor.copy(alpha = 0.7f))
+        HorizontalDivider(color = tokens.dividerColor)
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(tokens.wellBg)
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            IronPulseTonalSurface(
-                onClick = { onSelectCategory(SettingsCategory.THEME) },
-                shape = tokens.subtleCardShape,
-                baseColor = tokens.wellBg,
-                pressedScale = 0.96f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+            Column(
                 modifier = Modifier
                     .weight(1f)
+                    .defaultMinSize(minHeight = 56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                    .clickable { onSelectCategory(SettingsCategory.THEME) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
                     .testTag("settings_hero_theme_chip"),
-                visualModifier = Modifier.defaultMinSize(minHeight = 58.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(tokens.accentColor)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(tokens.palette.surfaceContainerHigh)
-                                .border(0.8.dp, tokens.surfaceBorderColor, CircleShape)
-                        )
-                        Text(
-                            text = lang.t("GAYA TEMA", "THEME LOOK"),
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
-                            color = tokens.mutedTextColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(tokens.accentColor)
+                    )
                     Text(
-                        text = themeTitle,
-                        fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 11.5.sp,
+                        text = lang.t("GAYA TEMA", "THEME LOOK"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface,
+                        letterSpacing = 0.5.sp,
+                        color = tokens.mutedTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                Text(
+                    text = themeTitle,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            IronPulseTonalSurface(
-                onClick = { onSelectCategory(SettingsCategory.SYSTEM) },
-                shape = tokens.subtleCardShape,
-                baseColor = tokens.wellBg,
-                pressedScale = 0.96f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(34.dp)
+                    .background(tokens.dividerColor)
+            )
+
+            Column(
                 modifier = Modifier
                     .weight(1f)
+                    .defaultMinSize(minHeight = 56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                    .clickable { onSelectCategory(SettingsCategory.SYSTEM) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
                     .testTag("settings_hero_system_chip"),
-                visualModifier = Modifier.defaultMinSize(minHeight = 58.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = lang.t("BAHASA & JAM", "LANG & CLOCK"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                        color = tokens.mutedTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${state.appPrefs.lang.name} · $clockLabel",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = lang.t("BAHASA & JAM", "LANG & CLOCK"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                    color = tokens.mutedTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${state.appPrefs.lang.name} · $clockLabel",
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            IronPulseTonalSurface(
-                onClick = { onSelectCategory(SettingsCategory.ALARM) },
-                shape = tokens.subtleCardShape,
-                baseColor = tokens.wellBg,
-                pressedScale = 0.96f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(34.dp)
+                    .background(tokens.dividerColor)
+            )
+
+            Column(
                 modifier = Modifier
                     .weight(1f)
+                    .defaultMinSize(minHeight = 56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                    .clickable { onSelectCategory(SettingsCategory.ALARM) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
                     .testTag("settings_hero_alarm_chip"),
-                visualModifier = Modifier.defaultMinSize(minHeight = 58.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = lang.t("JADWAL ALARM", "NEXT ALARM"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                        color = tokens.mutedTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = nextAlarm?.let { "${it.dayLabel.take(3)} ${it.alarmTime}" }
-                            ?: lang.t("Nonaktif", "Off"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (nextAlarm != null) tokens.accentTextColor else tokens.palette.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = lang.t("JADWAL ALARM", "NEXT ALARM"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                    color = tokens.mutedTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = nextAlarm?.let { "${it.dayLabel.take(3)} ${it.alarmTime}" }
+                        ?: lang.t("Nonaktif", "Off"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (nextAlarm != null) tokens.accentTextColor else tokens.palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -951,30 +966,19 @@ private fun SettingsHubSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 3.dp),
+            .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .width(14.dp)
-                .height(4.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(tokens.accentColor.copy(alpha = 0.85f))
-        )
         Text(
             text = title,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.9.sp,
             color = tokens.accentTextColor.copy(alpha = 0.90f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = tokens.subtleBorderColor.copy(alpha = 0.65f)
         )
     }
 }
@@ -1054,7 +1058,6 @@ private fun SettingsCategoryRow(
             .defaultMinSize(minHeight = 72.dp)
             .testTag(category.testTag)
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
-            .ironGlassSurface(tokens)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1068,8 +1071,7 @@ private fun SettingsCategoryRow(
                     shape = tokens.buttonShape,
                     baseColor = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.13f else 0.14f),
                     isAccent = false
-                )
-                .border(1.dp, tokens.accentColor.copy(alpha = 0.24f), tokens.buttonShape),
+                ),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(
@@ -1174,7 +1176,7 @@ private fun SettingsPinnedHeader(
             baseColor = tokens.controlBg,
             border = BorderStroke(1.dp, tokens.surfaceBorderColor),
             modifier = Modifier.testTag(backButtonTag),
-            visualModifier = Modifier.defaultMinSize(minHeight = 40.dp)
+            visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1242,8 +1244,8 @@ private fun ProfileHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1370,8 +1372,8 @@ private fun ProfileDisplayNameCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -1551,8 +1553,8 @@ private fun ThemesGridCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1864,7 +1866,6 @@ private fun ThemeAnimationStyleCard(
                                 }
                             }
                             .background(tokens.controlBg)
-                            .border(1.dp, tokens.surfaceBorderColor, tokens.subtleCardShape)
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
@@ -1912,7 +1913,6 @@ private fun ThemeAnimationStyleCard(
                             .height(34.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(tokens.controlBg)
-                            .border(0.9.dp, tokens.subtleBorderColor, RoundedCornerShape(999.dp))
                             .padding(3.dp)
                     ) {
                         Box(
@@ -2049,8 +2049,8 @@ fun ColorPairTemplatesCard(
             .fillMaxWidth()
             .testTag("color_pair_templates_card")
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2635,7 +2635,6 @@ fun AccentAndTintSettingsCard(
                             .height(28.dp)
                             .clip(tokens.buttonShape)
                             .background(swatchColor)
-                            .border(1.dp, tokens.surfaceBorderColor, tokens.buttonShape)
                     )
                     Text(
                         text = label,
@@ -2740,8 +2739,8 @@ private fun MascotPersonalitySettingsCard(
             .fillMaxWidth()
             .testTag("mascot_personality_card")
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -2904,8 +2903,8 @@ private fun PerformanceSettingsCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -3593,8 +3592,8 @@ private fun AlarmAudioSettingsCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -3688,8 +3687,8 @@ private fun AlarmFeedbackSettingsCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -3908,8 +3907,8 @@ private fun RingtoneManagerHeaderCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -4220,8 +4219,8 @@ private fun SystemLocalizationAndClockCard(
             .fillMaxWidth()
             .testTag("system_localization_clock_card")
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -4348,8 +4347,8 @@ private fun SystemDisplayAndGuideCard(
             .fillMaxWidth()
             .testTag("system_display_guide_card")
             .ironGlassSurface(tokens)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
