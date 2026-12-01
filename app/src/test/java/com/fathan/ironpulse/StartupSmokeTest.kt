@@ -2280,6 +2280,23 @@ class StartupSmokeTest {
                 composeRule.runOnUiThread { phaseSetter?.invoke(phase) }
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag("hero_atmosphere_layer").assertIsDisplayed()
+                when (phase) {
+                    DayTimePhase.MORNING -> {
+                        composeRule.onNodeWithTag("hero_atmosphere_morning", useUnmergedTree = true).assertIsDisplayed()
+                        composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertDoesNotExist()
+                        composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertDoesNotExist()
+                    }
+                    DayTimePhase.AFTERNOON -> {
+                        composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertIsDisplayed()
+                        composeRule.onNodeWithTag("hero_atmosphere_morning", useUnmergedTree = true).assertDoesNotExist()
+                        composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertDoesNotExist()
+                    }
+                    DayTimePhase.NIGHT -> {
+                        composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertIsDisplayed()
+                        composeRule.onNodeWithTag("hero_atmosphere_morning", useUnmergedTree = true).assertDoesNotExist()
+                        composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertDoesNotExist()
+                    }
+                }
             }
         }
 

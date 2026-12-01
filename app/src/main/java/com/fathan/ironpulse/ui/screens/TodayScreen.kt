@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1401,6 +1402,7 @@ internal fun HeroAnimatedAtmosphereLayer(
     val tabSettled = LocalTabSettled.current
     val animate = !noAnim && tabActive && tabSettled
     val noAmbientGlow = tokens.performance.noAmbientGlow
+    val timePhase = tokens.timePhase
 
     val breatheState: State<Float>
     val ringAngleState: State<Float>
@@ -1410,23 +1412,45 @@ internal fun HeroAnimatedAtmosphereLayer(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = motionSpec.heroBreathMs, easing = FastOutSlowInEasing),
+                animation = tween(
+                    durationMillis = if (timePhase == DayTimePhase.NIGHT) {
+                        (motionSpec.heroBreathMs * 0.85f).toInt().coerceAtLeast(2200)
+                    } else {
+                        motionSpec.heroBreathMs
+                    },
+                    easing = FastOutSlowInEasing
+                ),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "breathe"
         )
-        ringAngleState = inf.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = motionSpec.heroOrbitMs, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "clockCornerRingRotate"
-        )
+        ringAngleState = when (timePhase) {
+            DayTimePhase.MORNING -> inf.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = motionSpec.heroOrbitMs, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "clockCornerRingRotate"
+            )
+            DayTimePhase.AFTERNOON -> inf.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(
+                        durationMillis = (motionSpec.heroOrbitMs * 1.85f).toInt().coerceAtLeast(28_000),
+                        easing = LinearEasing
+                    ),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "afternoonSunRaysRotate"
+            )
+            DayTimePhase.NIGHT -> remember { mutableFloatStateOf(0f) }
+        }
     } else {
         breatheState = remember { mutableFloatStateOf(0.5f) }
-        ringAngleState = remember { mutableFloatStateOf(42f) }
+        ringAngleState = remember { mutableFloatStateOf(if (timePhase == DayTimePhase.NIGHT) 0f else 42f) }
     }
 
     val scrimAlpha = tokens.heroScrimAlpha
@@ -1435,71 +1459,252 @@ internal fun HeroAnimatedAtmosphereLayer(
     val heroEnd = tokens.phaseTokens.heroEnd.copy(alpha = tokens.phaseTokens.heroEnd.alpha * scrimAlpha)
     val glowColor = tokens.phaseTokens.glowPrimary
     val accentBright = tokens.phaseTokens.accentBright
-    val orbPalette = remember(tokens.timePhase, tokens.isLightTheme, tokens.isAeroNight) {
+    val orbPalette = remember(timePhase, tokens.isLightTheme, tokens.isAeroNight) {
         resolveClockCornerOrbPalette(tokens)
     }
 
-    Box(modifier = modifier.testTag("hero_atmosphere_layer")) {
-        // Static cached background + core orb + inner rim (never invalidated during animation or scroll)
+    val phaseTag = when (timePhase) {
+        DayTimePhase.MORNING -> "hero_atmosphere_morning"
+        DayTimePhase.AFTERNOON -> "hero_atmosphere_afternoon_sunrays"
+        DayTimePhase.NIGHT -> "hero_atmosphere_night_pulse"
+    }
+
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .testTag("hero_atmosphere_layer")
+    ) {
+        // Shared phase gradient backdrop
         Spacer(
             modifier = Modifier
                 .matchParentSize()
+                .testTag(phaseTag)
                 .drawWithCache {
                     val bgGradient = Brush.linearGradient(colors = listOf(heroStart, heroMid, heroEnd))
-                    if (size.width <= 2f || size.height <= 2f) {
-                        return@drawWithCache onDrawBehind { drawRect(bgGradient) }
-                    }
-                    val center = Offset(size.width, 0f)
-                    val orbRadius = (size.minDimension * 0.68f)
-                        .coerceIn(136.dp.toPx(), 200.dp.toPx())
-                        .coerceAtLeast(1f)
-                    val innerRimStrokePx = 0.85.dp.toPx()
-                    val orbBrush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0.0f to orbPalette.orbCoreCenter,
-                            0.55f to orbPalette.orbCoreMid,
-                            1.0f to Color.Transparent
-                        ),
-                        center = center,
-                        radius = orbRadius
-                    )
-                    val rimColor = orbPalette.ringRest.copy(
-                        alpha = (orbPalette.ringRest.alpha * 1.4f).coerceAtMost(0.18f)
-                    )
-                    onDrawBehind {
-                        drawRect(bgGradient)
-                        drawCircle(brush = orbBrush, radius = orbRadius, center = center)
-                        drawCircle(
-                            color = rimColor,
-                            radius = orbRadius * 0.94f,
-                            center = center,
-                            style = Stroke(width = innerRimStrokePx)
-                        )
-                    }
+                    onDrawBehind { drawRect(bgGradient) }
                 }
         )
 
-        // GPU-scaled breathing ambient aura (only matrix scale updates, zero Canvas redraw)
-        if (!noAmbientGlow) {
-            Spacer(
-                modifier = Modifier
+        when (timePhase) {
+            DayTimePhase.MORNING, DayTimePhase.AFTERNOON -> {
+                // Static corner orb + inner rim (shared foundation for Morning & Afternoon)
+                Spacer(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawWithCache {
+                            if (size.width <= 2f || size.height <= 2f) {
+                                return@drawWithCache onDrawBehind {}
+                            }
+                            val center = Offset(size.width, 0f)
+                            val orbRadius = (size.minDimension * 0.68f)
+                                .coerceIn(136.dp.toPx(), 200.dp.toPx())
+                                .coerceAtLeast(1f)
+                            val innerRimStrokePx = 0.85.dp.toPx()
+                            val orbBrush = Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0.0f to orbPalette.orbCoreCenter,
+                                    0.55f to orbPalette.orbCoreMid,
+                                    1.0f to Color.Transparent
+                                ),
+                                center = center,
+                                radius = orbRadius
+                            )
+                            val rimColor = orbPalette.ringRest.copy(
+                                alpha = (orbPalette.ringRest.alpha * 1.4f).coerceAtMost(0.18f)
+                            )
+                            onDrawBehind {
+                                drawCircle(brush = orbBrush, radius = orbRadius, center = center)
+                                drawCircle(
+                                    color = rimColor,
+                                    radius = orbRadius * 0.94f,
+                                    center = center,
+                                    style = Stroke(width = innerRimStrokePx)
+                                )
+                            }
+                        }
+                )
+
+                // GPU-scaled breathing ambient aura
+                if (!noAmbientGlow) {
+                    Spacer(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer {
+                                val swing = motionSpec.heroAuraSwing
+                                val pulseScale = (1f - swing * 0.45f) + swing * breatheState.value
+                                scaleX = pulseScale
+                                scaleY = pulseScale
+                                transformOrigin = TransformOrigin(1f, 0f)
+                            }
+                            .drawWithCache {
+                                if (size.width <= 2f || size.height <= 2f) {
+                                    return@drawWithCache onDrawBehind {}
+                                }
+                                val center = Offset(size.width, 0f)
+                                val orbRadius = (size.minDimension * 0.68f)
+                                    .coerceIn(136.dp.toPx(), 200.dp.toPx())
+                                    .coerceAtLeast(1f)
+                                val auraRadius = (orbRadius * 1.30f).coerceAtLeast(1f)
+                                val auraBrush = Brush.radialGradient(
+                                    colors = listOf(
+                                        glowColor.copy(alpha = 0.14f),
+                                        accentBright.copy(alpha = 0.05f),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = auraRadius
+                                )
+                                onDrawBehind {
+                                    drawCircle(brush = auraBrush, radius = auraRadius, center = center)
+                                }
+                            }
+                    )
+                }
+
+                if (timePhase == DayTimePhase.MORNING) {
+                    // Morning: GPU-rotated luminous ring + symmetric orbital light beads
+                    Spacer(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer {
+                                rotationZ = ringAngleState.value
+                                transformOrigin = TransformOrigin(1f, 0f)
+                            }
+                            .drawWithCache {
+                                if (size.width <= 2f || size.height <= 2f) {
+                                    return@drawWithCache onDrawBehind {}
+                                }
+                                val cx = size.width
+                                val cy = 0f
+                                val center = Offset(cx, cy)
+                                val orbRadius = (size.minDimension * 0.68f)
+                                    .coerceIn(136.dp.toPx(), 200.dp.toPx())
+                                    .coerceAtLeast(1f)
+                                val ringRadius = (orbRadius + 12.dp.toPx()).coerceAtLeast(1f)
+                                val ringStrokePx = 1.75.dp.toPx()
+                                val nodeRadiusPx = 2.4.dp.toPx()
+                                val ringSweepBrush = Brush.sweepGradient(
+                                    0.00f to orbPalette.ringBright,
+                                    0.14f to orbPalette.ringAccent,
+                                    0.28f to orbPalette.ringRest,
+                                    0.40f to orbPalette.ringAccent,
+                                    0.50f to orbPalette.ringBright,
+                                    0.64f to orbPalette.ringAccent,
+                                    0.78f to orbPalette.ringRest,
+                                    0.90f to orbPalette.ringAccent,
+                                    1.00f to orbPalette.ringBright,
+                                    center = center
+                                )
+                                val bead1 = Offset(cx + ringRadius, cy)
+                                val bead2 = Offset(cx - ringRadius, cy)
+                                onDrawBehind {
+                                    drawCircle(
+                                        brush = ringSweepBrush,
+                                        radius = ringRadius,
+                                        center = center,
+                                        style = Stroke(width = ringStrokePx, cap = StrokeCap.Round)
+                                    )
+                                    drawCircle(color = orbPalette.ringBright, radius = nodeRadiusPx, center = bead1)
+                                    drawCircle(color = orbPalette.ringBright, radius = nodeRadiusPx, center = bead2)
+                                }
+                            }
+                    )
+                } else {
+                    // Afternoon: dense alternating long/short sunbeam rays slowly rotating around the corner orb
+                    Spacer(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer {
+                                rotationZ = ringAngleState.value
+                                transformOrigin = TransformOrigin(1f, 0f)
+                            }
+                            .drawWithCache {
+                                if (size.width <= 2f || size.height <= 2f) {
+                                    return@drawWithCache onDrawBehind {}
+                                }
+                                val cx = size.width
+                                val cy = 0f
+                                val orbRadius = (size.minDimension * 0.68f)
+                                    .coerceIn(136.dp.toPx(), 200.dp.toPx())
+                                    .coerceAtLeast(1f)
+                                val rayCount = 36
+                                val longStrokePx = 1.65.dp.toPx()
+                                val shortStrokePx = 1.15.dp.toPx()
+                                val longBaseAlpha = if (tokens.isLightTheme) 0.36f else 0.40f
+                                val shortBaseAlpha = if (tokens.isLightTheme) 0.24f else 0.27f
+
+                                val rays = (0 until rayCount).map { idx ->
+                                    val isLong = idx % 2 == 0
+                                    val angleRad = Math.toRadians(idx * (360.0 / rayCount))
+                                    val cosA = kotlin.math.cos(angleRad).toFloat()
+                                    val sinA = kotlin.math.sin(angleRad).toFloat()
+                                    val rInner = orbRadius * if (isLong) 0.90f else 0.94f
+                                    val rOuter = orbRadius * if (isLong) 1.46f else 1.24f
+                                    val startPt = Offset(cx + cosA * rInner, cy + sinA * rInner)
+                                    val endPt = Offset(cx + cosA * rOuter, cy + sinA * rOuter)
+                                    val rayColor = if (isLong) {
+                                        orbPalette.ringBright.copy(alpha = longBaseAlpha)
+                                    } else {
+                                        orbPalette.ringAccent.copy(alpha = shortBaseAlpha)
+                                    }
+                                    val brush = Brush.linearGradient(
+                                        colorStops = arrayOf(
+                                            0.0f to rayColor,
+                                            0.55f to rayColor.copy(alpha = rayColor.alpha * 0.42f),
+                                            1.0f to Color.Transparent
+                                        ),
+                                        start = startPt,
+                                        end = endPt
+                                    )
+                                    Triple(startPt, endPt, Pair(brush, if (isLong) longStrokePx else shortStrokePx))
+                                }
+
+                                onDrawBehind {
+                                    rays.forEach { (startPt, endPt, styleSpec) ->
+                                        drawLine(
+                                            brush = styleSpec.first,
+                                            start = startPt,
+                                            end = endPt,
+                                            strokeWidth = styleSpec.second,
+                                            cap = StrokeCap.Round
+                                        )
+                                    }
+                                }
+                            }
+                    )
+                }
+            }
+
+            DayTimePhase.NIGHT -> {
+                // Night: same corner orb + ring geometry as Morning, pulsing smoothly in sync without rotation
+                val pulseScale = 0.88f + 0.24f * breatheState.value
+                val orbAndRingModifier = Modifier
                     .matchParentSize()
                     .graphicsLayer {
-                        val swing = motionSpec.heroAuraSwing
-                        val pulseScale = (1f - swing * 0.45f) + swing * breatheState.value
                         scaleX = pulseScale
                         scaleY = pulseScale
+                        rotationZ = 0f
                         transformOrigin = TransformOrigin(1f, 0f)
                     }
-                    .drawWithCache {
+
+                // Pulsing aura + corner orb + inner rim + static ring + beads scaled together cleanly
+                Spacer(
+                    modifier = orbAndRingModifier.drawWithCache {
                         if (size.width <= 2f || size.height <= 2f) {
                             return@drawWithCache onDrawBehind {}
                         }
-                        val center = Offset(size.width, 0f)
+                        val cx = size.width
+                        val cy = 0f
+                        val center = Offset(cx, cy)
                         val orbRadius = (size.minDimension * 0.68f)
                             .coerceIn(136.dp.toPx(), 200.dp.toPx())
                             .coerceAtLeast(1f)
-                        val auraRadius = (orbRadius * 1.30f).coerceAtLeast(1f)
+                        val auraRadius = (orbRadius * 1.28f).coerceAtLeast(1f)
+                        val ringRadius = (orbRadius + 12.dp.toPx()).coerceAtLeast(1f)
+                        val innerRimStrokePx = 0.85.dp.toPx()
+                        val ringStrokePx = 1.75.dp.toPx()
+                        val nodeRadiusPx = 2.4.dp.toPx()
+
                         val auraBrush = Brush.radialGradient(
                             colors = listOf(
                                 glowColor.copy(alpha = 0.14f),
@@ -1509,60 +1714,61 @@ internal fun HeroAnimatedAtmosphereLayer(
                             center = center,
                             radius = auraRadius
                         )
+                        val orbBrush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to orbPalette.orbCoreCenter,
+                                0.55f to orbPalette.orbCoreMid,
+                                1.0f to Color.Transparent
+                            ),
+                            center = center,
+                            radius = orbRadius
+                        )
+                        val rimColor = orbPalette.ringRest.copy(
+                            alpha = (orbPalette.ringRest.alpha * 1.4f).coerceAtMost(0.18f)
+                        )
+                        val ringSweepBrush = Brush.sweepGradient(
+                            0.00f to orbPalette.ringBright,
+                            0.14f to orbPalette.ringAccent,
+                            0.28f to orbPalette.ringRest,
+                            0.40f to orbPalette.ringAccent,
+                            0.50f to orbPalette.ringBright,
+                            0.64f to orbPalette.ringAccent,
+                            0.78f to orbPalette.ringRest,
+                            0.90f to orbPalette.ringAccent,
+                            1.00f to orbPalette.ringBright,
+                            center = center
+                        )
+                        val beadAngleRad = Math.toRadians(145.0)
+                        val beadVisible = Offset(
+                            cx + (kotlin.math.cos(beadAngleRad) * ringRadius).toFloat(),
+                            cy + (kotlin.math.sin(beadAngleRad) * ringRadius).toFloat()
+                        )
+                        val beadTop = Offset(cx - ringRadius, cy)
+
                         onDrawBehind {
-                            drawCircle(brush = auraBrush, radius = auraRadius, center = center)
+                            if (!noAmbientGlow) {
+                                drawCircle(brush = auraBrush, radius = auraRadius, center = center)
+                            }
+                            drawCircle(brush = orbBrush, radius = orbRadius, center = center)
+                            drawCircle(
+                                color = rimColor,
+                                radius = orbRadius * 0.94f,
+                                center = center,
+                                style = Stroke(width = innerRimStrokePx)
+                            )
+                            drawCircle(
+                                brush = ringSweepBrush,
+                                radius = ringRadius,
+                                center = center,
+                                style = Stroke(width = ringStrokePx, cap = StrokeCap.Round)
+                            )
+                            drawCircle(color = orbPalette.ringBright, radius = nodeRadiusPx, center = beadVisible)
+                            drawCircle(color = orbPalette.ringBright, radius = nodeRadiusPx, center = beadTop)
                         }
                     }
-            )
+                )
+            }
         }
-
-        // GPU-rotated luminous ring + symmetric orbital light beads (zero Canvas redraw)
-        Spacer(
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    rotationZ = ringAngleState.value
-                    transformOrigin = TransformOrigin(1f, 0f)
-                }
-                .drawWithCache {
-                    if (size.width <= 2f || size.height <= 2f) {
-                        return@drawWithCache onDrawBehind {}
-                    }
-                    val cx = size.width
-                    val cy = 0f
-                    val center = Offset(cx, cy)
-                    val orbRadius = (size.minDimension * 0.68f)
-                        .coerceIn(136.dp.toPx(), 200.dp.toPx())
-                        .coerceAtLeast(1f)
-                    val ringRadius = (orbRadius + 12.dp.toPx()).coerceAtLeast(1f)
-                    val ringStrokePx = 1.75.dp.toPx()
-                    val nodeRadiusPx = 2.4.dp.toPx()
-                    val ringSweepBrush = Brush.sweepGradient(
-                        0.00f to orbPalette.ringBright,
-                        0.14f to orbPalette.ringAccent,
-                        0.28f to orbPalette.ringRest,
-                        0.40f to orbPalette.ringAccent,
-                        0.50f to orbPalette.ringBright,
-                        0.64f to orbPalette.ringAccent,
-                        0.78f to orbPalette.ringRest,
-                        0.90f to orbPalette.ringAccent,
-                        1.00f to orbPalette.ringBright,
-                        center = center
-                    )
-                    val bead1 = Offset(cx + ringRadius, cy)
-                    val bead2 = Offset(cx - ringRadius, cy)
-                    onDrawBehind {
-                        drawCircle(
-                            brush = ringSweepBrush,
-                            radius = ringRadius,
-                            center = center,
-                            style = Stroke(width = ringStrokePx, cap = StrokeCap.Round)
-                        )
-                        drawCircle(color = orbPalette.ringBright, radius = nodeRadiusPx, center = bead1)
-                        drawCircle(color = orbPalette.ringBright, radius = nodeRadiusPx, center = bead2)
-                    }
-                }
-        )
     }
 }
 
