@@ -4745,4 +4745,73 @@ class StartupSmokeTest {
             vmStore.clear()
         }
     }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun workoutScreen_usesSingleFocusHudWithExerciseStripAndNoToggle() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.MATERIAL_YOU)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.setWorkoutFocusHudEnabled(false)
+            val schedules = GymPresets.createDefaultSchedules("u_workout_hud")
+            val activeDay = viewModel.uiState.value.todayDayKey
+            val dayExercises = schedules[activeDay]?.exercises.orEmpty()
+            val seededSchedules = if (schedules[activeDay]?.isGymDay == true && dayExercises.size >= 2) {
+                schedules
+            } else {
+                val mon = schedules[DayKey.MON]!!
+                schedules + (activeDay to mon.copy(dayKey = activeDay))
+            }
+            val expectedExercises = seededSchedules[activeDay]!!.exercises
+            viewModel.seedSchedulesForTesting(
+                uid = "u_workout_hud",
+                schedules = seededSchedules
+            )
+
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = "u_workout_hud")
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    com.fathan.ironpulse.ui.screens.WorkoutScreen(
+                        state = renderedState,
+                        viewModel = viewModel,
+                        contentPadding = PaddingValues(0.dp),
+                        onBackToToday = {},
+                        onOpenSchedule = {},
+                        onOpenExercisesForDay = {},
+                        onOpenHistory = {}
+                    )
+                }
+            }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("gym_focus_hud_stage").assertIsDisplayed()
+            composeRule.onNodeWithTag("hud_exercise_switcher").assertIsDisplayed()
+            composeRule.onNode(hasTestTag("hud_exercise_title") and hasText(expectedExercises[0].name)).assertIsDisplayed()
+            assertEquals(0, composeRule.onAllNodes(hasTestTag("workout_hud_toggle")).fetchSemanticsNodes().size)
+
+            // Switch to second exercise via compact exercise strip
+            composeRule.onNodeWithTag("hud_exercise_chip_1").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNode(hasTestTag("hud_exercise_title") and hasText(expectedExercises[1].name)).assertIsDisplayed()
+
+            // Switch back via Prev button
+            composeRule.onNodeWithTag("hud_prev_exercise").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNode(hasTestTag("hud_exercise_title") and hasText(expectedExercises[0].name)).assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
 }
+
