@@ -107,10 +107,12 @@ fun AnimatedMetricText(
         targetState = text,
         transitionSpec = {
             val dir = if (slideUp) 1 else -1
-            (slideInVertically(tween(180, easing = FastOutSlowInEasing)) { h -> (h / 2) * dir } +
-                fadeIn(tween(150))) togetherWith
+            (slideInVertically(tween(190, easing = FastOutSlowInEasing)) { h -> (h / 2) * dir } +
+                fadeIn(tween(160)) +
+                scaleIn(initialScale = 0.92f, animationSpec = tween(190, easing = FastOutSlowInEasing))) togetherWith
                 (slideOutVertically(tween(130, easing = FastOutSlowInEasing)) { h -> -(h / 2) * dir } +
-                    fadeOut(tween(110)))
+                    fadeOut(tween(110)) +
+                    scaleOut(targetScale = 0.94f, animationSpec = tween(120)))
         },
         modifier = modifier,
         label = "animatedMetricText"

@@ -548,12 +548,16 @@ fun IronPulseTopBar(
                 val ctaShape = tokens.buttonShape
                 val ctaContentTint = if (isStealth) tokens.accentColor else tokens.onAccentColor
                 val ctaContainerColor = if (isStealth) tokens.accentColor.copy(alpha = 0.16f) else tokens.accentColor
+                val ctaBorder = BorderStroke(
+                    1.dp,
+                    if (isStealth) tokens.accentColor.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.28f)
+                )
                 IronPulseTonalSurface(
                     onClick = onTestAlarm,
                     shape = ctaShape,
                     baseColor = ctaContainerColor,
                     isAccent = !isStealth,
-                    border = null,
+                    border = ctaBorder,
                     contentColor = ctaContentTint,
                     pressedScale = 0.95f,
                     modifier = Modifier.testTag("topbar_test_alarm_button"),
@@ -618,12 +622,16 @@ private fun TopBarIconButton(
         else -> tokens.palette.onSurfaceVariant
     }
 
+    val buttonBorder = BorderStroke(
+        1.dp,
+        if (active) tokens.accentColor.copy(alpha = 0.48f) else tokens.subtleBorderColor.copy(alpha = 0.55f)
+    )
     IronPulseTonalSurface(
         onClick = onClick,
         shape = shape,
         baseColor = containerColor,
         isAccent = active && isAero,
-        border = null,
+        border = buttonBorder,
         modifier = modifier,
         visualModifier = Modifier.size(38.dp)
     ) {
@@ -713,6 +721,7 @@ fun IronPulseBottomNav(
                     idxState.toFloat()
                 }
 
+                val showNavGlow = !tokens.performance.noAmbientGlow
                 Box(
                     modifier = Modifier
                         .graphicsLayer {
@@ -720,6 +729,23 @@ fun IronPulseBottomNav(
                         }
                         .width(slotWidth)
                         .fillMaxHeight()
+                        .then(
+                            if (showNavGlow) {
+                                Modifier.drawWithCache {
+                                    val halo = Brush.radialGradient(
+                                        colors = listOf(
+                                            tokens.accentColor.copy(alpha = if (isStealth) 0.24f else 0.18f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(size.width * 0.5f, size.height * 0.38f),
+                                        radius = (size.width * 0.72f).coerceAtLeast(1f)
+                                    )
+                                    onDrawBehind { drawRect(halo) }
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
                         .padding(horizontal = 2.dp),
                     contentAlignment = if (isStealth) Alignment.Center else Alignment.TopCenter
                 ) {
@@ -736,6 +762,11 @@ fun IronPulseBottomNav(
                                         baseColor = tokens.accentColor,
                                         isAccent = true
                                     )
+                                    .border(
+                                        1.dp,
+                                        Color.White.copy(alpha = if (tokens.isAeroNight) 0.35f else 0.65f),
+                                        RoundedCornerShape(999.dp)
+                                    )
                             )
                         }
                         isStealth -> {
@@ -744,13 +775,25 @@ fun IronPulseBottomNav(
                                     .fillMaxSize()
                                     .padding(vertical = 6.dp, horizontal = 3.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(tokens.accentColor.copy(alpha = 0.12f))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                tokens.accentColor.copy(alpha = 0.18f),
+                                                tokens.accentColor.copy(alpha = 0.06f)
+                                            )
+                                        )
+                                    )
+                                    .border(
+                                        1.dp,
+                                        tokens.accentColor.copy(alpha = 0.28f),
+                                        RoundedCornerShape(10.dp)
+                                    )
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .width(20.dp)
-                                        .height(2.dp)
+                                        .width(22.dp)
+                                        .height(2.5.dp)
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(tokens.accentColor)
                                 )
@@ -764,6 +807,11 @@ fun IronPulseBottomNav(
                                     .height(30.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(tokens.palette.secondaryContainer)
+                                    .border(
+                                        1.dp,
+                                        tokens.accentColor.copy(alpha = 0.22f),
+                                        RoundedCornerShape(999.dp)
+                                    )
                             )
                         }
                     }

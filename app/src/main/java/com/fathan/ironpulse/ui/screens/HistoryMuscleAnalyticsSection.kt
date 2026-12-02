@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -57,6 +59,7 @@ import com.fathan.ironpulse.model.MuscleGroupStats
 import com.fathan.ironpulse.model.MuscleRegion
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.MuscleHeatmapDualDiagram
 import com.fathan.ironpulse.ui.components.ThemedIcon
@@ -97,6 +100,7 @@ private fun MuscleAnalyticsBundle(
     noAnim: Boolean
 ) {
     val tokens = LocalIronPulseTokens.current
+    val noGlow = tokens.performance.noAmbientGlow
     var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
     var breakdownExpanded by rememberSaveable { mutableStateOf(false) }
     val highlightedRegions = remember(selectedGroup) {
@@ -109,7 +113,11 @@ private fun MuscleAnalyticsBundle(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(tokens)
+                .ironGlassSurface(
+                    tokens = tokens,
+                    elevated = true,
+                    ambientGlowColor = if (noGlow) null else tokens.accentColor
+                )
                 .padding(vertical = 18.dp)
                 .testTag("muscle_heatmap_card"),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -136,10 +144,9 @@ private fun MuscleAnalyticsBundle(
                         color = tokens.mutedTextColor
                     )
                 }
-                Text(
+                AnimatedMetricText(
                     text = formatVolumeKg(summary.totalVolumeKg),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 14.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.accentTextColor
                 )
@@ -182,6 +189,11 @@ private fun MuscleAnalyticsBundle(
                                 baseColor = chipBg,
                                 isAccent = isSel
                             )
+                            .border(
+                                width = if (isSel) 1.dp else 0.75.dp,
+                                color = if (isSel) tokens.accentColor.copy(alpha = 0.55f) else tokens.subtleBorderColor.copy(alpha = 0.4f),
+                                shape = tokens.buttonShape
+                            )
                             .clip(tokens.buttonShape)
                             .clickable(role = Role.Tab) {
                                 selectedGroup = if (isSel) null else group
@@ -207,7 +219,11 @@ private fun MuscleAnalyticsBundle(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(tokens)
+                .ironGlassSurface(
+                    tokens = tokens,
+                    elevated = true,
+                    ambientGlowColor = if (noGlow) null else tokens.infoColor
+                )
                 .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
                 .padding(18.dp)
                 .testTag("muscle_balance_card"),
@@ -323,6 +339,7 @@ private fun MuscleAnalyticsBundle(
                         .padding(top = 4.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(tokens.wellBg)
+                        .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
                         .testTag("muscle_breakdown_card")
                 ) {
                     orderedStats.forEachIndexed { idx, stat ->
@@ -392,9 +409,10 @@ private fun BalanceSplitBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(9.dp)
+                .height(10.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(tokens.wellBg)
+                .border(0.75.dp, tokens.subtleBorderColor, RoundedCornerShape(999.dp))
         ) {
             if (leftValue == 0 && rightValue == 0) {
                 Spacer(modifier = Modifier.weight(1f))
@@ -404,7 +422,11 @@ private fun BalanceSplitBar(
                         modifier = Modifier
                             .weight(animatedLeftFraction.coerceAtLeast(0.04f))
                             .fillMaxHeight()
-                            .background(leftColor)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(leftColor, leftColor.copy(alpha = 0.72f))
+                                )
+                            )
                     )
                 }
                 val rightFraction = (1f - animatedLeftFraction)
@@ -413,7 +435,11 @@ private fun BalanceSplitBar(
                         modifier = Modifier
                             .weight(rightFraction.coerceAtLeast(0.04f))
                             .fillMaxHeight()
-                            .background(rightColor)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(rightColor.copy(alpha = 0.72f), rightColor)
+                                )
+                            )
                     )
                 }
             }
@@ -499,7 +525,11 @@ private fun MuscleGroupBreakdownRow(
                         .fillMaxWidth(animatedHeat)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(999.dp))
-                        .background(tokens.accentColor)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(tokens.accentColor.copy(alpha = 0.70f), tokens.accentColor)
+                            )
+                        )
                 )
             }
         }

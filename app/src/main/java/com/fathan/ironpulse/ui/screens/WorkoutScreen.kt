@@ -9,8 +9,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -173,7 +175,7 @@ fun WorkoutScreen(
                         onClick = onBackToToday,
                         shape = RoundedCornerShape(999.dp),
                         baseColor = tokens.controlBg,
-                        border = null,
+                        border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f)),
                         modifier = Modifier.testTag("workout_back_today")
                     ) {
                         Row(
@@ -241,8 +243,20 @@ fun WorkoutScreen(
                                 size = arcSize,
                                 style = Stroke(stroke)
                             )
+                            val ringColor = if (progressPct == 100) tokens.successColor else tokens.accentColor
+                            if (!tokens.performance.noAmbientGlow && animProgress > 0.02f) {
+                                drawArc(
+                                    color = ringColor.copy(alpha = 0.22f),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * animProgress,
+                                    useCenter = false,
+                                    topLeft = arcTopLeft,
+                                    size = arcSize,
+                                    style = Stroke(stroke * 2.2f, cap = StrokeCap.Round)
+                                )
+                            }
                             drawArc(
-                                color = if (progressPct == 100) Color(0xFF16A34A) else tokens.accentColor,
+                                color = ringColor,
                                 startAngle = -90f,
                                 sweepAngle = 360f * animProgress,
                                 useCenter = false,
@@ -576,7 +590,11 @@ internal fun WorkoutSessionSummaryCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens)
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = true,
+                ambientGlowColor = tokens.successColor
+            )
             .padding(18.dp)
             .testTag("workout_session_summary_card"),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -625,7 +643,8 @@ internal fun WorkoutSessionSummaryCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.56f else 0.58f))
+                .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.62f else 0.64f))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 6.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

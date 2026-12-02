@@ -16,6 +16,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -141,6 +142,11 @@ fun AnalyticsPeriodRow(
                         baseColor = bgColor,
                         isAccent = selected
                     )
+                    .border(
+                        width = if (selected) 1.dp else 0.75.dp,
+                        color = if (selected) tokens.accentColor.copy(alpha = 0.55f) else tokens.subtleBorderColor.copy(alpha = 0.4f),
+                        shape = chipShape
+                    )
                     .clip(chipShape)
                     .clickable(role = Role.Tab) { onSelectPeriod(period) }
                     .padding(horizontal = 6.dp, vertical = 8.dp)
@@ -185,6 +191,7 @@ fun ChartsAndPrContent(
         VolumeTrendCard(
             summary = volumeSummary,
             period = period,
+            tabActive = tabActive,
             lang = lang,
             modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
         )
@@ -200,6 +207,7 @@ fun ChartsAndPrContent(
             options = exerciseOptions,
             period = period,
             todayDateKey = todayDateKey,
+            tabActive = tabActive,
             lang = lang,
             modifier = Modifier.staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
         )
@@ -210,30 +218,37 @@ fun ChartsAndPrContent(
 private fun VolumeTrendCard(
     summary: VolumeTrendSummary,
     period: AnalyticsPeriod,
+    tabActive: Boolean,
     lang: AppLanguage,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
+    val noGlow = tokens.performance.noAmbientGlow
     var selectedIdx by remember(summary.points) {
         mutableIntStateOf((summary.points.size - 1).coerceAtLeast(0))
     }
     var detailExpanded by rememberSaveable { mutableStateOf(false) }
 
     val chartReveal = remember { Animatable(if (noAnim) 1f else 0f) }
-    LaunchedEffect(summary.points, period, noAnim) {
+    LaunchedEffect(summary.points, period, noAnim, tabActive) {
+        if (!tabActive) return@LaunchedEffect
         if (noAnim) {
             chartReveal.snapTo(1f)
         } else {
             chartReveal.snapTo(0f)
-            chartReveal.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+            chartReveal.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
         }
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens)
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = true,
+                ambientGlowColor = if (noGlow) null else tokens.accentColor
+            )
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
             .padding(18.dp)
             .testTag("volume_trend_card"),
@@ -286,8 +301,16 @@ private fun VolumeTrendCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(tokens.wellBg)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            tokens.wellBg.copy(alpha = 0.96f),
+                            tokens.wellBg.copy(alpha = 0.72f)
+                        )
+                    )
+                )
+                .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
                 .padding(vertical = 10.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -378,11 +401,24 @@ private fun VolumeTrendCard(
                     val left = slotW * i + (slotW - barW) * 0.5f
                     val top = topPad + usableH - barH
                     val isSel = i == safeIdx
+                    if (isSel && !noGlow) {
+                        val glowCenter = Offset(left + barW * 0.5f, top + barH * 0.45f)
+                        val glowRadius = (barW * 1.45f).coerceAtLeast(18.dp.toPx())
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(accent.copy(alpha = 0.34f * reveal), Color.Transparent),
+                                center = glowCenter,
+                                radius = glowRadius
+                            ),
+                            radius = glowRadius,
+                            center = glowCenter
+                        )
+                    }
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                if (isSel) accent else accent.copy(alpha = 0.62f),
-                                if (isSel) accent.copy(alpha = 0.52f) else accent.copy(alpha = 0.22f)
+                                if (isSel) accent else accent.copy(alpha = 0.64f),
+                                if (isSel) accent.copy(alpha = 0.48f) else accent.copy(alpha = 0.18f)
                             ),
                             startY = top,
                             endY = top + barH
@@ -391,6 +427,14 @@ private fun VolumeTrendCard(
                         size = Size(barW, barH),
                         cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                     )
+                    if (isSel) {
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.38f * reveal),
+                            topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
+                            size = Size((barW - 2.dp.toPx()).coerceAtLeast(2f), 2.5.dp.toPx().coerceAtMost(barH)),
+                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                        )
+                    }
                 }
             }
 
@@ -402,21 +446,28 @@ private fun VolumeTrendCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(tokens.wellBg)
+                        .border(1.dp, tokens.accentColor.copy(alpha = 0.24f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = GymModelHelpers.formatReadableDate(activePt.dateKey, lang),
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = tokens.palette.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                    Text(
+                    Spacer(modifier = Modifier.width(6.dp))
+                    AnimatedMetricText(
                         text = formatVolumeKg(activePt.volumeKg),
-                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.accentTextColor
@@ -492,6 +543,7 @@ private fun PersonalRecordsCard(
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
+    val noGlow = tokens.performance.noAmbientGlow
     var showAllDetails by rememberSaveable { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var selectedMuscle by remember { mutableStateOf<MuscleGroup?>(null) }
@@ -507,11 +559,16 @@ private fun PersonalRecordsCard(
     val visibleRecords = remember(filtered, showAllDetails) {
         if (showAllDetails) filtered else filtered.take(4)
     }
+    val hasRecentPr = remember(records) { records.any { it.isRecentPr } }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens)
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = hasRecentPr,
+                ambientGlowColor = if (!noGlow && hasRecentPr) tokens.accentColor else null
+            )
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
             .padding(vertical = 16.dp)
             .testTag("pr_hall_of_fame_card"),
@@ -661,6 +718,7 @@ private fun PersonalRecordsCard(
                     .padding(horizontal = 18.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(tokens.wellBg)
+                    .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
             ) {
                 visibleRecords.forEachIndexed { idx, rec ->
                     if (idx > 0) {
@@ -777,8 +835,8 @@ private fun PersonalRecordRowCard(
                 if (rec.isRecentPr) {
                     IronPulseTonalSurface(
                         shape = RoundedCornerShape(999.dp),
-                        baseColor = tokens.accentColor.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f))
+                        baseColor = tokens.accentColor.copy(alpha = 0.22f),
+                        border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.62f))
                     ) {
                         Text(
                             text = lang.t("Baru", "New"),
@@ -789,9 +847,8 @@ private fun PersonalRecordRowCard(
                         )
                     }
                 }
-                Text(
+                AnimatedMetricText(
                     text = primaryValue,
-                    fontFamily = tokens.fontPack.monoFont,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.accentTextColor
@@ -873,11 +930,13 @@ private fun ExerciseProgressCard(
     options: List<ExerciseProgressOption>,
     period: AnalyticsPeriod,
     todayDateKey: String,
+    tabActive: Boolean,
     lang: AppLanguage,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
+    val noGlow = tokens.performance.noAmbientGlow
     var chartExpanded by rememberSaveable { mutableStateOf(false) }
     var selectedKey by remember(options) {
         mutableStateOf(options.firstOrNull()?.exerciseKey.orEmpty())
@@ -895,20 +954,24 @@ private fun ExerciseProgressCard(
     }
 
     val lineReveal = remember { Animatable(if (noAnim) 1f else 0f) }
-    LaunchedEffect(chartExpanded, points, metric, noAnim) {
-        if (!chartExpanded) return@LaunchedEffect
+    LaunchedEffect(chartExpanded, points, metric, noAnim, tabActive) {
+        if (!chartExpanded || !tabActive) return@LaunchedEffect
         if (noAnim) {
             lineReveal.snapTo(1f)
         } else {
             lineReveal.snapTo(0f)
-            lineReveal.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+            lineReveal.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
         }
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens)
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = chartExpanded,
+                ambientGlowColor = if (!noGlow && chartExpanded) tokens.infoColor else null
+            )
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
             .padding(vertical = 16.dp)
             .testTag("exercise_progress_card"),
@@ -1146,29 +1209,68 @@ private fun ExerciseProgressCard(
                                 drawPath(
                                     path = fillPath,
                                     brush = Brush.verticalGradient(
-                                        listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.02f)),
+                                        listOf(
+                                            lineColor.copy(alpha = 0.34f),
+                                            lineColor.copy(alpha = 0.08f),
+                                            Color.Transparent
+                                        ),
                                         startY = topPad,
                                         endY = topPad + usableH
                                     )
                                 )
+                                if (!noGlow) {
+                                    drawPath(
+                                        path = linePath,
+                                        color = lineColor.copy(alpha = 0.22f),
+                                        style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                    )
+                                }
                                 drawPath(
                                     path = linePath,
                                     color = lineColor,
-                                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                    style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                            }
+
+                            coords.getOrNull(safeIdx)?.let { selCoord ->
+                                drawLine(
+                                    color = dotAccent.copy(alpha = 0.42f),
+                                    start = Offset(selCoord.x, selCoord.y),
+                                    end = Offset(selCoord.x, topPad + usableH),
+                                    strokeWidth = 1.2.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))
                                 )
                             }
 
                             coords.forEachIndexed { idx, c ->
                                 val isSel = idx == safeIdx
+                                if (isSel) {
+                                    if (!noGlow) {
+                                        drawCircle(
+                                            brush = Brush.radialGradient(
+                                                colors = listOf(dotAccent.copy(alpha = 0.42f), Color.Transparent),
+                                                center = c,
+                                                radius = 16.dp.toPx()
+                                            ),
+                                            radius = 16.dp.toPx(),
+                                            center = c
+                                        )
+                                    }
+                                    drawCircle(
+                                        color = dotAccent.copy(alpha = 0.32f),
+                                        radius = 10.5.dp.toPx(),
+                                        center = c
+                                    )
+                                }
                                 drawCircle(
                                     color = if (isSel) dotAccent else lineColor,
-                                    radius = if (isSel) 6.dp.toPx() else 4.dp.toPx(),
+                                    radius = if (isSel) 5.5.dp.toPx() else 3.8.dp.toPx(),
                                     center = c
                                 )
                                 if (isSel) {
                                     drawCircle(
-                                        color = dotAccent.copy(alpha = 0.28f),
-                                        radius = 11.dp.toPx(),
+                                        color = Color.White.copy(alpha = 0.85f),
+                                        radius = 2.dp.toPx(),
                                         center = c
                                     )
                                 }
@@ -1194,6 +1296,7 @@ private fun ExerciseProgressCard(
                                 baseColor = tokens.wellBg,
                                 isAccent = false
                             )
+                            .border(1.dp, tokens.infoColor.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -1204,9 +1307,8 @@ private fun ExerciseProgressCard(
                             fontWeight = FontWeight.Bold,
                             color = tokens.palette.onSurfaceVariant
                         )
-                        Text(
+                        AnimatedMetricText(
                             text = primaryReadout,
-                            fontFamily = tokens.fontPack.monoFont,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = tokens.infoColor

@@ -300,6 +300,7 @@ fun MascotOrbFace(
     val tabActive = LocalTabActive.current
     val tabSettled = LocalTabSettled.current
     val staticMode = tokens.performance.staticMascot || tokens.performance.noAnimations
+    val noGlow = tokens.performance.noAmbientGlow
     val runAnim = !staticMode && animActive && tabActive && tabSettled
     val eyeState = if (eyeStateFlow != null && runAnim) {
         eyeStateFlow.collectAsStateWithLifecycle().value
@@ -414,13 +415,29 @@ fun MascotOrbFace(
     val isSulkingExpr = expr == MascotExpression.SULKING
     val isImpressedExpr = expr == MascotExpression.IMPRESSED && !isSleepPose
 
-    // Natural bouncy squash-and-stretch impulse on tap / combo / pet
+    // Natural bouncy squash-and-stretch impulse + radial ripple ring on tap / combo / pet
     val squashX = remember { Animatable(1f) }
     val squashY = remember { Animatable(1f) }
-    LaunchedEffect(eyeState.reactionTick, runAnim) {
+    val reactionRingProgress = remember { Animatable(0f) }
+    val exprKickScale = remember { Animatable(1f) }
+    var lastExprSeen by remember { mutableStateOf(expr) }
+    LaunchedEffect(expr, runAnim) {
+        if (!runAnim) {
+            lastExprSeen = expr
+            exprKickScale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (expr != lastExprSeen) {
+            lastExprSeen = expr
+            exprKickScale.snapTo(1.07f)
+            exprKickScale.animateTo(1f, spring(dampingRatio = 0.54f, stiffness = 460f))
+        }
+    }
+    LaunchedEffect(eyeState.reactionTick, runAnim, noGlow) {
         if (!runAnim || eyeState.reactionTick == 0) {
             squashX.snapTo(1f)
             squashY.snapTo(1f)
+            reactionRingProgress.snapTo(0f)
             return@LaunchedEffect
         }
         val intense = eyeState.reactionKind == MascotReaction.COMBO_EXCITED
@@ -433,6 +450,15 @@ fun MascotOrbFace(
         launch {
             squashY.snapTo(flat)
             squashY.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 460f))
+        }
+        if (!noGlow) {
+            launch {
+                reactionRingProgress.snapTo(0f)
+                reactionRingProgress.animateTo(1f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
+                reactionRingProgress.snapTo(0f)
+            }
+        } else {
+            reactionRingProgress.snapTo(0f)
         }
     }
 
@@ -654,15 +680,17 @@ fun MascotOrbFace(
             when (theme) {
                 UiTheme.FRUTIGER_AERO -> {
                     // Luminous Y2K crystal water bubble aura harmonized with Morning / Afternoon / Twilight Night
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(orbPalette.haloPrimary, orbPalette.haloSecondary, Color.Transparent),
-                            center = Offset(cx, cy),
-                            radius = r * 1.06f
-                        ),
-                        radius = r,
-                        center = Offset(cx, cy)
-                    )
+                    if (!noGlow) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(orbPalette.haloPrimary, orbPalette.haloSecondary, Color.Transparent),
+                                center = Offset(cx, cy),
+                                radius = r * 1.12f
+                            ),
+                            radius = r * 1.06f,
+                            center = Offset(cx, cy)
+                        )
+                    }
                     drawCircle(
                         color = orbPalette.borderColor.copy(alpha = 0.88f),
                         radius = r * 0.96f,
@@ -671,8 +699,23 @@ fun MascotOrbFace(
                     )
                 }
                 UiTheme.AMOLED_STEALTH -> {
-                    // Tactical HUD segmented holographic scan arcs harmonized for dawn / day / night-vision
-                    val hudColor = orbPalette.haloPrimary.copy(alpha = 0.88f)
+                    // Tactical HUD segmented holographic scan arcs + ambient halo harmonized for dawn / day / night-vision
+                    if (!noGlow) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    orbPalette.haloPrimary.copy(alpha = 0.24f),
+                                    orbPalette.haloSecondary.copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(cx, cy),
+                                radius = r * 1.14f
+                            ),
+                            radius = r * 1.08f,
+                            center = Offset(cx, cy)
+                        )
+                    }
+                    val hudColor = orbPalette.haloPrimary.copy(alpha = 0.90f)
                     for (start in listOf(-32f, 58f, 148f, 238f)) {
                         drawArc(
                             color = hudColor,
@@ -686,7 +729,22 @@ fun MascotOrbFace(
                     }
                 }
                 UiTheme.MATERIAL_YOU -> {
-                    // Expressive M3 tonal breathing aura ring
+                    // Expressive M3 tonal breathing aura glow + crisp ring
+                    if (!noGlow) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    orbPalette.haloPrimary.copy(alpha = if (tokens.isLightTheme) 0.20f else 0.28f),
+                                    orbPalette.haloSecondary.copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(cx, cy),
+                                radius = r * 1.12f
+                            ),
+                            radius = r * 1.06f,
+                            center = Offset(cx, cy)
+                        )
+                    }
                     drawCircle(
                         color = ringBorderColor,
                         radius = r * 0.96f,
@@ -694,6 +752,17 @@ fun MascotOrbFace(
                         style = Stroke(sw)
                     )
                 }
+            }
+            val rp = reactionRingProgress.value
+            if (!noGlow && rp > 0.005f && rp < 0.995f) {
+                val rFade = (1f - rp).coerceIn(0f, 1f)
+                val rRad = r * lerp(0.92f, 1.36f, rp)
+                drawCircle(
+                    color = orbPalette.expressionAccent.copy(alpha = rFade * 0.68f),
+                    radius = rRad,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = sw * lerp(1.5f, 0.5f, rp))
+                )
             }
             val talkW = talkStateWeight
             if (talkW > 0.02f) {
@@ -755,8 +824,9 @@ fun MascotOrbFace(
                     translationY = (bobDp + talkHeadNodAnim.value) * density.density
                     val ts = tapScaleState.value
                     val swScale = switchPopScale.value
-                    scaleX = ts * squashX.value * breathScaleX * swScale * talkOrbLiftScale * talkBounceScale
-                    scaleY = ts * squashY.value * breathScaleY * swScale * talkOrbLiftScale * talkBounceScale
+                    val exprScale = exprKickScale.value
+                    scaleX = ts * squashX.value * breathScaleX * swScale * exprScale * talkOrbLiftScale * talkBounceScale
+                    scaleY = ts * squashY.value * breathScaleY * swScale * exprScale * talkOrbLiftScale * talkBounceScale
                     rotationZ = headTiltState.value + sway + switchSpinDeg.value + (talkHeadNodAnim.value * 0.85f * talkStateWeight)
                 }
                 .clip(CircleShape)
@@ -1794,8 +1864,10 @@ fun TodayMascot(
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim || hideForTutorial)
             .ironGlassSurface(
                 tokens = tokens,
-                subtle = true,
-                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.40f else 0.34f),
+                subtle = false,
+                elevated = true,
+                ambientGlowColor = if (tokens.performance.noAmbientGlow) null else phaseColor,
+                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.44f else 0.38f),
                 radiusOverride = tokens.bubbleRadius
             )
             .combinedClickable(
@@ -2217,7 +2289,9 @@ fun FloatingMascotDock(
                     .onSizeChanged { measuredBubbleH = it.height }
                     .ironGlassSurface(
                         tokens = tokens,
-                        borderOverride = phaseColor.copy(alpha = 0.45f),
+                        elevated = true,
+                        ambientGlowColor = if (tokens.performance.noAmbientGlow) null else phaseColor,
+                        borderOverride = phaseColor.copy(alpha = 0.48f),
                         radiusOverride = tokens.bubbleRadius
                     )
                     .then(if (noAnim) Modifier else Modifier.animateContentSize(IronPulseMotion.BubbleSizeSpring))

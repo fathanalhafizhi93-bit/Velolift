@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -172,12 +173,17 @@ private fun StatsModeSwitcher(
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
+    val noGlow = tokens.performance.noAmbientGlow
     val pillShape = RoundedCornerShape(14.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens)
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = true,
+                ambientGlowColor = if (noGlow) null else tokens.accentColor
+            )
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -215,6 +221,11 @@ private fun StatsModeSwitcher(
                         shape = pillShape,
                         baseColor = bgColor,
                         isAccent = selected
+                    )
+                    .border(
+                        width = if (selected) 1.dp else 0.75.dp,
+                        color = if (selected) tokens.accentColor.copy(alpha = 0.58f) else tokens.subtleBorderColor.copy(alpha = 0.42f),
+                        shape = pillShape
                     )
                     .clip(pillShape)
                     .clickable(role = Role.Tab) { onSelectMode(mode) }

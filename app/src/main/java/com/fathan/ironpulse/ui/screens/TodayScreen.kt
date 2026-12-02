@@ -231,7 +231,11 @@ fun TodayScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
-                    .ironGlassSurface(tokens)
+                    .ironGlassSurface(
+                        tokens = tokens,
+                        elevated = true,
+                        ambientGlowColor = tokens.phaseTokens.accent
+                    )
             ) {
                 if (heroBitmap != null) {
                     Image(
@@ -340,12 +344,23 @@ fun TodayScreen(
                             label = "todayProgressBar"
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val wellShape = remember { RoundedCornerShape(14.dp) }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(wellShape)
                                     .background(
-                                        tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.54f else 0.56f)
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.76f else 0.78f),
+                                                tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.46f else 0.46f)
+                                            )
+                                        )
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = tokens.subtleBorderColor.copy(alpha = 0.68f),
+                                        shape = wellShape
                                     )
                                     .padding(horizontal = 6.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -394,29 +409,61 @@ fun TodayScreen(
                                 )
                             }
 
+                            val progressBase = if (summary.progressPct == 100) tokens.successColor else tokens.accentColor
+                            val progressTip = if (summary.progressPct == 100) {
+                                Color(0xFF86EFAC)
+                            } else {
+                                tokens.phaseTokens.accentBright
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(8.dp)
+                                    .height(9.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(
-                                        if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.14f)
-                                        else Color.White.copy(alpha = 0.09f)
+                                        if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.13f)
+                                        else Color.White.copy(alpha = 0.08f)
+                                    )
+                                    .border(
+                                        width = 0.75.dp,
+                                        color = tokens.subtleBorderColor.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(999.dp)
                                     )
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(8.dp)
+                                        .height(9.dp)
                                         .graphicsLayer {
                                             scaleX = animatedBarState.value
                                             transformOrigin = TransformOrigin(0f, 0.5f)
                                         }
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(
-                                            if (summary.progressPct == 100) tokens.successColor else tokens.accentColor
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    progressBase.copy(alpha = 0.88f),
+                                                    progressTip
+                                                )
+                                            )
                                         )
                                 )
+                                if (!tokens.performance.noAmbientGlow && animatedBarState.value > 0.02f) {
+                                    Canvas(modifier = Modifier.matchParentSize()) {
+                                        val tipX = (size.width * animatedBarState.value)
+                                            .coerceIn(size.height * 0.5f, size.width - size.height * 0.5f)
+                                        drawCircle(
+                                            color = progressTip.copy(alpha = 0.42f),
+                                            radius = size.height * 0.95f,
+                                            center = Offset(tipX, size.height * 0.5f)
+                                        )
+                                        drawCircle(
+                                            color = Color.White.copy(alpha = 0.88f),
+                                            radius = size.height * 0.28f,
+                                            center = Offset(tipX, size.height * 0.5f)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -477,7 +524,11 @@ fun TodayScreen(
                         baseColor = ctaBg,
                         isAccent = !allExercisesDone,
                         contentColor = ctaContentColor,
-                        border = null,
+                        border = BorderStroke(
+                            1.dp,
+                            if (allExercisesDone) tokens.subtleBorderColor.copy(alpha = 0.72f)
+                            else Color.White.copy(alpha = 0.30f)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("start_workout_cta")
@@ -1022,7 +1073,16 @@ private fun RestTimerHeroCard(
             .fillMaxWidth()
             .testTag("today_rest_timer_card")
             .animateContentSize(animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS))
-            .ironGlassSurface(tokens, borderOverride = restBorder)
+            .ironGlassSurface(
+                tokens = tokens,
+                borderOverride = restBorder,
+                elevated = restRunning,
+                ambientGlowColor = when {
+                    restRunning -> tokens.accentColor
+                    restRemaining == 0 -> tokens.successColor
+                    else -> null
+                }
+            )
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

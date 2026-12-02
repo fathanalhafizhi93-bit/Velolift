@@ -14,8 +14,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -192,7 +194,11 @@ fun GymFocusHudStage(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens)
+                .ironGlassSurface(
+                    tokens = tokens,
+                    elevated = true,
+                    ambientGlowColor = if (allDone) doneGreen else tokens.accentColor
+                )
                 .then(if (noAnim) Modifier else Modifier.animateContentSize(IronPulseMotion.FluidCardSpring))
                 .padding(16.dp)
                 .testTag("hud_exercise_header_card"),
@@ -405,7 +411,14 @@ fun GymFocusHudStage(
                         baseColor = bgColor,
                         isAccent = isSelected,
                         pressedScale = 0.94f,
-                        border = null,
+                        border = BorderStroke(
+                            1.dp,
+                            when {
+                                isSelected -> Color.White.copy(alpha = 0.36f)
+                                s.completed -> doneGreen.copy(alpha = 0.32f)
+                                else -> tokens.subtleBorderColor.copy(alpha = 0.55f)
+                            }
+                        ),
                         modifier = Modifier
                             .height(48.dp)
                             .then(if (noAnim) Modifier else Modifier.animateItem())
@@ -487,7 +500,11 @@ fun GymFocusHudStage(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens)
+                .ironGlassSurface(
+                    tokens = tokens,
+                    elevated = true,
+                    ambientGlowColor = if (activeSet.completed) doneGreen else tokens.accentColor
+                )
                 .padding(16.dp)
                 .testTag("hud_active_set_card"),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -726,7 +743,11 @@ private fun HudRestTimerRingCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens)
+                .ironGlassSurface(
+                    tokens = tokens,
+                    elevated = restRunning,
+                    ambientGlowColor = ringColor
+                )
                 .padding(16.dp)
                 .testTag("hud_rest_ring_card"),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -798,6 +819,17 @@ private fun HudRestTimerRingCard(
                         size = arcSize,
                         style = Stroke(width = strokePx)
                     )
+                    if (!tokens.performance.noAmbientGlow && restRunning && frac > 0.02f) {
+                        drawArc(
+                            color = ringColor.copy(alpha = 0.22f),
+                            startAngle = -90f,
+                            sweepAngle = 360f * frac,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokePx * 2.0f, cap = StrokeCap.Round)
+                        )
+                    }
                     drawArc(
                         color = ringColor,
                         startAngle = -90f,
@@ -1040,8 +1072,13 @@ private fun HudGiantStepper(
             .ironTonalControl(
                 tokens = tokens,
                 shape = RoundedCornerShape(16.dp),
-                baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.72f else 0.76f),
+                baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.78f else 0.80f),
                 isAccent = false
+            )
+            .border(
+                width = 1.dp,
+                color = tokens.subtleBorderColor.copy(alpha = 0.68f),
+                shape = RoundedCornerShape(16.dp)
             )
             .padding(12.dp)
             .testTag(cardTag),

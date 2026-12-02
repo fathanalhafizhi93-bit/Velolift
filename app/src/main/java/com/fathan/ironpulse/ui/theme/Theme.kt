@@ -311,28 +311,133 @@ fun Modifier.ironGlassSurface(
     tokens: IronPulseThemeTokens,
     subtle: Boolean = false,
     borderOverride: Color? = null,
-    radiusOverride: Dp? = null
+    radiusOverride: Dp? = null,
+    elevated: Boolean = false,
+    ambientGlowColor: Color? = null
 ): Modifier {
     val radius = radiusOverride ?: tokens.cardRadius
     val shape = remember(radius) { RoundedCornerShape(radius) }
+    val showGlow = !tokens.performance.noAmbientGlow && (elevated || ambientGlowColor != null)
+    val glowTint = ambientGlowColor ?: tokens.accentColor
 
-    val baseBg = when (tokens.uiTheme) {
-        UiTheme.MATERIAL_YOU -> if (subtle) tokens.palette.surfaceContainerLow else tokens.palette.surfaceContainer
-        UiTheme.AMOLED_STEALTH -> if (subtle) Color(0xFF0A0D13) else Color(0xFF10151F)
-        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
-            if (subtle) Color(0xFF112340) else Color(0xFF162D50)
+    val topBg = when (tokens.uiTheme) {
+        UiTheme.MATERIAL_YOU -> if (subtle) {
+            lerp(tokens.palette.surfaceContainerLow, Color.White, 0.04f)
+        } else if (elevated) {
+            lerp(tokens.palette.surfaceContainerHigh, tokens.accentColor, 0.08f)
         } else {
-            if (subtle) Color(0xFFF2FAFF) else Color(0xFFFFFFFF)
+            lerp(tokens.palette.surfaceContainer, tokens.palette.surfaceContainerHigh, 0.45f)
+        }
+        UiTheme.AMOLED_STEALTH -> when {
+            elevated -> Color(0xFF151E2E)
+            subtle -> Color(0xFF0D111A)
+            else -> Color(0xFF131A27)
+        }
+        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
+            when {
+                elevated -> Color(0xFF1D3B68)
+                subtle -> Color(0xFF14294A)
+                else -> Color(0xFF1A345B)
+            }
+        } else {
+            when {
+                elevated -> Color(0xFFFFFFFF)
+                subtle -> Color(0xFFF6FBFF)
+                else -> Color(0xFFFFFFFF)
+            }
+        }
+    }
+    val bottomBg = when (tokens.uiTheme) {
+        UiTheme.MATERIAL_YOU -> if (subtle) {
+            tokens.palette.surfaceContainerLowest
+        } else {
+            tokens.palette.surfaceContainerLow
+        }
+        UiTheme.AMOLED_STEALTH -> when {
+            elevated -> Color(0xFF070A10)
+            subtle -> Color(0xFF07090E)
+            else -> Color(0xFF090D15)
+        }
+        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
+            when {
+                elevated -> Color(0xFF0F213E)
+                subtle -> Color(0xFF0E1D36)
+                else -> Color(0xFF112645)
+            }
+        } else {
+            when {
+                elevated -> Color(0xFFE7F6FF)
+                subtle -> Color(0xFFEAF6FF)
+                else -> Color(0xFFF0F9FF)
+            }
         }
     }
 
-    val surfaceModifier = this
-        .clip(shape)
-        .background(baseBg, shape)
+    val resolvedBorder = borderOverride ?: when {
+        elevated && tokens.uiTheme == UiTheme.AMOLED_STEALTH -> glowTint.copy(alpha = 0.34f)
+        elevated && tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x705BC6FA) else Color(0x780088CC)
+        elevated -> tokens.surfaceBorderColor.copy(alpha = 0.72f)
+        else -> tokens.subtleBorderColor.copy(alpha = if (subtle) 0.55f else 0.92f)
+    }
+    val borderWidth = if (borderOverride != null || elevated) 1.2.dp else 1.dp
 
-    val resolvedBorder = borderOverride ?: tokens.subtleBorderColor.copy(alpha = if (subtle) 0.55f else 0.9f)
-    val borderWidth = if (borderOverride != null) 1.25.dp else 1.dp
-    return surfaceModifier.border(width = borderWidth, color = resolvedBorder, shape = shape)
+    return this
+        .clip(shape)
+        .drawWithCache {
+            val baseBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
+            val glowBrush = if (showGlow) {
+                val peakAlpha = when (tokens.uiTheme) {
+                    UiTheme.AMOLED_STEALTH -> if (elevated) 0.16f else 0.10f
+                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.18f else 0.13f
+                    UiTheme.MATERIAL_YOU -> if (elevated) 0.14f else 0.08f
+                }
+                Brush.radialGradient(
+                    colors = listOf(
+                        glowTint.copy(alpha = peakAlpha),
+                        glowTint.copy(alpha = peakAlpha * 0.35f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.22f, size.height * 0.06f),
+                    radius = (maxOf(size.width, size.height) * 0.85f).coerceAtLeast(1f)
+                )
+            } else {
+                null
+            }
+            val topGlossAlpha = when (tokens.uiTheme) {
+                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.24f else 0.75f
+                UiTheme.AMOLED_STEALTH -> if (elevated) 0.36f else 0.18f
+                UiTheme.MATERIAL_YOU -> if (elevated) 0.20f else 0.10f
+            }
+            val topHighlightColor = when (tokens.uiTheme) {
+                UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = topGlossAlpha)
+                UiTheme.AMOLED_STEALTH -> (if (elevated) glowTint else Color.White).copy(alpha = topGlossAlpha)
+                UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = topGlossAlpha)
+            }
+            val rimBrush = Brush.horizontalGradient(
+                0.0f to Color.Transparent,
+                0.22f to topHighlightColor.copy(alpha = topHighlightColor.alpha * 0.65f),
+                0.5f to topHighlightColor,
+                0.78f to topHighlightColor.copy(alpha = topHighlightColor.alpha * 0.65f),
+                1.0f to Color.Transparent
+            )
+            val rimStrokePx = 1.25.dp.toPx()
+            val insetX = radius.toPx() * 0.35f
+            onDrawBehind {
+                drawRect(baseBrush)
+                if (glowBrush != null) {
+                    drawRect(glowBrush)
+                }
+                if (size.width > insetX * 2f) {
+                    drawLine(
+                        brush = rimBrush,
+                        start = Offset(insetX, rimStrokePx * 0.65f),
+                        end = Offset(size.width - insetX, rimStrokePx * 0.65f),
+                        strokeWidth = rimStrokePx
+                    )
+                }
+            }
+        }
+        .border(width = borderWidth, color = resolvedBorder, shape = shape)
 }
 
 @Composable
@@ -343,18 +448,40 @@ fun Modifier.ironGlassBar(
     bottomHairlineColor: Color? = null
 ): Modifier {
     val shape = remember(shapeRadius) { RoundedCornerShape(shapeRadius) }
+    val showGlow = !tokens.performance.noAmbientGlow
 
     return this
         .clip(shape)
         .drawWithCache {
             val strokePx = 1.dp.toPx()
-            val solidBg = when (tokens.uiTheme) {
-                UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerLow
-                UiTheme.AMOLED_STEALTH -> Color(0xFF05070B)
-                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xFF112340) else Color(0xFFF3FAFF)
+            val topBg = when (tokens.uiTheme) {
+                UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainer.copy(alpha = 0.94f)
+                UiTheme.AMOLED_STEALTH -> Color(0xEB0A0F18)
+                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xE8162E54) else Color(0xF0FFFFFF)
+            }
+            val bottomBg = when (tokens.uiTheme) {
+                UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerLow.copy(alpha = 0.96f)
+                UiTheme.AMOLED_STEALTH -> Color(0xF204060A)
+                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xEE0E1E38) else Color(0xEEEDF8FF)
+            }
+            val barBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
+            val accentEdgeBrush = if (showGlow) {
+                Brush.horizontalGradient(
+                    0.0f to Color.Transparent,
+                    0.5f to tokens.accentColor.copy(
+                        alpha = when (tokens.uiTheme) {
+                            UiTheme.AMOLED_STEALTH -> 0.24f
+                            UiTheme.FRUTIGER_AERO -> 0.28f
+                            UiTheme.MATERIAL_YOU -> 0.16f
+                        }
+                    ),
+                    1.0f to Color.Transparent
+                )
+            } else {
+                null
             }
             onDrawBehind {
-                drawRect(solidBg)
+                drawRect(barBrush)
                 if (topHairlineColor != null) {
                     drawLine(
                         color = topHairlineColor,
@@ -362,6 +489,14 @@ fun Modifier.ironGlassBar(
                         end = Offset(size.width, strokePx * 0.5f),
                         strokeWidth = strokePx
                     )
+                    if (accentEdgeBrush != null) {
+                        drawLine(
+                            brush = accentEdgeBrush,
+                            start = Offset(0f, strokePx * 1.1f),
+                            end = Offset(size.width, strokePx * 1.1f),
+                            strokeWidth = strokePx * 1.2f
+                        )
+                    }
                 }
                 if (bottomHairlineColor != null) {
                     drawLine(
@@ -370,6 +505,14 @@ fun Modifier.ironGlassBar(
                         end = Offset(size.width, size.height - strokePx * 0.5f),
                         strokeWidth = strokePx
                     )
+                    if (accentEdgeBrush != null) {
+                        drawLine(
+                            brush = accentEdgeBrush,
+                            start = Offset(0f, size.height - strokePx * 1.1f),
+                            end = Offset(size.width, size.height - strokePx * 1.1f),
+                            strokeWidth = strokePx * 1.2f
+                        )
+                    }
                 }
             }
         }

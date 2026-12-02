@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -614,6 +615,7 @@ fun MuscleHeatmapDualDiagram(
             )
         }
 
+        val noGlow = tokens.performance.noAmbientGlow
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -622,6 +624,31 @@ fun MuscleHeatmapDualDiagram(
         ) {
             val gap = 16.dp.toPx()
             val eachW = (size.width - gap) * 0.5f
+
+            if (!noGlow) {
+                val auraAlpha = if (tokens.isLightTheme) 0.11f else 0.16f
+                val frontCenter = Offset(eachW * 0.5f, size.height * 0.48f)
+                val backCenter = Offset(eachW + gap + eachW * 0.5f, size.height * 0.48f)
+                val auraR = (eachW * 0.72f).coerceAtLeast(size.height * 0.44f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(midColor.copy(alpha = auraAlpha), Color.Transparent),
+                        center = frontCenter,
+                        radius = auraR
+                    ),
+                    radius = auraR,
+                    center = frontCenter
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(coolColor.copy(alpha = auraAlpha), Color.Transparent),
+                        center = backCenter,
+                        radius = auraR
+                    ),
+                    radius = auraR,
+                    center = backCenter
+                )
+            }
 
             drawLine(
                 color = silhouetteStroke.copy(alpha = 0.22f),

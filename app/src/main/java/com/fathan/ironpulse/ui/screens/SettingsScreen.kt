@@ -714,20 +714,30 @@ private fun SettingsOverviewHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("settings_overview_hero")
-            .ironGlassSurface(tokens)
-            .drawWithCache {
-                val glow = Brush.radialGradient(
-                    colors = listOf(
-                        tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.92f, size.height * 0.12f),
-                    radius = (size.width * 0.65f).coerceAtLeast(160f)
-                )
-                onDrawBehind {
-                    drawRect(glow)
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = true,
+                ambientGlowColor = tokens.accentColor
+            )
+            .then(
+                if (!tokens.performance.noAmbientGlow) {
+                    Modifier.drawWithCache {
+                        val glow = Brush.radialGradient(
+                            colors = listOf(
+                                tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.16f else 0.18f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.92f, size.height * 0.12f),
+                            radius = (size.width * 0.65f).coerceAtLeast(160f)
+                        )
+                        onDrawBehind {
+                            drawRect(glow)
+                        }
+                    }
+                } else {
+                    Modifier
                 }
-            }
+            )
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1075,8 +1085,13 @@ private fun SettingsCategoryRow(
                 .ironTonalControl(
                     tokens = tokens,
                     shape = tokens.buttonShape,
-                    baseColor = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.13f else 0.14f),
+                    baseColor = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.13f else 0.15f),
                     isAccent = false
+                )
+                .border(
+                    width = 1.dp,
+                    color = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.28f else 0.24f),
+                    shape = tokens.buttonShape
                 ),
             contentAlignment = Alignment.Center
         ) {
