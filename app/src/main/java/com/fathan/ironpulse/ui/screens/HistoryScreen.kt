@@ -64,9 +64,11 @@ import com.fathan.ironpulse.model.MonthlyMedalEvaluator
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.MonthlyMedalShowcaseCard
+import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
@@ -621,39 +623,29 @@ fun HistoryScreen(
                     }
 
                     if (detailLog == null) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .ironGlassSurface(tokens, subtle = true)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = lang.t(
-                                    "Tidak ada catatan latihan pada tanggal ini.",
-                                    "No workout session recorded for this date."
-                                ),
-                                fontSize = 13.sp,
-                                color = tokens.palette.onSurfaceVariant
-                            )
-                            if (detailDateKey == state.todayDateKey) {
-                                IronPulseButton(
-                                    onClick = onStartTodayWorkout,
-                                    shape = tokens.buttonShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = tokens.accentColor,
-                                        contentColor = tokens.onAccentColor
-                                    )
-                                ) {
-                                    ThemedIcon(IronPulseIcon.PLAY, contentDescription = null, tint = tokens.onAccentColor, size = 18.dp)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = lang.t("Mulai Catat Latihan Hari Ini", "Start Logging Today"),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
+                        val isTodayDetail = detailDateKey == state.todayDateKey
+                        PolishedEmptyStateCard(
+                            icon = if (isTodayDetail) IronPulseIcon.PLAY else IronPulseIcon.SCHEDULE,
+                            title = if (isTodayDetail) {
+                                lang.t("Sesi Hari Ini Belum Dicatat", "No Sets Logged Today Yet")
+                            } else {
+                                lang.t("Tidak Ada Catatan Latihan", "No Workout Recorded")
+                            },
+                            description = lang.t(
+                                "Tidak ada catatan latihan pada tanggal ini.",
+                                "No workout session recorded for this date."
+                            ),
+                            accentTint = if (isTodayDetail) tokens.accentTextColor else tokens.infoColor,
+                            subtleSurface = true,
+                            actionLabel = if (isTodayDetail) {
+                                lang.t("Mulai Catat Latihan Hari Ini", "Start Logging Today")
+                            } else {
+                                null
+                            },
+                            actionIcon = if (isTodayDetail) IronPulseIcon.PLAY else null,
+                            actionTestTag = "history_empty_start_today_button",
+                            onAction = if (isTodayDetail) onStartTodayWorkout else null
+                        )
                     } else {
                         val totalVolume = detailLog.entries
                             .filter { it.usesWeight && it.trackingMode == ExerciseTrackingMode.REPS }
@@ -884,13 +876,11 @@ private fun HistoryKpiColumn(
                 maxLines = 1
             )
         }
-        Text(
+        AnimatedMetricText(
             text = value,
-            fontFamily = tokens.fontPack.monoFont,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = tokens.palette.onSurface,
-            maxLines = 1
+            color = tokens.palette.onSurface
         )
     }
 }

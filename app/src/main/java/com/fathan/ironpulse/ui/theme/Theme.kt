@@ -330,11 +330,9 @@ fun Modifier.ironGlassSurface(
         .clip(shape)
         .background(baseBg, shape)
 
-    return if (borderOverride != null) {
-        surfaceModifier.border(width = 1.25.dp, color = borderOverride, shape = shape)
-    } else {
-        surfaceModifier
-    }
+    val resolvedBorder = borderOverride ?: tokens.subtleBorderColor.copy(alpha = if (subtle) 0.55f else 0.9f)
+    val borderWidth = if (borderOverride != null) 1.25.dp else 1.dp
+    return surfaceModifier.border(width = borderWidth, color = resolvedBorder, shape = shape)
 }
 
 @Composable

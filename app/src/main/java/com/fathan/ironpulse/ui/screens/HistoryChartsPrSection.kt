@@ -80,6 +80,7 @@ import com.fathan.ironpulse.model.VolumeTrendPoint
 import com.fathan.ironpulse.model.VolumeTrendSummary
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
@@ -1327,14 +1328,11 @@ internal fun AnalyticsMiniStat(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
+        AnimatedMetricText(
             text = value,
-            fontFamily = tokens.fontPack.monoFont,
             fontSize = 14.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = accent
         )
     }
 }

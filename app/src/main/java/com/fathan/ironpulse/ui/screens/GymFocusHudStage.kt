@@ -3,8 +3,12 @@ package com.fathan.ironpulse.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -71,6 +75,7 @@ import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.TimerDirection
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.ThemedIcon
@@ -225,7 +230,11 @@ fun GymFocusHudStage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val statusTint = if (allDone) doneGreen else tokens.accentTextColor
+                    val statusTint by animateColorAsState(
+                        targetValue = if (allDone) doneGreen else tokens.accentTextColor,
+                        animationSpec = if (noAnim) tween(0) else tween(220),
+                        label = "hudHeaderStatusTint"
+                    )
                     Text(
                         text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')} · $doneCount/${entry.sets.size} ${lang.t("Set", "Sets")}",
                         fontFamily = tokens.fontPack.monoFont,
@@ -364,18 +373,26 @@ fun GymFocusHudStage(
             ) {
                 items(entry.sets, key = { it.setNumber }) { s ->
                     val isSelected = s.setNumber == activeSet.setNumber
-                    val bgColor = when {
-                        isSelected && s.completed -> Color(0xFF16A34A)
-                        isSelected -> tokens.accentColor
-                        s.completed -> Color(0x1E16A34A)
-                        else -> tokens.controlBg
-                    }
-                    val labelColor = when {
-                        isSelected && s.completed -> Color.White
-                        isSelected -> tokens.onAccentColor
-                        s.completed -> doneGreen
-                        else -> tokens.palette.onSurface
-                    }
+                    val bgColor by animateColorAsState(
+                        targetValue = when {
+                            isSelected && s.completed -> Color(0xFF16A34A)
+                            isSelected -> tokens.accentColor
+                            s.completed -> Color(0x1E16A34A)
+                            else -> tokens.controlBg
+                        },
+                        animationSpec = if (noAnim) tween(0) else tween(200),
+                        label = "hudSetPillBg"
+                    )
+                    val labelColor by animateColorAsState(
+                        targetValue = when {
+                            isSelected && s.completed -> Color.White
+                            isSelected -> tokens.onAccentColor
+                            s.completed -> doneGreen
+                            else -> tokens.palette.onSurface
+                        },
+                        animationSpec = if (noAnim) tween(0) else tween(180),
+                        label = "hudSetPillFg"
+                    )
 
                     IronPulseTonalSurface(
                         onClick = {
@@ -391,6 +408,7 @@ fun GymFocusHudStage(
                         border = null,
                         modifier = Modifier
                             .height(48.dp)
+                            .then(if (noAnim) Modifier else Modifier.animateItem())
                             .testTag("hud_set_pill_${s.setNumber}")
                     ) {
                         Row(
@@ -405,7 +423,11 @@ fun GymFocusHudStage(
                                 fontWeight = FontWeight.ExtraBold,
                                 color = labelColor
                             )
-                            if (s.completed) {
+                            AnimatedVisibility(
+                                visible = s.completed,
+                                enter = if (noAnim) EnterTransition.None else fadeIn(tween(150)),
+                                exit = if (noAnim) ExitTransition.None else fadeOut(tween(120))
+                            ) {
                                 ThemedIcon(
                                     icon = IronPulseIcon.CHECK_CIRCLE,
                                     contentDescription = lang.t("Selesai", "Done"),
@@ -994,9 +1016,24 @@ private fun HudGiantStepper(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
+    val noAnim = tokens.performance.noAnimations
     val focusManager = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
     var draft by remember(valueText) { mutableStateOf(valueText) }
+    val valuePopScale = remember { Animatable(1f) }
+    var lastPoppedValue by remember { mutableStateOf(valueText) }
+    LaunchedEffect(valueText, noAnim) {
+        if (!noAnim && valueText != lastPoppedValue) {
+            lastPoppedValue = valueText
+            valuePopScale.snapTo(1.10f)
+            valuePopScale.animateTo(
+                1f,
+                spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
+            )
+        } else {
+            lastPoppedValue = valueText
+        }
+    }
 
     Column(
         modifier = modifier
@@ -1065,15 +1102,19 @@ private fun HudGiantStepper(
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.graphicsLayer {
+                        if (!noAnim) {
+                            scaleX = valuePopScale.value
+                            scaleY = valuePopScale.value
+                        }
+                    }
                 ) {
-                    Text(
+                    AnimatedMetricText(
                         text = valueText,
-                        fontFamily = tokens.fontPack.monoFont,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface,
-                        maxLines = 1,
                         modifier = Modifier.testTag(valueTag)
                     )
                     if (onDirectEdit != null) {
@@ -1176,17 +1217,23 @@ private fun HudExerciseTimerStage(
         (elapsedSeconds.toFloat() / activeTargetSeconds.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
+    val stageBgColor by animateColorAsState(
+        targetValue = if (timerRunning) {
+            if (tokens.isLightTheme) Color(0xFFE0F2FE) else Color(0xFF0E1D2B)
+        } else {
+            tokens.wellBg
+        },
+        animationSpec = if (noAnim) tween(0) else tween(220),
+        label = "hudTimerStageBg"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .ironTonalControl(
                 tokens = tokens,
                 shape = RoundedCornerShape(16.dp),
-                baseColor = if (timerRunning) {
-                    if (tokens.isLightTheme) Color(0xFFE0F2FE) else Color(0xFF0E1D2B)
-                } else {
-                    tokens.wellBg
-                },
+                baseColor = stageBgColor,
                 isAccent = false
             )
             .padding(14.dp),
@@ -1387,15 +1434,22 @@ private fun HudCompleteSetButton(
     }
     val isBlockedByCooldown = !completed && cooldownRemaining > 0
     val doneGreen = if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
+    val noAnim = tokens.performance.noAnimations
 
-    IronPulseTonalSurface(
-        onClick = onClick,
-        shape = tokens.buttonShape,
-        baseColor = when {
+    val ctaBaseColor by animateColorAsState(
+        targetValue = when {
             completed -> Color(0x1E16A34A)
             isBlockedByCooldown -> tokens.wellBg
             else -> tokens.accentColor
         },
+        animationSpec = if (noAnim) tween(0) else tween(220),
+        label = "hudCompleteBtnBg"
+    )
+
+    IronPulseTonalSurface(
+        onClick = onClick,
+        shape = tokens.buttonShape,
+        baseColor = ctaBaseColor,
         isAccent = !completed && !isBlockedByCooldown,
         pressedScale = 0.965f,
         border = null,

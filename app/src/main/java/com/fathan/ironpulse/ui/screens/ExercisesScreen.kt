@@ -95,6 +95,7 @@ import com.fathan.ironpulse.ui.components.ExerciseAnatomyDetailDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.MuscleAnatomyThumbnail
+import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.fluidModalEntrance
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
@@ -364,60 +365,26 @@ fun ExercisesScreen(
             // Empty State or Minimalist Exercise Cards
             if (exercises.isEmpty()) {
                 item(key = "exercises_empty", contentType = "empty") {
-                    Column(
+                    PolishedEmptyStateCard(
+                        icon = IronPulseIcon.EXERCISES,
+                        title = lang.t(
+                            "Belum Ada Gerakan di ${selectedDay.label(lang)}",
+                            "No Movements on ${selectedDay.label(lang)}"
+                        ),
+                        description = lang.t(
+                            "Pilih dari ${GymPresets.EXERCISE_LIBRARY.size}+ gerakan lengkap dengan diagram otot atau buat kustom.",
+                            "Pick from ${GymPresets.EXERCISE_LIBRARY.size}+ movements with muscle maps or create your own."
+                        ),
+                        accentTint = tokens.accentTextColor,
+                        actionLabel = lang.t("Buka Pustaka Gerakan", "Open Exercise Library"),
+                        actionIcon = IronPulseIcon.LIBRARY_ADD,
+                        actionTestTag = "exercises_open_library_button",
+                        onAction = openLibrary,
                         modifier = Modifier
-                            .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                            .ironGlassSurface(tokens)
-                            .padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(tokens.accentColor.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ThemedIcon(
-                                icon = IronPulseIcon.EXERCISES,
-                                contentDescription = null,
-                                tint = tokens.accentTextColor,
-                                size = 24.dp
-                            )
-                        }
-                        Text(
-                            text = lang.t(
-                                "Belum Ada Gerakan di ${selectedDay.label(lang)}",
-                                "No Movements on ${selectedDay.label(lang)}"
-                            ),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.palette.onSurface
-                        )
-                        Text(
-                            text = lang.t(
-                                "Pilih dari ${GymPresets.EXERCISE_LIBRARY.size}+ gerakan lengkap dengan diagram otot atau buat kustom.",
-                                "Pick from ${GymPresets.EXERCISE_LIBRARY.size}+ movements with muscle maps or create your own."
-                            ),
-                            fontSize = 12.5.sp,
-                            color = tokens.palette.onSurfaceVariant
-                        )
-                        IronPulseButton(
-                            onClick = openLibrary,
-                            shape = tokens.buttonShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = tokens.accentColor,
-                                contentColor = tokens.onAccentColor
-                            )
-                        ) {
-                            ThemedIcon(IronPulseIcon.LIBRARY_ADD, contentDescription = null, size = 18.dp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(lang.t("Buka Pustaka Gerakan", "Open Exercise Library"), fontWeight = FontWeight.Bold)
-                        }
-                    }
+                            .testTag("exercises_empty")
+                    )
                 }
             } else {
                 itemsIndexed(
@@ -1007,35 +974,17 @@ fun ExerciseLibraryFullScreen(
                 ) {
                     if (filtered.isEmpty()) {
                         item(key = "library_empty") {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .ironGlassSurface(tokens)
-                                    .padding(28.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                ThemedIcon(
-                                    icon = IronPulseIcon.SEARCH,
-                                    contentDescription = null,
-                                    tint = tokens.mutedTextColor,
-                                    size = 30.dp
-                                )
-                                Text(
-                                    text = lang.t("Tidak ada gerakan yang cocok.", "No matching exercises found."),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurface
-                                )
-                                Text(
-                                    text = lang.t(
-                                        "Coba ubah kata kunci atau filter otot/alat di atas.",
-                                        "Try adjusting your search or muscle/equipment filters above."
-                                    ),
-                                    fontSize = 12.sp,
-                                    color = tokens.palette.onSurfaceVariant
-                                )
-                            }
+                            PolishedEmptyStateCard(
+                                icon = IronPulseIcon.SEARCH,
+                                title = lang.t("Tidak ada gerakan yang cocok.", "No matching exercises found."),
+                                description = lang.t(
+                                    "Coba ubah kata kunci atau filter otot/alat di atas.",
+                                    "Try adjusting your search or muscle/equipment filters above."
+                                ),
+                                accentTint = tokens.infoColor,
+                                subtleSurface = true,
+                                modifier = Modifier.testTag("library_empty")
+                            )
                         }
                     } else {
                         itemsIndexed(

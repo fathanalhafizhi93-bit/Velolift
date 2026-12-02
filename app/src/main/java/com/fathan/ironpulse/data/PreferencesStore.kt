@@ -232,6 +232,46 @@ class PreferencesStore(context: Context) {
         _state.value = _state.value.copy(keepScreenOnWorkout = enabled)
     }
 
+    fun applyBackupPreferences(imported: AppPreferences) {
+        val current = _state.value
+        val normalizedAccent = MaterialYouColorEngine.normalizeHexColor(
+            imported.accentColorHex,
+            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+        )
+        val normalizedTint = imported.materialTintColorHex
+            ?.takeIf { Regex("^#[0-9A-Fa-f]{6}$").matches(it) }
+            ?.uppercase()
+        val editor = prefs.edit()
+            .putString(KEY_LANG, imported.lang.wireValue)
+            .putString(KEY_CLOCK_FORMAT, imported.clockFormat.wireValue)
+            .putString(KEY_TODAY_THEME_MODE, imported.todayThemeMode.wireValue)
+            .putString(KEY_UI_THEME, imported.uiTheme.wireValue)
+            .putString(KEY_THEME_ANIMATION_STYLE, imported.themeAnimationStyle.wireValue)
+            .putString(KEY_ACCENT_COLOR, normalizedAccent)
+            .putBoolean(KEY_HAPTICS, imported.hapticsEnabled)
+            .putBoolean(KEY_MASCOT_VOICE, imported.mascotVoiceEnabled)
+            .putString(KEY_MASCOT_PERSONALITY, imported.mascotPersonality.wireValue)
+            .putBoolean(KEY_PERF_NO_ANIM, imported.performance.noAnimations)
+            .putBoolean(KEY_PERF_NO_GLOW, imported.performance.noAmbientGlow)
+            .putBoolean(KEY_PERF_STATIC_MASCOT, imported.performance.staticMascot)
+            .putBoolean(KEY_WORKOUT_FOCUS_HUD, imported.workoutFocusHudEnabled)
+            .putBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, imported.keepScreenOnWorkout)
+        if (normalizedTint != null) {
+            editor.putString(KEY_MATERIAL_TINT, normalizedTint)
+        } else {
+            editor.remove(KEY_MATERIAL_TINT)
+        }
+        editor.apply()
+
+        _state.value = imported.copy(
+            accentColorHex = normalizedAccent,
+            materialTintColorHex = normalizedTint,
+            floatingOrbSideRight = current.floatingOrbSideRight,
+            floatingOrbYRatio = current.floatingOrbYRatio,
+            storageMode = current.storageMode
+        )
+    }
+
     fun isNameConfirmed(uid: String): Boolean =
         prefs.getBoolean("name_confirmed_$uid", false)
 

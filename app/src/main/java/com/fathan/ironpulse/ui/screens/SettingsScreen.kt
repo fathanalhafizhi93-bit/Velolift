@@ -99,12 +99,14 @@ import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.RingtoneStorageMode
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.ui.components.AboutContentCards
 import com.fathan.ironpulse.ui.components.ConfirmDeleteDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
+import com.fathan.ironpulse.ui.components.ThemedIronDialog
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
 import com.fathan.ironpulse.ui.components.VisualColorPickerDialog
 import com.fathan.ironpulse.ui.components.VisualColorPickerMode
@@ -129,9 +131,11 @@ import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
+import com.fathan.ironpulse.ui.viewmodel.PendingBackupImport
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -155,6 +159,8 @@ fun SettingsScreen(
     onOpenExactAlarmSettings: () -> Unit,
     onPickCustomRingtone: () -> Unit,
     onRequestGoogleSignIn: () -> Unit = {},
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     activeCategory: SettingsCategory? = null,
     onSelectCategory: ((SettingsCategory?) -> Unit)? = null,
     subTabListStates: Map<String, LazyListState> = remember {
@@ -182,6 +188,8 @@ fun SettingsScreen(
     var confirmSignOut by remember { mutableStateOf(false) }
     var activeColorPickerMode by remember { mutableStateOf<VisualColorPickerMode?>(null) }
     var pendingDeleteTone by remember { mutableStateOf<CustomRingtone?>(null) }
+    val pendingBackupImport by viewModel.pendingBackupImportFlow.collectAsStateWithLifecycle()
+    val backupBusy by viewModel.backupBusyFlow.collectAsStateWithLifecycle()
 
     val fallbackListState = rememberLazyListState()
     var headerHeightPx by remember { mutableIntStateOf(0) }
@@ -534,6 +542,17 @@ fun SettingsScreen(
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
+                        item(key = "system_backup_restore", contentType = "system_backup_restore") {
+                            BackupAndRestoreCard(
+                                state = state,
+                                busy = backupBusy,
+                                onExportBackup = onExportBackup,
+                                onImportBackup = onImportBackup,
+                                modifier = Modifier
+                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                            )
+                        }
                     }
 
                     SettingsCategory.ABOUT -> {
@@ -647,6 +666,16 @@ fun SettingsScreen(
                 viewModel.signOut()
             },
             onDismiss = { confirmSignOut = false }
+        )
+    }
+
+    val pendingBackup = pendingBackupImport
+    if (pendingBackup != null) {
+        BackupImportPreviewDialog(
+            pending = pendingBackup,
+            busy = backupBusy,
+            onConfirmMerge = { viewModel.confirmMergeBackupImport() },
+            onDismiss = { viewModel.dismissBackupImportPreview() }
         )
     }
 }
@@ -1023,7 +1052,7 @@ private fun SettingsCategoryRow(
             }
             SettingsCategory.SYSTEM -> {
                 val clockLabel = if (state.appPrefs.clockFormat == ClockFormat.H24) "24H" else "12H"
-                "${state.appPrefs.lang.displayName} · $clockLabel"
+                "${state.appPrefs.lang.displayName} · $clockLabel · ${lang.t("Cadangan", "Backup")}"
             }
             SettingsCategory.ABOUT -> "Velolift $appVersionLabel"
         }
@@ -3947,3 +3976,394 @@ private fun SystemActionRow(
         }
     }
 }
+
+@Composable
+private fun BackupAndRestoreCard(
+    state: IronPulseUiState,
+    busy: Boolean,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+
+    val mergedLogs = remember(state.workoutHistory, state.todayLog) {
+        WorkoutAnalyticsEvaluator.mergeWorkoutLogs(state.workoutHistory, state.todayLog)
+    }
+    val gymDaysCount = remember(state.schedules) {
+        state.schedules.values.count { it.isGymDay }
+    }
+    val totalExercises = remember(state.schedules) {
+        state.schedules.values.sumOf { it.exercises.size }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("settings_backup_card")
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .ironTonalControl(
+                        tokens = tokens,
+                        shape = tokens.buttonShape,
+                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
+                        isAccent = false
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                ThemedIcon(
+                    icon = IronPulseIcon.BOOKMARK,
+                    contentDescription = null,
+                    tint = tokens.accentTextColor,
+                    size = 18.dp
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = lang.t("Cadangan & Pulihkan Data", "Backup & Restore Data"),
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Simpan seluruh riwayat latihan, jadwal, dan profil ke file JSON atau gabung cadangan lama secara aman.",
+                        "Save all workout logs, schedules, and profile to JSON or safely merge an existing backup."
+                    ),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = tokens.mutedTextColor
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(tokens.wellBg)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BackupSnapshotStat(
+                label = lang.t("Sesi", "Sessions"),
+                value = "${mergedLogs.size}",
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(24.dp)
+                    .background(tokens.dividerColor)
+            )
+            BackupSnapshotStat(
+                label = lang.t("Hari Gym", "Gym Days"),
+                value = "$gymDaysCount",
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(24.dp)
+                    .background(tokens.dividerColor)
+            )
+            BackupSnapshotStat(
+                label = lang.t("Gerakan", "Exercises"),
+                value = "$totalExercises",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            IronPulseButton(
+                onClick = onExportBackup,
+                enabled = !busy,
+                shape = tokens.buttonShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = tokens.accentColor,
+                    contentColor = tokens.onAccentColor
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .tactilePress(enabled = !busy, pressedScale = 0.97f, disabledByPerf = noAnim)
+                    .testTag("settings_export_backup_button")
+            ) {
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = tokens.onAccentColor
+                    )
+                } else {
+                    ThemedIcon(
+                        icon = IronPulseIcon.CLOUD_DONE,
+                        contentDescription = null,
+                        tint = tokens.onAccentColor,
+                        size = 16.dp
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = lang.t("Ekspor JSON", "Export JSON"),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IronPulseOutlinedButton(
+                onClick = onImportBackup,
+                enabled = !busy,
+                shape = tokens.buttonShape,
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.55f)),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .tactilePress(enabled = !busy, pressedScale = 0.97f, disabledByPerf = noAnim)
+                    .testTag("settings_import_backup_button")
+            ) {
+                ThemedIcon(
+                    icon = IronPulseIcon.LIBRARY_ADD,
+                    contentDescription = null,
+                    tint = tokens.accentTextColor,
+                    size = 16.dp
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = lang.t("Impor & Gabung", "Import & Merge"),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accentTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupSnapshotStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            fontFamily = tokens.fontPack.monoFont,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = tokens.palette.onSurface
+        )
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            color = tokens.mutedTextColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun BackupImportPreviewDialog(
+    pending: PendingBackupImport,
+    busy: Boolean,
+    onConfirmMerge: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val summary = pending.summary
+    val exportedDateText = remember(summary.exportedAtMs, lang) {
+        if (summary.exportedAtMs <= 0L) {
+            lang.t("Tidak tercatat", "Not recorded")
+        } else {
+            val locale = if (lang == AppLanguage.EN) Locale.US else Locale.forLanguageTag("id-ID")
+            SimpleDateFormat("dd MMM yyyy · HH:mm", locale).format(Date(summary.exportedAtMs))
+        }
+    }
+
+    ThemedIronDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        maxWidth = 440.dp,
+        borderOverride = tokens.accentColor.copy(alpha = 0.45f),
+        modifier = Modifier.testTag("backup_import_preview_dialog"),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(tokens.accentColor.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.BOOKMARK,
+                        contentDescription = null,
+                        tint = tokens.accentTextColor,
+                        size = 20.dp
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = lang.t("Pratinjau File Cadangan", "Backup File Preview"),
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.palette.onSurface
+                    )
+                    Text(
+                        text = "${summary.profileDisplayName} · $exportedDateText",
+                        fontSize = 11.5.sp,
+                        color = tokens.mutedTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        },
+        actions = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                IronPulseOutlinedButton(
+                    onClick = onDismiss,
+                    enabled = !busy,
+                    shape = tokens.buttonShape,
+                    border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("backup_cancel_merge_button")
+                ) {
+                    Text(
+                        text = lang.t("Batal", "Cancel"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.palette.onSurface
+                    )
+                }
+                IronPulseButton(
+                    onClick = onConfirmMerge,
+                    enabled = !busy,
+                    shape = tokens.buttonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accentColor,
+                        contentColor = tokens.onAccentColor
+                    ),
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("backup_confirm_merge_button")
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = tokens.onAccentColor
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = lang.t("Gabungkan Sekarang", "Merge Now"),
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tokens.wellBg)
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                BackupSnapshotStat(
+                    label = lang.t("Sesi Latihan", "Sessions"),
+                    value = "${summary.workoutLogsCount}",
+                    modifier = Modifier.weight(1f)
+                )
+                BackupSnapshotStat(
+                    label = lang.t("Hari Gym", "Gym Days"),
+                    value = "${summary.gymDaysCount}",
+                    modifier = Modifier.weight(1f)
+                )
+                BackupSnapshotStat(
+                    label = lang.t("Gerakan", "Exercises"),
+                    value = "${summary.totalExercisesCount}",
+                    modifier = Modifier.weight(1f)
+                )
+                BackupSnapshotStat(
+                    label = lang.t("Program", "Saved"),
+                    value = "${summary.savedSchedulesCount}",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = tokens.successColor.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, tokens.successColor.copy(alpha = 0.30f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.CHECK_CIRCLE,
+                        contentDescription = null,
+                        tint = tokens.successColor,
+                        size = 16.dp,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Text(
+                        text = lang.t(
+                            "Mode Gabung (Merge) mempertahankan catatan latihan hari ini serta jadwal aktifmu, sambil menambahkan sesi dan gerakan yang belum ada.",
+                            "Merge mode preserves today's workout log and active schedule while safely adding missing sessions and exercises."
+                        ),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = tokens.palette.onSurface
+                    )
+                }
+            }
+        }
+    }
+}
+

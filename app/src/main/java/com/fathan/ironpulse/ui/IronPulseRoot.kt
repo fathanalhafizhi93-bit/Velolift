@@ -139,6 +139,8 @@ fun IronPulseRoot(
     onRequestNotificationPermission: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     onPickCustomRingtone: () -> Unit,
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     onSplashVisibleChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalIronPulseTokens.current
@@ -439,6 +441,8 @@ fun IronPulseRoot(
                                             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
                                             onPickCustomRingtone = onPickCustomRingtone,
                                             onRequestGoogleSignIn = onRequestGoogleSignIn,
+                                            onExportBackup = onExportBackup,
+                                            onImportBackup = onImportBackup,
                                             activeCategory = activeSettingsCategory,
                                             onSelectCategory = { activeSettingsCategory = it },
                                             subTabListStates = settingsSubTabListStates

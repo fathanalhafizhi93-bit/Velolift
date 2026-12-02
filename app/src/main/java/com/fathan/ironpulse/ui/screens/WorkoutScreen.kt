@@ -3,6 +3,7 @@ package com.fathan.ironpulse.ui.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -56,13 +57,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.WorkoutLogEntry
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
+import com.fathan.ironpulse.ui.components.WorkoutCelebrationOverlay
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
@@ -137,6 +142,8 @@ fun WorkoutScreen(
             } else 0
         }
     }
+
+    val celebrationEvent by viewModel.workoutCelebrationFlow.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -244,9 +251,8 @@ fun WorkoutScreen(
                                 style = Stroke(stroke, cap = StrokeCap.Round)
                             )
                         }
-                        Text(
+                        AnimatedMetricText(
                             text = "$completedSets/$totalSets",
-                            fontFamily = tokens.fontPack.monoFont,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = tokens.palette.onSurface
@@ -276,54 +282,42 @@ fun WorkoutScreen(
 
             if (activeSchedule == null || !activeSchedule.isGymDay || todayEntries.isEmpty()) {
                 item(key = "workout_empty", contentType = "empty") {
-                    Column(
+                    val isRestDay = activeSchedule?.isGymDay == false
+                    PolishedEmptyStateCard(
+                        icon = if (isRestDay) IronPulseIcon.TIMER else IronPulseIcon.EXERCISES,
+                        title = if (isRestDay) {
+                            lang.t("Hari Ini Dijadwalkan Rest Day", "Today is a Rest Day")
+                        } else {
+                            lang.t("Belum Ada Gerakan Hari Ini", "No Exercises Scheduled Today")
+                        },
+                        description = if (isRestDay) {
+                            lang.t(
+                                "Pemulihan optimal membantu progres angkatan berikutnya. Aktifkan latihan di Jadwal jika ingin mulai sesi.",
+                                "Optimal recovery fuels your next session. Enable training in Schedule if you want to lift today."
+                            )
+                        } else {
+                            lang.t(
+                                "Tambahkan gerakan untuk hari ini dari pustaka gerakan atau buat gerakan kustom.",
+                                "Add movements for today from the exercise library or create your own."
+                            )
+                        },
+                        accentTint = if (isRestDay) tokens.infoColor else tokens.accentTextColor,
+                        actionLabel = if (isRestDay) {
+                            lang.t("Buka Tab Jadwal", "Open Schedule Tab")
+                        } else {
+                            lang.t("Tambah Gerakan", "Add Exercises")
+                        },
+                        actionIcon = if (isRestDay) IronPulseIcon.SCHEDULE else IronPulseIcon.ADD,
+                        actionTestTag = "workout_empty_action_button",
+                        onAction = {
+                            if (isRestDay) onOpenSchedule()
+                            else onOpenExercisesForDay(state.todayDayKey)
+                        },
                         modifier = Modifier
-                            .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                            .ironGlassSurface(tokens)
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ThemedIcon(
-                            icon = IronPulseIcon.EXERCISES,
-                            contentDescription = null,
-                            tint = tokens.mutedTextColor,
-                            size = 36.dp
-                        )
-                        Text(
-                            text = if (activeSchedule?.isGymDay == false) {
-                                lang.t("Hari Ini Dijadwalkan Rest Day", "Today is a Rest Day")
-                            } else {
-                                lang.t("Belum Ada Gerakan Hari Ini", "No Exercises Scheduled Today")
-                            },
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.palette.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-                        IronPulseButton(
-                            onClick = {
-                                if (activeSchedule?.isGymDay == false) onOpenSchedule()
-                                else onOpenExercisesForDay(state.todayDayKey)
-                            },
-                            shape = tokens.buttonShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = tokens.accentColor,
-                                contentColor = tokens.onAccentColor
-                            )
-                        ) {
-                            Text(
-                                text = if (activeSchedule?.isGymDay == false) {
-                                    lang.t("Buka Tab Jadwal", "Open Schedule Tab")
-                                } else {
-                                    lang.t("Tambah Gerakan", "Add Exercises")
-                                },
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                            .testTag("workout_empty")
+                    )
                 }
             } else {
                 // 2. COMPACT BORDERLESS EXERCISE SWITCHER STRIP
@@ -431,6 +425,15 @@ fun WorkoutScreen(
                 }
             }
         }
+
+        WorkoutCelebrationOverlay(
+            event = celebrationEvent,
+            onDismiss = { viewModel.dismissWorkoutCelebration(it) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = contentPadding.calculateTopPadding())
+                .zIndex(20f)
+        )
     }
 }
 
@@ -470,19 +473,37 @@ private fun HudExerciseSwitcherStrip(
             val allDone = entry.sets.isNotEmpty() && entry.sets.all { it.completed }
             val timerRunning = exerciseTimers[entry.exerciseId]?.running == true
             val doneGreen = if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
+            val noAnim = tokens.performance.noAnimations
 
-            IronPulseTonalSurface(
-                onClick = { onSelectExercise(entry.exerciseId) },
-                shape = RoundedCornerShape(999.dp),
-                baseColor = when {
+            val chipBgColor by animateColorAsState(
+                targetValue = when {
                     isSelected -> tokens.accentColor
                     allDone -> Color(0x1E16A34A)
                     else -> tokens.controlBg
                 },
+                animationSpec = if (noAnim) tween(0) else tween(200),
+                label = "hudSwitcherBg"
+            )
+            val chipNumColor by animateColorAsState(
+                targetValue = when {
+                    isSelected -> tokens.onAccentColor
+                    allDone -> doneGreen
+                    else -> tokens.accentTextColor
+                },
+                animationSpec = if (noAnim) tween(0) else tween(180),
+                label = "hudSwitcherNum"
+            )
+
+            IronPulseTonalSurface(
+                onClick = { onSelectExercise(entry.exerciseId) },
+                shape = RoundedCornerShape(999.dp),
+                baseColor = chipBgColor,
                 isAccent = isSelected,
                 pressedScale = 0.95f,
                 border = null,
-                modifier = Modifier.testTag("hud_exercise_chip_$idx")
+                modifier = Modifier
+                    .then(if (noAnim) Modifier else Modifier.animateItem())
+                    .testTag("hud_exercise_chip_$idx")
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
@@ -494,11 +515,7 @@ private fun HudExerciseSwitcherStrip(
                         fontFamily = tokens.fontPack.monoFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = when {
-                            isSelected -> tokens.onAccentColor
-                            allDone -> doneGreen
-                            else -> tokens.accentTextColor
-                        }
+                        color = chipNumColor
                     )
                     Text(
                         text = entry.name,
@@ -716,14 +733,11 @@ private fun SummaryStatPill(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(
+        AnimatedMetricText(
             text = value,
-            fontFamily = tokens.fontPack.monoFont,
             fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = tokens.palette.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = tokens.palette.onSurface
         )
         Text(
             text = label,

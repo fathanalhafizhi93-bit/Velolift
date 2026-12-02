@@ -87,6 +87,7 @@ import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.GpuSheenOverlay
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
@@ -94,6 +95,7 @@ import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
 import com.fathan.ironpulse.ui.components.PhaseLogoEmblem
+import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TodayMascot
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -451,8 +453,16 @@ fun TodayScreen(
                 val ctaShape = RoundedCornerShape(ctaRadius)
                 val ctaMotionSpec = LocalThemeMotionSpec.current
                 val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
-                val ctaBg = if (allExercisesDone) tokens.controlBg else tokens.accentColor
-                val ctaContentColor = if (allExercisesDone) tokens.palette.onSurface else tokens.onAccentColor
+                val ctaBg by animateColorAsState(
+                    targetValue = if (allExercisesDone) tokens.controlBg else tokens.accentColor,
+                    animationSpec = if (noAnim) tween(0) else tween(220),
+                    label = "todayCtaBg"
+                )
+                val ctaContentColor by animateColorAsState(
+                    targetValue = if (allExercisesDone) tokens.palette.onSurface else tokens.onAccentColor,
+                    animationSpec = if (noAnim) tween(0) else tween(200),
+                    label = "todayCtaContent"
+                )
                 val ctaSubColor = if (allExercisesDone) tokens.mutedTextColor else tokens.onAccentColor.copy(alpha = 0.84f)
                 val ctaBadgeBg = if (allExercisesDone) tokens.successColor.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.16f)
                 val ctaBadgeTextColor = if (allExercisesDone) tokens.successColor else tokens.onAccentColor
@@ -533,9 +543,8 @@ fun TodayScreen(
                                         .background(ctaBadgeBg)
                                         .padding(horizontal = 9.dp, vertical = 4.dp)
                                 ) {
-                                    Text(
+                                    AnimatedMetricText(
                                         text = "${summary.completedSets}/${summary.totalSets}",
-                                        fontFamily = tokens.fontPack.monoFont,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 12.5.sp,
                                         color = ctaBadgeTextColor
@@ -578,101 +587,44 @@ fun TodayScreen(
         // 4. REST DAY / EMPTY / FLATTENED RECYCLABLE EXERCISE OVERVIEW
         if (activeSchedule != null && !activeSchedule.isGymDay) {
             item(key = "rest_day_card", contentType = "rest_day") {
-                Column(
+                PolishedEmptyStateCard(
+                    icon = IronPulseIcon.TIMER,
+                    title = lang.t(
+                        "$dayLabel Dijadwalkan Sebagai Hari Istirahat",
+                        "$dayLabel is Scheduled as a Rest Day"
+                    ),
+                    description = lang.t(
+                        "Pemulihan otot sama pentingnya dengan latihan beban. Jika ingin berlatih hari ini, aktifkan hari $dayLabel di tab Jadwal.",
+                        "Muscle recovery matters just as much as lifting. If you want to train today, enable $dayLabel in the Schedule tab."
+                    ),
+                    accentTint = tokens.infoColor,
+                    actionLabel = lang.t("Buka Tab Jadwal", "Open Schedule Tab"),
+                    actionIcon = IronPulseIcon.SCHEDULE,
+                    actionTestTag = "today_rest_open_schedule_button",
+                    onAction = onOpenSchedule,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
-                        .ironGlassSurface(tokens)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.TIMER,
-                        contentDescription = null,
-                        tint = tokens.mutedTextColor,
-                        size = 36.dp,
-                        filledBadge = true
-                    )
-                    Text(
-                        text = lang.t(
-                            "$dayLabel Dijadwalkan Sebagai Hari Istirahat",
-                            "$dayLabel is Scheduled as a Rest Day"
-                        ),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = lang.t(
-                            "Pemulihan otot sama pentingnya dengan latihan beban. Jika ingin berlatih hari ini, aktifkan hari $dayLabel di tab Jadwal.",
-                            "Muscle recovery matters just as much as lifting. If you want to train today, enable $dayLabel in the Schedule tab."
-                        ),
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                        color = tokens.mutedTextColor,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    IronPulseButton(
-                        onClick = onOpenSchedule,
-                        shape = tokens.buttonShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = tokens.accentColor,
-                            contentColor = tokens.onAccentColor
-                        )
-                    ) {
-                        Text(lang.t("Buka Tab Jadwal", "Open Schedule Tab"), fontWeight = FontWeight.Bold)
-                    }
-                }
+                        .testTag("rest_day_card")
+                )
             }
         } else if (activeSchedule != null && activeSchedule.exercises.isEmpty()) {
             item(key = "empty_exercises_card", contentType = "empty") {
-                Column(
+                PolishedEmptyStateCard(
+                    icon = IronPulseIcon.EXERCISES,
+                    title = lang.t("Belum Ada Gerakan untuk $dayLabel", "No Exercises Yet for $dayLabel"),
+                    description = lang.t(
+                        "Tambahkan gerakan untuk hari ini dari tab Gerakan.",
+                        "Add movements for today from the Exercises tab."
+                    ),
+                    accentTint = tokens.accentTextColor,
+                    actionLabel = lang.t("+ Tambah Gerakan Sekarang", "+ Add Exercise Now"),
+                    actionIcon = IronPulseIcon.ADD,
+                    actionTestTag = "today_empty_add_exercise_button",
+                    onAction = { onOpenExercisesForDay(state.todayDayKey) },
                     modifier = Modifier
-                        .fillMaxWidth()
                         .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
-                        .ironGlassSurface(tokens)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.EXERCISES,
-                        contentDescription = null,
-                        tint = tokens.mutedTextColor,
-                        size = 36.dp,
-                        filledBadge = true
-                    )
-                    Text(
-                        text = lang.t("Belum Ada Gerakan untuk $dayLabel", "No Exercises Yet for $dayLabel"),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = lang.t(
-                            "Tambahkan gerakan untuk hari ini dari tab Gerakan.",
-                            "Add movements for today from the Exercises tab."
-                        ),
-                        fontSize = 13.sp,
-                        color = tokens.mutedTextColor,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    IronPulseButton(
-                        onClick = { onOpenExercisesForDay(state.todayDayKey) },
-                        shape = tokens.buttonShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = tokens.accentColor,
-                            contentColor = tokens.onAccentColor
-                        )
-                    ) {
-                        Text(lang.t("+ Tambah Gerakan Sekarang", "+ Add Exercise Now"), fontWeight = FontWeight.Bold)
-                    }
-                }
+                        .testTag("empty_exercises_card")
+                )
             }
         } else if (todayEntries.isNotEmpty()) {
             item(key = "overview_header", contentType = "header") {
@@ -862,14 +814,11 @@ private fun TodayHeroKpiColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(
+        AnimatedMetricText(
             text = value,
-            fontFamily = tokens.fontPack.monoFont,
             fontSize = 19.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = valueColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = valueColor
         )
         Text(
             text = label,

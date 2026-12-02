@@ -80,6 +80,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val backupExportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.exportBackupToUri(uri)
+        }
+    }
+
+    private val backupImportLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.inspectBackupFromUri(uri)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -121,6 +137,8 @@ class MainActivity : ComponentActivity() {
                     onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
                     onOpenExactAlarmSettings = ::openExactAlarmSettings,
                     onPickCustomRingtone = ::launchAudioFilePicker,
+                    onExportBackup = ::launchBackupExportPicker,
+                    onImportBackup = ::launchBackupImportPicker,
                     onSplashVisibleChanged = { splashVisible = it }
                 )
             }
@@ -283,6 +301,14 @@ class MainActivity : ComponentActivity() {
 
     private fun launchAudioFilePicker() {
         audioPickerLauncher.launch(arrayOf("audio/*"))
+    }
+
+    private fun launchBackupExportPicker() {
+        backupExportLauncher.launch(viewModel.suggestedBackupFileName())
+    }
+
+    private fun launchBackupImportPicker() {
+        backupImportLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
     }
 
     private fun requestNotificationPermissionIfNeeded() {

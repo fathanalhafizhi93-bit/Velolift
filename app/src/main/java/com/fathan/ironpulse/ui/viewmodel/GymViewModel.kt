@@ -17,6 +17,8 @@ import com.fathan.ironpulse.alarm.AlarmScheduler
 import com.fathan.ironpulse.audio.MascotTtsSpeaker
 import com.fathan.ironpulse.audio.NativeAudioEngine
 import com.fathan.ironpulse.data.AppPreferences
+import com.fathan.ironpulse.data.BackupCodecErrorReason
+import com.fathan.ironpulse.data.BackupPreviewSummary
 import com.fathan.ironpulse.data.FirestoreGymRepository
 import com.fathan.ironpulse.data.GymCachedSnapshot
 import com.fathan.ironpulse.data.GymPresets
@@ -31,6 +33,9 @@ import com.fathan.ironpulse.data.PulseMindDecision
 import com.fathan.ironpulse.data.PulseMindEngine
 import com.fathan.ironpulse.data.PulseSituation
 import com.fathan.ironpulse.data.ScheduleProfileStore
+import com.fathan.ironpulse.data.VeloliftBackupCodec
+import com.fathan.ironpulse.data.VeloliftBackupException
+import com.fathan.ironpulse.data.VeloliftBackupPayload
 import com.fathan.ironpulse.lib.HapticFeedbackHelper
 import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
@@ -147,6 +152,27 @@ data class ActiveTestAlarmState(
     val focusTitle: String,
     val ringtoneId: String,
     val ringtoneName: String
+)
+
+enum class WorkoutCelebrationKind {
+    SET_DONE,
+    NEW_PR,
+    SESSION_COMPLETE
+}
+
+@Immutable
+data class WorkoutCelebrationEvent(
+    val id: Long,
+    val kind: WorkoutCelebrationKind,
+    val title: String,
+    val subtitle: String,
+    val badgeText: String = ""
+)
+
+@Immutable
+data class PendingBackupImport(
+    val payload: VeloliftBackupPayload,
+    val summary: BackupPreviewSummary
 )
 
 enum class MascotReaction {
@@ -322,6 +348,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private val _liveSessionElapsedSeconds = MutableStateFlow(0)
     private val _pendingMedalUnlock = MutableStateFlow<MedalUnlockEvent?>(null)
     private val _medalLandingBurstTick = MutableStateFlow(0)
+    private val _workoutCelebration = MutableStateFlow<WorkoutCelebrationEvent?>(null)
+    private val _pendingBackupImport = MutableStateFlow<PendingBackupImport?>(null)
+    private val _backupBusy = MutableStateFlow(false)
+    private val celebrationSeq = AtomicLong(0L)
 
     private var sessionGuardDateKey: String = ""
     private var sessionFirstSetElapsedMs: Long = 0L
@@ -335,6 +365,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     val liveSessionElapsedSecondsFlow: StateFlow<Int> = _liveSessionElapsedSeconds.asStateFlow()
     val mascotEyeFlow: StateFlow<MascotEyeState> = _mascotEyeState.asStateFlow()
     val mascotTtsSpeakingFlow: StateFlow<Boolean> = ttsSpeaker.isSpeakingFlow
+    val workoutCelebrationFlow: StateFlow<WorkoutCelebrationEvent?> = _workoutCelebration.asStateFlow()
+    val pendingBackupImportFlow: StateFlow<PendingBackupImport?> = _pendingBackupImport.asStateFlow()
+    val backupBusyFlow: StateFlow<Boolean> = _backupBusy.asStateFlow()
 
     val themeUiFlow: StateFlow<ThemeUiSpec> = combine(prefsStore.state, _timePhase) { prefs, phase ->
         ThemeUiSpec(prefs = prefs, timePhase = phase)
@@ -917,6 +950,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _applyingScheduleProfile.value = false
                     _liveSessionElapsedSeconds.value = 0
                     _pendingMedalUnlock.value = null
+                    _workoutCelebration.value = null
+                    _pendingBackupImport.value = null
+                    _backupBusy.value = false
                     sessionGuardDateKey = ""
                     sessionFirstSetElapsedMs = 0L
                     sessionLastVerifiedSetElapsedMs = 0L
@@ -1734,6 +1770,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _showNamePrompt.value = false
         _tutorialOpen.value = false
         _pendingMedalUnlock.value = null
+        _workoutCelebration.value = null
+        _pendingBackupImport.value = null
+        _backupBusy.value = false
         _syncError.value = null
         _authError.value = null
         prefsStore.setStorageMode(StorageMode.UNSELECTED)
@@ -2049,6 +2088,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     updateMascotSpeech(forceMood = mood, playChirp = true, speakTts = true, bypassLock = isAllDone)
                 }
+                emitWorkoutCelebration(
+                    entry = targetEntryAfter,
+                    completedSet = targetSetAfter,
+                    newPr = newPr,
+                    isAllDone = isAllDone,
+                    completedCount = nextCompletedCount,
+                    totalCount = nextTotalCount
+                )
                 evaluateAndTriggerMedalUnlock()
             } else {
                 refreshMascotDialogueOnly()
@@ -2165,6 +2212,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     updateMascotSpeech(forceMood = mood, playChirp = true, speakTts = true, bypassLock = isAllDone)
                 }
+                emitWorkoutCelebration(
+                    entry = targetEntryAfter,
+                    completedSet = targetSetAfter,
+                    newPr = newPr,
+                    isAllDone = isAllDone,
+                    completedCount = nextCompletedCount,
+                    totalCount = nextTotalCount
+                )
                 evaluateAndTriggerMedalUnlock()
             }
         }
@@ -3225,6 +3280,284 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     }
             } catch (e: Exception) {
                 _snackbarEvents.tryEmit("Gagal menghapus ringtone: ${e.localizedMessage ?: "Error"}")
+            }
+        }
+    }
+
+    // --- Workout Celebrations & Full Backup Export / Import (Merge) ---
+
+    private fun emitWorkoutCelebration(
+        entry: WorkoutLogEntry?,
+        completedSet: WorkoutSetLog?,
+        newPr: NewPrAchievement?,
+        isAllDone: Boolean,
+        completedCount: Int,
+        totalCount: Int
+    ) {
+        val lang = prefsStore.state.value.lang
+        val id = celebrationSeq.incrementAndGet()
+        val event = when {
+            isAllDone -> {
+                val prNote = newPr?.let { " · PR ${it.exerciseName}!" }.orEmpty()
+                WorkoutCelebrationEvent(
+                    id = id,
+                    kind = WorkoutCelebrationKind.SESSION_COMPLETE,
+                    title = lang.t("SESI LATIHAN TUNTAS!", "SESSION COMPLETE!"),
+                    subtitle = lang.t(
+                        "$completedCount/$totalCount set selesai hari ini$prNote",
+                        "$completedCount/$totalCount sets crushed today$prNote"
+                    ),
+                    badgeText = "100%"
+                )
+            }
+            newPr != null -> {
+                val prDetail = when {
+                    newPr.isDurationPr && newPr.newDurationSeconds > 0 ->
+                        "${newPr.exerciseName} · ${GymModelHelpers.formatCompactDuration(newPr.newDurationSeconds, lang)}"
+                    newPr.isWeightPr && newPr.newWeightKg > 0.0 ->
+                        "${newPr.exerciseName} · ${GymModelHelpers.formatWeight(newPr.newWeightKg)} kg"
+                    newPr.newEst1RmKg > 0.0 ->
+                        "${newPr.exerciseName} · 1RM ${GymModelHelpers.formatWeight(newPr.newEst1RmKg)} kg"
+                    else -> newPr.exerciseName
+                }
+                WorkoutCelebrationEvent(
+                    id = id,
+                    kind = WorkoutCelebrationKind.NEW_PR,
+                    title = lang.t("REKOR PRIBADI BARU!", "NEW PERSONAL RECORD!"),
+                    subtitle = prDetail,
+                    badgeText = "NEW PR"
+                )
+            }
+            else -> {
+                val setNum = completedSet?.setNumber ?: 1
+                val exName = entry?.name ?: lang.t("Gerakan", "Exercise")
+                WorkoutCelebrationEvent(
+                    id = id,
+                    kind = WorkoutCelebrationKind.SET_DONE,
+                    title = lang.t("Set #$setNum Selesai", "Set #$setNum Complete"),
+                    subtitle = exName,
+                    badgeText = "$completedCount/$totalCount"
+                )
+            }
+        }
+        _workoutCelebration.value = event
+    }
+
+    fun dismissWorkoutCelebration(id: Long) {
+        if (_workoutCelebration.value?.id == id) {
+            _workoutCelebration.value = null
+        }
+    }
+
+    @VisibleForTesting
+    internal fun triggerCelebrationForTesting(event: WorkoutCelebrationEvent) {
+        _workoutCelebration.value = event
+    }
+
+    fun suggestedBackupFileName(): String = "velolift-backup-${_todayDateKey.value}.json"
+
+    fun exportBackupToUri(uri: Uri) {
+        if (_backupBusy.value) return
+        val lang = prefsStore.state.value.lang
+        val payload = VeloliftBackupPayload(
+            exportedAtMs = System.currentTimeMillis(),
+            profile = _profile.value,
+            preferences = prefsStore.state.value,
+            schedules = _schedules.value,
+            savedCustomSchedules = _scheduleLibrary.value.savedSchedules,
+            activeScheduleProfileId = _scheduleLibrary.value.activeProfileId,
+            activeScheduleProfileName = _scheduleLibrary.value.activeProfileName,
+            workoutHistory = _workoutHistory.value,
+            todayLog = _todayLog.value,
+            weeklyStreak = _weeklyStreak.value
+        )
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                val json = withContext(Dispatchers.Default) {
+                    VeloliftBackupCodec.encodeBackup(payload)
+                }
+                withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    resolver.openOutputStream(uri, "wt")?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } ?: resolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } ?: throw IllegalStateException("OutputStream unavailable")
+                }
+                val summary = VeloliftBackupCodec.summarize(payload)
+                haptics.setComplete()
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Cadangan berhasil diekspor (${summary.workoutLogsCount} sesi, ${summary.gymDaysCount} hari latihan).",
+                        "Backup exported (${summary.workoutLogsCount} sessions, ${summary.gymDaysCount} training days)."
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Gagal mengekspor cadangan: ${e.localizedMessage ?: "Coba lokasi lain."}",
+                        "Failed to export backup: ${e.localizedMessage ?: "Try another location."}"
+                    )
+                )
+            } finally {
+                _backupBusy.value = false
+            }
+        }
+    }
+
+    fun inspectBackupFromUri(uri: Uri) {
+        if (_backupBusy.value) return
+        val uid = resolveActiveUid() ?: return
+        val lang = prefsStore.state.value.lang
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                val raw = withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    resolver.openInputStream(uri)?.use { input ->
+                        val maxBytes = 12 * 1024 * 1024
+                        val bytes = input.readBytes()
+                        if (bytes.size > maxBytes) {
+                            throw IllegalArgumentException("File too large")
+                        }
+                        bytes.toString(Charsets.UTF_8)
+                    } ?: throw IllegalStateException("InputStream unavailable")
+                }
+                val payload = withContext(Dispatchers.Default) {
+                    VeloliftBackupCodec.decodeBackup(raw, uid)
+                }
+                val summary = withContext(Dispatchers.Default) {
+                    VeloliftBackupCodec.summarize(payload)
+                }
+                haptics.buttonTap()
+                _pendingBackupImport.value = PendingBackupImport(payload = payload, summary = summary)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: VeloliftBackupException) {
+                val errMsg = when (e.reason) {
+                    BackupCodecErrorReason.EMPTY -> lang.t("File cadangan kosong.", "Backup file is empty.")
+                    BackupCodecErrorReason.INVALID_JSON -> lang.t("Format JSON cadangan tidak valid.", "Invalid backup JSON format.")
+                    BackupCodecErrorReason.UNSUPPORTED_FORMAT -> lang.t("File ini bukan cadangan Velolift yang valid.", "This file is not a valid Velolift backup.")
+                    BackupCodecErrorReason.UNSUPPORTED_VERSION -> lang.t("Versi skema cadangan belum didukung.", "Backup schema version is not supported.")
+                    BackupCodecErrorReason.NO_RECOGNIZED_DATA -> lang.t("Tidak ada data yang bisa dipulihkan dari file ini.", "No restorable data found in this file.")
+                }
+                _snackbarEvents.tryEmit(errMsg)
+            } catch (e: Exception) {
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Gagal membaca file cadangan: ${e.localizedMessage ?: "File rusak."}",
+                        "Failed to read backup file: ${e.localizedMessage ?: "Corrupted file."}"
+                    )
+                )
+            } finally {
+                _backupBusy.value = false
+            }
+        }
+    }
+
+    fun dismissBackupImportPreview() {
+        _pendingBackupImport.value = null
+    }
+
+    fun confirmMergeBackupImport() {
+        val pending = _pendingBackupImport.value ?: return
+        val uid = resolveActiveUid() ?: return
+        if (_backupBusy.value) return
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                val outcome = withContext(Dispatchers.Default) {
+                    VeloliftBackupCodec.mergeBackup(
+                        payload = pending.payload,
+                        targetUid = uid,
+                        todayDateKey = _todayDateKey.value,
+                        existingProfile = _profile.value,
+                        existingPreferences = prefsStore.state.value,
+                        existingSchedules = _schedules.value,
+                        existingScheduleLibrary = _scheduleLibrary.value,
+                        existingWorkoutHistory = _workoutHistory.value,
+                        existingTodayLog = _todayLog.value,
+                        availableCustomRingtoneIds = _customRingtones.value.map { it.id }.toSet()
+                    )
+                }
+
+                writeMutex.withLock {
+                    _profile.value = outcome.mergedProfile
+                    prefsStore.applyBackupPreferences(outcome.mergedPreferences)
+                    haptics.enabled = outcome.mergedPreferences.hapticsEnabled
+                    _timePhase.value = GymModelHelpers.resolveDayTimePhase(
+                        outcome.mergedPreferences.todayThemeMode,
+                        Calendar.getInstance()
+                    )
+                    if (outcome.mergedProfile.displayName.isNotBlank() &&
+                        outcome.mergedProfile.displayName != "Atlet Velolift"
+                    ) {
+                        prefsStore.setNameConfirmed(uid, true)
+                    }
+
+                    val mergeSeqs = outcome.mergedSchedules.mapValues { (day, sched) ->
+                        val seq = scheduleEditSeq.incrementAndGet()
+                        pendingScheduleEdits[day] = seq to sched
+                        seq
+                    }
+                    _schedules.value = outcome.mergedSchedules
+                    persistScheduleLibrary(uid, outcome.mergedScheduleLibrary)
+                    _workoutHistory.value = outcome.mergedWorkoutHistory
+                    _todayLog.value = outcome.mergedTodayLog
+                    _weeklyStreak.value = outcome.mergedWeeklyStreak
+
+                    withContext(Dispatchers.IO) {
+                        persistSnapshotNow(uid, markInitialized = true)
+                    }
+
+                    if (!isLocalOnlySession(uid)) {
+                        runCatching {
+                            repo.migrateLocalDataToCloud(
+                                uid = uid,
+                                profile = outcome.mergedProfile,
+                                schedules = outcome.mergedSchedules,
+                                logs = outcome.mergedWorkoutHistory,
+                                customRingtones = emptyList()
+                            )
+                        }
+                    }
+
+                    mergeSeqs.forEach { (day, seq) ->
+                        if (pendingScheduleEdits[day]?.first == seq) {
+                            pendingScheduleEdits.remove(day)
+                        }
+                    }
+                }
+
+                _pendingBackupImport.value = null
+                syncNativeAlarmsIfReady()
+                refreshMascotDialogueOnly()
+                evaluateAndTriggerMedalUnlock()
+                haptics.workoutComplete()
+                val lang = prefsStore.state.value.lang
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Berhasil digabung: +${outcome.addedWorkoutsCount} sesi baru, ${outcome.updatedWorkoutsCount} sesi diperkaya, +${outcome.addedExercisesCount} gerakan.",
+                        "Merged cleanly: +${outcome.addedWorkoutsCount} new sessions, ${outcome.updatedWorkoutsCount} enriched, +${outcome.addedExercisesCount} exercises."
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val lang = prefsStore.state.value.lang
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Gagal menggabungkan cadangan: ${e.localizedMessage ?: "Coba lagi."}",
+                        "Failed to merge backup: ${e.localizedMessage ?: "Retry."}"
+                    )
+                )
+            } finally {
+                _backupBusy.value = false
             }
         }
     }
