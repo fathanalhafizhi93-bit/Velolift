@@ -293,6 +293,7 @@ fun MascotOrbFace(
     size: Dp = 64.dp,
     animActive: Boolean = true,
     isTalking: Boolean = false,
+    showGroundShadow: Boolean = true,
     switchPulseKey: Any? = null,
     modifier: Modifier = Modifier
 ) {
@@ -626,33 +627,35 @@ fun MascotOrbFace(
             .graphicsLayer { },
         contentAlignment = Alignment.Center
     ) {
-        // 2.5D breathing elliptical ground shadow anchored subtly beneath the floating sphere
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val phase = breathPhaseState.value
-                    val liftWave = if (runAnim) sin(phase - 0.28f) * idleBreathWeight else 0f
-                    val shadowScale = (1f - liftWave * 0.08f).coerceIn(0.88f, 1.08f)
-                    scaleX = shadowScale
-                    scaleY = shadowScale
-                    alpha = (1f - liftWave * 0.14f).coerceIn(0.75f, 1.0f)
-                }
-        ) {
-            val shadowW = this.size.width * 0.66f
-            val shadowH = this.size.height * 0.14f
-            drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = if (tokens.isLightTheme) 0.22f else 0.48f),
-                        Color.Transparent
+        if (showGroundShadow) {
+            // 2.5D breathing elliptical ground shadow anchored subtly beneath the docked sphere
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val phase = breathPhaseState.value
+                        val liftWave = if (runAnim) sin(phase - 0.28f) * idleBreathWeight else 0f
+                        val shadowScale = (1f - liftWave * 0.08f).coerceIn(0.88f, 1.08f)
+                        scaleX = shadowScale
+                        scaleY = shadowScale
+                        alpha = (1f - liftWave * 0.14f).coerceIn(0.75f, 1.0f)
+                    }
+            ) {
+                val shadowW = this.size.width * 0.66f
+                val shadowH = this.size.height * 0.14f
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = if (tokens.isLightTheme) 0.22f else 0.48f),
+                            Color.Transparent
+                        ),
+                        center = Offset(this.size.width * 0.5f, this.size.height * 0.94f),
+                        radius = shadowW * 0.58f
                     ),
-                    center = Offset(this.size.width * 0.5f, this.size.height * 0.94f),
-                    radius = shadowW * 0.58f
-                ),
-                topLeft = Offset((this.size.width - shadowW) * 0.5f, this.size.height * 0.87f),
-                size = Size(shadowW, shadowH)
-            )
+                    topLeft = Offset((this.size.width - shadowW) * 0.5f, this.size.height * 0.87f),
+                    size = Size(shadowW, shadowH)
+                )
+            }
         }
 
         // OS-distinct outer breathing halo / bezel ring (follows breath wave with organic phase lag)
@@ -675,7 +678,9 @@ fun MascotOrbFace(
         ) {
             val cx = this.size.width * 0.5f
             val cy = this.size.height * 0.5f
-            val r = this.size.minDimension * 0.48f
+            val maxSafeR = this.size.minDimension * 0.49f
+            val r = this.size.minDimension * 0.46f
+            val haloR = minOf(r * 1.06f, maxSafeR)
             val sw = 2.dp.toPx()
             when (theme) {
                 UiTheme.FRUTIGER_AERO -> {
@@ -685,9 +690,9 @@ fun MascotOrbFace(
                             brush = Brush.radialGradient(
                                 colors = listOf(orbPalette.haloPrimary, orbPalette.haloSecondary, Color.Transparent),
                                 center = Offset(cx, cy),
-                                radius = r * 1.12f
+                                radius = haloR
                             ),
-                            radius = r * 1.06f,
+                            radius = haloR,
                             center = Offset(cx, cy)
                         )
                     }
@@ -709,9 +714,9 @@ fun MascotOrbFace(
                                     Color.Transparent
                                 ),
                                 center = Offset(cx, cy),
-                                radius = r * 1.14f
+                                radius = haloR
                             ),
-                            radius = r * 1.08f,
+                            radius = haloR,
                             center = Offset(cx, cy)
                         )
                     }
@@ -739,9 +744,9 @@ fun MascotOrbFace(
                                     Color.Transparent
                                 ),
                                 center = Offset(cx, cy),
-                                radius = r * 1.12f
+                                radius = haloR
                             ),
-                            radius = r * 1.06f,
+                            radius = haloR,
                             center = Offset(cx, cy)
                         )
                     }
@@ -2433,18 +2438,18 @@ fun FloatingMascotDock(
                     val t = morphProgressState.value.coerceIn(0f, 1f)
                     val envelope = sin(t * PI).toFloat().coerceIn(0f, 1f)
                     if (!noAnim && !dragging && envelope > 0.04f) {
-                        val r = this.size.minDimension * 0.5f
+                        val safeR = this.size.minDimension * 0.48f
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    phaseColor.copy(alpha = 0.28f * envelope),
+                                    phaseColor.copy(alpha = 0.26f * envelope),
                                     Color.Transparent
                                 ),
-                                center = Offset(this.size.width * 0.5f, this.size.height * 0.54f),
-                                radius = r * (1.06f + 0.18f * envelope)
+                                center = Offset(this.size.width * 0.5f, this.size.height * 0.5f),
+                                radius = safeR
                             ),
-                            radius = r * (1.06f + 0.18f * envelope),
-                            center = Offset(this.size.width * 0.5f, this.size.height * 0.54f)
+                            radius = safeR,
+                            center = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
                         )
                     }
                 }
@@ -2453,7 +2458,8 @@ fun FloatingMascotDock(
                     eyeStateFlow = eyeStateFlow,
                     size = 54.dp,
                     animActive = animActive,
-                    isTalking = isRevealingBubble || (isVoiceSpeaking && shouldFloat)
+                    isTalking = isRevealingBubble || (isVoiceSpeaking && shouldFloat),
+                    showGroundShadow = false
                 )
             }
         }

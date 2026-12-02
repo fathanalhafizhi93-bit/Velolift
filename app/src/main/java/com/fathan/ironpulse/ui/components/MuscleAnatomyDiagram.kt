@@ -626,13 +626,17 @@ fun MuscleHeatmapDualDiagram(
             val eachW = (size.width - gap) * 0.5f
 
             if (!noGlow) {
-                val auraAlpha = if (tokens.isLightTheme) 0.11f else 0.16f
+                val auraAlpha = if (tokens.isLightTheme) 0.10f else 0.14f
                 val frontCenter = Offset(eachW * 0.5f, size.height * 0.48f)
                 val backCenter = Offset(eachW + gap + eachW * 0.5f, size.height * 0.48f)
-                val auraR = (eachW * 0.72f).coerceAtLeast(size.height * 0.44f)
+                val auraR = minOf(eachW * 0.47f, size.height * 0.45f).coerceAtLeast(1f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(midColor.copy(alpha = auraAlpha), Color.Transparent),
+                        colorStops = arrayOf(
+                            0.0f to midColor.copy(alpha = auraAlpha),
+                            0.55f to midColor.copy(alpha = auraAlpha * 0.32f),
+                            1.0f to Color.Transparent
+                        ),
                         center = frontCenter,
                         radius = auraR
                     ),
@@ -641,7 +645,11 @@ fun MuscleHeatmapDualDiagram(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(coolColor.copy(alpha = auraAlpha), Color.Transparent),
+                        colorStops = arrayOf(
+                            0.0f to coolColor.copy(alpha = auraAlpha),
+                            0.55f to coolColor.copy(alpha = auraAlpha * 0.32f),
+                            1.0f to Color.Transparent
+                        ),
                         center = backCenter,
                         radius = auraR
                     ),

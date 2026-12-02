@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -722,6 +723,36 @@ fun IronPulseBottomNav(
                 }
 
                 val showNavGlow = !tokens.performance.noAmbientGlow
+                if (showNavGlow) {
+                    val glowAccent = tokens.accentColor
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val centerX = (indicatorIndexState.value + 0.5f) * slotWidthPx
+                        val centerY = if (isStealth) size.height * 0.50f else 23.dp.toPx().coerceAtMost(size.height * 0.45f)
+                        val maxSafeRy = minOf(centerY, size.height - centerY).coerceAtLeast(1f) * 0.94f
+                        val haloRadiusY = minOf(size.height * 0.44f, maxSafeRy).coerceAtLeast(1f)
+                        val maxSafeRx = minOf(centerX, size.width - centerX).coerceAtLeast(1f) * 0.96f
+                        val scaleX = (minOf(haloRadiusY * 1.40f, maxSafeRx) / haloRadiusY).coerceIn(0.9f, 1.40f)
+                        val peakAlpha = if (isStealth) 0.20f else 0.14f
+                        val glowCenter = Offset(centerX, centerY)
+                        withTransform({
+                            scale(scaleX = scaleX, scaleY = 1f, pivot = glowCenter)
+                        }) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to glowAccent.copy(alpha = peakAlpha),
+                                        0.55f to glowAccent.copy(alpha = peakAlpha * 0.35f),
+                                        1.0f to Color.Transparent
+                                    ),
+                                    center = glowCenter,
+                                    radius = haloRadiusY
+                                ),
+                                radius = haloRadiusY,
+                                center = glowCenter
+                            )
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .graphicsLayer {
@@ -729,23 +760,6 @@ fun IronPulseBottomNav(
                         }
                         .width(slotWidth)
                         .fillMaxHeight()
-                        .then(
-                            if (showNavGlow) {
-                                Modifier.drawWithCache {
-                                    val halo = Brush.radialGradient(
-                                        colors = listOf(
-                                            tokens.accentColor.copy(alpha = if (isStealth) 0.24f else 0.18f),
-                                            Color.Transparent
-                                        ),
-                                        center = Offset(size.width * 0.5f, size.height * 0.38f),
-                                        radius = (size.width * 0.72f).coerceAtLeast(1f)
-                                    )
-                                    onDrawBehind { drawRect(halo) }
-                                }
-                            } else {
-                                Modifier
-                            }
-                        )
                         .padding(horizontal = 2.dp),
                     contentAlignment = if (isStealth) Alignment.Center else Alignment.TopCenter
                 ) {

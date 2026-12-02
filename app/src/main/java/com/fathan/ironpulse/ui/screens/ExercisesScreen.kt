@@ -1,6 +1,7 @@
 package com.fathan.ironpulse.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -9,8 +10,11 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -715,6 +720,7 @@ fun ExerciseLibraryFullScreen(
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
     var query by remember { mutableStateOf("") }
+    var activeFilterTab by remember { mutableStateOf(LibraryFilterTab.MUSCLE) }
     var selectedMuscle by remember { mutableStateOf<MuscleGroup?>(null) }
     var selectedBucket by remember { mutableStateOf(EquipmentBucket.ALL) }
     var multiSelectMode by remember { mutableStateOf(true) }
@@ -864,57 +870,185 @@ fun ExerciseLibraryFullScreen(
                             .testTag("exercise_library_search")
                     )
 
-                    // Muscle Filters
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        item(key = "muscle_all", contentType = "filter_pill") {
-                            FilterPill(
-                                label = lang.t("Semua Otot", "All Muscles"),
-                                selected = selectedMuscle == null,
-                                onClick = { selectedMuscle = null }
-                            )
-                        }
-                        items(MuscleGroup.entries, key = { it.name }, contentType = { "filter_pill" }) { mg ->
-                            FilterPill(
-                                label = mg.label(lang),
-                                selected = selectedMuscle == mg,
-                                onClick = { selectedMuscle = if (selectedMuscle == mg) null else mg }
-                            )
-                        }
-                    }
-
-                    // Equipment Filters
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(EquipmentBucket.entries, key = { it.name }, contentType = { "filter_pill" }) { bucket ->
-                            FilterPill(
-                                label = bucket.label(lang),
-                                selected = selectedBucket == bucket,
-                                onClick = { selectedBucket = bucket }
-                            )
-                        }
-                    }
-
-                    // Multi-select Toggle Bar
+                    // Reworked Segmented Glass Filter Tab Switcher (Muscles vs Equipment) + Single Active Chip Strip
+                    val hasAnyFilter = selectedMuscle != null || selectedBucket != EquipmentBucket.ALL
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .ironGlassSurface(tokens, subtle = true)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LibraryFilterTab.entries.forEach { tab ->
+                            val isTabSelected = activeFilterTab == tab
+                            val activeFilterSummary = when (tab) {
+                                LibraryFilterTab.MUSCLE -> selectedMuscle?.label(lang)
+                                LibraryFilterTab.EQUIPMENT -> if (selectedBucket != EquipmentBucket.ALL) selectedBucket.label(lang) else null
+                            }
+                            val tabLabel = when (tab) {
+                                LibraryFilterTab.MUSCLE -> lang.t("Otot", "Muscles")
+                                LibraryFilterTab.EQUIPMENT -> lang.t("Alat", "Equipment")
+                            }
+                            val tabTag = when (tab) {
+                                LibraryFilterTab.MUSCLE -> "library_filter_tab_muscle"
+                                LibraryFilterTab.EQUIPMENT -> "library_filter_tab_equipment"
+                            }
+                            val tabBg by animateColorAsState(
+                                targetValue = if (isTabSelected) tokens.accentColor else tokens.wellBg,
+                                animationSpec = tween(if (noAnim) 0 else 180),
+                                label = "libTabBg_${tab.name}"
+                            )
+                            val tabFg by animateColorAsState(
+                                targetValue = if (isTabSelected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                                animationSpec = tween(if (noAnim) 0 else 180),
+                                label = "libTabFg_${tab.name}"
+                            )
+                            val tabShape = RoundedCornerShape(12.dp)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .tactilePress(disabledByPerf = noAnim)
+                                    .ironTonalControl(
+                                        tokens = tokens,
+                                        shape = tabShape,
+                                        baseColor = tabBg,
+                                        isAccent = isTabSelected
+                                    )
+                                    .border(
+                                        width = if (isTabSelected) 1.dp else 0.75.dp,
+                                        color = if (isTabSelected) {
+                                            tokens.accentColor.copy(alpha = 0.55f)
+                                        } else {
+                                            tokens.subtleBorderColor.copy(alpha = 0.45f)
+                                        },
+                                        shape = tabShape
+                                    )
+                                    .clip(tabShape)
+                                    .clickable(role = Role.Tab) { activeFilterTab = tab }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                                    .testTag(tabTag),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = if (activeFilterSummary != null) "$tabLabel · $activeFilterSummary" else tabLabel,
+                                    fontFamily = tokens.fontPack.displayFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isTabSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = tabFg,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        if (hasAnyFilter) {
+                            IronPulseTonalSurface(
+                                onClick = {
+                                    selectedMuscle = null
+                                    selectedBucket = EquipmentBucket.ALL
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                baseColor = tokens.wellBg,
+                                border = BorderStroke(0.85.dp, tokens.subtleBorderColor),
+                                modifier = Modifier.testTag("library_filter_reset_button"),
+                                visualModifier = Modifier.heightIn(min = 44.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    ThemedIcon(
+                                        icon = IronPulseIcon.CLOSE,
+                                        contentDescription = lang.t("Reset filter", "Reset filters"),
+                                        tint = tokens.accentTextColor,
+                                        size = 14.dp
+                                    )
+                                    Text(
+                                        text = lang.t("Reset", "Reset"),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.accentTextColor,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    AnimatedContent(
+                        targetState = activeFilterTab,
+                        transitionSpec = {
+                            if (noAnim) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                val forward = targetState.ordinal >= initialState.ordinal
+                                (slideInHorizontally(tween(200)) { if (forward) it / 8 else -it / 8 } + fadeIn(tween(170))) togetherWith
+                                    (slideOutHorizontally(tween(150)) { if (forward) -it / 10 else it / 10 } + fadeOut(tween(130)))
+                            }
+                        },
+                        label = "libraryFilterChipStrip"
+                    ) { filterTab ->
+                        when (filterTab) {
+                            LibraryFilterTab.MUSCLE -> {
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    item(key = "muscle_all", contentType = "filter_pill") {
+                                        FilterPill(
+                                            label = lang.t("Semua Otot", "All Muscles"),
+                                            selected = selectedMuscle == null,
+                                            onClick = { selectedMuscle = null }
+                                        )
+                                    }
+                                    items(MuscleGroup.entries, key = { it.name }, contentType = { "filter_pill" }) { mg ->
+                                        FilterPill(
+                                            label = mg.label(lang),
+                                            selected = selectedMuscle == mg,
+                                            onClick = { selectedMuscle = if (selectedMuscle == mg) null else mg }
+                                        )
+                                    }
+                                }
+                            }
+
+                            LibraryFilterTab.EQUIPMENT -> {
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    items(EquipmentBucket.entries, key = { it.name }, contentType = { "filter_pill" }) { bucket ->
+                                        FilterPill(
+                                            label = bucket.label(lang),
+                                            selected = selectedBucket == bucket,
+                                            onClick = { selectedBucket = bucket }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Slimmer Inline Multi-select Toggle Bar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .ironGlassSurface(tokens, subtle = true)
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = lang.t("Mode Pilih Banyak", "Multi-select mode"),
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = tokens.palette.onSurface
                             )
@@ -927,7 +1061,7 @@ fun ExerciseLibraryFullScreen(
                                 } else {
                                     lang.t("Ketuk gerakan untuk langsung menambahkan", "Tap any movement to add immediately")
                                 },
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 color = tokens.palette.onSurfaceVariant
                             )
                         }
@@ -1224,6 +1358,11 @@ fun ExerciseLibraryFullScreen(
     }
 }
 
+private enum class LibraryFilterTab {
+    MUSCLE,
+    EQUIPMENT
+}
+
 @Composable
 private fun FilterPill(
     label: String,
@@ -1231,20 +1370,38 @@ private fun FilterPill(
     onClick: () -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
+    val noAnim = tokens.performance.noAnimations
+    val pillBg by animateColorAsState(
+        targetValue = if (selected) tokens.accentColor else tokens.wellBg,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "filterPillBg"
+    )
+    val pillFg by animateColorAsState(
+        targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "filterPillFg"
+    )
+    val pillBorder by animateColorAsState(
+        targetValue = if (selected) tokens.accentColor.copy(alpha = 0.65f) else tokens.subtleBorderColor,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "filterPillBorder"
+    )
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = tokens.buttonShape,
-        baseColor = if (selected) tokens.accentColor.copy(alpha = 0.18f) else tokens.controlBg,
+        shape = RoundedCornerShape(12.dp),
+        baseColor = pillBg,
         isAccent = selected,
-        pressedScale = 0.94f,
-        border = BorderStroke(1.dp, if (selected) tokens.accentColor else tokens.surfaceBorderColor)
+        pressedScale = 0.95f,
+        border = BorderStroke(if (selected) 1.1.dp else 0.85.dp, pillBorder)
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) tokens.accentTextColor else tokens.mutedTextColor,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+            fontFamily = tokens.fontPack.bodyFont,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = pillFg,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
         )
     }
 }

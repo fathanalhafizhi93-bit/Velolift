@@ -1,15 +1,28 @@
 package com.fathan.ironpulse.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntSize
+import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -191,9 +204,8 @@ fun ScheduleScreen(
                             baseColor = tokens.accentColor.copy(alpha = 0.14f),
                             border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.32f))
                         ) {
-                            Text(
+                            AnimatedMetricText(
                                 text = "$activeGymDaysCount/7 ${lang.t("Hari Gym", "Gym Days")} · $activeAlarmsCount ${lang.t("Alarm", "Alarms")}",
-                                fontFamily = tokens.fontPack.monoFont,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = tokens.accentTextColor,
@@ -447,14 +459,23 @@ private fun DayScheduleCard(
         }
     }
 
+    val cardPad by animateDpAsState(
+        targetValue = if (sched.isGymDay) 18.dp else 16.dp,
+        animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.88f, stiffness = 360f),
+        label = "schedCardPad_${day.key}"
+    )
+    val dayTitleColor by animateColorAsState(
+        targetValue = if (sched.isGymDay) tokens.palette.onSurface else tokens.palette.onSurfaceVariant,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else 220),
+        label = "schedDayTitle_${day.key}"
+    )
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("schedule_day_card_${day.key}")
-            .animateContentSize(animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_STANDARD_MS))
             .ironGlassSurface(tokens, subtle = !sched.isGymDay)
-            .padding(if (sched.isGymDay) 18.dp else 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(cardPad)
     ) {
         // Row 1: Day Title + Today tag + Gym Day Toggle + Exercises link
         Row(
@@ -472,7 +493,7 @@ private fun DayScheduleCard(
                         fontFamily = tokens.fontPack.displayFont,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (sched.isGymDay) tokens.palette.onSurface else tokens.palette.onSurfaceVariant
+                        color = dayTitleColor
                     )
                     if (isToday) {
                         IronPulseTonalSurface(
@@ -492,96 +513,174 @@ private fun DayScheduleCard(
                         }
                     }
                 }
-                Text(
-                    text = if (sched.isGymDay) {
+                AnimatedContent(
+                    targetState = if (sched.isGymDay) {
                         "${sched.exercises.size} ${lang.t("gerakan terjadwal", "scheduled exercises")}"
                     } else {
                         lang.t("Hari istirahat · alarm nonaktif", "Rest day · alarm off")
                     },
-                    fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 12.sp,
-                    color = tokens.mutedTextColor
-                )
+                    transitionSpec = {
+                        if (noAnim) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(200)) togetherWith fadeOut(tween(130))
+                        }
+                    },
+                    label = "schedSubFade_${day.key}"
+                ) { subtitleText ->
+                    Text(
+                        text = subtitleText,
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = 12.sp,
+                        color = tokens.mutedTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val gymPillBg by animateColorAsState(
                     targetValue = if (sched.isGymDay) tokens.accentColor else tokens.controlBg,
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
                     label = "schedGymBg_${day.key}"
                 )
                 val gymPillText by animateColorAsState(
                     targetValue = if (sched.isGymDay) tokens.onAccentColor else tokens.mutedTextColor,
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
                     label = "schedGymText_${day.key}"
+                )
+                val gymPillBorderColor by animateColorAsState(
+                    targetValue = if (sched.isGymDay) tokens.accentColor.copy(alpha = 0.4f) else tokens.subtleBorderColor,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
+                    label = "schedGymBorder_${day.key}"
                 )
                 IronPulseTonalSurface(
                     onClick = onToggleGymDay,
                     shape = RoundedCornerShape(10.dp),
                     baseColor = gymPillBg,
                     isAccent = sched.isGymDay,
-                    border = if (sched.isGymDay) null else BorderStroke(0.75.dp, tokens.subtleBorderColor),
+                    border = BorderStroke(0.75.dp, gymPillBorderColor),
                     modifier = Modifier.testTag("schedule_toggle_gym_day_${day.key}")
                 ) {
-                    Text(
-                        text = if (sched.isGymDay) lang.t("Hari Gym", "Gym Day") else "Rest Day",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = gymPillText,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                    )
+                    AnimatedContent(
+                        targetState = if (sched.isGymDay) lang.t("Hari Gym", "Gym Day") else "Rest Day",
+                        transitionSpec = {
+                            if (noAnim) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                (fadeIn(tween(180)) togetherWith fadeOut(tween(120)))
+                                    .using(SizeTransform(clip = false) { _, _ ->
+                                        spring(dampingRatio = 0.88f, stiffness = 420f)
+                                    })
+                            }
+                        },
+                        label = "schedGymLabel_${day.key}"
+                    ) { labelText ->
+                        Text(
+                            text = labelText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = gymPillText,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
                 }
 
-                if (sched.isGymDay) {
-                    IronPulseTonalSurface(
-                        onClick = onOpenExercises,
-                        shape = RoundedCornerShape(10.dp),
-                        baseColor = tokens.controlBg,
-                        border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
-                        modifier = Modifier.testTag("schedule_open_exercises_${day.key}")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                AnimatedVisibility(
+                    visible = sched.isGymDay,
+                    enter = if (noAnim) {
+                        EnterTransition.None
+                    } else {
+                        expandHorizontally(
+                            animationSpec = spring(dampingRatio = 0.88f, stiffness = 380f),
+                            expandFrom = Alignment.Start
+                        ) + fadeIn(tween(200)) + scaleIn(tween(220), initialScale = 0.88f)
+                    },
+                    exit = if (noAnim) {
+                        ExitTransition.None
+                    } else {
+                        shrinkHorizontally(
+                            animationSpec = spring(dampingRatio = 0.90f, stiffness = 400f),
+                            shrinkTowards = Alignment.Start
+                        ) + fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.88f)
+                    }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        IronPulseTonalSurface(
+                            onClick = onOpenExercises,
+                            shape = RoundedCornerShape(10.dp),
+                            baseColor = tokens.controlBg,
+                            border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
+                            modifier = Modifier.testTag("schedule_open_exercises_${day.key}")
                         ) {
-                            Text(
-                                text = lang.t("Gerakan", "Exercises"),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = tokens.palette.onSurface,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            ThemedIcon(
-                                icon = IronPulseIcon.CHEVRON_RIGHT,
-                                contentDescription = null,
-                                tint = tokens.mutedTextColor,
-                                size = 16.dp
-                            )
+                            Row(
+                                modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = lang.t("Gerakan", "Exercises"),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tokens.palette.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                ThemedIcon(
+                                    icon = IronPulseIcon.CHEVRON_RIGHT,
+                                    contentDescription = null,
+                                    tint = tokens.mutedTextColor,
+                                    size = 16.dp
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Row 2: Active Gym Day Details
+        // Row 2: Active Gym Day Details (Spacer lives inside AnimatedVisibility to prevent end-of-collapse gap snap)
         AnimatedVisibility(
             visible = sched.isGymDay,
-            enter = if (noAnim) EnterTransition.None else expandVertically(IronPulseMotion.FluidCardSpring) + fadeIn(tween(180)),
-            exit = if (noAnim) ExitTransition.None else shrinkVertically(IronPulseMotion.FluidCardSpring) + fadeOut(tween(140))
+            enter = if (noAnim) {
+                EnterTransition.None
+            } else {
+                expandVertically(
+                    animationSpec = spring<IntSize>(
+                        dampingRatio = 0.88f,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeIn(tween(220, delayMillis = 30))
+            },
+            exit = if (noAnim) {
+                ExitTransition.None
+            } else {
+                shrinkVertically(
+                    animationSpec = spring<IntSize>(
+                        dampingRatio = 0.92f,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeOut(tween(150))
+            }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(modifier = Modifier.height(2.dp))
             HorizontalDivider(color = tokens.subtleBorderColor)
 
             // Lightweight Tap-to-Edit Focus Title (only mounts OutlinedTextField when editing)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.animateContentSize(
+                    animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.88f, stiffness = 400f)
+                ),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = lang.t("Fokus Latihan", "Workout Focus"),
                     fontSize = 11.sp,

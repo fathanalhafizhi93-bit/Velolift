@@ -387,25 +387,28 @@ fun Modifier.ironGlassSurface(
             val baseBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
             val glowBrush = if (showGlow) {
                 val peakAlpha = when (tokens.uiTheme) {
-                    UiTheme.AMOLED_STEALTH -> if (elevated) 0.16f else 0.10f
-                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.18f else 0.13f
-                    UiTheme.MATERIAL_YOU -> if (elevated) 0.14f else 0.08f
+                    UiTheme.AMOLED_STEALTH -> if (elevated) 0.12f else 0.07f
+                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.15f else 0.11f
+                    UiTheme.MATERIAL_YOU -> if (elevated) 0.11f else 0.06f
                 }
+                val glowRadius = (maxOf(size.width, size.height) * 0.62f)
+                    .coerceAtLeast(minOf(size.width, size.height) * 0.78f)
+                    .coerceAtLeast(1f)
                 Brush.radialGradient(
-                    colors = listOf(
-                        glowTint.copy(alpha = peakAlpha),
-                        glowTint.copy(alpha = peakAlpha * 0.35f),
-                        Color.Transparent
+                    colorStops = arrayOf(
+                        0.0f to glowTint.copy(alpha = peakAlpha),
+                        0.50f to glowTint.copy(alpha = peakAlpha * 0.30f),
+                        1.0f to Color.Transparent
                     ),
-                    center = Offset(size.width * 0.22f, size.height * 0.06f),
-                    radius = (maxOf(size.width, size.height) * 0.85f).coerceAtLeast(1f)
+                    center = Offset(size.width * 0.50f, size.height * 0.28f),
+                    radius = glowRadius
                 )
             } else {
                 null
             }
             val topGlossAlpha = when (tokens.uiTheme) {
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.24f else 0.75f
-                UiTheme.AMOLED_STEALTH -> if (elevated) 0.36f else 0.18f
+                UiTheme.AMOLED_STEALTH -> if (elevated) 0.34f else 0.18f
                 UiTheme.MATERIAL_YOU -> if (elevated) 0.20f else 0.10f
             }
             val topHighlightColor = when (tokens.uiTheme) {
@@ -421,7 +424,7 @@ fun Modifier.ironGlassSurface(
                 1.0f to Color.Transparent
             )
             val rimStrokePx = 1.25.dp.toPx()
-            val insetX = radius.toPx() * 0.35f
+            val insetX = radius.toPx().coerceAtLeast(12.dp.toPx())
             onDrawBehind {
                 drawRect(baseBrush)
                 if (glowBrush != null) {

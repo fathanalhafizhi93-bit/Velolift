@@ -357,24 +357,28 @@ private fun VolumeTrendCard(
                     .pointerInput(points) {
                         detectTapGestures { offset ->
                             if (points.isNotEmpty() && size.width > 0) {
-                                val stepX = size.width.toFloat() / points.size.coerceAtLeast(1)
-                                val idx = (offset.x / stepX).toInt().coerceIn(0, points.lastIndex)
+                                val sidePad = 10.dp.toPx()
+                                val usableW = (size.width.toFloat() - sidePad * 2f).coerceAtLeast(1f)
+                                val stepX = usableW / points.size.coerceAtLeast(1)
+                                val idx = ((offset.x - sidePad) / stepX).toInt().coerceIn(0, points.lastIndex)
                                 selectedIdx = idx
                             }
                         }
                     }
                     .testTag("volume_trend_chart")
             ) {
-                val topPad = 10.dp.toPx()
-                val bottomPad = 8.dp.toPx()
+                val sidePad = 10.dp.toPx()
+                val topPad = 14.dp.toPx()
+                val bottomPad = 12.dp.toPx()
+                val usableW = (size.width - sidePad * 2f).coerceAtLeast(1f)
                 val usableH = (size.height - topPad - bottomPad).coerceAtLeast(12f)
 
                 for (step in 0..2) {
                     val y = topPad + usableH * (step / 2f)
                     drawLine(
                         color = gridColor,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
+                        start = Offset(sidePad, y),
+                        end = Offset(size.width - sidePad, y),
                         strokeWidth = 1.dp.toPx()
                     )
                 }
@@ -384,29 +388,42 @@ private fun VolumeTrendCard(
                     val avgY = topPad + usableH * (1f - avgRatio)
                     drawLine(
                         color = info.copy(alpha = 0.65f),
-                        start = Offset(0f, avgY),
-                        end = Offset(size.width, avgY),
+                        start = Offset(sidePad, avgY),
+                        end = Offset(size.width - sidePad, avgY),
                         strokeWidth = 1.2.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
                     )
                 }
 
-                val slotW = size.width / points.size.coerceAtLeast(1)
+                val slotW = usableW / points.size.coerceAtLeast(1)
                 val barW = (slotW * 0.56f).coerceIn(8.dp.toPx(), 26.dp.toPx())
 
                 points.forEachIndexed { i, pt ->
                     val ratio = (pt.volumeKg / maxVal).toFloat().coerceIn(0f, 1f)
                     val targetBarH = (usableH * ratio).coerceAtLeast(if (pt.volumeKg > 0.0) 6.dp.toPx() else 2.dp.toPx())
                     val barH = (targetBarH * reveal).coerceAtLeast(2.dp.toPx())
-                    val left = slotW * i + (slotW - barW) * 0.5f
+                    val left = sidePad + slotW * i + (slotW - barW) * 0.5f
                     val top = topPad + usableH - barH
                     val isSel = i == safeIdx
                     if (isSel && !noGlow) {
-                        val glowCenter = Offset(left + barW * 0.5f, top + barH * 0.45f)
-                        val glowRadius = (barW * 1.45f).coerceAtLeast(18.dp.toPx())
+                        val glowCenter = Offset(
+                            left + barW * 0.5f,
+                            (top + barH * 0.45f).coerceIn(topPad, topPad + usableH)
+                        )
+                        val maxSafeR = minOf(
+                            glowCenter.x,
+                            size.width - glowCenter.x,
+                            glowCenter.y,
+                            size.height - glowCenter.y
+                        ).coerceAtLeast(1f) * 0.94f
+                        val glowRadius = minOf((barW * 1.18f).coerceAtLeast(14.dp.toPx()), maxSafeR)
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(accent.copy(alpha = 0.34f * reveal), Color.Transparent),
+                                colorStops = arrayOf(
+                                    0.0f to accent.copy(alpha = 0.28f * reveal),
+                                    0.55f to accent.copy(alpha = 0.10f * reveal),
+                                    1.0f to Color.Transparent
+                                ),
                                 center = glowCenter,
                                 radius = glowRadius
                             ),
@@ -1159,11 +1176,11 @@ private fun ExerciseProgressCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 18.dp)
-                            .height(148.dp)
+                            .height(152.dp)
                             .pointerInput(points) {
                                 detectTapGestures { offset ->
                                     if (points.size > 1 && size.width > 0) {
-                                        val padX = 16.dp.toPx()
+                                        val padX = 18.dp.toPx()
                                         val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
                                         val ratio = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
                                         selectedPointIdx = (ratio * points.lastIndex).roundToInt()
@@ -1175,9 +1192,9 @@ private fun ExerciseProgressCard(
                             }
                             .testTag("exercise_progress_chart")
                     ) {
-                        val padX = 14.dp.toPx()
-                        val topPad = 14.dp.toPx()
-                        val bottomPad = 14.dp.toPx()
+                        val padX = 18.dp.toPx()
+                        val topPad = 18.dp.toPx()
+                        val bottomPad = 18.dp.toPx()
                         val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
                         val usableH = (size.height - topPad - bottomPad).coerceAtLeast(12f)
 
@@ -1193,7 +1210,8 @@ private fun ExerciseProgressCard(
                             Offset(x, y)
                         }
 
-                        clipRect(right = size.width * reveal.coerceIn(0.05f, 1f)) {
+                        val clipRight = if (reveal >= 0.995f) size.width else size.width * reveal.coerceIn(0.05f, 1f)
+                        clipRect(right = clipRight) {
                             if (coords.size >= 2) {
                                 val linePath = Path().apply {
                                     coords.forEachIndexed { idx, c ->
@@ -1246,19 +1264,25 @@ private fun ExerciseProgressCard(
                                 val isSel = idx == safeIdx
                                 if (isSel) {
                                     if (!noGlow) {
+                                        val maxHalo = minOf(c.x, size.width - c.x, c.y, size.height - c.y).coerceAtLeast(1f) * 0.92f
+                                        val haloR = minOf(15.dp.toPx(), maxHalo)
                                         drawCircle(
                                             brush = Brush.radialGradient(
-                                                colors = listOf(dotAccent.copy(alpha = 0.42f), Color.Transparent),
+                                                colorStops = arrayOf(
+                                                    0.0f to dotAccent.copy(alpha = 0.38f),
+                                                    0.55f to dotAccent.copy(alpha = 0.14f),
+                                                    1.0f to Color.Transparent
+                                                ),
                                                 center = c,
-                                                radius = 16.dp.toPx()
+                                                radius = haloR
                                             ),
-                                            radius = 16.dp.toPx(),
+                                            radius = haloR,
                                             center = c
                                         )
                                     }
                                     drawCircle(
                                         color = dotAccent.copy(alpha = 0.32f),
-                                        radius = 10.5.dp.toPx(),
+                                        radius = 10.dp.toPx(),
                                         center = c
                                     )
                                 }

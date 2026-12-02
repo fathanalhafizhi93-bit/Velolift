@@ -34,6 +34,14 @@ val JetBrainsMonoFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.ExtraBold)
 )
 
+val SoraFamily = FontFamily(
+    Font(R.font.sora, FontWeight.Normal),
+    Font(R.font.sora, FontWeight.Medium),
+    Font(R.font.sora, FontWeight.SemiBold),
+    Font(R.font.sora, FontWeight.Bold),
+    Font(R.font.sora, FontWeight.ExtraBold)
+)
+
 val NunitoFamily = FontFamily(
     Font(R.font.nunito, FontWeight.Normal),
     Font(R.font.nunito, FontWeight.Medium),
@@ -60,10 +68,10 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         osBadgeLabel = "M3 OS"
     )
     UiTheme.AMOLED_STEALTH -> ThemeFontPack(
-        displayFont = JetBrainsMonoFamily,
+        displayFont = SoraFamily,
         bodyFont = SpaceGroteskFamily,
         monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "JetBrains Mono + Space",
+        fontDisplayName = "Sora + Space Grotesk",
         osBadgeLabel = "HUD"
     )
     UiTheme.FRUTIGER_AERO -> ThemeFontPack(
@@ -80,12 +88,12 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
     val display = pack.displayFont
     val body = pack.bodyFont
     val displayTracking = when (theme) {
-        UiTheme.AMOLED_STEALTH -> 0.15.sp
+        UiTheme.AMOLED_STEALTH -> (-0.25).sp
         UiTheme.FRUTIGER_AERO -> (-0.25).sp
         UiTheme.MATERIAL_YOU -> (-0.15).sp
     }
     val labelTracking = when (theme) {
-        UiTheme.AMOLED_STEALTH -> 0.55.sp
+        UiTheme.AMOLED_STEALTH -> 0.2.sp
         UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> 0.2.sp
     }
 
