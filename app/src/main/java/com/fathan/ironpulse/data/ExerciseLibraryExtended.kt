@@ -1025,7 +1025,6 @@ internal object ExerciseLibraryExtended {
             notes = "Sandarkan punggung ke dinding dan angkat ujung kaki ke atas untuk otot tulang kering.",
             usesWeight = false
         ),
-
         // ==================== LENGAN (+23) ====================
         PresetExerciseTemplate(
             name = "Dumbbell Zottman Curl",

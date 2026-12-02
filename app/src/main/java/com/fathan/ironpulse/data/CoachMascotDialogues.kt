@@ -481,7 +481,7 @@ internal object CoachMascotDialogues {
         // NIGHT POSES (COACH)
         val nightPoseLines = when (ctx.activeTimePose) {
             TimePhasePose.SLEEP -> listOf(
-                MascotSpeechLine("c-n-slp-1", t("Protokol tidur malam aktif$n.", "Night sleep protocol engaged$n."), if (ctx.allCompleted) t("Latihan sudah tuntas. Tidur berkualitas sekarang untuk memaksimalkan pemulihan otot.", "Work is done. Prioritize deep sleep now so recovery peaks.") else t("Jam malam semakin larut. Segera selesaikan atau rapikan istirahat untuk besok.", "Hour is late. Either wrap cleanly now or secure rest for tomorrow."), MascotExpression.SLEEPY),
+                MascotSpeechLine("c-n-slp-1", t("Protokol tidur malam aktif$n.", "Night sleep protocol engaged$n."), if (ctx.allCompleted) t("Latihan sudah tuntas. Tidur berkualitas sekarang untuk memulihan otot.", "Work is done. Prioritize deep sleep now so recovery peaks.") else t("Jam malam semakin larut. Segera selesaikan atau rapikan istirahat untuk besok.", "Hour is late. Either wrap cleanly now or secure rest for tomorrow."), MascotExpression.SLEEPY),
                 MascotSpeechLine("c-n-slp-2", t("Pemulihan adalah perintah, bukan pilihan$n.", "Recovery is an order, not optional$n."), t("Hentikan aktivitas berat dan tidur 7–8 jam penuh malam ini.", "Power down heavy distractions and lock in 7–8 hours of real sleep."), MascotExpression.CALM),
                 MascotSpeechLine("c-n-slp-3", t("Simpan kekuatan untuk fajar$n.", "Bank strength for dawn$n."), t("Disiplin malam memastikan tubuh siap saat alarm berbunyi besok.", "Night discipline ensures your body answers tomorrow’s alarm at 100%."), MascotExpression.SLEEPY)
             )

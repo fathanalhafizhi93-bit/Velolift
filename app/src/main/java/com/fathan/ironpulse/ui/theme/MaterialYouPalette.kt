@@ -539,5 +539,3 @@ object MaterialYouColorEngine {
         )
     }
 }
-
-

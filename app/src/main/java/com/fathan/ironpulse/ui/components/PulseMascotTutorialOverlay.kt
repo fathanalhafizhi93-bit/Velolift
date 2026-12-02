@@ -698,6 +698,7 @@ fun PulseMascotTutorialOverlay(
                         onClick = { confirmSkip = true },
                         modifier = Modifier
                             .align(Alignment.TopEnd)
+
                             .padding(top = 8.dp, end = 14.dp)
                     )
 

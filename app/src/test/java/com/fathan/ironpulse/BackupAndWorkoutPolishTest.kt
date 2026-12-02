@@ -61,6 +61,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +70,25 @@ class BackupAndWorkoutPolishTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun waitUntilMainLooperAndUi(
+        timeoutMillis: Long = 5_000L,
+        condition: () -> Boolean
+    ) {
+        val deadlineNanos = System.nanoTime() + timeoutMillis * 1_000_000L
+        while (!condition()) {
+            ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            if (condition()) return
+            if (System.nanoTime() >= deadlineNanos) {
+                break
+            }
+            Thread.sleep(20)
+        }
+        ShadowLooper.idleMainLooper()
+        composeRule.waitForIdle()
+        assertTrue("Condition still not satisfied after $timeoutMillis ms", condition())
+    }
 
     private fun sampleExercise(
         id: String,
@@ -368,7 +388,7 @@ class BackupAndWorkoutPolishTest {
             composeRule.runOnUiThread {
                 viewModel.inspectBackupFromUri(Uri.fromFile(tempFile))
             }
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
+            waitUntilMainLooperAndUi(timeoutMillis = 5_000L) {
                 viewModel.pendingBackupImportFlow.value != null
             }
             composeRule.waitForIdle()
@@ -382,12 +402,12 @@ class BackupAndWorkoutPolishTest {
             composeRule.runOnUiThread {
                 viewModel.inspectBackupFromUri(Uri.fromFile(tempFile))
             }
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
+            waitUntilMainLooperAndUi(timeoutMillis = 5_000L) {
                 viewModel.pendingBackupImportFlow.value != null
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("backup_confirm_merge_button").performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000L) {
+            waitUntilMainLooperAndUi(timeoutMillis = 5_000L) {
                 viewModel.pendingBackupImportFlow.value == null &&
                     viewModel.uiState.value.workoutHistory.any { it.dateKey == "2026-11-20" }
             }

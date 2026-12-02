@@ -184,8 +184,14 @@ jobs:
             echo "::warning::Signing keystore SHA1 ($KEYSTORE_SHA1) does not match any certificate_hash in app/google-services.json! Google Sign-In will fail on device unless matching keystore/SHA1 is configured."
           fi
 
+      - name: Compile debug & unit test sources
+        run: gradle :app:compileDebugUnitTestKotlin --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m"
+
       - name: Run unit & Robolectric tests
-        run: gradle :app:testDebugUnitTest --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m"
+        env:
+          TZ: UTC
+          LC_ALL: en_US.UTF-8
+        run: gradle :app:testDebugUnitTest --no-daemon --max-workers=1 --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"
 
       - name: Build Debug and Release APKs
         run: gradle :app:assembleDebug :app:assembleRelease --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvm.options="-Xmx1024m"

@@ -64,6 +64,7 @@ android {
             it.maxHeapSize = "1536m"
             it.maxParallelForks = 1
             it.forkEvery = 0
+            it.jvmArgs("-XX:+UseG1GC", "-XX:MaxGCPauseMillis=100")
             val repoUrlOverride = providers.gradleProperty("robolectric.dependency.repo.url").orNull
                 ?: System.getProperty("robolectric.dependency.repo.url")
             if (!repoUrlOverride.isNullOrBlank()) {
