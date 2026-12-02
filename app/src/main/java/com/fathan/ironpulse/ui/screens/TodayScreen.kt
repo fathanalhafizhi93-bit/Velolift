@@ -1,5 +1,10 @@
 package com.fathan.ironpulse.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -8,6 +13,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -79,6 +89,7 @@ import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.components.GpuSheenOverlay
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
@@ -129,7 +140,8 @@ fun TodayScreen(
     onTapMascot: () -> Unit,
     onPetMascot: () -> Unit = {},
     onReplayMascotVoice: () -> Unit,
-    onStartRestPreset: (Int, String?) -> Unit,
+    onStartRestPreset: (Int, String?) -> Unit = { _, _ -> },
+    onSelectRestPreset: ((Int, String?) -> Unit)? = null,
     onToggleRestPauseOrStart: () -> Unit,
     onAdjustRest: (Int) -> Unit,
     onResetRest: () -> Unit,
@@ -209,6 +221,7 @@ fun TodayScreen(
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
+                .testTag("today_list")
         ) {
         // 1. COMPACT HERO BANNER CARD
         item(key = "hero_banner", contentType = "hero") {
@@ -554,7 +567,7 @@ fun TodayScreen(
                     schedules = state.schedules,
                     clockSecondsFlow = clockSecondsFlow,
                     secUnit = secUnit,
-                    onStartRestPreset = onStartRestPreset,
+                    onSelectRestPreset = onSelectRestPreset ?: onStartRestPreset,
                     onToggleRestPauseOrStart = onToggleRestPauseOrStart,
                     onAdjustRest = onAdjustRest,
                     onResetRest = onResetRest
@@ -998,7 +1011,7 @@ private fun RestTimerHeroCard(
     schedules: Map<DayKey, DaySchedule>,
     clockSecondsFlow: StateFlow<Long>,
     secUnit: String,
-    onStartRestPreset: (Int, String?) -> Unit,
+    onSelectRestPreset: (Int, String?) -> Unit,
     onToggleRestPauseOrStart: () -> Unit,
     onAdjustRest: (Int) -> Unit,
     onResetRest: () -> Unit
@@ -1019,21 +1032,38 @@ private fun RestTimerHeroCard(
         label = "restArc"
     )
 
-    val restBorder = when {
+    val targetRestBorder = when {
         restRunning -> tokens.accentColor.copy(alpha = 0.56f)
         restRemaining == 0 -> tokens.successColor.copy(alpha = 0.52f)
-        else -> null
+        else -> Color.Transparent
     }
-    val statusColor = when {
+    val animatedRestBorder by animateColorAsState(
+        targetValue = targetRestBorder,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "restBorderColor"
+    )
+    val restBorder = if (animatedRestBorder.alpha > 0.01f) animatedRestBorder else null
+
+    val targetStatusColor = when {
         restRemaining == 0 -> tokens.successColor
         restRunning -> tokens.accentTextColor
         else -> tokens.palette.onSurfaceVariant
     }
+    val statusColor by animateColorAsState(
+        targetValue = targetStatusColor,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "restStatusColor"
+    )
     val statusBadgeLabel = when {
         restRemaining == 0 -> lang.t("SELESAI", "COMPLETE")
         restRunning -> lang.t("BERJALAN", "RUNNING")
         else -> lang.t("SIAP", "READY")
     }
+    val ringColor by animateColorAsState(
+        targetValue = if (restRemaining == 0) tokens.successColor else tokens.accentColor,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "restRingColor"
+    )
 
     val buttonShape = tokens.buttonShape
     val presetChipShape = remember { RoundedCornerShape(10.dp) }
@@ -1041,6 +1071,8 @@ private fun RestTimerHeroCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("today_rest_timer_card")
+            .animateContentSize(animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS))
             .ironGlassSurface(tokens, borderOverride = restBorder)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1073,14 +1105,31 @@ private fun RestTimerHeroCard(
                         .clip(CircleShape)
                         .background(statusColor)
                 )
-                Text(
-                    text = statusBadgeLabel,
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
-                    color = statusColor
-                )
+                AnimatedContent(
+                    targetState = statusBadgeLabel,
+                    transitionSpec = {
+                        if (noAnim) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            (slideInVertically(tween(IronPulseMotion.DURATION_FAST_MS)) { it / 2 } +
+                                fadeIn(tween(IronPulseMotion.DURATION_FAST_MS)))
+                                .togetherWith(
+                                    slideOutVertically(tween(IronPulseMotion.DURATION_FAST_MS)) { -it / 2 } +
+                                        fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2))
+                                )
+                        }
+                    },
+                    label = "restStatusBadge"
+                ) { label ->
+                    Text(
+                        text = label,
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                        color = statusColor
+                    )
+                }
             }
         }
 
@@ -1094,15 +1143,19 @@ private fun RestTimerHeroCard(
                     .graphicsLayer { },
                 contentAlignment = Alignment.Center
             ) {
-                val ringColor = if (restRemaining == 0) tokens.successColor else tokens.accentColor
                 val ringTrack = if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.08f)
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val stroke = 6.dp.toPx()
+                    val inset = stroke * 0.5f
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    val arcTopLeft = Offset(inset, inset)
                     drawArc(
                         color = ringTrack,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
                         style = Stroke(stroke)
                     )
                     drawArc(
@@ -1110,6 +1163,8 @@ private fun RestTimerHeroCard(
                         startAngle = -90f,
                         sweepAngle = 360f * animatedProgress,
                         useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
                         style = Stroke(stroke, cap = StrokeCap.Round)
                     )
                 }
@@ -1118,7 +1173,8 @@ private fun RestTimerHeroCard(
                     fontFamily = tokens.fontPack.monoFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 19.5.sp,
-                    color = tokens.palette.onSurface
+                    color = tokens.palette.onSurface,
+                    modifier = Modifier.testTag("today_rest_time_text")
                 )
             }
 
@@ -1134,22 +1190,36 @@ private fun RestTimerHeroCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = when {
-                        restRemaining == 0 -> lang.t(
-                            "Istirahat selesai — lanjutkan set berikutnya",
-                            "Rest complete — start next set"
-                        )
-                        restRunning -> lang.t("Hitung mundur pemulihan aktif", "Active recovery countdown")
-                        else -> lang.t("Pilih durasi preset atau mulai manual", "Pick a preset or start manually")
+                val statusMessage = when {
+                    restRemaining == 0 -> lang.t(
+                        "Istirahat selesai — lanjutkan set berikutnya",
+                        "Rest complete — start next set"
+                    )
+                    restRunning -> lang.t("Hitung mundur pemulihan aktif", "Active recovery countdown")
+                    else -> lang.t("Pilih durasi lalu tekan Mulai", "Pick a duration, then press Start")
+                }
+                AnimatedContent(
+                    targetState = statusMessage,
+                    transitionSpec = {
+                        if (noAnim) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(IronPulseMotion.DURATION_FAST_MS))
+                                .togetherWith(fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2)))
+                        }
                     },
-                    fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 12.sp,
-                    lineHeight = 16.5.sp,
-                    color = tokens.mutedTextColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    label = "restStatusMessage"
+                ) { msg ->
+                    Text(
+                        text = msg,
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = 12.sp,
+                        lineHeight = 16.5.sp,
+                        color = tokens.mutedTextColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -1159,26 +1229,54 @@ private fun RestTimerHeroCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(45, 60, 90, 120).forEach { sec ->
-                val activePreset = restTotal == sec && restRunning
+                val activePreset = restTotal == sec
+                val chipBg by animateColorAsState(
+                    targetValue = if (activePreset) tokens.accentColor.copy(alpha = 0.20f) else tokens.wellBg.copy(alpha = 0.72f),
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "restPresetBg_$sec"
+                )
+                val chipBorderColor by animateColorAsState(
+                    targetValue = if (activePreset) tokens.accentColor else Color.Transparent,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "restPresetBorder_$sec"
+                )
+                val chipTextColor by animateColorAsState(
+                    targetValue = if (activePreset) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "restPresetText_$sec"
+                )
                 IronPulseTonalSurface(
-                    onClick = { onStartRestPreset(sec, restLabel.ifBlank { null }) },
+                    onClick = { onSelectRestPreset(sec, restLabel.ifBlank { null }) },
                     shape = presetChipShape,
-                    baseColor = if (activePreset) tokens.accentColor.copy(alpha = 0.20f) else tokens.wellBg.copy(alpha = 0.72f),
+                    baseColor = chipBg,
                     isAccent = activePreset,
                     pressedScale = 0.94f,
-                    border = if (activePreset) BorderStroke(1.dp, tokens.accentColor) else null,
-                    modifier = Modifier.weight(1f),
+                    border = if (chipBorderColor.alpha > 0.01f) BorderStroke(1.dp, chipBorderColor) else null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("today_rest_preset_$sec"),
                     visualModifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
+                        .height(44.dp)
                 ) {
-                    Text(
-                        text = "$sec$secUnit",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (activePreset) tokens.accentTextColor else tokens.palette.onSurfaceVariant
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$sec$secUnit",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            color = chipTextColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.testTag("today_rest_preset_text_$sec")
+                        )
+                    }
                 }
             }
         }
@@ -1197,7 +1295,7 @@ private fun RestTimerHeroCard(
                 visualModifier = Modifier.height(48.dp)
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1205,7 +1303,9 @@ private fun RestTimerHeroCard(
                         fontFamily = tokens.fontPack.monoFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = tokens.palette.onSurface
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -1217,9 +1317,11 @@ private fun RestTimerHeroCard(
                     containerColor = tokens.accentColor,
                     contentColor = tokens.onAccentColor
                 ),
+                contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
+                    .testTag("today_rest_toggle_button")
             ) {
                 ThemedIcon(
                     icon = if (restRunning) IronPulseIcon.PAUSE else IronPulseIcon.PLAY,
@@ -1236,7 +1338,10 @@ private fun RestTimerHeroCard(
                     },
                     fontFamily = tokens.fontPack.displayFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp
+                    fontSize = 13.5.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -1248,7 +1353,7 @@ private fun RestTimerHeroCard(
                 visualModifier = Modifier.height(48.dp)
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1256,7 +1361,9 @@ private fun RestTimerHeroCard(
                         fontFamily = tokens.fontPack.monoFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = tokens.palette.onSurface
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

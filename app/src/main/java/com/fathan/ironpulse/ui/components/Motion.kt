@@ -64,6 +64,9 @@ import kotlin.math.abs
 
 @Immutable
 object IronPulseMotion {
+    const val DURATION_FAST_MS: Int = 160
+    const val DURATION_STANDARD_MS: Int = 220
+
     val PressSpring: SpringSpec<Float> = spring(
         dampingRatio = 0.68f,
         stiffness = 780f

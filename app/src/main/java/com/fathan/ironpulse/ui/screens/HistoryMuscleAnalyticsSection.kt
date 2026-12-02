@@ -1,14 +1,23 @@
 package com.fathan.ironpulse.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +27,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,45 +62,32 @@ import com.fathan.ironpulse.ui.components.MuscleHeatmapDualDiagram
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
-import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.theme.ironTonalControl
 import kotlin.math.roundToInt
 
-fun LazyListScope.historyMuscleAnalyticsItems(
+@Composable
+fun MuscleAnalyticsContent(
     mergedLogs: List<WorkoutLog>,
     todayDateKey: String,
     period: AnalyticsPeriod,
-    onSelectPeriod: (AnalyticsPeriod) -> Unit,
     lang: AppLanguage,
     tabActive: Boolean,
     noAnim: Boolean
 ) {
-    item(key = "muscle_period_filter", contentType = "analytics_period") {
-        AnalyticsPeriodRow(
-            selectedPeriod = period,
-            onSelectPeriod = onSelectPeriod,
-            lang = lang,
-            modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-        )
+    val summary = remember(mergedLogs, period, todayDateKey) {
+        WorkoutAnalyticsEvaluator.computeMuscleAnalytics(mergedLogs, period, todayDateKey)
     }
-
-    item(key = "muscle_analytics_body", contentType = "muscle_analytics") {
-        val summary = remember(mergedLogs, period, todayDateKey) {
-            WorkoutAnalyticsEvaluator.computeMuscleAnalytics(mergedLogs, period, todayDateKey)
-        }
-        MuscleAnalyticsBundle(
-            summary = summary,
-            period = period,
-            lang = lang,
-            tabActive = tabActive,
-            noAnim = noAnim
-        )
-    }
+    MuscleAnalyticsBundle(
+        summary = summary,
+        period = period,
+        lang = lang,
+        tabActive = tabActive,
+        noAnim = noAnim
+    )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MuscleAnalyticsBundle(
     summary: MuscleAnalyticsSummary,
@@ -100,47 +98,42 @@ private fun MuscleAnalyticsBundle(
 ) {
     val tokens = LocalIronPulseTokens.current
     var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
+    var breakdownExpanded by rememberSaveable { mutableStateOf(false) }
     val highlightedRegions = remember(selectedGroup) {
         selectedGroup?.let { regionsForMuscleGroup(it) } ?: emptySet()
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // 1. Anatomical Heatmap Card
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // 1. Compact Anatomical Heatmap Card with single-row horizontal chip strip
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                 .ironGlassSurface(tokens)
-                .padding(18.dp)
+                .padding(vertical = 18.dp)
                 .testTag("muscle_heatmap_card"),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = lang.t("ANALITIK OTOT", "MUSCLE ANALYTICS"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.9.sp,
-                        color = tokens.accentTextColor
-                    )
-                    Text(
-                        text = lang.t("Peta Panas Aktivitas Otot", "Muscle Activity Heatmap"),
+                        text = lang.t("Peta Panas Otot", "Muscle Heatmap"),
                         fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 17.5.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface
                     )
                     Text(
-                        text = "${summary.totalCompletedSets} ${lang.t("set selesai", "completed sets")} · ${period.label(lang)}",
+                        text = "${summary.totalCompletedSets} ${lang.t("set selesai", "sets")} · ${period.label(lang)}",
                         fontFamily = tokens.fontPack.bodyFont,
-                        fontSize = 12.sp,
-                        color = tokens.palette.onSurfaceVariant
+                        fontSize = 11.5.sp,
+                        color = tokens.mutedTextColor
                     )
                 }
                 Text(
@@ -152,29 +145,33 @@ private fun MuscleAnalyticsBundle(
                 )
             }
 
-            MuscleHeatmapDualDiagram(
-                regionHeat = summary.regionHeat,
-                highlightedRegions = highlightedRegions,
-                lang = lang
-            )
+            Box(modifier = Modifier.padding(horizontal = 18.dp)) {
+                MuscleHeatmapDualDiagram(
+                    regionHeat = summary.regionHeat,
+                    highlightedRegions = highlightedRegions,
+                    lang = lang
+                )
+            }
 
-            Text(
-                text = lang.t(
-                    "Ketuk kelompok otot untuk menyorot area & rinciannya:",
-                    "Tap a muscle group to highlight regions & inspect:"
-                ),
-                fontSize = 11.5.sp,
-                color = tokens.palette.onSurfaceVariant
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MuscleGroup.entries.forEach { group ->
+                items(MuscleGroup.entries, key = { it.name }) { group ->
                     val isSel = selectedGroup == group
                     val stat = summary.groupStats[group]
                     val sets = stat?.completedSets ?: 0
+                    val chipBg by animateColorAsState(
+                        targetValue = if (isSel) tokens.accentColor else tokens.wellBg,
+                        animationSpec = tween(if (noAnim) 0 else 180),
+                        label = "muscleFilterBg"
+                    )
+                    val chipFg by animateColorAsState(
+                        targetValue = if (isSel) tokens.onAccentColor else tokens.palette.onSurface,
+                        animationSpec = tween(if (noAnim) 0 else 180),
+                        label = "muscleFilterFg"
+                    )
                     Box(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
@@ -182,14 +179,14 @@ private fun MuscleAnalyticsBundle(
                             .ironTonalControl(
                                 tokens = tokens,
                                 shape = tokens.buttonShape,
-                                baseColor = if (isSel) tokens.accentColor else tokens.wellBg,
+                                baseColor = chipBg,
                                 isAccent = isSel
                             )
                             .clip(tokens.buttonShape)
                             .clickable(role = Role.Tab) {
                                 selectedGroup = if (isSel) null else group
                             }
-                            .padding(horizontal = 11.dp, vertical = 10.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("muscle_filter_chip_${group.name}"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -197,67 +194,72 @@ private fun MuscleAnalyticsBundle(
                             text = "${group.label(lang)} ($sets)",
                             fontSize = 11.5.sp,
                             fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (isSel) tokens.onAccentColor else tokens.palette.onSurface
+                            color = chipFg,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
 
-        // 2. Balance Ratios & Undertrained Alert Card
+        // 2. Unified Balance Summary + Expandable Muscle Breakdown Card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                 .ironGlassSurface(tokens)
+                .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
                 .padding(18.dp)
                 .testTag("muscle_balance_card"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = lang.t("RASIO LATIHAN", "TRAINING RATIO"),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.9.sp,
-                    color = tokens.infoColor
-                )
-                Text(
-                    text = lang.t("Keseimbangan Otot & Fokus", "Training Balance & Focus"),
+                    text = lang.t("Keseimbangan Otot", "Muscle Balance"),
                     fontFamily = tokens.fontPack.displayFont,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
+                )
+                StatsDetailTogglePill(
+                    label = if (breakdownExpanded) lang.t("Tutup Rincian", "Hide Details") else lang.t("Detail Otot", "Details"),
+                    expanded = breakdownExpanded,
+                    noAnim = noAnim,
+                    onClick = { breakdownExpanded = !breakdownExpanded },
+                    modifier = Modifier.testTag("muscle_detail_toggle_button")
                 )
             }
 
             if (summary.totalCompletedSets == 0) {
                 EmptyAnalyticsNote(
                     text = lang.t(
-                        "Belum ada set selesai pada periode ini untuk analisis keseimbangan otot.",
-                        "No completed sets in this period yet to analyze muscle balance."
+                        "Belum ada set selesai pada periode ini.",
+                        "No completed sets recorded in this period yet."
                     )
                 )
             } else {
                 BalanceSplitBar(
-                    leftLabel = lang.t("Push (Dorong)", "Push"),
+                    leftLabel = lang.t("Push", "Push"),
                     leftValue = summary.pushSets,
-                    rightLabel = lang.t("Pull (Tarik)", "Pull"),
+                    rightLabel = lang.t("Pull", "Pull"),
                     rightValue = summary.pullSets,
                     leftColor = tokens.accentColor,
                     rightColor = tokens.infoColor,
-                    lang = lang
+                    noAnim = noAnim
                 )
 
                 BalanceSplitBar(
-                    leftLabel = lang.t("Tubuh Atas", "Upper Body"),
+                    leftLabel = lang.t("Atas", "Upper"),
                     leftValue = summary.upperSets,
-                    rightLabel = lang.t("Tubuh Bawah", "Lower Body"),
+                    rightLabel = lang.t("Bawah", "Lower"),
                     rightValue = summary.lowerSets,
                     leftColor = tokens.successColor,
                     rightColor = tokens.warningColor,
-                    lang = lang
+                    noAnim = noAnim
                 )
 
                 val undertrained = summary.undertrainedMuscle
@@ -269,11 +271,11 @@ private fun MuscleAnalyticsBundle(
                             .fillMaxWidth()
                             .ironTonalControl(
                                 tokens = tokens,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 baseColor = tokens.warningColor.copy(alpha = 0.14f),
                                 isAccent = false
                             )
-                            .padding(12.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -281,81 +283,65 @@ private fun MuscleAnalyticsBundle(
                             icon = IronPulseIcon.WARNING,
                             contentDescription = null,
                             tint = tokens.warningColor,
-                            size = 18.dp
+                            size = 16.dp
                         )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = lang.t(
-                                    "Otot Perlu Perhatian: ${undertrained.label(lang)}",
-                                    "Undertrained Focus: ${undertrained.label(lang)}"
-                                ),
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tokens.palette.onSurface
-                            )
-                            Text(
-                                text = if (dominant != null) {
-                                    lang.t(
-                                        "Baru $underSets set dibanding ${dominant.label(lang)} sebagai otot paling dominan.",
-                                        "Only $underSets sets compared to dominant ${dominant.label(lang)}."
-                                    )
-                                } else {
-                                    lang.t("Tambahkan variasi latihan untuk menyeimbangkan proporsi.", "Add targeted exercises to keep balance healthy.")
-                                },
-                                fontSize = 11.5.sp,
-                                color = tokens.palette.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = if (dominant != null) {
+                                lang.t(
+                                    "${undertrained.label(lang)} baru $underSets set dibanding ${dominant.label(lang)}.",
+                                    "${undertrained.label(lang)} has $underSets sets vs dominant ${dominant.label(lang)}."
+                                )
+                            } else {
+                                lang.t(
+                                    "Fokus tambah variasi ${undertrained.label(lang)}.",
+                                    "Consider adding more ${undertrained.label(lang)} sets."
+                                )
+                            },
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tokens.palette.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
-        }
 
-        // 3. Detailed Breakdown per Muscle Group
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(tokens)
-                .padding(18.dp)
-                .testTag("muscle_breakdown_card"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = lang.t("Rincian per Kelompok Otot", "Muscle Group Breakdown"),
-                fontFamily = tokens.fontPack.displayFont,
-                fontSize = 17.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = tokens.palette.onSurface
-            )
-
-            val orderedStats = remember(summary, selectedGroup) {
-                val all = summary.groupStats.values.sortedByDescending { it.completedSets }
-                val sel = selectedGroup
-                if (sel == null) all else listOfNotNull(summary.groupStats[sel]) + all.filter { it.muscleGroup != sel }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(tokens.wellBg)
+            AnimatedVisibility(
+                visible = breakdownExpanded,
+                enter = if (noAnim) EnterTransition.None else expandVertically(tween(220)) + fadeIn(tween(180)),
+                exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(170)) + fadeOut(tween(140))
             ) {
-                orderedStats.forEachIndexed { idx, stat ->
-                    if (idx > 0) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            color = tokens.dividerColor
+                val orderedStats = remember(summary, selectedGroup) {
+                    val all = summary.groupStats.values.sortedByDescending { it.completedSets }
+                    val sel = selectedGroup
+                    if (sel == null) all else listOfNotNull(summary.groupStats[sel]) + all.filter { it.muscleGroup != sel }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(tokens.wellBg)
+                        .testTag("muscle_breakdown_card")
+                ) {
+                    orderedStats.forEachIndexed { idx, stat ->
+                        if (idx > 0) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                color = tokens.dividerColor
+                            )
+                        }
+                        MuscleGroupBreakdownRow(
+                            stat = stat,
+                            highlighted = selectedGroup == stat.muscleGroup,
+                            onClick = {
+                                selectedGroup = if (selectedGroup == stat.muscleGroup) null else stat.muscleGroup
+                            },
+                            noAnim = noAnim,
+                            lang = lang
                         )
                     }
-                    MuscleGroupBreakdownRow(
-                        stat = stat,
-                        highlighted = selectedGroup == stat.muscleGroup,
-                        onClick = {
-                            selectedGroup = if (selectedGroup == stat.muscleGroup) null else stat.muscleGroup
-                        },
-                        lang = lang
-                    )
                 }
             }
         }
@@ -370,28 +356,33 @@ private fun BalanceSplitBar(
     rightValue: Int,
     leftColor: Color,
     rightColor: Color,
-    lang: AppLanguage
+    noAnim: Boolean
 ) {
     val tokens = LocalIronPulseTokens.current
     val total = (leftValue + rightValue).coerceAtLeast(1)
-    val leftFraction = (leftValue.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    val leftPct = (leftFraction * 100f).roundToInt()
+    val leftFractionTarget = (leftValue.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val animatedLeftFraction by animateFloatAsState(
+        targetValue = leftFractionTarget,
+        animationSpec = tween(if (noAnim) 0 else 320, easing = FastOutSlowInEasing),
+        label = "balanceSplitRatio"
+    )
+    val leftPct = (leftFractionTarget * 100f).roundToInt()
     val rightPct = 100 - leftPct
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "$leftLabel · $leftValue set ($leftPct%)",
+                text = "$leftLabel · $leftValue ($leftPct%)",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = leftColor
             )
             Text(
-                text = "$rightLabel · $rightValue set ($rightPct%)",
+                text = "$rightLabel · $rightValue ($rightPct%)",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = rightColor
@@ -401,22 +392,22 @@ private fun BalanceSplitBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(10.dp)
+                .height(9.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(tokens.wellBg)
         ) {
             if (leftValue == 0 && rightValue == 0) {
                 Spacer(modifier = Modifier.weight(1f))
             } else {
-                if (leftFraction > 0.01f) {
+                if (animatedLeftFraction > 0.01f) {
                     Box(
                         modifier = Modifier
-                            .weight(leftFraction.coerceAtLeast(0.04f))
+                            .weight(animatedLeftFraction.coerceAtLeast(0.04f))
                             .fillMaxHeight()
                             .background(leftColor)
                     )
                 }
-                val rightFraction = (1f - leftFraction)
+                val rightFraction = (1f - animatedLeftFraction)
                 if (rightFraction > 0.01f) {
                     Box(
                         modifier = Modifier
@@ -435,24 +426,29 @@ private fun MuscleGroupBreakdownRow(
     stat: MuscleGroupStats,
     highlighted: Boolean,
     onClick: () -> Unit,
+    noAnim: Boolean,
     lang: AppLanguage
 ) {
     val tokens = LocalIronPulseTokens.current
     val sharePct = (stat.sharePercent * 10f).roundToInt() / 10f
+    val rowBg by animateColorAsState(
+        targetValue = if (highlighted) tokens.accentColor.copy(alpha = 0.12f) else Color.Transparent,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "muscleRowBg"
+    )
+    val animatedHeat by animateFloatAsState(
+        targetValue = if (stat.heatIntensity > 0f) stat.heatIntensity.coerceIn(0.06f, 1f) else 0f,
+        animationSpec = tween(if (noAnim) 0 else 320, easing = FastOutSlowInEasing),
+        label = "muscleRowHeat"
+    )
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (highlighted) {
-                    Modifier.background(tokens.accentColor.copy(alpha = 0.12f))
-                } else {
-                    Modifier
-                }
-            )
+            .background(rowBg)
             .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -462,7 +458,7 @@ private fun MuscleGroupBreakdownRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
+                        .size(9.dp)
                         .clip(CircleShape)
                         .background(
                             when {
@@ -476,15 +472,15 @@ private fun MuscleGroupBreakdownRow(
                 Text(
                     text = stat.muscleGroup.label(lang),
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
                     color = tokens.palette.onSurface
                 )
             }
             Text(
                 text = "${stat.completedSets} set · $sharePct%",
                 fontFamily = tokens.fontPack.monoFont,
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (stat.completedSets > 0) tokens.accentTextColor else tokens.mutedTextColor
             )
@@ -493,14 +489,14 @@ private fun MuscleGroupBreakdownRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(7.dp)
+                .height(6.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(tokens.wellBg)
+                .background(tokens.subtleChipBg)
         ) {
-            if (stat.heatIntensity > 0f) {
+            if (animatedHeat > 0.01f) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(stat.heatIntensity.coerceIn(0.06f, 1f))
+                        .fillMaxWidth(animatedHeat)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(999.dp))
                         .background(tokens.accentColor)

@@ -148,6 +148,7 @@ import com.fathan.ironpulse.ui.components.VisualColorPickerMode
 import com.fathan.ironpulse.ui.components.isClosedEyeExpression
 import com.fathan.ironpulse.ui.components.resolveMascotOrbPalette
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
+import com.fathan.ironpulse.ui.IronPulseRoot
 import com.fathan.ironpulse.ui.PersistedTabStage
 import com.fathan.ironpulse.ui.screens.AccentAndTintSettingsCard
 import com.fathan.ironpulse.ui.screens.AuthScreen
@@ -194,6 +195,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
+import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -3693,8 +3695,8 @@ class StartupSmokeTest {
 
             composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("settings_disable_animations_switch"))
             composeRule.onNodeWithTag("settings_disable_animations_switch").assertIsDisplayed()
-            composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("medal_animation_preview_card"))
-            composeRule.onNodeWithTag("medal_animation_preview_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("medal_animation_preview_card").assertDoesNotExist()
+            composeRule.onNodeWithTag("settings_medal_preview_button").assertDoesNotExist()
 
             // Switching to THEME category must NOT duplicate motion/animation controls
             composeRule.runOnUiThread { activeCatSetter?.invoke(SettingsCategory.THEME) }
@@ -4523,7 +4525,7 @@ class StartupSmokeTest {
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun settingsConfigurationSubpage_singleAnimationToggleAndMedalPreview_syncAndTriggerBannerPreview() {
+    fun settingsConfigurationSubpage_singleAnimationToggleSyncsAndMedalPreviewIsRemoved() {
         val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
         if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
             com.google.firebase.FirebaseApp.initializeApp(ctx)
@@ -4551,28 +4553,14 @@ class StartupSmokeTest {
                                 onPickCustomRingtone = {},
                                 activeCategory = SettingsCategory.CONFIGURATION
                             )
-                            val previewEvent = vmState.pendingMedalUnlock
-                            if (previewEvent != null) {
-                                MedalUnlockCelebrationOverlay(
-                                    event = previewEvent,
-                                    mascot = vmState.mascot,
-                                    mascotEyeFlow = viewModel.mascotEyeFlow,
-                                    onStartFlightToHistory = {
-                                        viewModel.confirmMedalUnlockAndFlyToHistory()
-                                    },
-                                    onDismissPreview = { viewModel.dismissMedalUnlockPreview() }
-                                )
-                            }
                         }
                     }
                 }
             }
 
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("settings_list")
-                .performScrollToNode(hasTestTag("medal_animation_preview_card"))
-            composeRule.onNodeWithTag("medal_animation_preview_card").assertIsDisplayed()
-            // Duplicate quick toggle inside medal preview card was removed
+            composeRule.onNodeWithTag("medal_animation_preview_card").assertDoesNotExist()
+            composeRule.onNodeWithTag("settings_medal_preview_button").assertDoesNotExist()
             composeRule.onNodeWithTag("settings_anim_quick_toggle").assertDoesNotExist()
 
             // Single performance animation disable toggle lives in PerformanceSettingsCard
@@ -4591,38 +4579,7 @@ class StartupSmokeTest {
             composeRule.waitForIdle()
             assertFalse(viewModel.uiState.value.appPrefs.performance.noAnimations)
             composeRule.onNodeWithTag("settings_disable_animations_switch").assertIsOff()
-
-            // Pick Bronze tier and trigger 5s 3D medal showcase preview
-            composeRule.onNodeWithTag("settings_list")
-                .performScrollToNode(hasTestTag("medal_animation_preview_card"))
-            composeRule.onNodeWithTag("settings_medal_tier_bronze")
-                .performScrollTo()
-                .performClick()
-            composeRule.waitForIdle()
-
-            composeRule.mainClock.autoAdvance = false
-            composeRule.onNodeWithTag("settings_medal_preview_button")
-                .performScrollTo()
-                .performClick()
-            composeRule.mainClock.advanceTimeBy(120L)
-            composeRule.waitForIdle()
-
-            val unlocked = viewModel.uiState.value.pendingMedalUnlock
-            assertNotNull(unlocked)
-            assertEquals(MedalTier.BRONZE, unlocked!!.tier)
-            assertTrue(unlocked.isPreview)
-
-            composeRule.onNodeWithTag("medal_unlock_celebration_overlay").assertIsDisplayed()
-            composeRule.onNodeWithTag("medal_3d_spinning_emblem", useUnmergedTree = true).assertIsDisplayed()
-            composeRule.onNode(hasText("PRATINJAU MEDALI", substring = true), useUnmergedTree = true).assertIsDisplayed()
-            composeRule.onNodeWithTag("medal_preview_close_button").performClick()
-            composeRule.mainClock.advanceTimeBy(64L)
-            composeRule.waitForIdle()
-
-            assertNull(viewModel.uiState.value.pendingMedalUnlock)
-            composeRule.onNodeWithTag("medal_unlock_celebration_overlay").assertDoesNotExist()
         } finally {
-            composeRule.mainClock.autoAdvance = true
             vmStore.clear()
         }
     }
@@ -4874,6 +4831,12 @@ class StartupSmokeTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("gym_focus_hud_stage").assertIsDisplayed()
             composeRule.onNodeWithTag("hud_exercise_switcher").assertIsDisplayed()
+            val switcherBounds = composeRule.onNodeWithTag("hud_exercise_switcher").fetchSemanticsNode().boundsInRoot
+            val stageBounds = composeRule.onNodeWithTag("gym_focus_hud_stage").fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Expected hud_exercise_switcher to span edge-to-edge (${switcherBounds.width} > ${stageBounds.width})",
+                switcherBounds.left <= 1f && switcherBounds.width > stageBounds.width
+            )
             composeRule.onNode(hasTestTag("hud_exercise_title") and hasText(expectedExercises[0].name)).assertIsDisplayed()
             assertEquals(0, composeRule.onAllNodes(hasTestTag("workout_hud_toggle")).fetchSemanticsNodes().size)
 
@@ -4887,6 +4850,217 @@ class StartupSmokeTest {
             composeRule.waitForIdle()
             composeRule.onNode(hasTestTag("hud_exercise_title") and hasText(expectedExercises[0].name)).assertIsDisplayed()
         } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun exercisesDayRail_spansFullViewportWidthWithoutEdgeClipping() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.FRUTIGER_AERO)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.seedSchedulesForTesting(
+                uid = "u_ex_rail",
+                schedules = GymPresets.createDefaultSchedules("u_ex_rail")
+            )
+
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = "u_ex_rail")
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    ExercisesScreen(
+                        state = renderedState,
+                        viewModel = viewModel,
+                        contentPadding = PaddingValues(0.dp)
+                    )
+                }
+            }
+
+            composeRule.waitForIdle()
+            val cardBounds = composeRule.onNodeWithTag("exercises_day_card").fetchSemanticsNode().boundsInRoot
+            val railBounds = composeRule.onNodeWithTag("exercises_day_rail").fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Expected exercises_day_rail to span full width (${railBounds.width} > ${cardBounds.width})",
+                railBounds.left <= 1f && railBounds.width > cardBounds.width
+            )
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun todayScreen_restTimerPresetSelectionCentersLabelsAndWaitsForStart() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        RestTimerService.stop(ctx)
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.MATERIAL_YOU)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.seedSchedulesForTesting(
+                uid = "u_today_rest",
+                schedules = GymPresets.createDefaultSchedules("u_today_rest")
+            )
+
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = "u_today_rest")
+                val listState = rememberLazyListState()
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    CompositionLocalProvider(
+                        LocalTabActive provides true,
+                        LocalTabSettled provides true
+                    ) {
+                        TodayScreen(
+                            state = renderedState,
+                            listState = listState,
+                            contentPadding = PaddingValues(0.dp),
+                            clockSecondsFlow = viewModel.clockSecondsFlow,
+                            restTimerFlow = viewModel.restTimerDisplayFlow,
+                            mascotEyeFlow = viewModel.mascotEyeFlow,
+                            onTapMascot = {},
+                            onReplayMascotVoice = {},
+                            onSelectRestPreset = { secs, ex -> viewModel.selectRestDurationPreset(secs, ex) },
+                            onToggleRestPauseOrStart = { viewModel.toggleRestPauseOrStart() },
+                            onAdjustRest = { viewModel.adjustRestTimer(it) },
+                            onResetRest = { viewModel.resetRestTimer() },
+                            onOpenWorkout = {},
+                            onOpenSchedule = {},
+                            onOpenExercisesForDay = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("today_list")
+                .performScrollToNode(hasTestTag("today_rest_timer_card"))
+            composeRule.onNodeWithTag("today_rest_timer_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("today_rest_toggle_button").performScrollTo().assertIsDisplayed()
+
+            listOf(45, 60, 90, 120).forEach { sec ->
+                val chipBounds = composeRule.onNodeWithTag("today_rest_preset_$sec").fetchSemanticsNode().boundsInRoot
+                val textBounds = composeRule.onNodeWithTag("today_rest_preset_text_$sec", useUnmergedTree = true)
+                    .fetchSemanticsNode().boundsInRoot
+                val chipCenter = chipBounds.center
+                val textCenter = textBounds.center
+                assertTrue(
+                    "Expected preset $sec text horizontally centered (chip=${chipCenter.x}, text=${textCenter.x})",
+                    abs(chipCenter.x - textCenter.x) <= 4f
+                )
+                assertTrue(
+                    "Expected preset $sec text vertically centered (chip=${chipCenter.y}, text=${textCenter.y})",
+                    abs(chipCenter.y - textCenter.y) <= 4f
+                )
+            }
+
+            val shadowApp = org.robolectric.Shadows.shadowOf(ctx)
+            shadowApp.clearStartedServices()
+
+            // Selecting 90s updates Ready duration without starting countdown yet
+            composeRule.onNodeWithTag("today_rest_preset_90").performClick()
+            composeRule.waitForIdle()
+            assertNull("Preset tap must not start RestTimerService", shadowApp.nextStartedService)
+            assertFalse(viewModel.restTimerDisplayFlow.value.isActive)
+            assertEquals(90, viewModel.restTimerDisplayFlow.value.remainingSeconds)
+            composeRule.onNode(
+                hasTestTag("today_rest_time_text") and hasText(GymModelHelpers.formatRestDuration(90))
+            ).assertIsDisplayed()
+
+            // Pressing Start begins the countdown from the chosen 90s duration
+            composeRule.onNodeWithTag("today_rest_toggle_button").performClick()
+            composeRule.waitForIdle()
+            val startIntent = shadowApp.nextStartedService
+            assertNotNull("Start button must start RestTimerService", startIntent)
+            assertEquals("com.fathan.ironpulse.timer.START", startIntent!!.action)
+            assertEquals(90, startIntent.getIntExtra("extra_seconds", -1))
+        } finally {
+            RestTimerService.stop(ctx)
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun veloliftSplash_displaysDarkBrandedLaunchAndDismissesAfterTimeout() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.FRUTIGER_AERO)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = false, noAmbientGlow = false, staticMascot = false)
+
+            val authReadyFlow = MutableStateFlow(false)
+            var latestSplashVisible: Boolean? = null
+
+            composeRule.mainClock.autoAdvance = false
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val authReady by authReadyFlow.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = authReady, userUid = null)
+
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    IronPulseRoot(
+                        state = renderedState,
+                        viewModel = viewModel,
+                        onRequestGoogleSignIn = {},
+                        onRequestNotificationPermission = {},
+                        onOpenExactAlarmSettings = {},
+                        onPickCustomRingtone = {},
+                        onSplashVisibleChanged = { latestSplashVisible = it }
+                    )
+                }
+            }
+
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(120L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("velolift_splash_screen").assertIsDisplayed()
+            composeRule.onNodeWithTag("velolift_splash_emblem", useUnmergedTree = true).assertIsDisplayed()
+            composeRule.onNodeWithTag("velolift_splash_title", useUnmergedTree = true).assertIsDisplayed()
+            assertEquals(true, latestSplashVisible)
+
+            // Even after >1s, keep splash visible while auth state is still initializing
+            composeRule.mainClock.advanceTimeBy(1100L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("velolift_splash_screen").assertIsDisplayed()
+
+            // Once auth is ready, splash smoothly exits into AuthScreen
+            authReadyFlow.value = true
+            composeRule.mainClock.advanceTimeBy(600L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("velolift_splash_screen").assertDoesNotExist()
+            assertEquals(false, latestSplashVisible)
+            composeRule.onNodeWithTag("auth_mascot_greeting_card").assertIsDisplayed()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
             vmStore.clear()
         }
     }

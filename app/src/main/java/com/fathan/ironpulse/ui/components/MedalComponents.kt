@@ -916,11 +916,13 @@ fun MonthlyMedalShowcaseCard(
             .fillMaxWidth()
             .testTag("history_monthly_medal_card")
             .ironGlassSurface(tokens, borderOverride = borderAccent)
-            .padding(16.dp),
+            .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -991,7 +993,10 @@ fun MonthlyMedalShowcaseCard(
         }
 
         // Milestone Progress Track: 0 -> 12 (Perunggu) -> 16 (Perak) -> 20 (Emas)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             val maxDays = MedalTier.GOLD.thresholdDays.toFloat()
             val progress = (summary.verifiedDays / maxDays).coerceIn(0f, 1f)
             Box(
@@ -1051,6 +1056,7 @@ fun MonthlyMedalShowcaseCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
                 .ironTonalControl(
                     tokens = tokens,
                     shape = RoundedCornerShape(10.dp),
@@ -1091,11 +1097,13 @@ fun MonthlyMedalShowcaseCard(
                     text = lang.t("Koleksi Medali Bulanan", "Monthly Medal Collection"),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurfaceVariant
+                    color = tokens.palette.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(end = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)
                 ) {
                     items(archiveMedals, key = { it.monthKey }) { arch ->
                         val active = arch.monthKey == summary.monthKey

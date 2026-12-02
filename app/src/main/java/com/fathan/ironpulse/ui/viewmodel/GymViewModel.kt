@@ -2408,6 +2408,21 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Rest Timer Controls ---
 
+    fun selectRestDurationPreset(seconds: Int, exerciseName: String? = null) {
+        haptics.timerAdjust()
+        val safeSec = seconds.coerceIn(5, 600)
+        _restIdleTotal.value = safeSec
+        _restIdleRemaining.value = safeSec
+        val cleanedName = exerciseName?.trim().orEmpty()
+        if (cleanedName.isNotEmpty()) {
+            _restIdleExercise.value = cleanedName
+        }
+        if (RestTimerService.state.value.isActive) {
+            RestTimerService.stop(getApplication())
+            returnMascotToTimePhaseImmediately()
+        }
+    }
+
     fun startManualRestTimer(seconds: Int, exerciseName: String = "") {
         haptics.timerStart()
         val safeSec = seconds.coerceIn(5, 600)

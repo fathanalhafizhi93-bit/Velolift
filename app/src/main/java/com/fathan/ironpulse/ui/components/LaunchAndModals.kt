@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -47,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,13 +59,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -77,7 +90,193 @@ import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.viewmodel.ActiveTestAlarmState
 import com.fathan.ironpulse.ui.viewmodel.AppTab
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+@Composable
+fun VeloliftLaunchSplash(
+    isLoadingStatus: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+
+    val emblemScale = remember { Animatable(if (noAnim) 1f else 0.84f) }
+    val emblemAlpha = remember { Animatable(if (noAnim) 1f else 0f) }
+    val textAlpha = remember { Animatable(if (noAnim) 1f else 0f) }
+    val textOffsetDp = remember { Animatable(if (noAnim) 0f else 10f) }
+    val barProgress = remember { Animatable(if (noAnim) 1f else 0f) }
+
+    LaunchedEffect(noAnim) {
+        if (noAnim) {
+            emblemScale.snapTo(1f)
+            emblemAlpha.snapTo(1f)
+            textAlpha.snapTo(1f)
+            textOffsetDp.snapTo(0f)
+            barProgress.snapTo(1f)
+        } else {
+            coroutineScope {
+                launch {
+                    emblemAlpha.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    emblemScale.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    textAlpha.animateTo(1f, tween(280, delayMillis = 80, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    textOffsetDp.animateTo(0f, tween(300, delayMillis = 80, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    barProgress.animateTo(1f, tween(880, easing = FastOutSlowInEasing))
+                }
+            }
+        }
+    }
+
+    val haloAccent = remember(tokens.accentColor) {
+        if (tokens.accentColor.luminance() > 0.24f) tokens.accentColor else Color(0xFF60A5FA)
+    }
+    val wordmarkTitle = remember(haloAccent, tokens.fontPack.displayFont) {
+        buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    color = Color(0xFFF5F7FA),
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontWeight = FontWeight.Bold
+                )
+            ) {
+                append("Velo")
+            }
+            withStyle(
+                SpanStyle(
+                    color = haloAccent,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            ) {
+                append("lift")
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF111318),
+                        Color(0xFF0D1016),
+                        Color(0xFF090B10)
+                    )
+                )
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("velolift_splash_screen"),
+        contentAlignment = Alignment.Center
+    ) {
+        // Subtle ambient radial halo behind logo matching #111318 launch window
+        Box(
+            modifier = Modifier
+                .size(280.dp)
+                .graphicsLayer { alpha = emblemAlpha.value }
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            haloAccent.copy(alpha = 0.22f),
+                            haloAccent.copy(alpha = 0.06f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        scaleX = emblemScale.value
+                        scaleY = emblemScale.value
+                        alpha = emblemAlpha.value
+                    }
+                    .testTag("velolift_splash_emblem"),
+                contentAlignment = Alignment.Center
+            ) {
+                ThemeBrandEmblem(
+                    theme = tokens.uiTheme,
+                    accentOverride = haloAccent,
+                    size = 88.dp
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.graphicsLayer {
+                    alpha = textAlpha.value
+                    translationY = textOffsetDp.value.dp.toPx()
+                }
+            ) {
+                Text(
+                    text = wordmarkTitle,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 32.sp,
+                    letterSpacing = (-0.5).sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("velolift_splash_title")
+                )
+                Text(
+                    text = if (isLoadingStatus) {
+                        lang.t("Menyiapkan Velolift...", "Preparing Velolift...")
+                    } else {
+                        lang.t("Fokus · Progres · Konsisten", "Focus · Progress · Consistency")
+                    },
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.8.sp,
+                    color = Color(0xFF9CA3AF),
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Box(
+                modifier = Modifier
+                    .width(96.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = barProgress.value.coerceIn(0f, 1f)
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(haloAccent)
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun NamePromptModal(
@@ -273,11 +472,16 @@ fun CooldownAlertModal(
             Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val stroke = 7.dp.toPx()
+                    val inset = stroke * 0.5f
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    val arcTopLeft = Offset(inset, inset)
                     drawArc(
                         color = tokens.dividerColor,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
                         style = Stroke(stroke)
                     )
                     drawArc(
@@ -285,6 +489,8 @@ fun CooldownAlertModal(
                         startAngle = -90f,
                         sweepAngle = 360f * progress,
                         useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
                         style = Stroke(stroke, cap = StrokeCap.Round)
                     )
                 }
@@ -610,6 +816,7 @@ fun ActiveAlarmOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .fluidModalEntrance(disabledByPerf = tokens.performance.noAnimations)
                 .background(tokens.canvasBg.copy(alpha = 0.96f))
                 .statusBarsPadding()
                 .navigationBarsPadding()

@@ -46,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -357,6 +359,7 @@ fun GymFocusHudStage(
         ) {
             LazyRow(
                 modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(entry.sets, key = { it.setNumber }) { s ->
@@ -761,11 +764,16 @@ private fun HudRestTimerRingCard(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val strokePx = 10.dp.toPx()
+                    val inset = strokePx * 0.5f
+                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                    val arcTopLeft = Offset(inset, inset)
                     drawArc(
                         color = tokens.dividerColor,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
                         style = Stroke(width = strokePx)
                     )
                     drawArc(
@@ -773,6 +781,8 @@ private fun HudRestTimerRingCard(
                         startAngle = -90f,
                         sweepAngle = 360f * frac,
                         useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
                         style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
                 }
@@ -1270,6 +1280,7 @@ private fun HudExerciseTimerStage(
                     containerColor = if (timerRunning) Color(0xFFF59E0B) else Color(0xFF38BDF8),
                     contentColor = Color(0xFF0A0B0E)
                 ),
+                contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier
                     .weight(1.4f)
                     .height(50.dp)
@@ -1289,7 +1300,10 @@ private fun HudExerciseTimerStage(
                         else -> lang.t("Mulai Timer", "Start")
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -1315,7 +1329,14 @@ private fun HudExerciseTimerStage(
                         size = 18.dp
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(lang.t("Reset", "Reset"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = tokens.palette.onSurface)
+                    Text(
+                        text = lang.t("Reset", "Reset"),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -1328,6 +1349,7 @@ private fun HudExerciseTimerStage(
                     containerColor = Color(0xFF16A34A),
                     contentColor = Color.White
                 ),
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -1339,7 +1361,9 @@ private fun HudExerciseTimerStage(
                 Text(
                     text = lang.t("Simpan Set #${activeSet.setNumber}", "Save Set #${activeSet.setNumber}"),
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

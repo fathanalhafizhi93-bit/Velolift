@@ -159,7 +159,7 @@ fun ScheduleTopProgramStrip(
 
         // Horizontal strip of Saved Custom Schedules + Official Templates
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()

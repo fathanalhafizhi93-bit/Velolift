@@ -17,6 +17,9 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -85,12 +88,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeUi by viewModel.themeUiFlow.collectAsStateWithLifecycle()
+            var splashVisible by remember { mutableStateOf(true) }
             val isLightTheme = themeUi.prefs.uiTheme == UiTheme.FRUTIGER_AERO &&
                 themeUi.timePhase != DayTimePhase.NIGHT
             SideEffect {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = isLightTheme
-                controller.isAppearanceLightNavigationBars = isLightTheme
+                controller.isAppearanceLightStatusBars = isLightTheme && !splashVisible
+                controller.isAppearanceLightNavigationBars = isLightTheme && !splashVisible
             }
             IronPulseTheme(
                 prefs = themeUi.prefs,
@@ -116,7 +120,8 @@ class MainActivity : ComponentActivity() {
                     onRequestGoogleSignIn = ::launchGoogleSignIn,
                     onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
                     onOpenExactAlarmSettings = ::openExactAlarmSettings,
-                    onPickCustomRingtone = ::launchAudioFilePicker
+                    onPickCustomRingtone = ::launchAudioFilePicker,
+                    onSplashVisibleChanged = { splashVisible = it }
                 )
             }
         }

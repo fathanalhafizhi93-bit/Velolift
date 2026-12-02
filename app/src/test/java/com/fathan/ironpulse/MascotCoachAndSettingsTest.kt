@@ -5,9 +5,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -282,5 +285,100 @@ class MascotCoachAndSettingsTest {
         composeRule.onNodeWithTag("stats_mode_muscle").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("muscle_heatmap_card").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun statsScreen_simplifiedSummaryAndDetailToggles_workCleanly() {
+        val sampleLogs = listOf(
+            WorkoutLog(
+                userId = "u1",
+                dateKey = "2026-11-28",
+                dayKey = DayKey.SAT,
+                focusTitle = "Upper Power",
+                completed = true,
+                activeDurationSeconds = 2400,
+                entries = listOf(
+                    WorkoutLogEntry(
+                        exerciseId = "bench",
+                        name = "Bench Press",
+                        muscleGroup = MuscleGroup.DADA,
+                        usesWeight = true,
+                        sets = listOf(
+                            WorkoutSetLog(1, 80.0, 8, completed = true),
+                            WorkoutSetLog(2, 85.0, 6, completed = true)
+                        )
+                    ),
+                    WorkoutLogEntry(
+                        exerciseId = "row",
+                        name = "Barbell Row",
+                        muscleGroup = MuscleGroup.PUNGGUNG,
+                        usesWeight = true,
+                        sets = listOf(
+                            WorkoutSetLog(1, 70.0, 10, completed = true)
+                        )
+                    )
+                )
+            )
+        )
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u1",
+            dataLoading = false,
+            historyLoading = false,
+            todayDateKey = "2026-11-30",
+            workoutHistory = sampleLogs,
+            weeklyStreak = 2
+        )
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.MATERIAL_YOU,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    StatsScreen(
+                        state = uiState,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues()
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("stats_mode_charts_pr").assertIsDisplayed()
+        composeRule.onNodeWithTag("volume_trend_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("volume_detail_panel").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("volume_detail_toggle_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("volume_detail_panel").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("pr_hall_of_fame_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("pr_search_input").assertDoesNotExist()
+        composeRule.onNodeWithTag("pr_detail_toggle_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("pr_search_input").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("exercise_progress_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("exercise_progress_chart").assertDoesNotExist()
+        composeRule.onNodeWithTag("exercise_progress_toggle_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("exercise_progress_chart").performScrollTo().assertIsDisplayed()
+
+        // Switch to Muscle Analytics sub-tab and verify compact summary + detail toggle
+        composeRule.onNodeWithTag("stats_list").performScrollToNode(hasTestTag("stats_mode_muscle"))
+        composeRule.onNodeWithTag("stats_mode_muscle").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("muscle_heatmap_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("muscle_balance_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("muscle_breakdown_card").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("muscle_detail_toggle_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("muscle_breakdown_card").performScrollTo().assertIsDisplayed()
     }
 }

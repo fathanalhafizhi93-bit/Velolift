@@ -1,5 +1,16 @@
 package com.fathan.ironpulse.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.clickable
 import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.StatsViewMode
@@ -81,13 +91,14 @@ fun StatsScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 16.dp,
+                top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
+                .testTag("stats_list")
         ) {
             item(key = "stats_mode_switcher", contentType = "mode_switcher") {
                 StatsModeSwitcher(
@@ -98,29 +109,54 @@ fun StatsScreen(
                 )
             }
 
-            when (statsMode) {
-                StatsViewMode.CHARTS_AND_PR -> {
-                    historyChartsAndPrItems(
-                        mergedLogs = mergedLogs,
-                        todayDateKey = state.todayDateKey,
-                        period = analyticsPeriod,
-                        onSelectPeriod = { analyticsPeriod = it },
-                        lang = lang,
-                        tabActive = tabActive,
-                        noAnim = noAnim
-                    )
-                }
+            item(key = "stats_period_filter", contentType = "analytics_period") {
+                AnalyticsPeriodRow(
+                    selectedPeriod = analyticsPeriod,
+                    onSelectPeriod = { analyticsPeriod = it },
+                    lang = lang,
+                    modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                )
+            }
 
-                StatsViewMode.MUSCLE_ANALYTICS -> {
-                    historyMuscleAnalyticsItems(
-                        mergedLogs = mergedLogs,
-                        todayDateKey = state.todayDateKey,
-                        period = analyticsPeriod,
-                        onSelectPeriod = { analyticsPeriod = it },
-                        lang = lang,
-                        tabActive = tabActive,
-                        noAnim = noAnim
-                    )
+            item(key = "stats_mode_content", contentType = "stats_body") {
+                AnimatedContent(
+                    targetState = statsMode,
+                    transitionSpec = {
+                        if (noAnim) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            val forward = targetState.ordinal >= initialState.ordinal
+                            (slideInHorizontally(tween(220)) { if (forward) it / 8 else -it / 8 } +
+                                fadeIn(tween(180))) togetherWith
+                                (slideOutHorizontally(tween(170)) { if (forward) -it / 10 else it / 10 } +
+                                    fadeOut(tween(140)))
+                        }
+                    },
+                    label = "statsModeTransition"
+                ) { activeMode ->
+                    when (activeMode) {
+                        StatsViewMode.CHARTS_AND_PR -> {
+                            ChartsAndPrContent(
+                                mergedLogs = mergedLogs,
+                                todayDateKey = state.todayDateKey,
+                                period = analyticsPeriod,
+                                lang = lang,
+                                tabActive = tabActive,
+                                noAnim = noAnim
+                            )
+                        }
+
+                        StatsViewMode.MUSCLE_ANALYTICS -> {
+                            MuscleAnalyticsContent(
+                                mergedLogs = mergedLogs,
+                                todayDateKey = state.todayDateKey,
+                                period = analyticsPeriod,
+                                lang = lang,
+                                tabActive = tabActive,
+                                noAnim = noAnim
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -159,6 +195,16 @@ private fun StatsModeSwitcher(
                     IronPulseIcon.EXERCISES
                 )
             }
+            val bgColor by animateColorAsState(
+                targetValue = if (selected) tokens.accentColor else tokens.wellBg,
+                animationSpec = tween(if (noAnim) 0 else 180),
+                label = "statsModeBg"
+            )
+            val contentColor by animateColorAsState(
+                targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                animationSpec = tween(if (noAnim) 0 else 180),
+                label = "statsModeFg"
+            )
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -167,7 +213,7 @@ private fun StatsModeSwitcher(
                     .ironTonalControl(
                         tokens = tokens,
                         shape = pillShape,
-                        baseColor = if (selected) tokens.accentColor else tokens.wellBg,
+                        baseColor = bgColor,
                         isAccent = selected
                     )
                     .clip(pillShape)
@@ -180,7 +226,7 @@ private fun StatsModeSwitcher(
                 ThemedIcon(
                     icon = icon,
                     contentDescription = null,
-                    tint = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                    tint = contentColor,
                     size = 16.dp
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -189,7 +235,7 @@ private fun StatsModeSwitcher(
                     fontFamily = tokens.fontPack.displayFont,
                     fontSize = 12.5.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                    color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

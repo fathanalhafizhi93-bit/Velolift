@@ -506,7 +506,7 @@ fun IronPulseTonalSurface(
                 .then(if (border != null) Modifier.border(border, shape) else Modifier)
                 .then(if (onClick != null) Modifier.indication(interactionSource, ripple()) else Modifier),
             contentAlignment = contentAlignment,
-            propagateMinConstraints = true
+            propagateMinConstraints = false
         ) {
             CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
                 content()

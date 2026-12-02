@@ -1,5 +1,6 @@
 package com.fathan.ironpulse.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -57,10 +58,12 @@ import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.MascotSpeechLine
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.ThemeBrandLockup
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.rememberScaledResourceBitmap
+import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
 import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
@@ -265,6 +268,16 @@ fun AuthScreen(
                     ) {
                         listOf(AppLanguage.ID to "ID", AppLanguage.EN to "EN").forEach { (option, label) ->
                             val selected = lang == option
+                            val pillBg by animateColorAsState(
+                                targetValue = if (selected) tokens.accentColor else Color.Transparent,
+                                animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                                label = "authLangBg_${option.wireValue}"
+                            )
+                            val pillText by animateColorAsState(
+                                targetValue = if (selected) tokens.onAccentColor else tokens.mutedTextColor,
+                                animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                                label = "authLangText_${option.wireValue}"
+                            )
                             Box(
                                 modifier = Modifier
                                     .testTag("lang_toggle_${option.wireValue}")
@@ -272,7 +285,7 @@ fun AuthScreen(
                                     .ironTonalControl(
                                         tokens = tokens,
                                         shape = toggleOptionShape,
-                                        baseColor = if (selected) tokens.accentColor else Color.Transparent,
+                                        baseColor = pillBg,
                                         isAccent = selected
                                     )
                                     .clickable { onSelectLang(option) }
@@ -283,7 +296,7 @@ fun AuthScreen(
                                     text = label,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (selected) tokens.onAccentColor else tokens.mutedTextColor
+                                    color = pillText
                                 )
                             }
                         }
@@ -304,6 +317,7 @@ fun AuthScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .staggeredCardEntrance(0, active = true, disabledByPerf = noAnim)
                         .testTag("auth_mascot_greeting_card")
                         .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
                         .ironGlassSurface(
@@ -380,12 +394,15 @@ fun AuthScreen(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.6).sp,
                     color = tokens.palette.onSurface,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.staggeredCardEntrance(1, active = true, disabledByPerf = noAnim)
                 )
 
                 // 3 Concise Feature Highlights (300+ Anatomy, Medals, Alarm)
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .staggeredCardEntrance(2, active = true, disabledByPerf = noAnim),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -436,6 +453,7 @@ fun AuthScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
+                        .staggeredCardEntrance(3, active = true, disabledByPerf = noAnim)
                         .testTag("google_sign_in_button")
                 ) {
                     if (authLoading) {
@@ -474,6 +492,7 @@ fun AuthScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .staggeredCardEntrance(4, active = true, disabledByPerf = noAnim)
                         .testTag("local_storage_mode_button")
                 ) {
                     ThemedIcon(

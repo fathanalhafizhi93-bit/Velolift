@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -94,6 +96,7 @@ import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.MuscleAnatomyThumbnail
 import com.fathan.ironpulse.ui.components.ThemedIcon
+import com.fathan.ironpulse.ui.components.fluidModalEntrance
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -155,8 +158,6 @@ fun ExercisesScreen(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
                 top = contentPadding.calculateTopPadding() + 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
@@ -171,7 +172,9 @@ fun ExercisesScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                         .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
+                        .animateContentSize(animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS))
                         .tutorialSpotlightTarget(TutorialSpotlightTarget.EXERCISES_HEADER)
                         .ironGlassSurface(tokens)
                         .padding(18.dp)
@@ -292,8 +295,10 @@ fun ExercisesScreen(
             item(key = "day_rail", contentType = "day_rail") {
                 LazyRow(
                     state = dayRailListState,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier
+                        .fillMaxWidth()
                         .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                         .testTag("exercises_day_rail")
                 ) {
@@ -302,17 +307,32 @@ fun ExercisesScreen(
                         val count = daySched?.exercises?.size ?: 0
                         val isSelected = day == selectedDay
                         val isToday = day == state.todayDayKey
+                        val chipBaseColor by animateColorAsState(
+                            targetValue = if (isSelected) tokens.accentColor else tokens.controlBg,
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "exDayBg_${day.key}"
+                        )
+                        val chipBorderColor by animateColorAsState(
+                            targetValue = when {
+                                isSelected -> tokens.accentColor
+                                isToday -> tokens.accentColor.copy(alpha = 0.45f)
+                                else -> Color.Transparent
+                            },
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "exDayBorder_${day.key}"
+                        )
+                        val chipTextColor by animateColorAsState(
+                            targetValue = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface,
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "exDayText_${day.key}"
+                        )
                         IronPulseTonalSurface(
                             onClick = { viewModel.setSelectedExerciseDay(day) },
                             shape = tokens.buttonShape,
-                            baseColor = if (isSelected) tokens.accentColor else tokens.controlBg,
+                            baseColor = chipBaseColor,
                             isAccent = isSelected,
                             pressedScale = 0.94f,
-                            border = when {
-                                isSelected -> BorderStroke(1.dp, tokens.accentColor)
-                                isToday -> BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f))
-                                else -> null
-                            },
+                            border = if (chipBorderColor.alpha > 0.01f) BorderStroke(1.dp, chipBorderColor) else null,
                             modifier = Modifier.testTag("exercises_day_chip_${day.key}"),
                             visualModifier = Modifier.heightIn(min = 42.dp)
                         ) {
@@ -326,7 +346,7 @@ fun ExercisesScreen(
                                     fontFamily = tokens.fontPack.displayFont,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface
+                                    color = chipTextColor
                                 )
                                 Text(
                                     text = "$count",
@@ -347,6 +367,7 @@ fun ExercisesScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
                             .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                             .ironGlassSurface(tokens)
                             .padding(22.dp),
@@ -414,11 +435,16 @@ fun ExercisesScreen(
                         onMoveDown = { viewModel.moveExerciseInDay(selectedDay, ex.id, moveUp = false) },
                         onEdit = { editingExercise = ex },
                         onDelete = { pendingDeleteExercise = ex },
-                        modifier = if (idx < 3) {
-                            Modifier.staggeredCardEntrance(idx + 2, active = tabActive, disabledByPerf = noAnim)
-                        } else {
-                            Modifier
-                        }
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .then(if (noAnim) Modifier else Modifier.animateItem())
+                            .then(
+                                if (idx < 3) {
+                                    Modifier.staggeredCardEntrance(idx + 2, active = tabActive, disabledByPerf = noAnim)
+                                } else {
+                                    Modifier
+                                }
+                            )
                     )
                 }
             }
@@ -834,7 +860,7 @@ fun ExerciseLibraryFullScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // Search Input
@@ -867,11 +893,16 @@ fun ExerciseLibraryFullScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
                             .testTag("exercise_library_search")
                     )
 
                     // Muscle Filters
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         item(key = "muscle_all", contentType = "filter_pill") {
                             FilterPill(
                                 label = lang.t("Semua Otot", "All Muscles"),
@@ -889,7 +920,11 @@ fun ExerciseLibraryFullScreen(
                     }
 
                     // Equipment Filters
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         items(EquipmentBucket.entries, key = { it.name }, contentType = { "filter_pill" }) { bucket ->
                             FilterPill(
                                 label = bucket.label(lang),
@@ -903,6 +938,7 @@ fun ExerciseLibraryFullScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
                             .ironGlassSurface(tokens, subtle = true)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1305,6 +1341,7 @@ private fun ExerciseFormModal(
                 .padding(horizontal = 16.dp, vertical = 20.dp)
                 .fillMaxWidth()
                 .heightIn(max = 720.dp)
+                .fluidModalEntrance(disabledByPerf = tokens.performance.noAnimations)
                 .ironGlassSurface(tokens)
                 .verticalScroll(rememberScrollState())
                 .padding(18.dp),

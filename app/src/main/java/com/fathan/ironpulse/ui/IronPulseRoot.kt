@@ -62,6 +62,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -100,6 +101,7 @@ import com.fathan.ironpulse.ui.components.OrbBoundsHolder
 import com.fathan.ironpulse.ui.components.PulseMascotTutorialOverlay
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightRegistry
+import com.fathan.ironpulse.ui.components.VeloliftLaunchSplash
 import com.fathan.ironpulse.ui.screens.AuthScreen
 import com.fathan.ironpulse.ui.screens.ExerciseLibraryFullScreen
 import com.fathan.ironpulse.ui.screens.ExercisesScreen
@@ -136,7 +138,8 @@ fun IronPulseRoot(
     onRequestGoogleSignIn: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
-    onPickCustomRingtone: () -> Unit
+    onPickCustomRingtone: () -> Unit,
+    onSplashVisibleChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -145,6 +148,24 @@ fun IronPulseRoot(
     val saveableStateHolder = rememberSaveableStateHolder()
     var tabBeforeSettings by remember { mutableStateOf(AppTab.TODAY) }
     var activeSettingsCategory by remember { mutableStateOf<SettingsCategory?>(null) }
+    var splashHoldActive by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        if (splashHoldActive) {
+            val holdNs = if (noAnim) 180_000_000L else 950_000_000L
+            val startNs = withFrameNanos { it }
+            while (true) {
+                val nowNs = withFrameNanos { it }
+                if (nowNs - startNs >= holdNs) break
+            }
+            splashHoldActive = false
+        }
+    }
+
+    val showBrandedSplash = splashHoldActive || !state.authReady
+    LaunchedEffect(showBrandedSplash) {
+        onSplashVisibleChanged(showBrandedSplash)
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.snackbarEvents.collect { msg ->
@@ -178,41 +199,23 @@ fun IronPulseRoot(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
-            !state.authReady -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(tokens.canvasBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        CircularProgressIndicator(color = tokens.accentColor)
-                        Text(
-                            text = lang.t("Menyiapkan Velolift...", "Preparing Velolift..."),
-                            fontSize = 13.sp,
-                            color = tokens.mutedTextColor
-                        )
-                    }
-                }
-            }
-
-            !state.isSignedIn -> {
-                AuthScreen(
-                    authLoading = state.authLoading,
-                    authError = state.authError,
-                    onSelectLang = { viewModel.setLang(it) },
-                    onSignInClick = onRequestGoogleSignIn,
-                    onUseLocalStorageClick = { viewModel.chooseLocalStorageMode() },
-                    mascot = state.mascot,
-                    mascotEyeFlow = viewModel.mascotEyeFlow
-                )
-            }
-
-            else -> {
+        if (!state.authReady) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF111318))
+            )
+        } else if (!state.isSignedIn) {
+            AuthScreen(
+                authLoading = state.authLoading,
+                authError = state.authError,
+                onSelectLang = { viewModel.setLang(it) },
+                onSignInClick = onRequestGoogleSignIn,
+                onUseLocalStorageClick = { viewModel.chooseLocalStorageMode() },
+                mascot = state.mascot,
+                mascotEyeFlow = viewModel.mascotEyeFlow
+            )
+        } else {
                 key(state.userUid) {
                     val todayListState = rememberLazyListState()
                     val workoutListState = rememberLazyListState()
@@ -356,6 +359,9 @@ fun IronPulseRoot(
                                             onReplayMascotVoice = { viewModel.replayMascotVoice() },
                                             onStartRestPreset = { secs, exName ->
                                                 viewModel.startManualRestTimer(secs, exName ?: "")
+                                            },
+                                            onSelectRestPreset = { secs, exName ->
+                                                viewModel.selectRestDurationPreset(secs, exName)
                                             },
                                             onToggleRestPauseOrStart = { viewModel.toggleRestPauseOrStart() },
                                             onAdjustRest = { delta -> viewModel.adjustRestTimer(delta) },
@@ -721,9 +727,25 @@ fun IronPulseRoot(
                             )
                         }
                     }
-                    }
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = showBrandedSplash,
+            enter = EnterTransition.None,
+            exit = if (noAnim) {
+                ExitTransition.None
+            } else {
+                fadeOut(tween(240)) + scaleOut(targetScale = 1.03f, animationSpec = tween(240))
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(100f)
+        ) {
+            VeloliftLaunchSplash(
+                isLoadingStatus = !state.authReady
+            )
         }
     }
 }

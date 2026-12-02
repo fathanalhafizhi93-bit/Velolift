@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -140,8 +142,6 @@ fun WorkoutScreen(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
                 top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
@@ -156,6 +156,7 @@ fun WorkoutScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                         .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
                         .testTag("workout_header"),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -221,11 +222,16 @@ fun WorkoutScreen(
                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val stroke = 3.5.dp.toPx()
+                            val inset = stroke * 0.5f
+                            val arcSize = Size(size.width - stroke, size.height - stroke)
+                            val arcTopLeft = Offset(inset, inset)
                             drawArc(
                                 color = miniTrack,
                                 startAngle = 0f,
                                 sweepAngle = 360f,
                                 useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
                                 style = Stroke(stroke)
                             )
                             drawArc(
@@ -233,6 +239,8 @@ fun WorkoutScreen(
                                 startAngle = -90f,
                                 sweepAngle = 360f * animProgress,
                                 useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
                                 style = Stroke(stroke, cap = StrokeCap.Round)
                             )
                         }
@@ -259,6 +267,7 @@ fun WorkoutScreen(
                         onOpenHistory = onOpenHistory,
                         onBackToToday = onBackToToday,
                         modifier = Modifier
+                            .padding(horizontal = 16.dp)
                             .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                             .then(if (noAnim) Modifier else Modifier.animateItem())
                     )
@@ -270,6 +279,7 @@ fun WorkoutScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
                             .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                             .ironGlassSurface(tokens)
                             .padding(24.dp),
@@ -335,7 +345,9 @@ fun WorkoutScreen(
                 item(key = "gym_focus_hud_stage", contentType = "hud_stage") {
                     AnimatedContent(
                         targetState = activeIdx to activeEntry.exerciseId,
-                        modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim),
                         transitionSpec = {
                             if (noAnim) {
                                 EnterTransition.None togetherWith ExitTransition.None
@@ -443,6 +455,7 @@ private fun HudExerciseSwitcherStrip(
 
     LazyRow(
         state = railState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()

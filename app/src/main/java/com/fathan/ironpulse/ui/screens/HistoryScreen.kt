@@ -1,5 +1,16 @@
 package com.fathan.ironpulse.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +65,7 @@ import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.MonthlyMedalShowcaseCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -185,12 +197,6 @@ fun HistoryScreen(
             liveTodayElapsedSec = liveElapsedSec
         )
     }
-
-    val calendarCells = remember(viewYear, viewMonth) {
-        buildMonthGrid(viewYear, viewMonth)
-    }
-
-    val selectedLog: WorkoutLog? = logsByDate[selectedDateKey]
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -333,30 +339,49 @@ fun HistoryScreen(
                             ThemedIcon(IronPulseIcon.CHEVRON_LEFT, contentDescription = "Prev", tint = tokens.palette.onSurface, size = 20.dp)
                         }
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = monthTitle,
-                                fontFamily = tokens.fontPack.displayFont,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tokens.palette.onSurface
-                            )
-                            if (!isViewingCurrentMonth) {
+                        val monthKeyInt = viewYear * 12 + viewMonth
+                        AnimatedContent(
+                            targetState = monthKeyInt,
+                            transitionSpec = {
+                                if (noAnim) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    val dir = if (targetState >= initialState) 1 else -1
+                                    (slideInHorizontally(tween(IronPulseMotion.DURATION_FAST_MS)) { it / 3 * dir } +
+                                        fadeIn(tween(IronPulseMotion.DURATION_FAST_MS)))
+                                        .togetherWith(
+                                            slideOutHorizontally(tween(IronPulseMotion.DURATION_FAST_MS)) { -it / 3 * dir } +
+                                                fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2))
+                                        )
+                                }
+                            },
+                            label = "historyMonthTitle"
+                        ) { _ ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = lang.t("Kembali ke Bulan Ini", "Back to This Month"),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.accentTextColor,
-                                    modifier = Modifier
-                                        .tactilePress(disabledByPerf = noAnim)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .clickable {
-                                            viewYear = currentYear
-                                            viewMonth = currentMonth
-                                            selectedDateKey = state.todayDateKey
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    text = monthTitle,
+                                    fontFamily = tokens.fontPack.displayFont,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tokens.palette.onSurface
                                 )
+                                if (!isViewingCurrentMonth) {
+                                    Text(
+                                        text = lang.t("Kembali ke Bulan Ini", "Back to This Month"),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.accentTextColor,
+                                        modifier = Modifier
+                                            .tactilePress(disabledByPerf = noAnim)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .clickable {
+                                                viewYear = currentYear
+                                                viewMonth = currentMonth
+                                                selectedDateKey = state.todayDateKey
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -389,81 +414,113 @@ fun HistoryScreen(
                         }
                     }
 
-                    // Calendar Grid (Chunked in rows of 7)
-                    val rows = calendarCells.chunked(7)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rows.forEach { week ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                week.forEach { cell ->
-                                    if (cell == null) {
-                                        Box(modifier = Modifier.weight(1f).aspectRatio(1f))
-                                    } else {
-                                        val log = logsByDate[cell.dateKey]
-                                        val doneSets = log?.entries?.sumOf { e -> e.sets.count { it.completed } } ?: 0
-                                        val dayVerif = viewedMonthMedal.dayVerifications[cell.dateKey]
-                                        val isMedalVerified = dayVerif?.isVerified == true
-                                        val isShortLog = log != null && !isMedalVerified && doneSets > 0
-                                        val isToday = cell.dateKey == state.todayDateKey
-                                        val isSelected = cell.dateKey == selectedDateKey
+                    // Calendar Grid (Chunked in rows of 7) with directional month transition
+                    val gridMonthKeyInt = viewYear * 12 + viewMonth
+                    AnimatedContent(
+                        targetState = gridMonthKeyInt,
+                        transitionSpec = {
+                            if (noAnim) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                val dir = if (targetState >= initialState) 1 else -1
+                                (slideInHorizontally(tween(IronPulseMotion.DURATION_STANDARD_MS)) { it / 4 * dir } +
+                                    fadeIn(tween(IronPulseMotion.DURATION_STANDARD_MS)))
+                                    .togetherWith(
+                                        slideOutHorizontally(tween(IronPulseMotion.DURATION_STANDARD_MS)) { -it / 4 * dir } +
+                                            fadeOut(tween(IronPulseMotion.DURATION_FAST_MS))
+                                    )
+                            }
+                        },
+                        label = "historyCalendarGrid"
+                    ) { targetKey ->
+                        val targetYear = targetKey / 12
+                        val targetMonth = targetKey % 12
+                        val targetCells = remember(targetYear, targetMonth) { buildMonthGrid(targetYear, targetMonth) }
+                        val rows = targetCells.chunked(7)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rows.forEach { week ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    week.forEach { cell ->
+                                        if (cell == null) {
+                                            Box(modifier = Modifier.weight(1f).aspectRatio(1f))
+                                        } else {
+                                            val log = logsByDate[cell.dateKey]
+                                            val doneSets = log?.entries?.sumOf { e -> e.sets.count { it.completed } } ?: 0
+                                            val dayVerif = viewedMonthMedal.dayVerifications[cell.dateKey]
+                                            val isMedalVerified = dayVerif?.isVerified == true
+                                            val isShortLog = log != null && !isMedalVerified && doneSets > 0
+                                            val isToday = cell.dateKey == state.todayDateKey
+                                            val isSelected = cell.dateKey == selectedDateKey
 
-                                        val bg = when {
-                                            isMedalVerified -> tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.16f else 0.22f)
-                                            isShortLog -> tokens.infoColor.copy(alpha = 0.16f)
-                                            isToday -> tokens.subtleChipBg
-                                            else -> tokens.wellBg
-                                        }
-                                        val border = when {
-                                            isSelected -> tokens.accentColor
-                                            isToday -> tokens.palette.onSurface.copy(alpha = 0.42f)
-                                            isMedalVerified -> tokens.accentColor.copy(alpha = 0.45f)
-                                            isShortLog -> tokens.infoColor.copy(alpha = 0.40f)
-                                            else -> null
-                                        }
+                                            val targetBg = when {
+                                                isMedalVerified -> tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.16f else 0.22f)
+                                                isShortLog -> tokens.infoColor.copy(alpha = 0.16f)
+                                                isToday -> tokens.subtleChipBg
+                                                else -> tokens.wellBg
+                                            }
+                                            val targetBorder = when {
+                                                isSelected -> tokens.accentColor
+                                                isToday -> tokens.palette.onSurface.copy(alpha = 0.42f)
+                                                isMedalVerified -> tokens.accentColor.copy(alpha = 0.45f)
+                                                isShortLog -> tokens.infoColor.copy(alpha = 0.40f)
+                                                else -> Color.Transparent
+                                            }
+                                            val animatedBg by animateColorAsState(
+                                                targetValue = targetBg,
+                                                animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                                                label = "calBg_${cell.dateKey}"
+                                            )
+                                            val animatedBorder by animateColorAsState(
+                                                targetValue = targetBorder,
+                                                animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                                                label = "calBorder_${cell.dateKey}"
+                                            )
 
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .aspectRatio(1f)
-                                                .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
-                                                .ironTonalControl(
-                                                    tokens = tokens,
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    baseColor = bg,
-                                                    isAccent = isMedalVerified
-                                                )
-                                                .then(
-                                                    if (border != null) {
-                                                        Modifier.border(if (isSelected) 2.dp else 1.dp, border, RoundedCornerShape(12.dp))
-                                                    } else {
-                                                        Modifier
-                                                    }
-                                                )
-                                                .clickable { selectedDateKey = cell.dateKey },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(
-                                                    text = "${cell.dayOfMonth}",
-                                                    fontFamily = tokens.fontPack.monoFont,
-                                                    fontSize = 13.sp,
-                                                    fontWeight = if (isSelected || isToday || isMedalVerified) FontWeight.ExtraBold else FontWeight.Medium,
-                                                    color = when {
-                                                        isMedalVerified -> tokens.accentTextColor
-                                                        isShortLog -> tokens.infoColor
-                                                        else -> tokens.palette.onSurface
-                                                    }
-                                                )
-                                                if (isMedalVerified || isShortLog) {
-                                                    Spacer(modifier = Modifier.height(2.dp))
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(5.dp)
-                                                            .clip(CircleShape)
-                                                            .background(if (isMedalVerified) tokens.accentColor else tokens.infoColor)
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .aspectRatio(1f)
+                                                    .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
+                                                    .ironTonalControl(
+                                                        tokens = tokens,
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        baseColor = animatedBg,
+                                                        isAccent = isMedalVerified
                                                     )
+                                                    .then(
+                                                        if (animatedBorder.alpha > 0.01f) {
+                                                            Modifier.border(if (isSelected) 2.dp else 1.dp, animatedBorder, RoundedCornerShape(12.dp))
+                                                        } else {
+                                                            Modifier
+                                                        }
+                                                    )
+                                                    .clickable { selectedDateKey = cell.dateKey },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Text(
+                                                        text = "${cell.dayOfMonth}",
+                                                        fontFamily = tokens.fontPack.monoFont,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = if (isSelected || isToday || isMedalVerified) FontWeight.ExtraBold else FontWeight.Medium,
+                                                        color = when {
+                                                            isMedalVerified -> tokens.accentTextColor
+                                                            isShortLog -> tokens.infoColor
+                                                            else -> tokens.palette.onSurface
+                                                        }
+                                                    )
+                                                    if (isMedalVerified || isShortLog) {
+                                                        Spacer(modifier = Modifier.height(2.dp))
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(5.dp)
+                                                                .clip(CircleShape)
+                                                                .background(if (isMedalVerified) tokens.accentColor else tokens.infoColor)
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -489,18 +546,36 @@ fun HistoryScreen(
 
             // Selected Date Session Detail
             item(key = "history_detail", contentType = "detail") {
-                val readableDate = remember(selectedDateKey, lang) {
-                    GymModelHelpers.formatReadableDate(selectedDateKey, lang)
-                }
-
-                Column(
+                AnimatedContent(
+                    targetState = selectedDateKey,
+                    transitionSpec = {
+                        if (noAnim) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(IronPulseMotion.DURATION_FAST_MS))
+                                .togetherWith(fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2)))
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
-                        .ironGlassSurface(tokens)
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
+                        .animateContentSize(
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_STANDARD_MS)
+                        ),
+                    label = "historySelectedDayDetail"
+                ) { detailDateKey ->
+                    val readableDate = remember(detailDateKey, lang) {
+                        GymModelHelpers.formatReadableDate(detailDateKey, lang)
+                    }
+                    val detailLog = logsByDate[detailDateKey]
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .ironGlassSurface(tokens)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -525,10 +600,10 @@ fun HistoryScreen(
                             )
                         }
 
-                        if (selectedLog != null) {
-                            val totalSets = selectedLog.entries.sumOf { it.sets.size }
-                            val doneSets = selectedLog.entries.sumOf { e -> e.sets.count { it.completed } }
-                            val full = selectedLog.completed || (totalSets > 0 && doneSets == totalSets)
+                        if (detailLog != null) {
+                            val totalSets = detailLog.entries.sumOf { it.sets.size }
+                            val doneSets = detailLog.entries.sumOf { e -> e.sets.count { it.completed } }
+                            val full = detailLog.completed || (totalSets > 0 && doneSets == totalSets)
                             IronPulseTonalSurface(
                                 shape = RoundedCornerShape(999.dp),
                                 baseColor = if (full) tokens.accentColor.copy(alpha = 0.16f) else tokens.infoColor.copy(alpha = 0.16f),
@@ -545,7 +620,7 @@ fun HistoryScreen(
                         }
                     }
 
-                    if (selectedLog == null) {
+                    if (detailLog == null) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -561,7 +636,7 @@ fun HistoryScreen(
                                 fontSize = 13.sp,
                                 color = tokens.palette.onSurfaceVariant
                             )
-                            if (selectedDateKey == state.todayDateKey) {
+                            if (detailDateKey == state.todayDateKey) {
                                 IronPulseButton(
                                     onClick = onStartTodayWorkout,
                                     shape = tokens.buttonShape,
@@ -580,31 +655,31 @@ fun HistoryScreen(
                             }
                         }
                     } else {
-                        val totalVolume = selectedLog.entries
+                        val totalVolume = detailLog.entries
                             .filter { it.usesWeight && it.trackingMode == ExerciseTrackingMode.REPS }
                             .sumOf { entry -> entry.sets.filter { it.completed }.sumOf { it.weightKg * it.reps } }
-                        val totalTimedSeconds = selectedLog.entries
+                        val totalTimedSeconds = detailLog.entries
                             .filter { it.trackingMode == ExerciseTrackingMode.TIMER }
                             .sumOf { entry -> entry.sets.filter { it.completed }.sumOf { it.durationSeconds } }
-                        val doneSets = selectedLog.entries.sumOf { e -> e.sets.count { it.completed } }
-                        val totalSets = selectedLog.entries.sumOf { it.sets.size }
+                        val doneSets = detailLog.entries.sumOf { e -> e.sets.count { it.completed } }
+                        val totalSets = detailLog.entries.sumOf { it.sets.size }
 
                         val selectedVerif = remember(
-                            selectedLog,
-                            selectedDateKey,
+                            detailLog,
+                            detailDateKey,
                             viewedMonthMedal,
                             state.todayDateKey,
                             liveElapsedSec
                         ) {
-                            viewedMonthMedal.dayVerifications[selectedDateKey]
+                            viewedMonthMedal.dayVerifications[detailDateKey]
                                 ?: WorkoutIntegrityEvaluator.evaluate(
-                                    log = selectedLog,
-                                    liveElapsedSecondsOverride = if (selectedDateKey == state.todayDateKey) liveElapsedSec else 0
+                                    log = detailLog,
+                                    liveElapsedSecondsOverride = if (detailDateKey == state.todayDateKey) liveElapsedSec else 0
                                 )
                         }
 
                         Text(
-                            text = selectedLog.focusTitle,
+                            text = detailLog.focusTitle,
                             fontFamily = tokens.fontPack.displayFont,
                             fontSize = 17.5.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -702,7 +777,7 @@ fun HistoryScreen(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(tokens.wellBg)
                         ) {
-                            selectedLog.entries.forEachIndexed { idx, entry ->
+                            detailLog.entries.forEachIndexed { idx, entry ->
                                 if (idx > 0) {
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 14.dp),
@@ -771,6 +846,7 @@ fun HistoryScreen(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

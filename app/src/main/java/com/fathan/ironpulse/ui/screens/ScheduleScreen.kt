@@ -3,6 +3,7 @@ package com.fathan.ironpulse.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -450,6 +451,7 @@ private fun DayScheduleCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("schedule_day_card_${day.key}")
+            .animateContentSize(animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_STANDARD_MS))
             .ironGlassSurface(tokens, subtle = !sched.isGymDay)
             .padding(if (sched.isGymDay) 18.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -508,10 +510,20 @@ private fun DayScheduleCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val gymPillBg by animateColorAsState(
+                    targetValue = if (sched.isGymDay) tokens.accentColor else tokens.controlBg,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "schedGymBg_${day.key}"
+                )
+                val gymPillText by animateColorAsState(
+                    targetValue = if (sched.isGymDay) tokens.onAccentColor else tokens.mutedTextColor,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "schedGymText_${day.key}"
+                )
                 IronPulseTonalSurface(
                     onClick = onToggleGymDay,
                     shape = RoundedCornerShape(10.dp),
-                    baseColor = if (sched.isGymDay) tokens.accentColor else tokens.controlBg,
+                    baseColor = gymPillBg,
                     isAccent = sched.isGymDay,
                     border = if (sched.isGymDay) null else BorderStroke(0.75.dp, tokens.subtleBorderColor),
                     modifier = Modifier.testTag("schedule_toggle_gym_day_${day.key}")
@@ -520,7 +532,7 @@ private fun DayScheduleCard(
                         text = if (sched.isGymDay) lang.t("Hari Gym", "Gym Day") else "Rest Day",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (sched.isGymDay) tokens.onAccentColor else tokens.mutedTextColor,
+                        color = gymPillText,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)

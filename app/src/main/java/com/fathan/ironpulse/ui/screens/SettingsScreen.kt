@@ -94,7 +94,6 @@ import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MascotPersonality
-import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.RingtoneStorageMode
@@ -104,7 +103,6 @@ import com.fathan.ironpulse.ui.components.AboutContentCards
 import com.fathan.ironpulse.ui.components.ConfirmDeleteDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.MascotOrbFace
-import com.fathan.ironpulse.ui.components.ProceduralMedalEmblem
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -403,15 +401,6 @@ fun SettingsScreen(
                                 },
                                 modifier = Modifier
                                     .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
-                        item(key = "medal_animation_preview_card", contentType = "medal_animation_preview_card") {
-                            MedalAnimationPreviewCard(
-                                perf = state.appPrefs.performance,
-                                onPreviewMedal = { tier -> viewModel.previewMedalUnlock(tier) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -2575,15 +2564,25 @@ private fun PerformanceSettingsCard(
                 PerformancePresetId.ULTRA to lang.t("Ultra Ringan", "Ultra Light")
             ).forEach { (preset, label) ->
                 val isSelected = activePreset == preset
+                val presetBaseColor by animateColorAsState(
+                    targetValue = if (isSelected) lerp(tokens.controlBg, tokens.accentColor, 0.16f) else tokens.palette.surfaceContainerLow,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "perfPresetBg_${preset.name}"
+                )
+                val presetBorderColor by animateColorAsState(
+                    targetValue = if (isSelected) tokens.accentColor else tokens.surfaceBorderColor,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "perfPresetBorder_${preset.name}"
+                )
                 IronPulseTonalSurface(
                     onClick = { onApplyPreset(preset) },
                     shape = tokens.buttonShape,
-                    baseColor = if (isSelected) lerp(tokens.controlBg, tokens.accentColor, 0.16f) else tokens.palette.surfaceContainerLow,
+                    baseColor = presetBaseColor,
                     isAccent = false,
                     pressedScale = 0.95f,
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) tokens.accentColor else tokens.surfaceBorderColor
+                        color = presetBorderColor
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
@@ -2640,141 +2639,6 @@ private fun PerformanceSettingsCard(
 }
 
 @Composable
-private fun MedalAnimationPreviewCard(
-    perf: PerformancePreferences,
-    onPreviewMedal: (MedalTier) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalIronPulseTokens.current
-    val lang = tokens.lang
-    val animationsEnabled = !perf.noAnimations
-    var selectedTier by remember { mutableStateOf(MedalTier.GOLD) }
-    val tiers = remember { listOf(MedalTier.BRONZE, MedalTier.SILVER, MedalTier.GOLD) }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .ironGlassSurface(tokens)
-            .padding(16.dp)
-            .testTag("medal_animation_preview_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.SPARKLE, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = lang.t("Pratinjau Animasi Medali", "Medal Animation Preview"),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-                Text(
-                    text = lang.t(
-                        "Uji tampilan medali baru dengan kilau halus dan muncul pegas cepat.",
-                        "Preview the smooth medal shimmer and crisp spring reveal."
-                    ),
-                    fontSize = 11.5.sp,
-                    color = tokens.palette.onSurfaceVariant
-                )
-            }
-        }
-
-        if (!animationsEnabled) {
-            Text(
-                text = lang.t(
-                    "Catatan: Mode Tanpa Animasi sedang aktif di Profil Performa di atas.",
-                    "Note: Disable Animations is currently active in Performance above."
-                ),
-                fontSize = 11.sp,
-                color = tokens.warningColor
-            )
-        }
-
-        Text(
-            text = lang.t("Pilih Tier Medali Uji", "Select Preview Medal Tier"),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = tokens.palette.onSurfaceVariant
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            tiers.forEach { tier ->
-                val isSelected = selectedTier == tier
-                IronPulseTonalSurface(
-                    onClick = { selectedTier = tier },
-                    shape = tokens.subtleCardShape,
-                    baseColor = if (isSelected) lerp(tokens.controlBg, tokens.accentColor, 0.16f) else tokens.wellBg,
-                    pressedScale = 0.96f,
-                    border = null,
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 56.dp)
-                        .testTag("settings_medal_tier_${tier.wireValue}")
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ProceduralMedalEmblem(
-                            tier = tier,
-                            size = 28.dp,
-                            shineEnabled = isSelected,
-                            ambientFloat3D = false
-                        )
-                        Text(
-                            text = tier.shortLabel(lang),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) tokens.accentTextColor else tokens.palette.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = lang.t("${tier.thresholdDays} hr", "${tier.thresholdDays}d"),
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 10.sp,
-                            color = tokens.mutedTextColor
-                        )
-                    }
-                }
-            }
-        }
-
-        IronPulseButton(
-            onClick = { onPreviewMedal(selectedTier) },
-            shape = tokens.buttonShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = tokens.accentColor,
-                contentColor = tokens.onAccentColor
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("settings_medal_preview_button")
-        ) {
-            ThemedIcon(IronPulseIcon.PLAY, contentDescription = null, tint = tokens.onAccentColor, size = 18.dp)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = lang.t(
-                    "Putar Animasi Medali ${selectedTier.shortLabel(lang)}",
-                    "Preview ${selectedTier.shortLabel(lang)} Medal Animation"
-                ),
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-    }
-}
-
-@Composable
 private fun ThemePreviewCard(
     theme: UiTheme,
     selected: Boolean,
@@ -2784,6 +2648,7 @@ private fun ThemePreviewCard(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
+    val noAnim = tokens.performance.noAnimations
     val previewAccent = resolvePreviewAccentForTheme(theme, accentColor, tokens.timePhase)
     val readableAccent = remember(previewAccent, tokens.isLightTheme) {
         if (tokens.isLightTheme) MaterialYouColorEngine.readableAccentOnLight(previewAccent) else previewAccent
@@ -2798,12 +2663,20 @@ private fun ThemePreviewCard(
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
     }
 
-    val outerBaseColor = if (selected) {
-        lerp(tokens.controlBg, readableAccent, if (tokens.isLightTheme) 0.16f else 0.14f)
-    } else {
-        tokens.controlBg
-    }
-    val outerBorderColor = if (selected) readableAccent else tokens.surfaceBorderColor
+    val outerBaseColor by animateColorAsState(
+        targetValue = if (selected) {
+            lerp(tokens.controlBg, readableAccent, if (tokens.isLightTheme) 0.16f else 0.14f)
+        } else {
+            tokens.controlBg
+        },
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "themeCardBg_${theme.wireValue}"
+    )
+    val outerBorderColor by animateColorAsState(
+        targetValue = if (selected) readableAccent else tokens.surfaceBorderColor,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "themeCardBorder_${theme.wireValue}"
+    )
     IronPulseTonalSurface(
         onClick = onSelect,
         shape = cardShape,

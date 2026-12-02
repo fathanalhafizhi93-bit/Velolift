@@ -1,9 +1,21 @@
 package com.fathan.ironpulse.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +28,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -29,10 +38,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +58,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -100,12 +113,22 @@ fun AnalyticsPeriodRow(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens, subtle = true)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AnalyticsPeriod.entries.forEach { period ->
             val selected = period == selectedPeriod
+            val bgColor by animateColorAsState(
+                targetValue = if (selected) tokens.accentColor else tokens.wellBg,
+                animationSpec = tween(if (noAnim) 0 else 180),
+                label = "periodChipBg"
+            )
+            val textColor by animateColorAsState(
+                targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                animationSpec = tween(if (noAnim) 0 else 180),
+                label = "periodChipFg"
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -114,7 +137,7 @@ fun AnalyticsPeriodRow(
                     .ironTonalControl(
                         tokens = tokens,
                         shape = chipShape,
-                        baseColor = if (selected) tokens.accentColor else tokens.wellBg,
+                        baseColor = bgColor,
                         isAccent = selected
                     )
                     .clip(chipShape)
@@ -127,7 +150,7 @@ fun AnalyticsPeriodRow(
                     text = period.shortLabel(lang),
                     fontSize = 12.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                    color = textColor,
                     maxLines = 1
                 )
             }
@@ -135,56 +158,47 @@ fun AnalyticsPeriodRow(
     }
 }
 
-fun LazyListScope.historyChartsAndPrItems(
+@Composable
+fun ChartsAndPrContent(
     mergedLogs: List<WorkoutLog>,
     todayDateKey: String,
     period: AnalyticsPeriod,
-    onSelectPeriod: (AnalyticsPeriod) -> Unit,
     lang: AppLanguage,
     tabActive: Boolean,
     noAnim: Boolean
 ) {
-    item(key = "charts_period_filter", contentType = "analytics_period") {
-        AnalyticsPeriodRow(
-            selectedPeriod = period,
-            onSelectPeriod = onSelectPeriod,
-            lang = lang,
-            modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-        )
+    val volumeSummary = remember(mergedLogs, period, todayDateKey) {
+        WorkoutAnalyticsEvaluator.buildVolumeTrend(mergedLogs, period, todayDateKey)
+    }
+    val exerciseOptions = remember(mergedLogs) {
+        WorkoutAnalyticsEvaluator.listExerciseOptions(mergedLogs)
+    }
+    val personalRecords = remember(mergedLogs, todayDateKey) {
+        WorkoutAnalyticsEvaluator.computePersonalRecords(mergedLogs, todayDateKey)
     }
 
-    item(key = "volume_trend_card", contentType = "volume_trend") {
-        val summary = remember(mergedLogs, period, todayDateKey) {
-            WorkoutAnalyticsEvaluator.buildVolumeTrend(mergedLogs, period, todayDateKey)
-        }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         VolumeTrendCard(
-            summary = summary,
+            summary = volumeSummary,
             period = period,
             lang = lang,
             modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
         )
-    }
 
-    item(key = "exercise_progress_card", contentType = "exercise_progress") {
-        val options = remember(mergedLogs) {
-            WorkoutAnalyticsEvaluator.listExerciseOptions(mergedLogs)
-        }
-        ExerciseProgressCard(
-            logs = mergedLogs,
-            options = options,
-            period = period,
-            todayDateKey = todayDateKey,
+        PersonalRecordsCard(
+            records = personalRecords,
             lang = lang,
             modifier = Modifier.staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
         )
-    }
 
-    item(key = "pr_hall_of_fame_card", contentType = "pr_hall_of_fame") {
-        val records = remember(mergedLogs, todayDateKey) {
-            WorkoutAnalyticsEvaluator.computePersonalRecords(mergedLogs, todayDateKey)
-        }
-        PersonalRecordsCard(
-            records = records,
+        ExerciseProgressCard(
+            logs = mergedLogs,
+            options = exerciseOptions,
+            period = period,
+            todayDateKey = todayDateKey,
             lang = lang,
             modifier = Modifier.staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
         )
@@ -199,44 +213,49 @@ private fun VolumeTrendCard(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
+    val noAnim = tokens.performance.noAnimations
     var selectedIdx by remember(summary.points) {
         mutableIntStateOf((summary.points.size - 1).coerceAtLeast(0))
+    }
+    var detailExpanded by rememberSaveable { mutableStateOf(false) }
+
+    val chartReveal = remember { Animatable(if (noAnim) 1f else 0f) }
+    LaunchedEffect(summary.points, period, noAnim) {
+        if (noAnim) {
+            chartReveal.snapTo(1f)
+        } else {
+            chartReveal.snapTo(0f)
+            chartReveal.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+        }
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
+            .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
             .padding(18.dp)
             .testTag("volume_trend_card"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = lang.t("ANALITIK VOLUME", "VOLUME ANALYTICS"),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.9.sp,
-                    color = tokens.accentTextColor
-                )
-                Text(
-                    text = lang.t("Tren Volume Latihan", "Training Volume Trend"),
+                    text = lang.t("Tren Volume Latihan", "Training Volume"),
                     fontFamily = tokens.fontPack.displayFont,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
                 )
                 Text(
-                    text = "${summary.totalSessions} ${lang.t("sesi", "sessions")} · ${period.label(lang)}",
+                    text = period.label(lang),
                     fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 12.sp,
-                    color = tokens.palette.onSurfaceVariant
+                    fontSize = 11.5.sp,
+                    color = tokens.mutedTextColor
                 )
             }
 
@@ -262,6 +281,7 @@ private fun VolumeTrendCard(
             }
         }
 
+        // Core Stats Summary: Sessions + Total Volume
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -271,9 +291,9 @@ private fun VolumeTrendCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AnalyticsMiniStat(
-                label = lang.t("Total Volume", "Total Volume"),
-                value = formatVolumeKg(summary.totalVolumeKg),
-                accent = tokens.accentTextColor,
+                label = lang.t("Total Sesi", "Sessions"),
+                value = "${summary.totalSessions}",
+                accent = tokens.infoColor,
                 modifier = Modifier.weight(1f)
             )
             Box(
@@ -283,9 +303,9 @@ private fun VolumeTrendCard(
                     .background(tokens.dividerColor)
             )
             AnalyticsMiniStat(
-                label = lang.t("Rata-Rata / Sesi", "Avg / Session"),
-                value = formatVolumeKg(summary.averageSessionVolumeKg),
-                accent = tokens.infoColor,
+                label = lang.t("Total Volume", "Total Volume"),
+                value = formatVolumeKg(summary.totalVolumeKg),
+                accent = tokens.accentTextColor,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -304,11 +324,12 @@ private fun VolumeTrendCard(
             val accent = tokens.accentColor
             val info = tokens.infoColor
             val gridColor = tokens.dividerColor
+            val reveal = chartReveal.value
 
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(168.dp)
+                    .height(152.dp)
                     .pointerInput(points) {
                         detectTapGestures { offset ->
                             if (points.isNotEmpty() && size.width > 0) {
@@ -320,11 +341,10 @@ private fun VolumeTrendCard(
                     }
                     .testTag("volume_trend_chart")
             ) {
-                val topPad = 12.dp.toPx()
-                val bottomPad = 10.dp.toPx()
+                val topPad = 10.dp.toPx()
+                val bottomPad = 8.dp.toPx()
                 val usableH = (size.height - topPad - bottomPad).coerceAtLeast(12f)
 
-                // Horizontal reference gridlines
                 for (step in 0..2) {
                     val y = topPad + usableH * (step / 2f)
                     drawLine(
@@ -335,32 +355,32 @@ private fun VolumeTrendCard(
                     )
                 }
 
-                // Dashed average volume line
                 if (summary.averageSessionVolumeKg > 0.0) {
                     val avgRatio = (summary.averageSessionVolumeKg / maxVal).toFloat().coerceIn(0f, 1f)
                     val avgY = topPad + usableH * (1f - avgRatio)
                     drawLine(
-                        color = info.copy(alpha = 0.72f),
+                        color = info.copy(alpha = 0.65f),
                         start = Offset(0f, avgY),
                         end = Offset(size.width, avgY),
-                        strokeWidth = 1.4.dp.toPx(),
+                        strokeWidth = 1.2.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
                     )
                 }
 
                 val slotW = size.width / points.size.coerceAtLeast(1)
-                val barW = (slotW * 0.56f).coerceIn(8.dp.toPx(), 28.dp.toPx())
+                val barW = (slotW * 0.56f).coerceIn(8.dp.toPx(), 26.dp.toPx())
 
                 points.forEachIndexed { i, pt ->
                     val ratio = (pt.volumeKg / maxVal).toFloat().coerceIn(0f, 1f)
-                    val barH = (usableH * ratio).coerceAtLeast(if (pt.volumeKg > 0.0) 6.dp.toPx() else 2.dp.toPx())
+                    val targetBarH = (usableH * ratio).coerceAtLeast(if (pt.volumeKg > 0.0) 6.dp.toPx() else 2.dp.toPx())
+                    val barH = (targetBarH * reveal).coerceAtLeast(2.dp.toPx())
                     val left = slotW * i + (slotW - barW) * 0.5f
                     val top = topPad + usableH - barH
                     val isSel = i == safeIdx
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                if (isSel) accent else accent.copy(alpha = 0.65f),
+                                if (isSel) accent else accent.copy(alpha = 0.62f),
                                 if (isSel) accent.copy(alpha = 0.52f) else accent.copy(alpha = 0.22f)
                             ),
                             startY = top,
@@ -373,43 +393,474 @@ private fun VolumeTrendCard(
                 }
             }
 
-            // Selected session inspection pill
+            // Compact bar readout + Detail toggle
             val activePt: VolumeTrendPoint = points[safeIdx]
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .ironTonalControl(
-                        tokens = tokens,
-                        shape = RoundedCornerShape(14.dp),
-                        baseColor = tokens.wellBg,
-                        isAccent = false
-                    )
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = "${GymModelHelpers.formatReadableDate(activePt.dateKey, lang)} · ${activePt.focusTitle}",
+                        text = GymModelHelpers.formatReadableDate(activePt.dateKey, lang),
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.palette.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = formatVolumeKg(activePt.volumeKg),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.accentTextColor
+                    )
+                }
+
+                StatsDetailTogglePill(
+                    label = if (detailExpanded) lang.t("Tutup Detail", "Hide Detail") else lang.t("Detail", "Details"),
+                    expanded = detailExpanded,
+                    noAnim = noAnim,
+                    onClick = { detailExpanded = !detailExpanded },
+                    modifier = Modifier.testTag("volume_detail_toggle_button")
+                )
+            }
+
+            AnimatedVisibility(
+                visible = detailExpanded,
+                enter = if (noAnim) EnterTransition.None else expandVertically(tween(200)) + fadeIn(tween(180)),
+                exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(160)) + fadeOut(tween(140))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tokens.wellBg)
+                        .padding(12.dp)
+                        .testTag("volume_detail_panel"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = lang.t("Rata-Rata / Sesi", "Avg / Session"),
+                            fontSize = 11.5.sp,
+                            color = tokens.mutedTextColor
+                        )
+                        Text(
+                            text = formatVolumeKg(summary.averageSessionVolumeKg),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.infoColor
+                        )
+                    }
+                    HorizontalDivider(color = tokens.dividerColor)
+                    Text(
+                        text = activePt.focusTitle,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.palette.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${activePt.completedSets} set · ${activePt.durationMinutes} ${lang.t("mnt", "min")}",
-                        fontSize = 11.sp,
+                        text = "${activePt.completedSets} set · ${activePt.durationMinutes} ${lang.t("menit", "min")}",
+                        fontSize = 11.5.sp,
                         color = tokens.palette.onSurfaceVariant
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonalRecordsCard(
+    records: List<ExercisePersonalRecord>,
+    lang: AppLanguage,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val noAnim = tokens.performance.noAnimations
+    var showAllDetails by rememberSaveable { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var selectedMuscle by remember { mutableStateOf<MuscleGroup?>(null) }
+
+    val filtered = remember(records, query, selectedMuscle) {
+        val q = query.trim().lowercase(Locale.ROOT)
+        records.filter { rec ->
+            (selectedMuscle == null || rec.muscleGroup == selectedMuscle) &&
+                (q.isEmpty() || rec.name.lowercase(Locale.ROOT).contains(q) ||
+                    rec.muscleGroup.label(lang).lowercase(Locale.ROOT).contains(q))
+        }
+    }
+    val visibleRecords = remember(filtered, showAllDetails) {
+        if (showAllDetails) filtered else filtered.take(4)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironGlassSurface(tokens)
+            .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
+            .padding(vertical = 16.dp)
+            .testTag("pr_hall_of_fame_card"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemedIcon(
+                    icon = IronPulseIcon.SPARKLE,
+                    contentDescription = null,
+                    tint = tokens.accentColor,
+                    size = 18.dp,
+                    filledBadge = true
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = lang.t("Rekor Pribadi", "Personal Records"),
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.palette.onSurface
+                    )
+                    Text(
+                        text = lang.t("${records.size} gerakan tercatat", "${records.size} tracked"),
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = 11.5.sp,
+                        color = tokens.mutedTextColor
+                    )
+                }
+            }
+
+            if (records.isNotEmpty()) {
+                StatsDetailTogglePill(
+                    label = if (showAllDetails) lang.t("Ringkas", "Compact") else lang.t("Lihat Semua", "See All"),
+                    expanded = showAllDetails,
+                    noAnim = noAnim,
+                    onClick = { showAllDetails = !showAllDetails },
+                    modifier = Modifier.testTag("pr_detail_toggle_button")
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showAllDetails,
+            enter = if (noAnim) EnterTransition.None else expandVertically(tween(200)) + fadeIn(tween(180)),
+            exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(160)) + fadeOut(tween(140))
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = {
+                        Text(
+                            text = lang.t("Cari gerakan PR...", "Search PR exercise..."),
+                            fontSize = 13.sp,
+                            color = tokens.mutedTextColor
+                        )
+                    },
+                    leadingIcon = {
+                        ThemedIcon(
+                            icon = IronPulseIcon.SEARCH,
+                            contentDescription = lang.t("Cari", "Search"),
+                            tint = tokens.palette.onSurfaceVariant,
+                            size = 18.dp
+                        )
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                ThemedIcon(
+                                    icon = IronPulseIcon.CLOSE,
+                                    contentDescription = lang.t("Hapus pencarian", "Clear search"),
+                                    tint = tokens.palette.onSurfaceVariant,
+                                    size = 16.dp
+                                )
+                            }
+                        }
+                    },
+                    shape = tokens.inputShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = tokens.accentColor,
+                        unfocusedBorderColor = tokens.subtleBorderColor,
+                        focusedContainerColor = tokens.wellBg,
+                        unfocusedContainerColor = tokens.wellBg
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp)
+                        .testTag("pr_search_input")
+                )
+
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    item(key = "pr_filter_all") {
+                        PrMuscleChip(
+                            label = lang.t("Semua", "All"),
+                            selected = selectedMuscle == null,
+                            onClick = { selectedMuscle = null },
+                            noAnim = noAnim
+                        )
+                    }
+                    items(MuscleGroup.entries, key = { it.name }) { mg ->
+                        PrMuscleChip(
+                            label = mg.label(lang),
+                            selected = selectedMuscle == mg,
+                            onClick = { selectedMuscle = if (selectedMuscle == mg) null else mg },
+                            noAnim = noAnim
+                        )
+                    }
+                }
+            }
+        }
+
+        if (visibleRecords.isEmpty()) {
+            EmptyAnalyticsNote(
+                text = if (records.isEmpty()) {
+                    lang.t(
+                        "Selesaikan set latihan untuk mulai mencatat rekor pribadi.",
+                        "Complete workout sets to start recording personal bests."
+                    )
+                } else {
+                    lang.t(
+                        "Belum ada rekor pribadi yang cocok dengan filter ini.",
+                        "No personal records match this filter yet."
+                    )
+                },
+                modifier = Modifier.padding(horizontal = 18.dp)
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(tokens.wellBg)
+            ) {
+                visibleRecords.forEachIndexed { idx, rec ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = tokens.dividerColor
+                        )
+                    }
+                    PersonalRecordRowCard(
+                        rec = rec,
+                        expanded = showAllDetails,
+                        lang = lang
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrMuscleChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    noAnim: Boolean
+) {
+    val tokens = LocalIronPulseTokens.current
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) tokens.accentColor else tokens.wellBg,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "prMuscleChipBg"
+    )
+    val fgColor by animateColorAsState(
+        targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "prMuscleChipFg"
+    )
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .tactilePress(disabledByPerf = noAnim)
+            .ironTonalControl(
+                tokens = tokens,
+                shape = tokens.buttonShape,
+                baseColor = bgColor,
+                isAccent = selected
+            )
+            .clip(tokens.buttonShape)
+            .clickable(role = Role.Tab) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+            color = fgColor
+        )
+    }
+}
+
+@Composable
+private fun PersonalRecordRowCard(
+    rec: ExercisePersonalRecord,
+    expanded: Boolean,
+    lang: AppLanguage
+) {
+    val tokens = LocalIronPulseTokens.current
+    val primaryValue = when {
+        rec.trackingMode == ExerciseTrackingMode.TIMER ->
+            GymModelHelpers.formatCompactDuration(rec.bestDurationSeconds, lang)
+        !rec.usesWeight ->
+            "${rec.bestReps} rep"
+        else ->
+            "${GymModelHelpers.formatWeight(rec.bestWeightKg)}kg × ${rec.bestWeightReps}"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .testTag("pr_card_${rec.exerciseKey}"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = formatVolumeKg(activePt.volumeKg),
+                    text = rec.name,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${rec.muscleGroup.label(lang)} · ${rec.sessionCount} ${lang.t("sesi", "sessions")}",
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 11.sp,
+                    color = tokens.mutedTextColor
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (rec.isRecentPr) {
+                    IronPulseTonalSurface(
+                        shape = RoundedCornerShape(999.dp),
+                        baseColor = tokens.accentColor.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = lang.t("Baru", "New"),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.accentTextColor,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = primaryValue,
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 14.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.accentTextColor
                 )
+            }
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(tokens.subtleChipBg)
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                when {
+                    rec.trackingMode == ExerciseTrackingMode.TIMER -> {
+                        AnalyticsMiniStat(
+                            label = lang.t("Durasi Terbaik", "Best Duration"),
+                            value = GymModelHelpers.formatCompactDuration(rec.bestDurationSeconds, lang),
+                            accent = tokens.accentTextColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
+                        AnalyticsMiniStat(
+                            label = lang.t("Tanggal", "Achieved"),
+                            value = GymModelHelpers.formatReadableDate(rec.bestDurationDateKey.ifBlank { rec.latestDateKey }, lang),
+                            accent = tokens.infoColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    !rec.usesWeight -> {
+                        AnalyticsMiniStat(
+                            label = lang.t("Rep Terbaik", "Best Reps"),
+                            value = "${rec.bestReps} rep",
+                            accent = tokens.accentTextColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
+                        AnalyticsMiniStat(
+                            label = lang.t("Tanggal", "Achieved"),
+                            value = GymModelHelpers.formatReadableDate(rec.bestRepsDateKey.ifBlank { rec.latestDateKey }, lang),
+                            accent = tokens.infoColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    else -> {
+                        AnalyticsMiniStat(
+                            label = lang.t("Beban Puncak", "Peak Load"),
+                            value = "${GymModelHelpers.formatWeight(rec.bestWeightKg)}kg×${rec.bestWeightReps}",
+                            accent = tokens.accentTextColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
+                        AnalyticsMiniStat(
+                            label = "Est. 1RM",
+                            value = "${GymModelHelpers.formatWeight(rec.bestEst1RmKg)} kg",
+                            accent = tokens.infoColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
+                        AnalyticsMiniStat(
+                            label = lang.t("Vol. Sesi", "Best Vol"),
+                            value = formatVolumeKg(rec.bestSessionVolumeKg),
+                            accent = tokens.warningColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
     }
@@ -426,6 +877,7 @@ private fun ExerciseProgressCard(
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
+    var chartExpanded by rememberSaveable { mutableStateOf(false) }
     var selectedKey by remember(options) {
         mutableStateOf(options.firstOrNull()?.exerciseKey.orEmpty())
     }
@@ -441,304 +893,14 @@ private fun ExerciseProgressCard(
         mutableIntStateOf((points.size - 1).coerceAtLeast(0))
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .ironGlassSurface(tokens)
-            .padding(18.dp)
-            .testTag("exercise_progress_card"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = lang.t("PROGRES KEKUATAN", "STRENGTH PROGRESSION"),
-                fontFamily = tokens.fontPack.monoFont,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.9.sp,
-                color = tokens.infoColor
-            )
-            Text(
-                text = lang.t("Progres Kekuatan per Gerakan", "Strength Progress by Exercise"),
-                fontFamily = tokens.fontPack.displayFont,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = tokens.palette.onSurface
-            )
-        }
-
-        if (options.isEmpty()) {
-            EmptyAnalyticsNote(
-                text = lang.t(
-                    "Selesaikan minimal satu set latihan untuk melihat grafik progres gerakan.",
-                    "Complete at least one workout set to unlock per-exercise progress charts."
-                )
-            )
+    val lineReveal = remember { Animatable(if (noAnim) 1f else 0f) }
+    LaunchedEffect(chartExpanded, points, metric, noAnim) {
+        if (!chartExpanded) return@LaunchedEffect
+        if (noAnim) {
+            lineReveal.snapTo(1f)
         } else {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 2.dp)
-            ) {
-                items(options, key = { it.exerciseKey }) { opt ->
-                    val isSelected = opt.exerciseKey == selectedOption?.exerciseKey
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .tactilePress(disabledByPerf = noAnim)
-                            .ironTonalControl(
-                                tokens = tokens,
-                                shape = tokens.buttonShape,
-                                baseColor = if (isSelected) tokens.accentColor else tokens.wellBg,
-                                isAccent = isSelected
-                            )
-                            .clip(tokens.buttonShape)
-                            .clickable(role = Role.Tab) { selectedKey = opt.exerciseKey }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("exercise_progress_chip_${opt.exerciseKey}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "${opt.name} (${opt.sessionCount})",
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            if (selectedOption != null && selectedOption.trackingMode == ExerciseTrackingMode.REPS && selectedOption.usesWeight) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        StrengthChartMetric.EST_1RM to lang.t("Est. 1RM (Epley)", "Est. 1RM (Epley)"),
-                        StrengthChartMetric.MAX_WEIGHT to lang.t("Beban Puncak", "Peak Load")
-                    ).forEach { (m, title) ->
-                        val active = metric == m
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .tactilePress(disabledByPerf = noAnim)
-                                .ironTonalControl(
-                                    tokens = tokens,
-                                    shape = RoundedCornerShape(10.dp),
-                                    baseColor = if (active) tokens.infoColor.copy(alpha = 0.18f) else tokens.wellBg,
-                                    isAccent = active
-                                )
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(role = Role.Tab) { metric = m }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = title,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (active) tokens.infoColor else tokens.palette.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (points.isEmpty()) {
-                EmptyAnalyticsNote(
-                    text = lang.t(
-                        "Belum ada sesi untuk gerakan ini pada rentang waktu yang dipilih.",
-                        "No sessions found for this exercise in the selected time range."
-                    )
-                )
-            } else {
-                val safeIdx = selectedPointIdx.coerceIn(0, points.lastIndex)
-                val isTimer = selectedOption?.trackingMode == ExerciseTrackingMode.TIMER
-                val usesWeight = selectedOption?.usesWeight == true
-
-                fun extractValue(pt: ExerciseProgressPoint): Double = when {
-                    isTimer -> pt.maxDurationSeconds.toDouble()
-                    !usesWeight -> pt.maxReps.toDouble()
-                    metric == StrengthChartMetric.EST_1RM -> pt.est1RmKg
-                    else -> pt.maxWeightKg
-                }
-
-                val values = points.map(::extractValue)
-                val minV = (values.minOrNull() ?: 0.0)
-                val maxV = (values.maxOrNull() ?: 1.0)
-                val span = (maxV - minV).coerceAtLeast(1.0)
-                val lineColor = tokens.infoColor
-                val dotAccent = tokens.accentColor
-                val gridColor = tokens.dividerColor
-
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(156.dp)
-                        .pointerInput(points) {
-                            detectTapGestures { offset ->
-                                if (points.size > 1 && size.width > 0) {
-                                    val padX = 16.dp.toPx()
-                                    val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
-                                    val ratio = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
-                                    selectedPointIdx = (ratio * points.lastIndex).roundToInt()
-                                        .coerceIn(0, points.lastIndex)
-                                } else {
-                                    selectedPointIdx = 0
-                                }
-                            }
-                        }
-                        .testTag("exercise_progress_chart")
-                ) {
-                    val padX = 14.dp.toPx()
-                    val topPad = 14.dp.toPx()
-                    val bottomPad = 14.dp.toPx()
-                    val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
-                    val usableH = (size.height - topPad - bottomPad).coerceAtLeast(12f)
-
-                    for (g in 0..2) {
-                        val y = topPad + usableH * (g / 2f)
-                        drawLine(gridColor, Offset(padX, y), Offset(size.width - padX, y), strokeWidth = 1.dp.toPx())
-                    }
-
-                    val coords = points.mapIndexed { idx, pt ->
-                        val x = if (points.size == 1) size.width * 0.5f else padX + usableW * (idx.toFloat() / points.lastIndex)
-                        val norm = ((extractValue(pt) - minV) / span).toFloat().coerceIn(0f, 1f)
-                        val y = topPad + usableH * (1f - norm)
-                        Offset(x, y)
-                    }
-
-                    if (coords.size >= 2) {
-                        val linePath = Path().apply {
-                            coords.forEachIndexed { idx, c ->
-                                if (idx == 0) moveTo(c.x, c.y) else lineTo(c.x, c.y)
-                            }
-                        }
-                        val fillPath = Path().apply {
-                            addPath(linePath)
-                            lineTo(coords.last().x, topPad + usableH)
-                            lineTo(coords.first().x, topPad + usableH)
-                            close()
-                        }
-                        drawPath(
-                            path = fillPath,
-                            brush = Brush.verticalGradient(
-                                listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.02f)),
-                                startY = topPad,
-                                endY = topPad + usableH
-                            )
-                        )
-                        drawPath(
-                            path = linePath,
-                            color = lineColor,
-                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
-
-                    coords.forEachIndexed { idx, c ->
-                        val isSel = idx == safeIdx
-                        drawCircle(
-                            color = if (isSel) dotAccent else lineColor,
-                            radius = if (isSel) 6.dp.toPx() else 4.dp.toPx(),
-                            center = c
-                        )
-                        if (isSel) {
-                            drawCircle(
-                                color = dotAccent.copy(alpha = 0.28f),
-                                radius = 11.dp.toPx(),
-                                center = c
-                            )
-                        }
-                    }
-                }
-
-                // Selected point readout + recent session logs
-                val pt = points[safeIdx]
-                val primaryReadout = when {
-                    isTimer -> GymModelHelpers.formatCompactDuration(pt.maxDurationSeconds, lang)
-                    !usesWeight -> "${pt.maxReps} rep"
-                    metric == StrengthChartMetric.EST_1RM -> "${GymModelHelpers.formatWeight(pt.est1RmKg)} kg (1RM)"
-                    else -> "${GymModelHelpers.formatWeight(pt.maxWeightKg)} kg × ${pt.maxReps}"
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .ironTonalControl(
-                            tokens = tokens,
-                            shape = RoundedCornerShape(14.dp),
-                            baseColor = tokens.wellBg,
-                            isAccent = false
-                        )
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = GymModelHelpers.formatReadableDate(pt.dateKey, lang),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = tokens.palette.onSurfaceVariant
-                    )
-                    Text(
-                        text = primaryReadout,
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.infoColor
-                    )
-                }
-
-                HorizontalDivider(color = tokens.dividerColor)
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    points.asReversed().take(5).forEach { rowPt ->
-                        val rightText = when {
-                            isTimer -> GymModelHelpers.formatCompactDuration(rowPt.maxDurationSeconds, lang)
-                            !usesWeight -> "${rowPt.maxReps} rep"
-                            else -> "${GymModelHelpers.formatWeight(rowPt.maxWeightKg)}kg×${rowPt.maxReps} · 1RM ${GymModelHelpers.formatWeight(rowPt.est1RmKg)}kg"
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = GymModelHelpers.formatReadableDate(rowPt.dateKey, lang),
-                                fontSize = 11.5.sp,
-                                color = tokens.palette.onSurfaceVariant
-                            )
-                            Text(
-                                text = rightText,
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tokens.palette.onSurface
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PersonalRecordsCard(
-    records: List<ExercisePersonalRecord>,
-    lang: AppLanguage,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalIronPulseTokens.current
-    val noAnim = tokens.performance.noAnimations
-    var query by remember { mutableStateOf("") }
-    var selectedMuscle by remember { mutableStateOf<MuscleGroup?>(null) }
-
-    val filtered = remember(records, query, selectedMuscle) {
-        val q = query.trim().lowercase(Locale.ROOT)
-        records.filter { rec ->
-            (selectedMuscle == null || rec.muscleGroup == selectedMuscle) &&
-                (q.isEmpty() || rec.name.lowercase(Locale.ROOT).contains(q) ||
-                    rec.muscleGroup.label(lang).lowercase(Locale.ROOT).contains(q))
+            lineReveal.snapTo(0f)
+            lineReveal.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
         }
     }
 
@@ -746,303 +908,401 @@ private fun PersonalRecordsCard(
         modifier = modifier
             .fillMaxWidth()
             .ironGlassSurface(tokens)
-            .padding(18.dp)
-            .testTag("pr_hall_of_fame_card"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
+            .padding(vertical = 16.dp)
+            .testTag("exercise_progress_card"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemedIcon(
-                    icon = IronPulseIcon.SPARKLE,
-                    contentDescription = null,
-                    tint = tokens.accentColor,
-                    size = 20.dp,
-                    filledBadge = true
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = lang.t("REKOR PRIBADI", "PERSONAL BESTS"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.9.sp,
-                        color = tokens.accentTextColor
-                    )
-                    Text(
-                        text = lang.t("Hall of Fame Rekor Pribadi", "Personal Records Hall of Fame"),
-                        fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.palette.onSurface
-                    )
-                    Text(
-                        text = lang.t(
-                            "${records.size} gerakan tercatat · Urut rekor terbaik",
-                            "${records.size} tracked movements · Ranked by best PR"
-                        ),
-                        fontFamily = tokens.fontPack.bodyFont,
-                        fontSize = 11.5.sp,
-                        color = tokens.palette.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            singleLine = true,
-            placeholder = {
-                Text(
-                    text = lang.t("Cari gerakan PR...", "Search PR exercise..."),
-                    fontSize = 13.sp,
-                    color = tokens.mutedTextColor
-                )
-            },
-            leadingIcon = {
-                ThemedIcon(
-                    icon = IronPulseIcon.SEARCH,
-                    contentDescription = lang.t("Cari", "Search"),
-                    tint = tokens.palette.onSurfaceVariant,
-                    size = 18.dp
-                )
-            },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }) {
-                        ThemedIcon(
-                            icon = IronPulseIcon.CLOSE,
-                            contentDescription = lang.t("Hapus pencarian", "Clear search"),
-                            tint = tokens.palette.onSurfaceVariant,
-                            size = 16.dp
-                        )
-                    }
-                }
-            },
-            shape = tokens.inputShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = tokens.accentColor,
-                unfocusedBorderColor = tokens.subtleBorderColor,
-                focusedContainerColor = tokens.wellBg,
-                unfocusedContainerColor = tokens.wellBg
-            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("pr_search_input")
-        )
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item(key = "pr_filter_all") {
-                PrMuscleChip(
-                    label = lang.t("Semua", "All"),
-                    selected = selectedMuscle == null,
-                    onClick = { selectedMuscle = null },
-                    noAnim = noAnim
-                )
-            }
-            items(MuscleGroup.entries, key = { it.name }) { mg ->
-                PrMuscleChip(
-                    label = mg.label(lang),
-                    selected = selectedMuscle == mg,
-                    onClick = { selectedMuscle = if (selectedMuscle == mg) null else mg },
-                    noAnim = noAnim
-                )
-            }
-        }
-
-        if (filtered.isEmpty()) {
-            EmptyAnalyticsNote(
-                text = lang.t(
-                    "Belum ada rekor pribadi yang cocok dengan filter ini.",
-                    "No personal records match this filter yet."
-                )
-            )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(tokens.wellBg)
-            ) {
-                filtered.forEachIndexed { idx, rec ->
-                    if (idx > 0) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            color = tokens.dividerColor
-                        )
-                    }
-                    PersonalRecordRowCard(rec = rec, lang = lang)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PrMuscleChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    noAnim: Boolean
-) {
-    val tokens = LocalIronPulseTokens.current
-    Box(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .tactilePress(disabledByPerf = noAnim)
-            .ironTonalControl(
-                tokens = tokens,
-                shape = tokens.buttonShape,
-                baseColor = if (selected) tokens.accentColor else tokens.wellBg,
-                isAccent = selected
-            )
-            .clip(tokens.buttonShape)
-            .clickable(role = Role.Tab) { onClick() }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontSize = 11.5.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-            color = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun PersonalRecordRowCard(
-    rec: ExercisePersonalRecord,
-    lang: AppLanguage
-) {
-    val tokens = LocalIronPulseTokens.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 13.dp)
-            .testTag("pr_card_${rec.exerciseKey}"),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
+                .padding(horizontal = 18.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = rec.name,
+                    text = lang.t("Progres per Gerakan", "Progress by Exercise"),
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 15.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = tokens.palette.onSurface,
+                    color = tokens.palette.onSurface
+                )
+                val latestSummary = remember(selectedOption, points, lang) {
+                    val opt = selectedOption
+                    val last = points.lastOrNull()
+                    when {
+                        opt == null -> lang.t("Belum ada gerakan tercatat", "No exercises logged yet")
+                        last == null -> "${opt.name} · ${opt.sessionCount} ${lang.t("sesi", "sessions")}"
+                        opt.trackingMode == ExerciseTrackingMode.TIMER ->
+                            "${opt.name} · ${GymModelHelpers.formatCompactDuration(last.maxDurationSeconds, lang)}"
+                        !opt.usesWeight ->
+                            "${opt.name} · ${last.maxReps} rep"
+                        else ->
+                            "${opt.name} · 1RM ${GymModelHelpers.formatWeight(last.est1RmKg)} kg"
+                    }
+                }
+                Text(
+                    text = latestSummary,
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 11.5.sp,
+                    color = tokens.mutedTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "${rec.muscleGroup.label(lang)} · ${rec.sessionCount} ${lang.t("sesi", "sessions")}",
-                    fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 11.5.sp,
-                    color = tokens.palette.onSurfaceVariant
+            }
+
+            if (options.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                StatsDetailTogglePill(
+                    label = if (chartExpanded) lang.t("Tutup Grafik", "Hide Chart") else lang.t("Lihat Grafik", "View Chart"),
+                    expanded = chartExpanded,
+                    noAnim = noAnim,
+                    onClick = { chartExpanded = !chartExpanded },
+                    modifier = Modifier.testTag("exercise_progress_toggle_button")
                 )
             }
-            if (rec.isRecentPr) {
-                IronPulseTonalSurface(
-                    shape = RoundedCornerShape(999.dp),
-                    baseColor = tokens.accentColor.copy(alpha = 0.20f),
-                    border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.55f))
+        }
+
+        AnimatedVisibility(
+            visible = chartExpanded && options.isNotEmpty(),
+            enter = if (noAnim) EnterTransition.None else expandVertically(tween(220)) + fadeIn(tween(180)),
+            exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(170)) + fadeOut(tween(140))
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)
                 ) {
+                    items(options, key = { it.exerciseKey }) { opt ->
+                        val isSelected = opt.exerciseKey == selectedOption?.exerciseKey
+                        val chipBg by animateColorAsState(
+                            targetValue = if (isSelected) tokens.accentColor else tokens.wellBg,
+                            animationSpec = tween(if (noAnim) 0 else 180),
+                            label = "exChipBg"
+                        )
+                        val chipFg by animateColorAsState(
+                            targetValue = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface,
+                            animationSpec = tween(if (noAnim) 0 else 180),
+                            label = "exChipFg"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .tactilePress(disabledByPerf = noAnim)
+                                .ironTonalControl(
+                                    tokens = tokens,
+                                    shape = tokens.buttonShape,
+                                    baseColor = chipBg,
+                                    isAccent = isSelected
+                                )
+                                .clip(tokens.buttonShape)
+                                .clickable(role = Role.Tab) { selectedKey = opt.exerciseKey }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .testTag("exercise_progress_chip_${opt.exerciseKey}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${opt.name} (${opt.sessionCount})",
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = chipFg,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                if (selectedOption != null && selectedOption.trackingMode == ExerciseTrackingMode.REPS && selectedOption.usesWeight) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ThemedIcon(
-                            icon = IronPulseIcon.SPARKLE,
-                            contentDescription = null,
-                            tint = tokens.accentTextColor,
-                            size = 12.dp
+                        listOf(
+                            StrengthChartMetric.EST_1RM to lang.t("Est. 1RM", "Est. 1RM"),
+                            StrengthChartMetric.MAX_WEIGHT to lang.t("Beban Puncak", "Peak Load")
+                        ).forEach { (m, title) ->
+                            val active = metric == m
+                            val metricBg by animateColorAsState(
+                                targetValue = if (active) tokens.infoColor.copy(alpha = 0.18f) else tokens.wellBg,
+                                animationSpec = tween(if (noAnim) 0 else 180),
+                                label = "metricBg"
+                            )
+                            val metricFg by animateColorAsState(
+                                targetValue = if (active) tokens.infoColor else tokens.palette.onSurfaceVariant,
+                                animationSpec = tween(if (noAnim) 0 else 180),
+                                label = "metricFg"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .tactilePress(disabledByPerf = noAnim)
+                                    .ironTonalControl(
+                                        tokens = tokens,
+                                        shape = RoundedCornerShape(10.dp),
+                                        baseColor = metricBg,
+                                        isAccent = active
+                                    )
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(role = Role.Tab) { metric = m }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = title,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
+                                    color = metricFg,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (points.isEmpty()) {
+                    EmptyAnalyticsNote(
+                        text = lang.t(
+                            "Belum ada sesi untuk gerakan ini pada rentang waktu yang dipilih.",
+                            "No sessions found for this exercise in the selected time range."
+                        ),
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+                } else {
+                    val safeIdx = selectedPointIdx.coerceIn(0, points.lastIndex)
+                    val isTimer = selectedOption?.trackingMode == ExerciseTrackingMode.TIMER
+                    val usesWeight = selectedOption?.usesWeight == true
+
+                    fun extractValue(pt: ExerciseProgressPoint): Double = when {
+                        isTimer -> pt.maxDurationSeconds.toDouble()
+                        !usesWeight -> pt.maxReps.toDouble()
+                        metric == StrengthChartMetric.EST_1RM -> pt.est1RmKg
+                        else -> pt.maxWeightKg
+                    }
+
+                    val values = points.map(::extractValue)
+                    val minV = (values.minOrNull() ?: 0.0)
+                    val maxV = (values.maxOrNull() ?: 1.0)
+                    val span = (maxV - minV).coerceAtLeast(1.0)
+                    val lineColor = tokens.infoColor
+                    val dotAccent = tokens.accentColor
+                    val gridColor = tokens.dividerColor
+                    val reveal = lineReveal.value
+
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp)
+                            .height(148.dp)
+                            .pointerInput(points) {
+                                detectTapGestures { offset ->
+                                    if (points.size > 1 && size.width > 0) {
+                                        val padX = 16.dp.toPx()
+                                        val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+                                        val ratio = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
+                                        selectedPointIdx = (ratio * points.lastIndex).roundToInt()
+                                            .coerceIn(0, points.lastIndex)
+                                    } else {
+                                        selectedPointIdx = 0
+                                    }
+                                }
+                            }
+                            .testTag("exercise_progress_chart")
+                    ) {
+                        val padX = 14.dp.toPx()
+                        val topPad = 14.dp.toPx()
+                        val bottomPad = 14.dp.toPx()
+                        val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+                        val usableH = (size.height - topPad - bottomPad).coerceAtLeast(12f)
+
+                        for (g in 0..2) {
+                            val y = topPad + usableH * (g / 2f)
+                            drawLine(gridColor, Offset(padX, y), Offset(size.width - padX, y), strokeWidth = 1.dp.toPx())
+                        }
+
+                        val coords = points.mapIndexed { idx, pt ->
+                            val x = if (points.size == 1) size.width * 0.5f else padX + usableW * (idx.toFloat() / points.lastIndex)
+                            val norm = ((extractValue(pt) - minV) / span).toFloat().coerceIn(0f, 1f)
+                            val y = topPad + usableH * (1f - norm)
+                            Offset(x, y)
+                        }
+
+                        clipRect(right = size.width * reveal.coerceIn(0.05f, 1f)) {
+                            if (coords.size >= 2) {
+                                val linePath = Path().apply {
+                                    coords.forEachIndexed { idx, c ->
+                                        if (idx == 0) moveTo(c.x, c.y) else lineTo(c.x, c.y)
+                                    }
+                                }
+                                val fillPath = Path().apply {
+                                    addPath(linePath)
+                                    lineTo(coords.last().x, topPad + usableH)
+                                    lineTo(coords.first().x, topPad + usableH)
+                                    close()
+                                }
+                                drawPath(
+                                    path = fillPath,
+                                    brush = Brush.verticalGradient(
+                                        listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.02f)),
+                                        startY = topPad,
+                                        endY = topPad + usableH
+                                    )
+                                )
+                                drawPath(
+                                    path = linePath,
+                                    color = lineColor,
+                                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                            }
+
+                            coords.forEachIndexed { idx, c ->
+                                val isSel = idx == safeIdx
+                                drawCircle(
+                                    color = if (isSel) dotAccent else lineColor,
+                                    radius = if (isSel) 6.dp.toPx() else 4.dp.toPx(),
+                                    center = c
+                                )
+                                if (isSel) {
+                                    drawCircle(
+                                        color = dotAccent.copy(alpha = 0.28f),
+                                        radius = 11.dp.toPx(),
+                                        center = c
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val pt = points[safeIdx]
+                    val primaryReadout = when {
+                        isTimer -> GymModelHelpers.formatCompactDuration(pt.maxDurationSeconds, lang)
+                        !usesWeight -> "${pt.maxReps} rep"
+                        metric == StrengthChartMetric.EST_1RM -> "${GymModelHelpers.formatWeight(pt.est1RmKg)} kg (1RM)"
+                        else -> "${GymModelHelpers.formatWeight(pt.maxWeightKg)} kg × ${pt.maxReps}"
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp)
+                            .ironTonalControl(
+                                tokens = tokens,
+                                shape = RoundedCornerShape(12.dp),
+                                baseColor = tokens.wellBg,
+                                isAccent = false
+                            )
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = GymModelHelpers.formatReadableDate(pt.dateKey, lang),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurfaceVariant
                         )
                         Text(
-                            text = lang.t("PR Baru!", "New PR!"),
-                            fontSize = 10.5.sp,
+                            text = primaryReadout,
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = tokens.accentTextColor
+                            color = tokens.infoColor
                         )
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        points.asReversed().take(5).forEach { rowPt ->
+                            val rightText = when {
+                                isTimer -> GymModelHelpers.formatCompactDuration(rowPt.maxDurationSeconds, lang)
+                                !usesWeight -> "${rowPt.maxReps} rep"
+                                else -> "${GymModelHelpers.formatWeight(rowPt.maxWeightKg)}kg×${rowPt.maxReps} · 1RM ${GymModelHelpers.formatWeight(rowPt.est1RmKg)}kg"
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = GymModelHelpers.formatReadableDate(rowPt.dateKey, lang),
+                                    fontSize = 11.5.sp,
+                                    color = tokens.palette.onSurfaceVariant
+                                )
+                                Text(
+                                    text = rightText,
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.palette.onSurface
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(tokens.subtleChipBg)
-                .padding(vertical = 8.dp, horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            when {
-                rec.trackingMode == ExerciseTrackingMode.TIMER -> {
-                    AnalyticsMiniStat(
-                        label = lang.t("Durasi Terbaik", "Best Duration"),
-                        value = GymModelHelpers.formatCompactDuration(rec.bestDurationSeconds, lang),
-                        accent = tokens.accentTextColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
-                    AnalyticsMiniStat(
-                        label = lang.t("Tanggal", "Achieved"),
-                        value = GymModelHelpers.formatReadableDate(rec.bestDurationDateKey.ifBlank { rec.latestDateKey }, lang),
-                        accent = tokens.infoColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                !rec.usesWeight -> {
-                    AnalyticsMiniStat(
-                        label = lang.t("Rep Terbaik", "Best Reps"),
-                        value = "${rec.bestReps} rep",
-                        accent = tokens.accentTextColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
-                    AnalyticsMiniStat(
-                        label = lang.t("Tanggal", "Achieved"),
-                        value = GymModelHelpers.formatReadableDate(rec.bestRepsDateKey.ifBlank { rec.latestDateKey }, lang),
-                        accent = tokens.infoColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                else -> {
-                    AnalyticsMiniStat(
-                        label = lang.t("Beban Puncak", "Peak Load"),
-                        value = "${GymModelHelpers.formatWeight(rec.bestWeightKg)}kg×${rec.bestWeightReps}",
-                        accent = tokens.accentTextColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
-                    AnalyticsMiniStat(
-                        label = "Est. 1RM",
-                        value = "${GymModelHelpers.formatWeight(rec.bestEst1RmKg)} kg",
-                        accent = tokens.infoColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
-                    AnalyticsMiniStat(
-                        label = lang.t("Vol. Sesi", "Best Vol"),
-                        value = formatVolumeKg(rec.bestSessionVolumeKg),
-                        accent = tokens.warningColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
+@Composable
+internal fun StatsDetailTogglePill(
+    label: String,
+    expanded: Boolean,
+    noAnim: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "detailChevronRot"
+    )
+    val bg by animateColorAsState(
+        targetValue = if (expanded) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "detailPillBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (expanded) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
+        animationSpec = tween(if (noAnim) 0 else 180),
+        label = "detailPillFg"
+    )
+
+    Row(
+        modifier = modifier
+            .heightIn(min = 38.dp)
+            .tactilePress(disabledByPerf = noAnim)
+            .ironTonalControl(
+                tokens = tokens,
+                shape = RoundedCornerShape(999.dp),
+                baseColor = bg,
+                isAccent = expanded
+            )
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = 11.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+            maxLines = 1
+        )
+        ThemedIcon(
+            icon = IronPulseIcon.CHEVRON_RIGHT,
+            contentDescription = null,
+            tint = fg,
+            size = 14.dp,
+            modifier = Modifier.graphicsLayer { rotationZ = rotation }
+        )
     }
 }
 
@@ -1070,7 +1330,7 @@ internal fun AnalyticsMiniStat(
         Text(
             text = value,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 13.5.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.ExtraBold,
             color = accent,
             maxLines = 1,
@@ -1080,10 +1340,13 @@ internal fun AnalyticsMiniStat(
 }
 
 @Composable
-internal fun EmptyAnalyticsNote(text: String) {
+internal fun EmptyAnalyticsNote(
+    text: String,
+    modifier: Modifier = Modifier
+) {
     val tokens = LocalIronPulseTokens.current
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .ironTonalControl(
                 tokens = tokens,

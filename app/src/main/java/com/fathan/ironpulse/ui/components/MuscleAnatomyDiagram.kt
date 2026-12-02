@@ -883,6 +883,7 @@ fun ExerciseAnatomyDetailDialog(
                 .padding(horizontal = 16.dp, vertical = 20.dp)
                 .fillMaxWidth()
                 .heightIn(max = 740.dp)
+                .fluidModalEntrance(disabledByPerf = tokens.performance.noAnimations)
                 .ironGlassSurface(tokens)
                 .verticalScroll(rememberScrollState())
                 .padding(18.dp)
