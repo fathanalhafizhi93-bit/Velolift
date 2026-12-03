@@ -284,6 +284,42 @@ fun resolveMascotOrbPalette(
             cardAccent = Color(0xFFA5B4FC)
         )
     }
+
+    UiTheme.GTA_VI -> when (phase) {
+        DayTimePhase.MORNING -> MascotOrbPalette(
+            coreStart = Color(0xFF4A186B),
+            coreMid = Color(0xFF280D47),
+            coreEnd = Color(0xFF120624),
+            lowerBounce = Color(0x78FFB84D),
+            haloPrimary = Color(0xFFFFB84D),
+            haloSecondary = Color(0xFFFF5E99),
+            borderColor = Color(0xFFFFB84D),
+            expressionAccent = Color(0xFFFFD166),
+            cardAccent = Color(0xFFFFB84D)
+        )
+        DayTimePhase.AFTERNOON -> MascotOrbPalette(
+            coreStart = Color(0xFF2D1260),
+            coreMid = Color(0xFF170B3D),
+            coreEnd = Color(0xFF0A0520),
+            lowerBounce = Color(0x7800E5FF),
+            haloPrimary = Color(0xFF00E5FF),
+            haloSecondary = Color(0xFFFF3B9A),
+            borderColor = Color(0xFF00E5FF),
+            expressionAccent = Color(0xFF67E8F9),
+            cardAccent = Color(0xFF00E5FF)
+        )
+        DayTimePhase.NIGHT -> MascotOrbPalette(
+            coreStart = Color(0xFF3D1366),
+            coreMid = Color(0xFF1A0938),
+            coreEnd = Color(0xFF090316),
+            lowerBounce = Color(0x7000E5FF),
+            haloPrimary = Color(0xFFFF3B9A),
+            haloSecondary = Color(0xFF00E5FF),
+            borderColor = Color(0xFFFF3B9A),
+            expressionAccent = Color(0xFF00E5FF),
+            cardAccent = Color(0xFFFF6EC7)
+        )
+    }
 }
 
 @Composable
@@ -441,21 +477,22 @@ fun MascotOrbFace(
             reactionRingProgress.snapTo(0f)
             return@LaunchedEffect
         }
-        val intense = eyeState.reactionKind == MascotReaction.COMBO_EXCITED
-        val wide = if (intense) 1.15f else 1.10f
-        val flat = if (intense) 0.87f else 0.91f
+        val intense = eyeState.reactionKind == MascotReaction.COMBO_EXCITED ||
+            eyeState.reactionKind == MascotReaction.PR_IMPRESSED
+        val wide = if (intense) 1.18f else 1.13f
+        val flat = if (intense) 0.84f else 0.89f
         launch {
             squashX.snapTo(wide)
-            squashX.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 460f))
+            squashX.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 440f))
         }
         launch {
             squashY.snapTo(flat)
-            squashY.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 460f))
+            squashY.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 440f))
         }
         if (!noGlow) {
             launch {
                 reactionRingProgress.snapTo(0f)
-                reactionRingProgress.animateTo(1f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
+                reactionRingProgress.animateTo(1f, tween(durationMillis = 380, easing = FastOutSlowInEasing))
                 reactionRingProgress.snapTo(0f)
             }
         } else {
@@ -757,6 +794,41 @@ fun MascotOrbFace(
                         style = Stroke(sw)
                     )
                 }
+                UiTheme.GTA_VI -> {
+                    if (!noGlow) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0x52FF3B9A),
+                                    Color(0x2E00E5FF),
+                                    Color.Transparent
+                                ),
+                                center = Offset(cx, cy),
+                                radius = haloR
+                            ),
+                            radius = haloR,
+                            center = Offset(cx, cy)
+                        )
+                    }
+                    drawArc(
+                        color = Color(0xFFFF3B9A).copy(alpha = 0.88f),
+                        startAngle = -20f,
+                        sweepAngle = 140f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
+                        size = Size(r * 1.94f, r * 1.94f),
+                        style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = Color(0xFF00E5FF).copy(alpha = 0.88f),
+                        startAngle = 160f,
+                        sweepAngle = 140f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
+                        size = Size(r * 1.94f, r * 1.94f),
+                        style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
+                    )
+                }
             }
             val rp = reactionRingProgress.value
             if (!noGlow && rp > 0.005f && rp < 0.995f) {
@@ -910,6 +982,30 @@ fun MascotOrbFace(
                                     colors = listOf(orbPalette.lowerBounce, Color.Transparent),
                                     center = Offset(cx * 1.04f, cy * 1.56f),
                                     radius = r * 0.88f
+                                ),
+                                radius = r,
+                                center = Offset(cx, cy)
+                            )
+                        }
+                        UiTheme.GTA_VI -> {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to orbPalette.coreStart,
+                                        0.56f to orbPalette.coreMid,
+                                        1.0f to orbPalette.coreEnd
+                                    ),
+                                    center = Offset(cx * 0.78f, cy * 0.66f),
+                                    radius = r * 1.18f
+                                ),
+                                radius = r,
+                                center = Offset(cx, cy)
+                            )
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(orbPalette.lowerBounce, Color.Transparent),
+                                    center = Offset(cx * 1.06f, cy * 1.55f),
+                                    radius = r * 0.92f
                                 ),
                                 radius = r,
                                 center = Offset(cx, cy)
@@ -1690,6 +1786,7 @@ fun MascotOrbFace(
                     UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.36f else 0.48f
                     UiTheme.MATERIAL_YOU -> 0.20f
                     UiTheme.AMOLED_STEALTH -> 0.14f
+                    UiTheme.GTA_VI -> 0.28f
                 }
                 // Upper curved glass crescent highlight
                 drawOval(

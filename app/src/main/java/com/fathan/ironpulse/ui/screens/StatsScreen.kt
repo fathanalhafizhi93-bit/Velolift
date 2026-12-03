@@ -50,8 +50,10 @@ import com.fathan.ironpulse.model.StatsViewMode
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.ThemedIcon
+import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
+import com.fathan.ironpulse.ui.components.tutorialSpotlightTarget
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
@@ -106,7 +108,9 @@ fun StatsScreen(
                     selectedMode = statsMode,
                     onSelectMode = { statsMode = it },
                     lang = lang,
-                    modifier = Modifier.staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
+                    modifier = Modifier
+                        .tutorialSpotlightTarget(TutorialSpotlightTarget.STATS_HEADER)
+                        .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
                 )
             }
 

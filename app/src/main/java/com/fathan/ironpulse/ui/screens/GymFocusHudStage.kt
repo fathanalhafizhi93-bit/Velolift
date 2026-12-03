@@ -290,6 +290,29 @@ fun GymFocusHudStage(
                 }
             }
 
+            // Smooth spring completion progress bar for active exercise sets
+            val targetSetFraction = if (entry.sets.isEmpty()) 0f else (doneCount.toFloat() / entry.sets.size.toFloat()).coerceIn(0f, 1f)
+            val animSetFraction by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = targetSetFraction,
+                animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.72f, stiffness = 460f),
+                label = "hudSetProgress"
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(tokens.wellBg.copy(alpha = 0.85f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animSetFraction.coerceAtLeast(0.02f))
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (allDone) doneGreen else tokens.accentColor)
+                )
+            }
+
             // Merged compact summary strip + form cue toggle
             Row(
                 modifier = Modifier
@@ -400,6 +423,12 @@ fun GymFocusHudStage(
                         label = "hudSetPillFg"
                     )
 
+                    val pillPopScale by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (isSelected) 1.04f else 1f,
+                        animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.56f, stiffness = 580f),
+                        label = "hudSetPillScale"
+                    )
+
                     IronPulseTonalSurface(
                         onClick = {
                             selectedSetNumber = s.setNumber
@@ -421,6 +450,10 @@ fun GymFocusHudStage(
                         ),
                         modifier = Modifier
                             .height(48.dp)
+                            .graphicsLayer {
+                                scaleX = pillPopScale
+                                scaleY = pillPopScale
+                            }
                             .then(if (noAnim) Modifier else Modifier.animateItem())
                             .testTag("hud_set_pill_${s.setNumber}")
                     ) {

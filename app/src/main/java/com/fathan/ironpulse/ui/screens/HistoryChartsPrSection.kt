@@ -350,6 +350,12 @@ private fun VolumeTrendCard(
             val gridColor = tokens.dividerColor
             val reveal = chartReveal.value
 
+            val animSelIdx by animateFloatAsState(
+                targetValue = safeIdx.toFloat(),
+                animationSpec = tween(if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
+                label = "volBarCrosshair"
+            )
+
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -398,10 +404,22 @@ private fun VolumeTrendCard(
                 val slotW = usableW / points.size.coerceAtLeast(1)
                 val barW = (slotW * 0.56f).coerceIn(8.dp.toPx(), 26.dp.toPx())
 
+                val glideCenterX = sidePad + slotW * animSelIdx + slotW * 0.5f
+                drawLine(
+                    color = accent.copy(alpha = 0.28f * reveal),
+                    start = Offset(glideCenterX, topPad),
+                    end = Offset(glideCenterX, topPad + usableH),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))
+                )
+
+                val nBars = points.size.coerceAtLeast(1)
                 points.forEachIndexed { i, pt ->
+                    val staggerDelay = if (nBars <= 1) 0f else (i.toFloat() / (nBars - 1)) * 0.35f
+                    val barReveal = if (noAnim || reveal >= 0.999f) 1f else ((reveal - staggerDelay) / (1f - staggerDelay)).coerceIn(0f, 1f)
                     val ratio = (pt.volumeKg / maxVal).toFloat().coerceIn(0f, 1f)
                     val targetBarH = (usableH * ratio).coerceAtLeast(if (pt.volumeKg > 0.0) 6.dp.toPx() else 2.dp.toPx())
-                    val barH = (targetBarH * reveal).coerceAtLeast(2.dp.toPx())
+                    val barH = (targetBarH * barReveal).coerceAtLeast(2.dp.toPx())
                     val left = sidePad + slotW * i + (slotW - barW) * 0.5f
                     val top = topPad + usableH - barH
                     val isSel = i == safeIdx
@@ -420,8 +438,8 @@ private fun VolumeTrendCard(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colorStops = arrayOf(
-                                    0.0f to accent.copy(alpha = 0.28f * reveal),
-                                    0.55f to accent.copy(alpha = 0.10f * reveal),
+                                    0.0f to accent.copy(alpha = 0.28f * barReveal),
+                                    0.55f to accent.copy(alpha = 0.10f * barReveal),
                                     1.0f to Color.Transparent
                                 ),
                                 center = glowCenter,
@@ -446,7 +464,7 @@ private fun VolumeTrendCard(
                     )
                     if (isSel) {
                         drawRoundRect(
-                            color = Color.White.copy(alpha = 0.38f * reveal),
+                            color = Color.White.copy(alpha = 0.38f * barReveal),
                             topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
                             size = Size((barW - 2.dp.toPx()).coerceAtLeast(2f), 2.5.dp.toPx().coerceAtMost(barH)),
                             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -1172,6 +1190,12 @@ private fun ExerciseProgressCard(
                     val gridColor = tokens.dividerColor
                     val reveal = lineReveal.value
 
+                    val animLineIdx by animateFloatAsState(
+                        targetValue = safeIdx.toFloat(),
+                        animationSpec = tween(if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
+                        label = "lineCrosshairGlide"
+                    )
+
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1250,12 +1274,17 @@ private fun ExerciseProgressCard(
                                 )
                             }
 
-                            coords.getOrNull(safeIdx)?.let { selCoord ->
+                            if (coords.isNotEmpty()) {
+                                val lo = animLineIdx.toInt().coerceIn(0, coords.lastIndex)
+                                val hi = (lo + 1).coerceIn(0, coords.lastIndex)
+                                val frac = (animLineIdx - lo).coerceIn(0f, 1f)
+                                val glideX = coords[lo].x + (coords[hi].x - coords[lo].x) * frac
+                                val glideY = coords[lo].y + (coords[hi].y - coords[lo].y) * frac
                                 drawLine(
-                                    color = dotAccent.copy(alpha = 0.42f),
-                                    start = Offset(selCoord.x, selCoord.y),
-                                    end = Offset(selCoord.x, topPad + usableH),
-                                    strokeWidth = 1.2.dp.toPx(),
+                                    color = dotAccent.copy(alpha = 0.52f),
+                                    start = Offset(glideX, glideY),
+                                    end = Offset(glideX, topPad + usableH),
+                                    strokeWidth = 1.4.dp.toPx(),
                                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))
                                 )
                             }

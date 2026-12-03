@@ -1,12 +1,16 @@
 package com.fathan.ironpulse.data
 
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DaySchedule
 import com.fathan.ironpulse.model.DayTimeMode
+import com.fathan.ironpulse.model.EquipmentAccessProfile
 import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.ExerciseTrackingMode
+import com.fathan.ironpulse.model.FitnessGoal
+import com.fathan.ironpulse.model.GymExperienceLevel
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.MuscleGroup
@@ -20,6 +24,7 @@ import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
+import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import org.json.JSONArray
@@ -38,7 +43,8 @@ data class VeloliftBackupPayload(
     val activeScheduleProfileName: String? = null,
     val workoutHistory: List<WorkoutLog> = emptyList(),
     val todayLog: WorkoutLog? = null,
-    val weeklyStreak: Int = 0
+    val weeklyStreak: Int = 0,
+    val bodyProfile: BodyTrainingProfile? = null
 )
 
 data class BackupPreviewSummary(
@@ -62,7 +68,8 @@ data class BackupMergeOutcome(
     val addedWorkoutsCount: Int,
     val updatedWorkoutsCount: Int,
     val addedExercisesCount: Int,
-    val addedSavedSchedulesCount: Int
+    val addedSavedSchedulesCount: Int,
+    val mergedBodyProfile: BodyTrainingProfile? = null
 )
 
 enum class BackupCodecErrorReason {
@@ -93,6 +100,7 @@ object VeloliftBackupCodec {
             put("exportedAtMs", payload.exportedAtMs)
             put("weeklyStreak", payload.weeklyStreak.coerceAtLeast(0))
             payload.profile?.let { put("profile", encodeProfile(it)) }
+            payload.bodyProfile?.let { put("bodyProfile", encodeBodyProfile(it)) }
             payload.preferences?.let { put("preferences", encodePreferences(it)) }
             put("schedules", JSONArray().apply {
                 DayKey.entries.forEach { day ->
@@ -146,6 +154,7 @@ object VeloliftBackupCodec {
         }
 
         val profile = root.optJSONObject("profile")?.let { decodeProfile(it, targetUid) }
+        val bodyProfile = root.optJSONObject("bodyProfile")?.let { decodeBodyProfile(it) }
         val preferences = root.optJSONObject("preferences")?.let { decodePreferences(it) }
 
         val schedules = linkedMapOf<DayKey, DaySchedule>()
@@ -188,6 +197,7 @@ object VeloliftBackupCodec {
         }
 
         val hasAnyDomainData = profile != null ||
+            bodyProfile != null ||
             preferences != null ||
             schedules.isNotEmpty() ||
             savedSchedules.isNotEmpty() ||
@@ -209,7 +219,8 @@ object VeloliftBackupCodec {
             activeScheduleProfileName = libObj?.optString("activeProfileName")?.takeIf { it.isNotBlank() },
             workoutHistory = sortedLogs,
             todayLog = null,
-            weeklyStreak = root.optInt("weeklyStreak", 0).coerceAtLeast(0)
+            weeklyStreak = root.optInt("weeklyStreak", 0).coerceAtLeast(0),
+            bodyProfile = bodyProfile
         )
     }
 
@@ -242,7 +253,8 @@ object VeloliftBackupCodec {
         existingScheduleLibrary: ScheduleLibraryState,
         existingWorkoutHistory: List<WorkoutLog>,
         existingTodayLog: WorkoutLog?,
-        availableCustomRingtoneIds: Set<String>
+        availableCustomRingtoneIds: Set<String>,
+        existingBodyProfile: BodyTrainingProfile? = null
     ): BackupMergeOutcome {
         val builtinIds = GymModelHelpers.BUILTIN_RINGTONES.map { it.id }.toSet()
         fun isRingtoneAvailable(id: String): Boolean =
@@ -394,6 +406,12 @@ object VeloliftBackupCodec {
             existingPreferences
         }
 
+        val resolvedBodyProfile = when {
+            existingBodyProfile != null && existingBodyProfile.isConfigured -> existingBodyProfile
+            payload.bodyProfile != null -> payload.bodyProfile
+            else -> existingBodyProfile
+        }
+
         return BackupMergeOutcome(
             mergedProfile = mergedProfile,
             mergedPreferences = mergedPreferences,
@@ -405,7 +423,8 @@ object VeloliftBackupCodec {
             addedWorkoutsCount = addedWorkoutsCount,
             updatedWorkoutsCount = updatedWorkoutsCount,
             addedExercisesCount = addedExercisesCount,
-            addedSavedSchedulesCount = addedSavedSchedulesCount
+            addedSavedSchedulesCount = addedSavedSchedulesCount,
+            mergedBodyProfile = resolvedBodyProfile
         )
     }
 
@@ -503,6 +522,42 @@ object VeloliftBackupCodec {
         autoStartRestTimer = o.optBoolean("autoStartRestTimer", true)
     )
 
+    private fun encodeBodyProfile(bp: BodyTrainingProfile): JSONObject = JSONObject().apply {
+        put("weightKg", bp.safeWeightKg)
+        put("heightCm", bp.safeHeightCm)
+        put("experience", bp.experience.wireValue)
+        put("goal", bp.goal.wireValue)
+        put("weeklyFrequency", bp.weeklyFrequency)
+        put("preferredGymDays", JSONArray().apply {
+            DayKey.entries.filter { it in bp.preferredGymDays }.forEach { put(it.key) }
+        })
+        put("equipmentAccess", bp.equipmentAccess.wireValue)
+        put("isConfigured", bp.isConfigured)
+    }
+
+    private fun decodeBodyProfile(o: JSONObject): BodyTrainingProfile {
+        val freq = o.optInt("weeklyFrequency", 4).coerceIn(2, 6)
+        val arr = o.optJSONArray("preferredGymDays")
+        val days = buildSet {
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val token = arr.optString(i)
+                    DayKey.entries.firstOrNull { it.key == token }?.let { add(it) }
+                }
+            }
+        }.ifEmpty { WorkoutRecommendationCalculator.defaultDaysForFrequency(freq) }
+        return BodyTrainingProfile(
+            weightKg = o.optDouble("weightKg", 68.0).coerceIn(30.0, 220.0),
+            heightCm = o.optDouble("heightCm", 172.0).coerceIn(120.0, 230.0),
+            experience = GymExperienceLevel.fromWire(o.optString("experience")),
+            goal = FitnessGoal.fromWire(o.optString("goal")),
+            weeklyFrequency = days.size.coerceIn(2, 6),
+            preferredGymDays = days,
+            equipmentAccess = EquipmentAccessProfile.fromWire(o.optString("equipmentAccess")),
+            isConfigured = o.optBoolean("isConfigured", false)
+        )
+    }
+
     private fun encodePreferences(p: AppPreferences): JSONObject = JSONObject().apply {
         put("lang", p.lang.wireValue)
         put("clockFormat", p.clockFormat.wireValue)
@@ -510,6 +565,7 @@ object VeloliftBackupCodec {
         put("uiTheme", p.uiTheme.wireValue)
         put("themeAnimationStyle", p.themeAnimationStyle.wireValue)
         put("accentColorHex", p.accentColorHex)
+        put("hasExplicitAccent", p.hasExplicitAccent)
         if (!p.materialTintColorHex.isNullOrBlank()) {
             put("materialTintColorHex", p.materialTintColorHex)
         }
@@ -525,17 +581,25 @@ object VeloliftBackupCodec {
 
     private fun decodePreferences(o: JSONObject): AppPreferences {
         val rawTint = o.optString("materialTintColorHex", "").takeIf { HEX_COLOR_REGEX.matches(it) }?.uppercase()
+        val accentHex = MaterialYouColorEngine.normalizeHexColor(
+            o.optString("accentColorHex", MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT),
+            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+        )
+        val hasExplicitAccent = if (o.has("hasExplicitAccent")) {
+            o.optBoolean("hasExplicitAccent", false)
+        } else {
+            !accentHex.equals(MaterialYouColorEngine.DEFAULT_ACCENT_COLOR, ignoreCase = true) ||
+                rawTint != null
+        }
         return AppPreferences(
             lang = AppLanguage.fromWire(o.optString("lang", "id")),
             clockFormat = ClockFormat.fromWire(o.optString("clockFormat", "24h")),
             todayThemeMode = DayTimeMode.fromWire(o.optString("todayThemeMode", "auto")),
             uiTheme = UiTheme.fromWire(o.optString("uiTheme", UiTheme.AMOLED_STEALTH.wireValue)),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(o.optString("themeAnimationStyle", ThemeAnimationStyle.SILK_GLIDE.wireValue)),
-            accentColorHex = MaterialYouColorEngine.normalizeHexColor(
-                o.optString("accentColorHex", MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT),
-                MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
-            ),
+            accentColorHex = accentHex,
             materialTintColorHex = rawTint,
+            hasExplicitAccent = hasExplicitAccent,
             hapticsEnabled = o.optBoolean("hapticsEnabled", true),
             mascotVoiceEnabled = o.optBoolean("mascotVoiceEnabled", true),
             mascotPersonality = MascotPersonality.fromWire(o.optString("mascotPersonality", MascotPersonality.PARTNER.wireValue)),

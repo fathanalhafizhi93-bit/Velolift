@@ -50,6 +50,22 @@ val NunitoFamily = FontFamily(
     Font(R.font.nunito, FontWeight.ExtraBold)
 )
 
+val OswaldFamily = FontFamily(
+    Font(R.font.oswald, FontWeight.Normal),
+    Font(R.font.oswald, FontWeight.Medium),
+    Font(R.font.oswald, FontWeight.SemiBold),
+    Font(R.font.oswald, FontWeight.Bold),
+    Font(R.font.oswald, FontWeight.ExtraBold)
+)
+
+val OutfitFamily = FontFamily(
+    Font(R.font.outfit, FontWeight.Normal),
+    Font(R.font.outfit, FontWeight.Medium),
+    Font(R.font.outfit, FontWeight.SemiBold),
+    Font(R.font.outfit, FontWeight.Bold),
+    Font(R.font.outfit, FontWeight.ExtraBold)
+)
+
 @Immutable
 data class ThemeFontPack(
     val displayFont: FontFamily,
@@ -81,6 +97,13 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         fontDisplayName = "Nunito Aero",
         osBadgeLabel = "AERO"
     )
+    UiTheme.GTA_VI -> ThemeFontPack(
+        displayFont = OswaldFamily,
+        bodyFont = OutfitFamily,
+        monoFont = JetBrainsMonoFamily,
+        fontDisplayName = "Oswald + Outfit",
+        osBadgeLabel = "VICE"
+    )
 }
 
 fun buildIronPulseTypography(theme: UiTheme): Typography {
@@ -91,10 +114,12 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         UiTheme.AMOLED_STEALTH -> (-0.25).sp
         UiTheme.FRUTIGER_AERO -> (-0.25).sp
         UiTheme.MATERIAL_YOU -> (-0.15).sp
+        UiTheme.GTA_VI -> 0.45.sp
     }
     val labelTracking = when (theme) {
         UiTheme.AMOLED_STEALTH -> 0.2.sp
         UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> 0.2.sp
+        UiTheme.GTA_VI -> 0.55.sp
     }
 
     return Typography(

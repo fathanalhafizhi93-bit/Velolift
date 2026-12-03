@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -63,9 +64,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,7 +76,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -83,6 +88,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -119,6 +125,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val clock24Sdf = object : ThreadLocal<SimpleDateFormat>() {
@@ -175,6 +182,12 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             1.0f to tokens.palette.surfaceContainerLowest
                         )
                         UiTheme.AMOLED_STEALTH -> null
+                        UiTheme.GTA_VI -> Brush.verticalGradient(
+                            0.0f to Color(0xFF070212),
+                            0.42f to Color(0xFF1A0836),
+                            0.74f to Color(0xFF2B0E47),
+                            1.0f to Color(0xFF0A1633)
+                        )
                     }
                     val topGlow = when {
                         suppressGlow -> null
@@ -196,6 +209,15 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                                 radius = size.width.coerceAtLeast(520f) * 0.96f
                             )
                         }
+                        tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
+                            colors = listOf(
+                                Color(0x4DFF3B9A),
+                                Color(0x24FFB84D),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.76f, size.height * 0.22f),
+                            radius = size.width.coerceAtLeast(540f) * 0.92f
+                        )
                         else -> Brush.radialGradient(
                             colors = listOf(tokens.accentColor.copy(alpha = 0.14f), Color.Transparent),
                             center = Offset(size.width * 0.20f, size.height * 0.06f),
@@ -222,6 +244,11 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                                 radius = size.width.coerceAtLeast(520f) * 0.90f
                             )
                         }
+                        tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
+                            colors = listOf(Color(0x3D00E5FF), Color.Transparent),
+                            center = Offset(size.width * 0.16f, size.height * 0.82f),
+                            radius = size.width.coerceAtLeast(520f) * 0.88f
+                        )
                         else -> null
                     }
                     val aeroGlossSheen = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO && !suppressGlow) {
@@ -255,11 +282,17 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                 }
         )
 
-        // Lightweight animated flare/bokeh overlay ONLY for Frutiger Aero
+        // Lightweight animated overlay for exclusive themes
         if (tokens.uiTheme == UiTheme.FRUTIGER_AERO && !suppressGlow) {
             AeroAnimatedOverlay(
                 isAeroNight = tokens.isAeroNight,
                 runAnim = runAnim,
+                cadenceScale = motionSpec.backdropCadenceScale
+            )
+        } else if (tokens.uiTheme == UiTheme.GTA_VI) {
+            ViceNeonAnimatedOverlay(
+                runAnim = runAnim,
+                suppressGlow = suppressGlow,
                 cadenceScale = motionSpec.backdropCadenceScale
             )
         } else if (!suppressGlow && runAnim && motionSpec.backdropBreathAlpha > 0.005f) {
@@ -479,6 +512,157 @@ private fun AeroAnimatedOverlay(
 }
 
 @Composable
+private fun ViceNeonAnimatedOverlay(
+    runAnim: Boolean,
+    suppressGlow: Boolean,
+    cadenceScale: Float = 1.0f
+) {
+    val staticMid = remember { mutableFloatStateOf(0.5f) }
+    val pulseState: State<Float>
+    val swayState: State<Float>
+    if (runAnim) {
+        val viceInfinite = rememberInfiniteTransition(label = "viceBackdropInfinite")
+        val pulseMs = (4600f * cadenceScale).roundToInt().coerceIn(2800, 7400)
+        val swayMs = (6200f * cadenceScale).roundToInt().coerceIn(3600, 9200)
+        pulseState = viceInfinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = pulseMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "viceNeonPulse"
+        )
+        swayState = viceInfinite.animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = swayMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "vicePalmSway"
+        )
+    } else {
+        pulseState = staticMid
+        swayState = remember { mutableFloatStateOf(0f) }
+    }
+
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val sunCenter = Offset(size.width * 0.78f, size.height * 0.32f)
+                val sunRadius = (size.width * 0.24f).coerceAtLeast(72.dp.toPx())
+                val sunBrush = Brush.verticalGradient(
+                    0.0f to Color(0x42FFB84D),
+                    0.52f to Color(0x3BFF3B9A),
+                    1.0f to Color(0x109B5DE5),
+                    startY = sunCenter.y - sunRadius,
+                    endY = sunCenter.y + sunRadius
+                )
+                val horizonStreak = Brush.horizontalGradient(
+                    0.0f to Color.Transparent,
+                    0.22f to Color(0x5200E5FF),
+                    0.52f to Color(0x6EFF3B9A),
+                    0.82f to Color(0x48FFB84D),
+                    1.0f to Color.Transparent
+                )
+                val palmSilhouetteColor = Color(0xFF05010E).copy(alpha = 0.72f)
+                val starColorMagenta = Color(0xFFFF6EC7)
+                val starColorCyan = Color(0xFF00E5FF)
+                val stars = listOf(
+                    Offset(size.width * 0.14f, size.height * 0.11f) to 1.4.dp.toPx(),
+                    Offset(size.width * 0.34f, size.height * 0.08f) to 1.1.dp.toPx(),
+                    Offset(size.width * 0.56f, size.height * 0.15f) to 1.5.dp.toPx(),
+                    Offset(size.width * 0.90f, size.height * 0.13f) to 1.2.dp.toPx(),
+                    Offset(size.width * 0.25f, size.height * 0.24f) to 1.1.dp.toPx()
+                )
+                val horizonY = size.height * 0.77f
+                onDrawBehind {
+                    val pulse = pulseState.value
+                    val swayPx = swayState.value * 8.dp.toPx()
+
+                    if (!suppressGlow) {
+                        stars.forEachIndexed { idx, (pos, r) ->
+                            val starAlpha = if (idx % 2 == 0) 0.32f + pulse * 0.30f else 0.52f - pulse * 0.22f
+                            drawCircle(
+                                color = (if (idx % 2 == 0) starColorCyan else starColorMagenta).copy(alpha = starAlpha),
+                                radius = r,
+                                center = pos
+                            )
+                        }
+                        drawCircle(
+                            brush = sunBrush,
+                            radius = sunRadius * (0.96f + pulse * 0.06f),
+                            center = sunCenter
+                        )
+                        drawLine(
+                            brush = horizonStreak,
+                            start = Offset(0f, horizonY),
+                            end = Offset(size.width, horizonY),
+                            strokeWidth = (1.6f + pulse * 0.7f).dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+
+                    // Right-side tall Vice palm silhouette with gentle tropical breeze sway
+                    val rightBase = Offset(size.width * 0.94f, size.height * 0.94f)
+                    val rightCrown = Offset(size.width * 0.80f + swayPx, size.height * 0.56f)
+                    val rightTrunk = Path().apply {
+                        moveTo(rightBase.x, rightBase.y)
+                        quadraticBezierTo(size.width * 0.91f + swayPx * 0.4f, size.height * 0.74f, rightCrown.x, rightCrown.y)
+                    }
+                    drawPath(rightTrunk, palmSilhouetteColor, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round))
+                    val rightFronds = listOf(
+                        Offset(rightCrown.x - size.width * 0.19f + swayPx * 0.6f, rightCrown.y - 10.dp.toPx()),
+                        Offset(rightCrown.x - size.width * 0.14f + swayPx * 0.5f, rightCrown.y - 46.dp.toPx()),
+                        Offset(rightCrown.x + size.width * 0.02f + swayPx * 0.8f, rightCrown.y - 54.dp.toPx()),
+                        Offset(rightCrown.x + size.width * 0.15f + swayPx * 0.9f, rightCrown.y - 24.dp.toPx()),
+                        Offset(rightCrown.x - size.width * 0.16f + swayPx * 0.4f, rightCrown.y + 22.dp.toPx())
+                    )
+                    rightFronds.forEach { tip ->
+                        val frond = Path().apply {
+                            moveTo(rightCrown.x, rightCrown.y)
+                            quadraticBezierTo(
+                                (rightCrown.x + tip.x) * 0.5f,
+                                minOf(rightCrown.y, tip.y) - 18.dp.toPx(),
+                                tip.x,
+                                tip.y
+                            )
+                        }
+                        drawPath(frond, palmSilhouetteColor, style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round))
+                    }
+
+                    // Left lower palm silhouette for depth balance
+                    val leftBase = Offset(size.width * 0.05f, size.height * 0.95f)
+                    val leftCrown = Offset(size.width * 0.14f + swayPx * 0.7f, size.height * 0.72f)
+                    val leftTrunk = Path().apply {
+                        moveTo(leftBase.x, leftBase.y)
+                        quadraticBezierTo(size.width * 0.07f + swayPx * 0.3f, size.height * 0.83f, leftCrown.x, leftCrown.y)
+                    }
+                    drawPath(leftTrunk, palmSilhouetteColor, style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round))
+                    listOf(
+                        Offset(leftCrown.x - size.width * 0.11f + swayPx * 0.4f, leftCrown.y - 16.dp.toPx()),
+                        Offset(leftCrown.x + size.width * 0.01f + swayPx * 0.6f, leftCrown.y - 36.dp.toPx()),
+                        Offset(leftCrown.x + size.width * 0.13f + swayPx * 0.8f, leftCrown.y - 12.dp.toPx())
+                    ).forEach { tip ->
+                        val frond = Path().apply {
+                            moveTo(leftCrown.x, leftCrown.y)
+                            quadraticBezierTo(
+                                (leftCrown.x + tip.x) * 0.5f,
+                                minOf(leftCrown.y, tip.y) - 12.dp.toPx(),
+                                tip.x,
+                                tip.y
+                            )
+                        }
+                        drawPath(frond, palmSilhouetteColor, style = Stroke(width = 3.4.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                }
+            }
+    )
+}
+
+@Composable
 fun IronPulseTopBar(
     activeTab: AppTab,
     onLogoClick: () -> Unit,
@@ -496,6 +680,7 @@ fun IronPulseTopBar(
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(999.dp)
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(12.dp)
             UiTheme.FRUTIGER_AERO -> CircleShape
+            UiTheme.GTA_VI -> RoundedCornerShape(14.dp)
         }
     }
     val headerBorder = tokens.dividerColor
@@ -605,21 +790,26 @@ private fun TopBarIconButton(
     val isAero = tokens.uiTheme == UiTheme.FRUTIGER_AERO
     val isAeroNight = tokens.isAeroNight
     val isStealth = tokens.uiTheme == UiTheme.AMOLED_STEALTH
+    val isGtaVi = tokens.uiTheme == UiTheme.GTA_VI
     val containerColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
         active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
+        active && isGtaVi -> Color(0x38FF3B9A)
         active -> tokens.accentColor.copy(alpha = 0.22f)
         isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
         isStealth -> Color(0xFF141B26)
+        isGtaVi -> Color(0xFF211240)
         isMaterialYou -> tokens.palette.surfaceContainerHigh
         else -> tokens.controlBg
     }
     val tint = when {
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
         active && isAero -> Color.White
+        active && isGtaVi -> Color(0xFF00E5FF)
         active -> tokens.accentColor
         isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
+        isGtaVi -> Color(0xFFE9D5FF)
         else -> tokens.palette.onSurfaceVariant
     }
 
@@ -663,6 +853,7 @@ fun IronPulseBottomNav(
     val isMaterialYou = theme == UiTheme.MATERIAL_YOU
     val isStealth = theme == UiTheme.AMOLED_STEALTH
     val isAero = theme == UiTheme.FRUTIGER_AERO
+    val isGtaVi = theme == UiTheme.GTA_VI
 
     val items = remember(lang) {
         listOf(
@@ -722,9 +913,28 @@ fun IronPulseBottomNav(
                     idxState.toFloat()
                 }
 
+                // Selection energy pulse triggered when switching tabs
+                var prevAnimatedIdx by remember { mutableIntStateOf(activeIdx) }
+                val selectionPulse = remember { Animatable(0f) }
+                LaunchedEffect(activeIdx, tokens.performance.noAnimations) {
+                    if (tokens.performance.noAnimations) {
+                        prevAnimatedIdx = activeIdx
+                        selectionPulse.snapTo(0f)
+                    } else if (prevAnimatedIdx != activeIdx) {
+                        prevAnimatedIdx = activeIdx
+                        selectionPulse.snapTo(0.01f)
+                        selectionPulse.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                        )
+                        selectionPulse.snapTo(0f)
+                    }
+                }
+
                 val showNavGlow = !tokens.performance.noAmbientGlow
                 if (showNavGlow) {
                     val glowAccent = tokens.accentColor
+                    val pulseGlowColor = if (isAero) Color(0xFF7DD3FC) else glowAccent
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val centerX = (indicatorIndexState.value + 0.5f) * slotWidthPx
                         val centerY = if (isStealth) size.height * 0.50f else 23.dp.toPx().coerceAtMost(size.height * 0.45f)
@@ -732,7 +942,9 @@ fun IronPulseBottomNav(
                         val haloRadiusY = minOf(size.height * 0.44f, maxSafeRy).coerceAtLeast(1f)
                         val maxSafeRx = minOf(centerX, size.width - centerX).coerceAtLeast(1f) * 0.96f
                         val scaleX = (minOf(haloRadiusY * 1.40f, maxSafeRx) / haloRadiusY).coerceIn(0.9f, 1.40f)
-                        val peakAlpha = if (isStealth) 0.20f else 0.14f
+                        val pulseProgress = selectionPulse.value
+                        val burstBoost = if (pulseProgress > 0f) (1f - pulseProgress) * 0.08f else 0f
+                        val peakAlpha = (if (isStealth) 0.22f else 0.15f) + burstBoost
                         val glowCenter = Offset(centerX, centerY)
                         withTransform({
                             scale(scaleX = scaleX, scaleY = 1f, pivot = glowCenter)
@@ -740,8 +952,8 @@ fun IronPulseBottomNav(
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colorStops = arrayOf(
-                                        0.0f to glowAccent.copy(alpha = peakAlpha),
-                                        0.55f to glowAccent.copy(alpha = peakAlpha * 0.35f),
+                                        0.0f to pulseGlowColor.copy(alpha = peakAlpha),
+                                        0.55f to pulseGlowColor.copy(alpha = peakAlpha * 0.35f),
                                         1.0f to Color.Transparent
                                     ),
                                     center = glowCenter,
@@ -751,82 +963,325 @@ fun IronPulseBottomNav(
                                 center = glowCenter
                             )
                         }
+
+                        // Expanding futuristic energy ripple ring inside safe unclipped canvas bounds
+                        if (pulseProgress in 0.02f..0.96f && !tokens.performance.noAnimations) {
+                            val ringMaxR = minOf(maxSafeRy * 0.92f, maxSafeRx * 0.85f).coerceAtLeast(4f)
+                            val ringR = (haloRadiusY * 0.36f) + (ringMaxR - haloRadiusY * 0.36f).coerceAtLeast(1f) * pulseProgress
+                            val ringAlpha = (1f - pulseProgress) * (if (isStealth) 0.42f else 0.34f)
+                            drawCircle(
+                                color = pulseGlowColor.copy(alpha = ringAlpha),
+                                radius = ringR,
+                                center = glowCenter,
+                                style = Stroke(width = (1.6f - pulseProgress * 0.9f).coerceAtLeast(0.6f).dp.toPx())
+                            )
+                        }
                     }
                 }
+
                 Box(
                     modifier = Modifier
                         .graphicsLayer {
                             translationX = indicatorIndexState.value * slotWidthPx
+                            val travelDelta = abs(indicatorIndexState.value - activeIdx.toFloat()).coerceIn(0f, 1.4f)
+                            val pulseStretch = if (selectionPulse.value in 0.02f..0.60f) {
+                                val bell = 1f - abs(selectionPulse.value - 0.22f) / 0.38f
+                                bell.coerceIn(0f, 1f) * 0.045f
+                            } else 0f
+                            val stretchX = if (tokens.performance.noAnimations) 1f else 1f + travelDelta * 0.09f + pulseStretch
+                            scaleX = stretchX
+                            scaleY = if (tokens.performance.noAnimations) 1f else (1f - (stretchX - 1f) * 0.25f)
                         }
                         .width(slotWidth)
                         .fillMaxHeight()
                         .padding(horizontal = 2.dp),
                     contentAlignment = if (isStealth) Alignment.Center else Alignment.TopCenter
                 ) {
+                    val pulseProgress = selectionPulse.value
+                    val burstFlash = if (pulseProgress in 0.01f..0.95f && !tokens.performance.noAnimations) {
+                        (1f - pulseProgress)
+                    } else 0f
+
                     when {
                         isAero -> {
+                            val bubbleShape = RoundedCornerShape(999.dp)
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .width(52.dp)
-                                    .height(30.dp)
+                                    .padding(top = 7.dp)
+                                    .width(56.dp)
+                                    .height(32.dp)
+                                    .clip(bubbleShape)
                                     .ironTonalControl(
                                         tokens = tokens,
-                                        shape = RoundedCornerShape(999.dp),
+                                        shape = bubbleShape,
                                         baseColor = tokens.accentColor,
                                         isAccent = true
                                     )
+                                    .drawWithCache {
+                                        val topDome = Brush.verticalGradient(
+                                            0.0f to Color.White.copy(alpha = if (tokens.isAeroNight) 0.40f else 0.62f),
+                                            0.48f to Color.White.copy(alpha = if (tokens.isAeroNight) 0.10f else 0.20f),
+                                            0.52f to Color.Transparent
+                                        )
+                                        val bottomRefraction = Brush.verticalGradient(
+                                            0.55f to Color.Transparent,
+                                            1.0f to Color(0xFF7DD3FC).copy(alpha = if (tokens.isAeroNight) 0.32f else 0.44f)
+                                        )
+                                        onDrawBehind {
+                                            drawRect(topDome)
+                                            drawRect(bottomRefraction)
+                                        }
+                                    }
                                     .border(
-                                        1.dp,
-                                        Color.White.copy(alpha = if (tokens.isAeroNight) 0.35f else 0.65f),
-                                        RoundedCornerShape(999.dp)
+                                        width = 1.dp,
+                                        brush = Brush.verticalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = if (tokens.isAeroNight) 0.62f else 0.88f),
+                                                Color(0xFF7DD3FC).copy(alpha = 0.42f)
+                                            )
+                                        ),
+                                        shape = bubbleShape
                                     )
-                            )
+                            ) {
+                                if (burstFlash > 0.02f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
+                                                alpha = burstFlash * 0.65f
+                                            }
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color.Transparent, Color.White, Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+                            }
                         }
                         isStealth -> {
+                            val hudShape = RoundedCornerShape(12.dp)
+                            val hudFill = Brush.verticalGradient(
+                                listOf(
+                                    tokens.accentColor.copy(alpha = 0.22f + burstFlash * 0.12f),
+                                    tokens.accentColor.copy(alpha = 0.08f),
+                                    tokens.accentColor.copy(alpha = 0.04f)
+                                )
+                            )
+                            val hudBorder = Brush.verticalGradient(
+                                listOf(
+                                    tokens.accentColor.copy(alpha = 0.68f),
+                                    tokens.accentColor.copy(alpha = 0.24f),
+                                    tokens.accentColor.copy(alpha = 0.14f)
+                                )
+                            )
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(vertical = 6.dp, horizontal = 3.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                tokens.accentColor.copy(alpha = 0.18f),
-                                                tokens.accentColor.copy(alpha = 0.06f)
-                                            )
-                                        )
-                                    )
-                                    .border(
-                                        1.dp,
-                                        tokens.accentColor.copy(alpha = 0.28f),
-                                        RoundedCornerShape(10.dp)
-                                    )
+                                    .padding(vertical = 5.dp, horizontal = 3.dp)
+                                    .clip(hudShape)
+                                    .background(hudFill)
+                                    .border(1.dp, hudBorder, hudShape)
                             ) {
+                                // HUD corner brackets & top neon emitter sweep
+                                val accent = tokens.accentColor
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val bracketLen = 5.dp.toPx()
+                                    val inset = 3.5.dp.toPx()
+                                    val tickAlpha = 0.55f + burstFlash * 0.35f
+                                    val strokePx = 1.2.dp.toPx()
+                                    // Top-left & top-right micro cyber brackets
+                                    drawLine(
+                                        color = accent.copy(alpha = tickAlpha),
+                                        start = Offset(inset, inset + bracketLen),
+                                        end = Offset(inset, inset),
+                                        strokeWidth = strokePx,
+                                        cap = StrokeCap.Round
+                                    )
+                                    drawLine(
+                                        color = accent.copy(alpha = tickAlpha),
+                                        start = Offset(inset, inset),
+                                        end = Offset(inset + bracketLen, inset),
+                                        strokeWidth = strokePx,
+                                        cap = StrokeCap.Round
+                                    )
+                                    drawLine(
+                                        color = accent.copy(alpha = tickAlpha),
+                                        start = Offset(size.width - inset - bracketLen, inset),
+                                        end = Offset(size.width - inset, inset),
+                                        strokeWidth = strokePx,
+                                        cap = StrokeCap.Round
+                                    )
+                                    drawLine(
+                                        color = accent.copy(alpha = tickAlpha),
+                                        start = Offset(size.width - inset, inset),
+                                        end = Offset(size.width - inset, inset + bracketLen),
+                                        strokeWidth = strokePx,
+                                        cap = StrokeCap.Round
+                                    )
+                                    // Bottom horizon glow hairline
+                                    val barW = size.width * 0.34f
+                                    drawLine(
+                                        brush = Brush.horizontalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                accent.copy(alpha = 0.45f + burstFlash * 0.30f),
+                                                Color.Transparent
+                                            ),
+                                            startX = (size.width - barW) * 0.5f,
+                                            endX = (size.width + barW) * 0.5f
+                                        ),
+                                        start = Offset((size.width - barW) * 0.5f, size.height - 2.dp.toPx()),
+                                        end = Offset((size.width + barW) * 0.5f, size.height - 2.dp.toPx()),
+                                        strokeWidth = 1.2.dp.toPx(),
+                                        cap = StrokeCap.Round
+                                    )
+                                    // Selection scanline sweep
+                                    if (burstFlash > 0.02f) {
+                                        val sweepX = size.width * pulseProgress
+                                        drawRoundRect(
+                                            brush = Brush.horizontalGradient(
+                                                listOf(
+                                                    Color.Transparent,
+                                                    accent.copy(alpha = 0.32f * burstFlash),
+                                                    Color.White.copy(alpha = 0.28f * burstFlash),
+                                                    Color.Transparent
+                                                ),
+                                                startX = sweepX - 18.dp.toPx(),
+                                                endX = sweepX + 18.dp.toPx()
+                                            ),
+                                            topLeft = Offset.Zero,
+                                            size = size,
+                                            cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+                                        )
+                                    }
+                                }
+                                // Top cyber neon emitter bar
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .width(22.dp)
+                                        .width(26.dp)
                                         .height(2.5.dp)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(tokens.accentColor)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    tokens.accentColor.copy(alpha = 0.35f),
+                                                    Color.White.copy(alpha = 0.92f),
+                                                    tokens.accentColor.copy(alpha = 0.35f)
+                                                )
+                                            )
+                                        )
                                 )
                             }
                         }
                         isMaterialYou -> {
+                            val pillShape = RoundedCornerShape(999.dp)
+                            val pillFill = lerp(
+                                tokens.palette.secondaryContainer,
+                                tokens.accentColor,
+                                0.14f + burstFlash * 0.10f
+                            )
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .width(54.dp)
-                                    .height(30.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(tokens.palette.secondaryContainer)
+                                    .padding(top = 7.dp)
+                                    .width(58.dp)
+                                    .height(32.dp)
+                                    .clip(pillShape)
+                                    .background(pillFill)
+                                    .drawWithCache {
+                                        val topSheen = Brush.verticalGradient(
+                                            0.0f to Color.White.copy(alpha = 0.22f),
+                                            0.50f to Color.Transparent
+                                        )
+                                        onDrawBehind {
+                                            drawRect(topSheen)
+                                        }
+                                    }
                                     .border(
-                                        1.dp,
-                                        tokens.accentColor.copy(alpha = 0.22f),
-                                        RoundedCornerShape(999.dp)
+                                        width = 1.dp,
+                                        brush = Brush.verticalGradient(
+                                            listOf(
+                                                tokens.accentColor.copy(alpha = 0.44f),
+                                                tokens.accentColor.copy(alpha = 0.12f)
+                                            )
+                                        ),
+                                        shape = pillShape
                                     )
+                            ) {
+                                if (burstFlash > 0.02f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.80f
+                                                alpha = burstFlash * 0.40f
+                                            }
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color.Transparent, Color.White, Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                        isGtaVi -> {
+                            val viceShape = RoundedCornerShape(14.dp)
+                            val viceFill = Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFFFF3B9A).copy(alpha = 0.28f + burstFlash * 0.14f),
+                                    Color(0xFF9B5DE5).copy(alpha = 0.22f),
+                                    Color(0xFF00E5FF).copy(alpha = 0.24f + burstFlash * 0.12f)
+                                )
                             )
+                            val viceBorder = Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFFFF3B9A).copy(alpha = 0.90f),
+                                    Color(0xFFFFB84D).copy(alpha = 0.65f),
+                                    Color(0xFF00E5FF).copy(alpha = 0.90f)
+                                )
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .width(60.dp)
+                                    .height(34.dp)
+                                    .clip(viceShape)
+                                    .background(viceFill)
+                                    .border(1.1.dp, viceBorder, viceShape)
+                            ) {
+                                // Top neon magenta-cyan bar
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 1.dp)
+                                        .width(30.dp)
+                                        .height(2.2.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color(0xFFFF3B9A), Color(0xFFFFB84D), Color(0xFF00E5FF))
+                                            )
+                                        )
+                                )
+                                if (burstFlash > 0.02f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
+                                                alpha = burstFlash * 0.58f
+                                            }
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color.Transparent, Color(0xFF00E5FF), Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -843,6 +1298,7 @@ fun IronPulseBottomNav(
                         targetValue = when {
                             isActive && isMaterialYou -> tokens.palette.onSurface
                             isActive && isAero -> if (tokens.isAeroNight) Color(0xFF7DD3FC) else Color(0xFF004B80)
+                            isActive && isGtaVi -> Color(0xFF00E5FF)
                             isActive -> tokens.accentColor
                             isAero -> if (tokens.isAeroNight) Color(0xFFB4D3EB) else Color(0xFF1E496E)
                             else -> tokens.mutedTextColor
@@ -861,6 +1317,14 @@ fun IronPulseBottomNav(
                         label = "navIconScale"
                     ) { active ->
                         if (active && !tokens.performance.noAnimations) motionSpec.navActiveScale else 1f
+                    }
+                    val iconLiftState = iconActiveTransition.animateFloat(
+                        transitionSpec = {
+                            if (tokens.performance.noAnimations) snap() else motionSpec.navIconSpring
+                        },
+                        label = "navIconLift"
+                    ) { active ->
+                        if (active && !tokens.performance.noAnimations) 1f else 0f
                     }
 
                     Box(
@@ -899,29 +1363,36 @@ fun IronPulseBottomNav(
                                         val s = iconScaleState.value
                                         scaleX = s
                                         scaleY = s
+                                        translationY = -iconLiftState.value * 2.2.dp.toPx()
                                     }
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
-                            if (tab == AppTab.TODAY && activeTab != AppTab.WORKOUT) {
-                                BottomNavTodayLabel(
-                                    defaultLabel = label,
-                                    isActive = isActive,
-                                    defaultColor = itemContentColor,
-                                    accentColor = tokens.accentTextColor,
-                                    restTimerFlow = restTimerFlow
-                                )
-                            } else {
-                                Text(
-                                    text = if (isStealth) label.uppercase() else label,
-                                    fontSize = if (isStealth) 9.sp else 10.5.sp,
-                                    fontFamily = tokens.fontPack.displayFont,
-                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    letterSpacing = if (isStealth) 0.2.sp else 0.sp,
-                                    color = itemContentColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            Box(
+                                modifier = Modifier.graphicsLayer {
+                                    translationY = -iconLiftState.value * 0.6.dp.toPx()
+                                }
+                            ) {
+                                if (tab == AppTab.TODAY && activeTab != AppTab.WORKOUT) {
+                                    BottomNavTodayLabel(
+                                        defaultLabel = label,
+                                        isActive = isActive,
+                                        defaultColor = itemContentColor,
+                                        accentColor = tokens.accentTextColor,
+                                        restTimerFlow = restTimerFlow
+                                    )
+                                } else {
+                                    Text(
+                                        text = if (isStealth) label.uppercase() else label,
+                                        fontSize = if (isStealth) 9.sp else 10.5.sp,
+                                        fontFamily = tokens.fontPack.displayFont,
+                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                        letterSpacing = if (isStealth) 0.2.sp else 0.sp,
+                                        color = itemContentColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

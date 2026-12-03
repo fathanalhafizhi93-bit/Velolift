@@ -177,6 +177,16 @@ private fun resolveThemeIconStyle(
         join = StrokeJoin.Round,
         cornerScale = 0.30f
     )
+    UiTheme.GTA_VI -> ThemeIconStyle(
+        primary = tint,
+        secondary = Color(0xFF00E5FF),
+        fillWash = tint.copy(alpha = 0.18f),
+        highlight = Color(0xFFFFB84D).copy(alpha = 0.90f),
+        strokeWidth = widthPx * 0.088f,
+        cap = StrokeCap.Round,
+        join = StrokeJoin.Round,
+        cornerScale = 0.22f
+    )
 }
 
 private fun DrawScope.drawThemeIconUnderlay(
@@ -235,6 +245,31 @@ private fun DrawScope.drawThemeIconUnderlay(
                 )
             }
         }
+        UiTheme.GTA_VI -> {
+            if (filledBadge) {
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0x55FF3B9A), Color(0x4400E5FF)),
+                        start = Offset.Zero,
+                        end = Offset(w, h)
+                    ),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(w * 0.24f, w * 0.24f)
+                )
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0xCCFF3B9A), Color(0xCC00E5FF)),
+                        start = Offset.Zero,
+                        end = Offset(w, h)
+                    ),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(w * 0.24f, w * 0.24f),
+                    style = Stroke(w * 0.05f)
+                )
+            }
+        }
     }
 }
 
@@ -262,6 +297,13 @@ private fun DrawScope.drawThemeIconOverlay(
                 color = style.primary.copy(alpha = 0.78f),
                 topLeft = Offset(w * 0.83f, h * 0.09f),
                 size = Size(w * 0.07f, h * 0.07f)
+            )
+        }
+        UiTheme.GTA_VI -> {
+            drawCircle(
+                color = Color(0xFF00E5FF).copy(alpha = 0.90f),
+                radius = w * 0.045f,
+                center = Offset(w * 0.84f, h * 0.16f)
             )
         }
         UiTheme.MATERIAL_YOU -> Unit

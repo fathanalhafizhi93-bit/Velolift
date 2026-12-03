@@ -360,7 +360,17 @@ fun WorkoutScreen(
                             if (noAnim) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
-                                fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                val forward = targetState.first >= initialState.first
+                                (androidx.compose.animation.slideInHorizontally(
+                                    animationSpec = tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                ) { w -> if (forward) w / 6 else -w / 6 } +
+                                    androidx.compose.animation.scaleIn(initialScale = 0.96f, animationSpec = tween(200)) +
+                                    fadeIn(tween(180))) togetherWith
+                                    (androidx.compose.animation.slideOutHorizontally(
+                                        animationSpec = tween(170, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                    ) { w -> if (forward) -w / 8 else w / 8 } +
+                                        androidx.compose.animation.scaleOut(targetScale = 0.96f, animationSpec = tween(160)) +
+                                        fadeOut(tween(130)))
                             }
                         },
                         label = "hudExerciseSwap"

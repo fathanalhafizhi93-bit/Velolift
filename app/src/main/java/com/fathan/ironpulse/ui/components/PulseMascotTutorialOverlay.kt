@@ -82,6 +82,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyTrainingProfile
+import com.fathan.ironpulse.model.CalculatedProgramPlan
+import com.fathan.ironpulse.model.DayKey
+import com.fathan.ironpulse.model.DaySchedule
 import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.ui.theme.IronPulseButton
@@ -102,6 +106,7 @@ enum class TutorialSpotlightTarget {
     SCHEDULE_PROGRAM_STRIP,
     EXERCISES_HEADER,
     HISTORY_CALENDAR,
+    STATS_HEADER,
     SETTINGS_HEADER
 }
 
@@ -203,6 +208,18 @@ val PULSE_TUTORIAL_STEPS: List<PulseTutorialStepSpec> = listOf(
         bubbleEn = "Every workout is tracked right on this calendar! Tap any date to inspect logged sets and weights — all safely synced to your Cloud account."
     ),
     PulseTutorialStepSpec(
+        id = "stats",
+        tab = AppTab.STATS,
+        target = TutorialSpotlightTarget.STATS_HEADER,
+        pose = TimePhasePose.FLEX,
+        urgentMood = null,
+        chirpVariant = "clap",
+        labelId = "Tab Statistik · Grafik & Anatomi Otot",
+        labelEn = "Stats Tab · Charts & Muscle Analytics",
+        bubbleId = "Pantau tren volume latihan, PR baru, dan peta otot yang paling sering dilatih di sini! Ketuk Grafik & PR atau Analitik Otot untuk melihat progresmu.",
+        bubbleEn = "Track volume trends, new PRs, and trained muscle heatmaps here! Switch between Charts & PR and Muscle Stats anytime."
+    ),
+    PulseTutorialStepSpec(
         id = "settings",
         tab = AppTab.SETTINGS,
         target = TutorialSpotlightTarget.SETTINGS_HEADER,
@@ -211,8 +228,8 @@ val PULSE_TUTORIAL_STEPS: List<PulseTutorialStepSpec> = listOf(
         chirpVariant = "celebrate",
         labelId = "Pengaturan · Tema & Alarm",
         labelEn = "Settings · Themes & Alarms",
-        bubbleId = "Terakhir! Di sini kamu bisa ganti tema (termasuk AMOLED Stealth!), unggah ringtone MP3/WAV, dan uji alarm. Aku terbang balik ke posku dulu ya — siap latihan!",
-        bubbleEn = "Last stop! Switch themes (including AMOLED Stealth!), upload custom MP3/WAV ringtones, and test alarms here. I'm flying back to my post — let's train!"
+        bubbleId = "Terakhir! Di sini kamu bisa ganti tema (termasuk GTA VI Vice Neon & AMOLED Stealth!), atur ulang kalkulator BB/TB, unggah ringtone, dan uji alarm!",
+        bubbleEn = "Last stop! Switch themes (including GTA VI Vice Neon & AMOLED Stealth!), re-run the Body Calculator, upload custom ringtones, and test alarms here!"
     )
 )
 
@@ -224,6 +241,10 @@ fun PulseMascotTutorialOverlay(
     startAtWelcomeLanguageStep: Boolean,
     homeOrbBoundsHolder: OrbBoundsHolder? = null,
     spotlightRegistry: TutorialSpotlightRegistry? = null,
+    userId: String = "",
+    initialBodyProfile: BodyTrainingProfile = BodyTrainingProfile(),
+    showBodyWizardFirst: Boolean = false,
+    onApplyPersonalizedSchedule: ((CalculatedProgramPlan, Map<DayKey, DaySchedule>) -> Unit)? = null,
     onSelectLanguage: (AppLanguage) -> Unit,
     onNavigateToStepTab: (AppTab) -> Unit,
     onPlayChirp: (String) -> Unit,
@@ -235,8 +256,11 @@ fun PulseMascotTutorialOverlay(
     val noAnim = tokens.performance.noAnimations
     val density = LocalDensity.current
 
-    var stepIndex by remember(startAtWelcomeLanguageStep) {
-        mutableIntStateOf(if (startAtWelcomeLanguageStep) -1 else 0)
+    var inWizardStage by remember(showBodyWizardFirst) {
+        mutableStateOf(showBodyWizardFirst && onApplyPersonalizedSchedule != null)
+    }
+    var stepIndex by remember(startAtWelcomeLanguageStep, showBodyWizardFirst) {
+        mutableIntStateOf(if (startAtWelcomeLanguageStep && !showBodyWizardFirst) -1 else 0)
     }
     var confirmSkip by remember { mutableStateOf(false) }
     var isReturningHome by remember { mutableStateOf(false) }
@@ -258,9 +282,9 @@ fun PulseMascotTutorialOverlay(
     }
 
     // Drive tab navigation + soft chirp when step changes
-    LaunchedEffect(stepIndex, isReturningHome) {
+    LaunchedEffect(inWizardStage, stepIndex, isReturningHome) {
         if (isReturningHome) return@LaunchedEffect
-        if (stepIndex == -1) {
+        if (inWizardStage || stepIndex == -1) {
             onNavigateToStepTab(AppTab.TODAY)
             onPlayChirp("ready")
         } else {
@@ -345,10 +369,14 @@ fun PulseMascotTutorialOverlay(
             // Let flight finish
         } else if (confirmSkip) {
             confirmSkip = false
+        } else if (inWizardStage) {
+            confirmSkip = true
         } else if (stepIndex > 0) {
             stepIndex -= 1
-        } else if (stepIndex == 0 && startAtWelcomeLanguageStep) {
+        } else if (stepIndex == 0 && startAtWelcomeLanguageStep && !showBodyWizardFirst) {
             stepIndex = -1
+        } else if (stepIndex == 0 && showBodyWizardFirst && onApplyPersonalizedSchedule != null) {
+            inWizardStage = true
         } else {
             confirmSkip = true
         }
@@ -378,14 +406,14 @@ fun PulseMascotTutorialOverlay(
         val rootWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
         val rootHeightPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
 
-        val currentStep = if (stepIndex in PULSE_TUTORIAL_STEPS.indices) {
+        val currentStep = if (!inWizardStage && stepIndex in PULSE_TUTORIAL_STEPS.indices) {
             PULSE_TUTORIAL_STEPS[stepIndex]
         } else {
             null
         }
 
         // Compute target spotlight cutout rect (live measured bounds or sensible fallback)
-        val rawSpotlightRect: Rect? = if (currentStep != null && !confirmSkip && !isReturningHome) {
+        val rawSpotlightRect: Rect? = if (currentStep != null && !confirmSkip && !isReturningHome && !inWizardStage) {
             val measured = spotlightRegistry?.bounds?.get(currentStep.target)
             if (measured != null && measured.width > 20f && measured.height > 20f) {
                 val padPx = with(density) { 6.dp.toPx() }
@@ -403,10 +431,12 @@ fun PulseMascotTutorialOverlay(
                     TutorialSpotlightTarget.SCHEDULE_PROGRAM_STRIP -> rootHeightPx * 0.14f
                     TutorialSpotlightTarget.EXERCISES_HEADER -> rootHeightPx * 0.14f
                     TutorialSpotlightTarget.HISTORY_CALENDAR -> rootHeightPx * 0.34f
+                    TutorialSpotlightTarget.STATS_HEADER -> rootHeightPx * 0.14f
                     TutorialSpotlightTarget.SETTINGS_HEADER -> rootHeightPx * 0.12f
                 }
                 val fallbackHeight = when (currentStep.target) {
                     TutorialSpotlightTarget.HISTORY_CALENDAR -> rootHeightPx * 0.34f
+                    TutorialSpotlightTarget.STATS_HEADER -> rootHeightPx * 0.16f
                     TutorialSpotlightTarget.SETTINGS_HEADER -> rootHeightPx * 0.15f
                     else -> rootHeightPx * 0.22f
                 }
@@ -448,9 +478,9 @@ fun PulseMascotTutorialOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .pointerInput(stepIndex, confirmSkip, isReturningHome) {
+                .pointerInput(inWizardStage, stepIndex, confirmSkip, isReturningHome) {
                     detectTapGestures {
-                        if (!confirmSkip && !isReturningHome) {
+                        if (!confirmSkip && !isReturningHome && !inWizardStage) {
                             advanceStep()
                         }
                     }
@@ -514,6 +544,21 @@ fun PulseMascotTutorialOverlay(
                 val currentX = startCenter.x + (endCenter.x - startCenter.x) * t
                 val currentY = startCenter.y + (endCenter.y - startCenter.y) * t
 
+                if (!noAnim && t in 0.04f..0.95f) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        listOf(0.06f, 0.12f, 0.19f).forEachIndexed { idx, lag ->
+                            val tt = (t - lag).coerceIn(0f, 1f)
+                            val tx = startCenter.x + (endCenter.x - startCenter.x) * tt
+                            val ty = startCenter.y + (endCenter.y - startCenter.y) * tt
+                            drawCircle(
+                                color = tokens.accentColor.copy(alpha = (0.42f - idx * 0.11f) * (1f - t)),
+                                radius = (11f - idx * 2.5f).dp.toPx(),
+                                center = Offset(tx, ty)
+                            )
+                        }
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .offset {
@@ -552,6 +597,30 @@ fun PulseMascotTutorialOverlay(
                         onResume = { confirmSkip = false }
                     )
                 }
+            }
+
+            inWizardStage -> {
+                TutorialBodyWizard(
+                    userName = userName,
+                    userId = userId,
+                    initialProfile = initialBodyProfile,
+                    mascot = tutorialMascot,
+                    mascotEyeFlow = mascotEyeFlow,
+                    pulseScale = pulseScale,
+                    onSelectLanguage = onSelectLanguage,
+                    onTapPulse = handleTapPulse,
+                    onRequestSkipAll = { confirmSkip = true },
+                    onSkipWizardToTour = {
+                        inWizardStage = false
+                        stepIndex = 0
+                    },
+                    onApplyAndStartTour = { plan, customSchedules ->
+                        onApplyPersonalizedSchedule?.invoke(plan, customSchedules)
+                        onPlayChirp("celebrate")
+                        inWizardStage = false
+                        stepIndex = 0
+                    }
+                )
             }
 
             stepIndex == -1 -> {
@@ -768,11 +837,18 @@ fun PulseMascotTutorialOverlay(
                                     headline = null,
                                     body = lang.t(step.bubbleId, step.bubbleEn),
                                     tapHint = if (isLast) {
-                                        lang.t("Ketuk layar untuk selesai & kembali", "Tap screen to finish & return")
+                                        lang.t("Ketuk selesai atau layar untuk kembali", "Tap finish or screen to return")
                                     } else {
-                                        lang.t("Ketuk layar untuk lanjut", "Tap anywhere to continue")
+                                        lang.t("Ketuk Lanjut atau layar mana saja", "Tap Next or anywhere on screen")
                                     },
-                                    tapHintAlpha = pulseHintAlpha
+                                    tapHintAlpha = pulseHintAlpha,
+                                    stepIndex = stepIndex,
+                                    totalSteps = PULSE_TUTORIAL_STEPS.size,
+                                    onPrevious = if (stepIndex > 0) {
+                                        { stepIndex -= 1 }
+                                    } else null,
+                                    onNext = advanceStep,
+                                    isLastStep = isLast
                                 )
                             }
                         }
@@ -793,7 +869,12 @@ private fun PulseSpeechBubble(
     headline: String?,
     body: String,
     tapHint: String?,
-    tapHintAlpha: Float = 1f
+    tapHintAlpha: Float = 1f,
+    stepIndex: Int? = null,
+    totalSteps: Int = 0,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+    isLastStep: Boolean = false
 ) {
     val tokens = LocalIronPulseTokens.current
     val bubbleFill = tokens.palette.surfaceContainer.copy(alpha = 0.96f)
@@ -918,6 +999,74 @@ private fun PulseSpeechBubble(
                             fontWeight = FontWeight.Bold,
                             color = tokens.accentColor
                         )
+                    }
+                }
+
+                if (onNext != null && totalSteps > 0 && stepIndex != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            repeat(totalSteps) { idx ->
+                                Box(
+                                    modifier = Modifier
+                                        .height(5.dp)
+                                        .width(if (idx == stepIndex) 16.dp else 5.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(
+                                            if (idx <= stepIndex) tokens.accentColor
+                                            else tokens.surfaceBorderColor.copy(alpha = 0.55f)
+                                        )
+                                )
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (onPrevious != null) {
+                                IronPulseTonalSurface(
+                                    onClick = onPrevious,
+                                    shape = RoundedCornerShape(10.dp),
+                                    baseColor = tokens.wellBg,
+                                    border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+                                    modifier = Modifier.testTag("pulse_tutorial_prev_step_button"),
+                                    visualModifier = Modifier.heightIn(min = 36.dp)
+                                ) {
+                                    Text(
+                                        text = tokens.lang.t("Kembali", "Back"),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = tokens.palette.onSurface,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            IronPulseTonalSurface(
+                                onClick = onNext,
+                                shape = RoundedCornerShape(10.dp),
+                                baseColor = tokens.accentColor,
+                                isAccent = true,
+                                modifier = Modifier.testTag("pulse_tutorial_next_step_button"),
+                                visualModifier = Modifier.heightIn(min = 36.dp)
+                            ) {
+                                Text(
+                                    text = if (isLastStep) tokens.lang.t("Selesai", "Finish")
+                                    else tokens.lang.t("Lanjut", "Next"),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tokens.onAccentColor,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }

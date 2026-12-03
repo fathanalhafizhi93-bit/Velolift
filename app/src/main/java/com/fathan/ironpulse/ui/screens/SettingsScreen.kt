@@ -536,6 +536,7 @@ fun SettingsScreen(
                             SystemDisplayAndGuideCard(
                                 keepScreenOnWorkout = state.appPrefs.keepScreenOnWorkout,
                                 onToggleKeepScreenOn = { viewModel.setKeepScreenOnWorkout(it) },
+                                onOpenBodyWizard = { viewModel.openTutorial(startWithLang = true) },
                                 onOpenTutorial = { viewModel.openTutorial(startWithLang = false) },
                                 modifier = Modifier
                                     .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
@@ -1773,19 +1774,30 @@ fun ColorPairTemplatesCard(
                         val isSelected = !tokens.accentLocked &&
                             activeAccentHex.equals(tmpl.accentHex, ignoreCase = true) &&
                             materialTintColorHex.equals(tmpl.tintHex, ignoreCase = true)
+                        val noAnim = tokens.performance.noAnimations
+                        val cardBg by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                lerp(tokens.wellBg, previewAccent, 0.16f)
+                            } else {
+                                tokens.wellBg
+                            },
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "tmplCardBg_${tmpl.id}"
+                        )
+                        val cardBorder by animateColorAsState(
+                            targetValue = if (isSelected) previewAccent else tokens.subtleBorderColor,
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "tmplCardBorder_${tmpl.id}"
+                        )
 
                         IronPulseTonalSurface(
                             onClick = { onSelectTemplate(tmpl) },
                             shape = tokens.subtleCardShape,
-                            baseColor = if (isSelected) {
-                                lerp(tokens.wellBg, previewAccent, 0.14f)
-                            } else {
-                                tokens.wellBg
-                            },
+                            baseColor = cardBg,
                             pressedScale = 0.96f,
                             border = BorderStroke(
                                 if (isSelected) 1.5.dp else 1.dp,
-                                if (isSelected) previewAccent else tokens.subtleBorderColor
+                                cardBorder
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -1980,17 +1992,35 @@ fun AccentAndTintSettingsCard(
         }
 
         if (tokens.accentLocked) {
-            val lockBadgeShape = CircleShape
-            val lockBadgeBrush = Brush.verticalGradient(
-                0.0f to Color(0xFF66DAFF),
-                0.5f to Color(0xFF0099E5),
-                1.0f to Color(0xFF006FB8)
-            )
-            val lockedTitle = lang.t("Biru Aero Terkunci", "Aero Sky Blue Locked")
-            val lockedDesc = lang.t(
-                "Tema Frutiger Aero mengunci warna aksen biru langit khas Y2K agar nuansa kaca glossy tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
-                "Frutiger Aero locks its signature Y2K sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
-            )
+            val isGtaVi = tokens.uiTheme == UiTheme.GTA_VI
+            val lockBadgeShape = if (isGtaVi) RoundedCornerShape(11.dp) else CircleShape
+            val lockBadgeBrush = if (isGtaVi) {
+                Brush.linearGradient(
+                    listOf(Color(0xFFFF3B9A), Color(0xFF9B5DE5), Color(0xFF00E5FF))
+                )
+            } else {
+                Brush.verticalGradient(
+                    0.0f to Color(0xFF66DAFF),
+                    0.5f to Color(0xFF0099E5),
+                    1.0f to Color(0xFF006FB8)
+                )
+            }
+            val lockedTitle = if (isGtaVi) {
+                lang.t("Vice Neon Terkunci", "Vice Neon Palette Locked")
+            } else {
+                lang.t("Biru Aero Terkunci", "Aero Sky Blue Locked")
+            }
+            val lockedDesc = if (isGtaVi) {
+                lang.t(
+                    "Tema GTA VI · Vice Neon mengunci palet magenta, cyan elektrik, dan sunset gold agar atmosfer malam Vice City tetap konsisten. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "GTA VI · Vice Neon locks its signature magenta, electric cyan, and sunset gold palette to keep the Vice City night atmosphere crisp. Your custom colors remain saved for other themes."
+                )
+            } else {
+                lang.t(
+                    "Tema Frutiger Aero mengunci warna aksen biru langit khas Y2K agar nuansa kaca glossy tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
+                    "Frutiger Aero locks its signature Y2K sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
+                )
+            }
             IronPulseTonalSurface(
                 shape = RoundedCornerShape(14.dp),
                 baseColor = tokens.accentColor.copy(alpha = 0.14f),
@@ -2699,12 +2729,14 @@ private fun ThemePreviewCard(
     }
     val fontPack = remember(theme) { resolveThemeFontPack(theme) }
     val isAeroPreview = theme == UiTheme.FRUTIGER_AERO
+    val isGtaPreview = theme == UiTheme.GTA_VI
     val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
 
     val cardShape = when (theme) {
         UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
         UiTheme.FRUTIGER_AERO -> RoundedCornerShape(18.dp)
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
+        UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
     }
 
     val outerBaseColor by animateColorAsState(
@@ -2762,6 +2794,7 @@ private fun ThemePreviewCard(
                 UiTheme.MATERIAL_YOU -> RoundedCornerShape(14.dp)
                 UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
                 UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
+                UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
             }
             Column(
                 modifier = Modifier
@@ -2774,10 +2807,11 @@ private fun ThemePreviewCard(
                             UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
                             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
+                            UiTheme.GTA_VI -> Color(0xFF0A0318)
                         }
                         val shaderBrush = when (theme) {
                             UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
-                            UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> null
+                            UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI -> null
                         }
                         val finishBrush = when (theme) {
                             UiTheme.MATERIAL_YOU -> Brush.radialGradient(
@@ -2806,6 +2840,13 @@ private fun ThemePreviewCard(
                                     end = Offset(size.width, size.height)
                                 )
                             }
+                            UiTheme.GTA_VI -> Brush.linearGradient(
+                                0.0f to Color(0xFF170733),
+                                0.55f to Color(0xFF390F52),
+                                1.0f to Color(0xFF0D234B),
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height)
+                            )
                         }
                         val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
                         val aeroFlareBrush = if (isAeroPreview) {
@@ -2838,6 +2879,30 @@ private fun ThemePreviewCard(
                                 drawRect(shaderBrush, alpha = 0.90f)
                             }
                             drawRect(finishBrush)
+                            if (isGtaPreview) {
+                                // Mini Vice City sunset + palm silhouette + neon horizon
+                                drawCircle(
+                                    brush = Brush.verticalGradient(listOf(Color(0xCCFFB84D), Color(0xAAFF3B9A))),
+                                    radius = size.height * 0.24f,
+                                    center = Offset(size.width * 0.78f, size.height * 0.56f)
+                                )
+                                val trunk = Path().apply {
+                                    moveTo(size.width * 0.88f, size.height)
+                                    quadraticBezierTo(size.width * 0.85f, size.height * 0.68f, size.width * 0.78f, size.height * 0.42f)
+                                }
+                                drawPath(trunk, Color(0xFF06010F), style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
+                                val frond = Path().apply {
+                                    moveTo(size.width * 0.78f, size.height * 0.42f)
+                                    quadraticBezierTo(size.width * 0.68f, size.height * 0.32f, size.width * 0.61f, size.height * 0.44f)
+                                }
+                                drawPath(frond, Color(0xFF06010F), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+                                drawLine(
+                                    brush = Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF00E5FF), Color(0xFFFF3B9A))),
+                                    start = Offset(0f, size.height * 0.86f),
+                                    end = Offset(size.width, size.height * 0.86f),
+                                    strokeWidth = 1.3.dp.toPx()
+                                )
+                            }
                             if (aeroFlareBrush != null) {
                                 drawCircle(
                                     brush = aeroFlareBrush,
@@ -2895,6 +2960,7 @@ private fun ThemePreviewCard(
                             UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
                             UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
+                            UiTheme.GTA_VI -> Color(0xCC00E5FF)
                         },
                         previewShape
                     )
@@ -2909,6 +2975,7 @@ private fun ThemePreviewCard(
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
                                 UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
                                 UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
+                                UiTheme.GTA_VI -> Color(0xD815082A)
                             }
                         )
                         .padding(horizontal = 6.dp),
@@ -2924,6 +2991,7 @@ private fun ThemePreviewCard(
                                 when {
                                     isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
                                     isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
+                                    isGtaPreview -> Color(0xFFFF3B9A).copy(alpha = 0.92f)
                                     else -> previewAccent.copy(alpha = 0.85f)
                                 }
                             )
@@ -2935,6 +3003,10 @@ private fun ThemePreviewCard(
                         }
                         UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
                         UiTheme.MATERIAL_YOU -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.75f)))
+                        UiTheme.GTA_VI -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFFF3B9A)))
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF00E5FF)))
+                        }
                     }
                 }
                 HorizontalDivider(
@@ -2942,6 +3014,7 @@ private fun ThemePreviewCard(
                     color = when {
                         isAeroNightPreview -> Color(0x667DD3FC)
                         isAeroPreview -> Color(0x550082C8)
+                        isGtaPreview -> Color(0x6600E5FF)
                         else -> Color.White.copy(alpha = 0.10f)
                     }
                 )
@@ -2973,6 +3046,7 @@ private fun ThemePreviewCard(
                                     when {
                                         isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
                                         isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
+                                        isGtaPreview -> Color(0xFF00E5FF).copy(alpha = 0.85f)
                                         else -> Color.White.copy(alpha = 0.75f)
                                     }
                                 )
@@ -2984,6 +3058,7 @@ private fun ThemePreviewCard(
                             val iconTint = when {
                                 isAeroNightPreview -> Color(0xFF38BDF8)
                                 isAeroPreview -> Color(0xFF005F9E)
+                                isGtaPreview -> Color(0xFFFF3B9A)
                                 else -> previewAccent
                             }
                             ThemedIcon(
@@ -3874,6 +3949,7 @@ private fun SystemLocalizationAndClockCard(
 private fun SystemDisplayAndGuideCard(
     keepScreenOnWorkout: Boolean,
     onToggleKeepScreenOn: (Boolean) -> Unit,
+    onOpenBodyWizard: () -> Unit,
     onOpenTutorial: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -3915,10 +3991,25 @@ private fun SystemDisplayAndGuideCard(
         HorizontalDivider(color = tokens.dividerColor)
 
         SystemActionRow(
+            icon = IronPulseIcon.SPARKLE,
+            title = lang.t("Kalkulator BB/TB & Jadwal Cerdas", "Body Calculator & Smart Plan"),
+            subtitle = lang.t(
+                "Hitung ulang BB, TB, pengalaman gym & sesuaikan jadwal + beban rekomendasi.",
+                "Recalculate weight, height, gym level & customize your recommended plan."
+            ),
+            onClick = onOpenBodyWizard,
+            modifier = Modifier.testTag("settings_open_body_wizard_button")
+        )
+
+        SystemActionRow(
             icon = IronPulseIcon.SCHOOL,
             title = lang.t("Tur Interaktif Bersama Pulse", "Interactive Tour with Pulse"),
-            subtitle = lang.t("Pulse memandumu keliling 5 tab, template jadwal & alarm.", "Let Pulse walk you through all 5 tabs, templates & alarms."),
-            onClick = onOpenTutorial
+            subtitle = lang.t(
+                "Pulse memandumu keliling 6 tab, statistik, template jadwal & alarm.",
+                "Let Pulse walk you through all 6 tabs, stats, templates & alarms."
+            ),
+            onClick = onOpenTutorial,
+            modifier = Modifier.testTag("settings_open_tour_button")
         )
     }
 }
@@ -3928,7 +4019,8 @@ private fun SystemActionRow(
     icon: IronPulseIcon,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val rowShape = tokens.subtleCardShape
@@ -3938,7 +4030,7 @@ private fun SystemActionRow(
         baseColor = tokens.wellBg,
         pressedScale = 0.97f,
         border = BorderStroke(1.dp, tokens.subtleBorderColor),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier

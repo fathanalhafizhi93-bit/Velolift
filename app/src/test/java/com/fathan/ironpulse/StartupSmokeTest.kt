@@ -82,12 +82,18 @@ import com.google.firebase.firestore.MemoryCacheSettings
 import com.google.firebase.firestore.MemoryEagerGcSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyTrainingProfile
+import com.fathan.ironpulse.model.CalculatedProgramPlan
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.CustomRingtone
 import com.fathan.ironpulse.model.DayKey
+import com.fathan.ironpulse.model.DaySchedule
 import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.DayTimePhase
+import com.fathan.ironpulse.model.EquipmentAccessProfile
 import com.fathan.ironpulse.model.ExerciseTrackingMode
+import com.fathan.ironpulse.model.FitnessGoal
+import com.fathan.ironpulse.model.GymExperienceLevel
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.MedalUnlockEvent
@@ -110,6 +116,7 @@ import com.fathan.ironpulse.model.VerificationRejectReason
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
+import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.data.MascotDialogueContext
 import com.fathan.ironpulse.data.MascotDialogues
@@ -153,6 +160,7 @@ import com.fathan.ironpulse.ui.PersistedTabStage
 import com.fathan.ironpulse.ui.screens.AccentAndTintSettingsCard
 import com.fathan.ironpulse.ui.screens.AuthScreen
 import com.fathan.ironpulse.ui.screens.ClockCornerOrbPalette
+import com.fathan.ironpulse.ui.screens.ColorPairTemplatesCard
 import com.fathan.ironpulse.ui.screens.ExerciseLibraryFullScreen
 import com.fathan.ironpulse.ui.screens.ExercisesScreen
 import com.fathan.ironpulse.ui.screens.HeroAnimatedAtmosphereLayer
@@ -425,11 +433,12 @@ class StartupSmokeTest {
 
     @Test
     fun uiTheme_hasThreeCuratedThemesWithAmoledDefaultAndLegacyFallback() {
-        assertEquals(3, UiTheme.entries.size)
+        assertEquals(4, UiTheme.entries.size)
         assertEquals(UiTheme.AMOLED_STEALTH, AppPreferences().uiTheme)
         assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("material-you"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("amoled-stealth"))
         assertEquals(UiTheme.FRUTIGER_AERO, UiTheme.fromWire("frutiger-aero"))
+        assertEquals(UiTheme.GTA_VI, UiTheme.fromWire("gta-vi"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("unknown-theme"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("carbon-forge"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("ubuntu-yaru"))
@@ -862,7 +871,11 @@ class StartupSmokeTest {
         tapScreen()
         assertEquals(AppTab.HISTORY, visitedTabs.last())
 
-        // Step 5: Settings finale
+        // Step 5: Stats tab
+        tapScreen()
+        assertEquals(AppTab.STATS, visitedTabs.last())
+
+        // Step 6: Settings finale
         tapScreen()
         assertEquals(AppTab.SETTINGS, visitedTabs.last())
 
@@ -1465,20 +1478,20 @@ class StartupSmokeTest {
     @Test
     fun allSixOsThemes_provideUniqueBundledFontPacksAndBadges() {
         val packs = UiTheme.entries.map { resolveThemeFontPack(it) }
-        assertEquals(3, packs.size)
+        assertEquals(4, packs.size)
         assertEquals(
             "Every theme must have a unique bundled display/body font pair",
-            3,
+            4,
             packs.map { it.displayFont to it.bodyFont }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique font display name",
-            3,
+            4,
             packs.map { it.fontDisplayName }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique OS badge label",
-            3,
+            4,
             packs.map { it.osBadgeLabel }.distinct().size
         )
     }
@@ -2414,7 +2427,7 @@ class StartupSmokeTest {
             standard
         )
         assertEquals(
-            listOf(UiTheme.FRUTIGER_AERO),
+            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI),
             exclusive
         )
 
@@ -5064,5 +5077,267 @@ class StartupSmokeTest {
             vmStore.clear()
         }
     }
+
+    @Test
+    fun veloliftSignatureTemplate_appliesOnAmoledStealthAndPersistsExplicitAccent() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.AMOLED_STEALTH)
+            viewModel.resetThemeCustomization()
+
+            var resolvedAccent: Color? = null
+
+            composeRule.setContent {
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                IronPulseTheme(prefs = uiState.appPrefs) {
+                    resolvedAccent = LocalIronPulseTokens.current.accentColor
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        ColorPairTemplatesCard(
+                            accentColorHex = uiState.appPrefs.accentColorHex,
+                            materialTintColorHex = uiState.appPrefs.materialTintColorHex,
+                            onSelectTemplate = { viewModel.applyColorTemplate(it) }
+                        )
+                    }
+                }
+            }
+
+            composeRule.waitForIdle()
+            assertEquals(Color(0xFF00E5FF), resolvedAccent)
+
+            composeRule.onNodeWithTag("color_template_velolift-signature")
+                .performScrollTo()
+                .performClick()
+            composeRule.waitForIdle()
+
+            val prefsAfterTap = viewModel.uiState.value.appPrefs
+            assertEquals(UiTheme.AMOLED_STEALTH, prefsAfterTap.uiTheme)
+            assertEquals("#C8FF2E", prefsAfterTap.accentColorHex)
+            assertEquals("#161A23", prefsAfterTap.materialTintColorHex)
+            assertTrue(prefsAfterTap.hasExplicitAccent)
+            assertEquals(Color(0xFFC8FF2E), resolvedAccent)
+
+            // Verify persistence across a fresh PreferencesStore instance
+            val reloadedPrefs = PreferencesStore(ctx).state.value
+            assertEquals("#C8FF2E", reloadedPrefs.accentColorHex)
+            assertEquals("#161A23", reloadedPrefs.materialTintColorHex)
+            assertTrue(reloadedPrefs.hasExplicitAccent)
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun bottomNavFuturisticSelector_rendersAndTransitionsAcrossAllThemes() {
+        val restFlow = MutableStateFlow(RestTimerDisplayState())
+        var themeSetter: ((UiTheme) -> Unit)? = null
+        var activeTabState by mutableStateOf(AppTab.TODAY)
+
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.setContent {
+                var currentTheme by remember { mutableStateOf(UiTheme.AMOLED_STEALTH) }
+                themeSetter = { currentTheme = it }
+                IronPulseTheme(
+                    prefs = AppPreferences(
+                        lang = AppLanguage.ID,
+                        uiTheme = currentTheme
+                    )
+                ) {
+                    IronPulseBottomNav(
+                        activeTab = activeTabState,
+                        restTimerFlow = restFlow,
+                        onSelectTab = { activeTabState = it }
+                    )
+                }
+            }
+
+            UiTheme.entries.forEach { theme ->
+                composeRule.runOnUiThread {
+                    activeTabState = AppTab.TODAY
+                    themeSetter?.invoke(theme)
+                }
+                composeRule.mainClock.advanceTimeBy(120L)
+                composeRule.waitForIdle()
+
+                composeRule.onNodeWithTag("os_bottom_nav_${theme.wireValue}").assertIsDisplayed()
+
+                composeRule.onNodeWithText("Jadwal", ignoreCase = true).performClick()
+                composeRule.mainClock.advanceTimeBy(160L)
+                composeRule.waitForIdle()
+                assertEquals(AppTab.SCHEDULE, activeTabState)
+
+                composeRule.onNodeWithText("Statistik", ignoreCase = true).performClick()
+                composeRule.mainClock.advanceTimeBy(280L)
+                composeRule.waitForIdle()
+                assertEquals(AppTab.STATS, activeTabState)
+
+                composeRule.onNodeWithText("Gerakan", ignoreCase = true).performClick()
+                composeRule.mainClock.advanceTimeBy(450L)
+                composeRule.waitForIdle()
+                assertEquals(AppTab.EXERCISES, activeTabState)
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun gtaViTheme_locksViceNeonPaletteAndPreservesSavedCustomColors() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val store = PreferencesStore(context)
+        store.resetThemeCustomization()
+        store.setUiTheme(UiTheme.MATERIAL_YOU)
+        store.setAccentColor("#38BDF8")
+        store.setMaterialTintColor("#122436")
+
+        store.setUiTheme(UiTheme.GTA_VI)
+        assertEquals(UiTheme.GTA_VI, store.state.value.uiTheme)
+        assertEquals("#38BDF8", store.state.value.accentColorHex)
+        assertEquals("#122436", store.state.value.materialTintColorHex)
+
+        var resolvedAccentLocked = false
+        var resolvedFontBadge = ""
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GTA_VI,
+                    accentColorHex = "#00FF00",
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.NIGHT
+            ) {
+                val t = LocalIronPulseTokens.current
+                resolvedAccentLocked = t.accentLocked
+                resolvedFontBadge = t.fontPack.osBadgeLabel
+                AmbientPhaseBackdrop()
+            }
+        }
+        composeRule.waitForIdle()
+        assertTrue("GTA_VI must lock its Vice Neon signature palette", resolvedAccentLocked)
+        assertEquals("VICE", resolvedFontBadge)
+        composeRule.onNodeWithTag("os_backdrop_gta-vi").assertIsDisplayed()
+        store.resetThemeCustomization()
+    }
+
+    @Test
+    fun workoutRecommendationCalculator_scalesWeightsAndSplitsByBmiExperienceGoalAndEquipment() {
+        val bmi = WorkoutRecommendationCalculator.computeBmi(weightKg = 75.0, heightCm = 175.0)
+        assertEquals(24.5, bmi, 0.2)
+
+        val beginnerProfile = BodyTrainingProfile(
+            weightKg = 65.0,
+            heightCm = 170.0,
+            experience = GymExperienceLevel.BEGINNER,
+            goal = FitnessGoal.MUSCLE_HYPERTROPHY,
+            weeklyFrequency = 3,
+            preferredGymDays = WorkoutRecommendationCalculator.defaultDaysForFrequency(3),
+            equipmentAccess = EquipmentAccessProfile.FULL_GYM
+        )
+        val experiencedProfile = beginnerProfile.copy(
+            weightKg = 88.0,
+            experience = GymExperienceLevel.EXPERIENCED,
+            goal = FitnessGoal.STRENGTH,
+            weeklyFrequency = 5,
+            preferredGymDays = WorkoutRecommendationCalculator.defaultDaysForFrequency(5)
+        )
+
+        val beginnerPlan = WorkoutRecommendationCalculator.calculateRecommendation(beginnerProfile, "u1", AppLanguage.ID)
+        val expPlan = WorkoutRecommendationCalculator.calculateRecommendation(experiencedProfile, "u1", AppLanguage.ID)
+
+        assertEquals(3, beginnerPlan.schedules.values.count { it.isGymDay })
+        assertEquals(5, expPlan.schedules.values.count { it.isGymDay })
+        assertTrue(expPlan.weightMultiplierUsed > beginnerPlan.weightMultiplierUsed)
+
+        val benchTmpl = GymPresets.EXERCISE_LIBRARY.first { it.name == "Barbell Bench Press" }
+        val begBench = WorkoutRecommendationCalculator.computeRecommendedWeightKg(benchTmpl, beginnerProfile)
+        val expBench = WorkoutRecommendationCalculator.computeRecommendedWeightKg(benchTmpl, experiencedProfile)
+        assertTrue("Experienced strength bench ($expBench) must exceed beginner ($begBench)", expBench > begBench)
+        assertEquals(0.0, expBench % 2.5, 0.01)
+
+        val bwProfile = beginnerProfile.copy(
+            equipmentAccess = EquipmentAccessProfile.BODYWEIGHT_ONLY,
+            weeklyFrequency = 4,
+            preferredGymDays = WorkoutRecommendationCalculator.defaultDaysForFrequency(4)
+        )
+        val bwPlan = WorkoutRecommendationCalculator.calculateRecommendation(bwProfile, "u1", AppLanguage.EN)
+        val bwExercises = bwPlan.schedules.values.filter { it.isGymDay }.flatMap { it.exercises }
+        assertTrue("Bodyweight plan should substitute barbell lifts", bwExercises.none { it.name.contains("Barbell") })
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun tutorialBodyWizard_calculatesBmiAcceptsQuizAndCustomizesScheduleBeforeTour() {
+        var appliedPlan: CalculatedProgramPlan? = null
+        var appliedCustomMap: Map<DayKey, DaySchedule>? = null
+        val visitedTabs = mutableListOf<AppTab>()
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GTA_VI,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                PulseMascotTutorialOverlay(
+                    userName = "Fathan",
+                    baseMascot = MascotUiState(),
+                    mascotEyeFlow = null,
+                    startAtWelcomeLanguageStep = true,
+                    userId = "u_wiz",
+                    initialBodyProfile = BodyTrainingProfile(weightKg = 76.0, heightCm = 176.0),
+                    showBodyWizardFirst = true,
+                    onApplyPersonalizedSchedule = { plan, custom ->
+                        appliedPlan = plan
+                        appliedCustomMap = custom
+                    },
+                    onSelectLanguage = {},
+                    onNavigateToStepTab = { visitedTabs.add(it) },
+                    onPlayChirp = {},
+                    onTapMascotFeedback = {},
+                    onComplete = {}
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("tutorial_body_wizard").assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_bmi_value").performScrollTo().assertIsDisplayed()
+
+        // Step 1 -> Step 2 (Gym Quiz)
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Pick Experienced + Strength + 5x frequency
+        composeRule.onNodeWithTag("wizard_exp_experienced").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_goal_strength").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_freq_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Step 3: Schedule Plan & Customizer visible -> Apply Plan & Start Tour
+        composeRule.onNodeWithTag("wizard_recommended_program_title").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_apply_schedule_button").performClick()
+        composeRule.waitForIdle()
+
+        assertNotNull("Personalized plan should be applied", appliedPlan)
+        assertNotNull("Customized schedule map should be passed", appliedCustomMap)
+        assertEquals(GymExperienceLevel.EXPERIENCED, appliedPlan?.profile?.experience)
+        assertEquals(FitnessGoal.STRENGTH, appliedPlan?.profile?.goal)
+        assertEquals(5, appliedCustomMap?.values?.count { it.isGymDay })
+
+        // Now inside 6-step spotlight tour (Today tab)
+        composeRule.onNodeWithTag("pulse_tutorial_bubble_dock").assertIsDisplayed()
+        composeRule.onNodeWithTag("pulse_tutorial_next_step_button").assertIsDisplayed()
+    }
 }
+
 

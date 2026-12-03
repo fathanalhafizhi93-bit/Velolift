@@ -39,7 +39,9 @@ import com.fathan.ironpulse.data.VeloliftBackupPayload
 import com.fathan.ironpulse.lib.HapticFeedbackHelper
 import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.BondStage
+import com.fathan.ironpulse.model.CalculatedProgramPlan
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.CustomRingtone
@@ -278,7 +280,8 @@ data class IronPulseUiState(
     val currentMonthMedal: MonthlyMedalSummary? = null,
     val pendingMedalUnlock: MedalUnlockEvent? = null,
     val medalLandingBurstTick: Int = 0,
-    val liveSessionElapsedSeconds: Int = 0
+    val liveSessionElapsedSeconds: Int = 0,
+    val bodyProfile: BodyTrainingProfile = BodyTrainingProfile()
 ) {
     val isSignedIn: Boolean get() = userUid != null
     val isLocalMode: Boolean get() = storageMode == StorageMode.LOCAL
@@ -345,6 +348,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private val _pulseBioState = MutableStateFlow(PulseBioState())
     private val _scheduleLibrary = MutableStateFlow(ScheduleLibraryState())
     private val _applyingScheduleProfile = MutableStateFlow(false)
+    private val _bodyProfile = MutableStateFlow(BodyTrainingProfile())
     private val _liveSessionElapsedSeconds = MutableStateFlow(0)
     private val _pendingMedalUnlock = MutableStateFlow<MedalUnlockEvent?>(null)
     private val _medalLandingBurstTick = MutableStateFlow(0)
@@ -643,6 +647,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val cached = runCatching { localCacheStore.loadSnapshot(uid) }.getOrNull()
         _scheduleLibrary.value = runCatching { scheduleProfileStore.load(uid) }
             .getOrDefault(ScheduleLibraryState())
+        _bodyProfile.value = runCatching { prefsStore.loadBodyProfile(uid) }
+            .getOrDefault(BodyTrainingProfile())
         preHydratedUid = uid
         preHydratedCached = cached
         val hasWarmCache = cached != null && (
@@ -696,6 +702,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
         _scheduleLibrary.value = runCatching { scheduleProfileStore.load(uid) }
             .getOrDefault(ScheduleLibraryState())
+        _bodyProfile.value = runCatching { prefsStore.loadBodyProfile(uid) }
+            .getOrDefault(BodyTrainingProfile())
         val cached = runCatching { localCacheStore.loadSnapshot(uid) }.getOrNull()
         if (cached != null) {
             _profile.value = cached.profile ?: UserProfile(
@@ -781,7 +789,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             savedCustomSchedules = _scheduleLibrary.value.savedSchedules,
             activeScheduleProfileId = _scheduleLibrary.value.activeProfileId,
             activeScheduleProfileName = _scheduleLibrary.value.activeProfileName,
-            applyingScheduleProfile = _applyingScheduleProfile.value
+            applyingScheduleProfile = _applyingScheduleProfile.value,
+            bodyProfile = _bodyProfile.value
         )
     }
 
@@ -789,9 +798,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         cloudFlow,
         runtimeFlow,
         shellFlow,
-        _scheduleLibrary,
-        _applyingScheduleProfile
-    ) { cloud, run, shell, schedLib, applyingSched ->
+        combine(_scheduleLibrary, _applyingScheduleProfile, _bodyProfile) { lib, applying, bodyProf ->
+            Triple(lib, applying, bodyProf)
+        }
+    ) { cloud, run, shell, libBundle ->
+        val schedLib = libBundle.first
+        val applyingSched = libBundle.second
+        val bodyProfile = libBundle.third
         haptics.enabled = shell.appPrefs.hapticsEnabled
         val mode = shell.appPrefs.storageMode
         val activeUid = cloud.user?.uid
@@ -878,7 +891,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             currentMonthMedal = monthMedalSummary,
             pendingMedalUnlock = shell.pendingMedalUnlock,
             medalLandingBurstTick = shell.medalLandingBurstTick,
-            liveSessionElapsedSeconds = 0
+            liveSessionElapsedSeconds = 0,
+            bodyProfile = bodyProfile
         )
     }.stateIn(
         scope = viewModelScope,
@@ -948,6 +962,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _tutorialOpen.value = false
                     _scheduleLibrary.value = ScheduleLibraryState()
                     _applyingScheduleProfile.value = false
+                    _bodyProfile.value = BodyTrainingProfile()
                     _liveSessionElapsedSeconds.value = 0
                     _pendingMedalUnlock.value = null
                     _workoutCelebration.value = null
@@ -1040,6 +1055,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 _tutorialOpen.value = true
             }
         }
+
+        _bodyProfile.value = runCatching { prefsStore.loadBodyProfile(uid) }
+            .getOrDefault(BodyTrainingProfile())
 
         userSyncJob = viewModelScope.launch {
             val loadedLib = withContext(Dispatchers.IO) {
@@ -1558,7 +1576,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun applyColorTemplate(template: ColorPairTemplate) {
         haptics.buttonTap()
         val currentTheme = prefsStore.state.value.uiTheme
-        if (currentTheme == UiTheme.FRUTIGER_AERO) {
+        if (currentTheme == UiTheme.FRUTIGER_AERO || currentTheme == UiTheme.GTA_VI) {
             prefsStore.setUiTheme(UiTheme.MATERIAL_YOU)
         }
         prefsStore.setAccentColor(template.accentHex)
@@ -3033,6 +3051,32 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun saveBodyTrainingProfile(profile: BodyTrainingProfile) {
+        val uid = resolveActiveUid() ?: return
+        val normalized = profile.copy(isConfigured = true)
+        _bodyProfile.value = normalized
+        prefsStore.saveBodyProfile(uid, normalized)
+    }
+
+    fun applyPersonalizedSchedule(
+        plan: CalculatedProgramPlan,
+        customSchedules: Map<DayKey, DaySchedule>,
+        preserveAlarmsAndRingtones: Boolean = true
+    ) {
+        val uid = resolveActiveUid() ?: return
+        val lang = prefsStore.state.value.lang
+        val savedProfile = plan.profile.copy(isConfigured = true)
+        _bodyProfile.value = savedProfile
+        prefsStore.saveBodyProfile(uid, savedProfile)
+        applyScheduleProfileInternal(
+            uid = uid,
+            targetProfileId = plan.programId,
+            targetProfileName = plan.programName(lang),
+            targetSchedules = customSchedules,
+            preserveAlarmsAndRingtones = preserveAlarmsAndRingtones
+        )
+    }
+
     private fun applyScheduleProfileInternal(
         uid: String,
         targetProfileId: String,
@@ -3369,7 +3413,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             activeScheduleProfileName = _scheduleLibrary.value.activeProfileName,
             workoutHistory = _workoutHistory.value,
             todayLog = _todayLog.value,
-            weeklyStreak = _weeklyStreak.value
+            weeklyStreak = _weeklyStreak.value,
+            bodyProfile = _bodyProfile.value.takeIf { it.isConfigured }
         )
         viewModelScope.launch {
             _backupBusy.value = true
@@ -3482,12 +3527,17 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                         existingScheduleLibrary = _scheduleLibrary.value,
                         existingWorkoutHistory = _workoutHistory.value,
                         existingTodayLog = _todayLog.value,
-                        availableCustomRingtoneIds = _customRingtones.value.map { it.id }.toSet()
+                        availableCustomRingtoneIds = _customRingtones.value.map { it.id }.toSet(),
+                        existingBodyProfile = _bodyProfile.value
                     )
                 }
 
                 writeMutex.withLock {
                     _profile.value = outcome.mergedProfile
+                    outcome.mergedBodyProfile?.let { bp ->
+                        _bodyProfile.value = bp
+                        prefsStore.saveBodyProfile(uid, bp)
+                    }
                     prefsStore.applyBackupPreferences(outcome.mergedPreferences)
                     haptics.enabled = outcome.mergedPreferences.hapticsEnabled
                     _timePhase.value = GymModelHelpers.resolveDayTimePhase(

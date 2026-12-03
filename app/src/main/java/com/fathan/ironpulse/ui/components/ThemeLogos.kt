@@ -53,6 +53,7 @@ fun resolvePreviewAccentForTheme(
     timePhase: DayTimePhase = DayTimePhase.AFTERNOON
 ): Color = when (theme) {
     UiTheme.FRUTIGER_AERO -> MaterialYouColorEngine.parseColor(MaterialYouColorEngine.AERO_SKY_ACCENT)
+    UiTheme.GTA_VI -> MaterialYouColorEngine.parseColor(MaterialYouColorEngine.VICE_MAGENTA_ACCENT)
     UiTheme.AMOLED_STEALTH -> if (activeAccent == MaterialYouColorEngine.parseColor(MaterialYouColorEngine.DEFAULT_ACCENT_COLOR)) {
         MaterialYouColorEngine.parseColor(MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT)
     } else {
@@ -80,6 +81,7 @@ fun ThemeBrandEmblem(
             UiTheme.MATERIAL_YOU -> drawMaterialYouEmblem(accent)
             UiTheme.AMOLED_STEALTH -> drawAmoledStealthEmblem(accent)
             UiTheme.FRUTIGER_AERO -> drawFrutigerAeroEmblem()
+            UiTheme.GTA_VI -> drawGtaViEmblem()
         }
     }
 }
@@ -265,6 +267,79 @@ private fun DrawScope.drawFrutigerAeroEmblem() {
     )
 }
 
+private fun DrawScope.drawGtaViEmblem() {
+    val w = size.width
+    val h = size.height
+    val corner = w * 0.24f
+
+    // Vice twilight gradient container
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(Color(0xFF1A0736), Color(0xFF330C4E), Color(0xFF0A1D3D)),
+            start = Offset.Zero,
+            end = Offset(w, h)
+        ),
+        cornerRadius = CornerRadius(corner, corner)
+    )
+    // Neon sunset disc behind silhouette
+    drawCircle(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color(0xFFFFB84D), Color(0xFFFF3B9A))
+        ),
+        radius = w * 0.25f,
+        center = Offset(w * 0.50f, h * 0.44f)
+    )
+    // Retro scan stripes across sunset disc
+    drawLine(Color(0xFF1E0838), Offset(w * 0.24f, h * 0.48f), Offset(w * 0.76f, h * 0.48f), w * 0.042f)
+    drawLine(Color(0xFF1E0838), Offset(w * 0.26f, h * 0.58f), Offset(w * 0.74f, h * 0.58f), w * 0.048f)
+
+    // Palm silhouette trunk + 3 fronds
+    val trunk = Path().apply {
+        moveTo(w * 0.58f, h * 0.86f)
+        quadraticBezierTo(w * 0.56f, h * 0.62f, w * 0.64f, h * 0.42f)
+    }
+    drawPath(trunk, Color(0xFF070212), style = Stroke(width = w * 0.075f, cap = StrokeCap.Round))
+    val frondLeft = Path().apply {
+        moveTo(w * 0.64f, h * 0.43f)
+        quadraticBezierTo(w * 0.46f, h * 0.30f, w * 0.32f, h * 0.42f)
+    }
+    val frondMid = Path().apply {
+        moveTo(w * 0.64f, h * 0.43f)
+        quadraticBezierTo(w * 0.58f, h * 0.22f, w * 0.72f, h * 0.20f)
+    }
+    val frondRight = Path().apply {
+        moveTo(w * 0.64f, h * 0.43f)
+        quadraticBezierTo(w * 0.78f, h * 0.34f, w * 0.86f, h * 0.49f)
+    }
+    drawPath(frondLeft, Color(0xFF070212), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+    drawPath(frondMid, Color(0xFF070212), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+    drawPath(frondRight, Color(0xFF070212), style = Stroke(width = w * 0.055f, cap = StrokeCap.Round))
+
+    // Vice neon pulse wave across bottom foreground
+    val pulse = Path().apply {
+        moveTo(w * 0.16f, h * 0.72f)
+        lineTo(w * 0.32f, h * 0.72f)
+        lineTo(w * 0.40f, h * 0.56f)
+        lineTo(w * 0.49f, h * 0.81f)
+        lineTo(w * 0.58f, h * 0.66f)
+        lineTo(w * 0.84f, h * 0.66f)
+    }
+    drawPath(pulse, Color(0xFF00E5FF), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+    // Magenta-cyan neon rim
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(Color(0xFFFF3B9A), Color(0xFF00E5FF)),
+            start = Offset.Zero,
+            end = Offset(w, h)
+        ),
+        topLeft = Offset(w * 0.03f, h * 0.03f),
+        size = Size(w * 0.94f, h * 0.94f),
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = w * 0.06f)
+    )
+}
+
 @Composable
 fun ThemeBrandWordmark(
     theme: UiTheme,
@@ -344,10 +419,38 @@ fun ThemeBrandWordmark(
                 append("lift")
             }
         }
+        UiTheme.GTA_VI -> buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color(0xFFFFB84D), Color(0xFFFF3B9A))
+                    ),
+                    fontFamily = fontPack.displayFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.9.sp
+                )
+            ) {
+                append("VELO")
+            }
+            withStyle(
+                SpanStyle(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color(0xFFFF3B9A), Color(0xFF00E5FF))
+                    ),
+                    fontFamily = fontPack.displayFont,
+                    fontWeight = FontWeight.Black,
+                    fontStyle = FontStyle.Italic,
+                    letterSpacing = 1.1.sp
+                )
+            ) {
+                append("LIFT VI")
+            }
+        }
     }
 
     val effectiveSize = when (theme) {
         UiTheme.AMOLED_STEALTH -> (fontSize.value * 0.84f).sp
+        UiTheme.GTA_VI -> (fontSize.value * 0.94f).sp
         UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> fontSize
     }
 
@@ -411,6 +514,7 @@ fun ThemedPhaseLogoEmblem(
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(10.dp)
             UiTheme.FRUTIGER_AERO -> CircleShape
+            UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
         }
     }
 
@@ -418,11 +522,13 @@ fun ThemedPhaseLogoEmblem(
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.16f)
         UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
         UiTheme.FRUTIGER_AERO -> Color.Transparent
+        UiTheme.GTA_VI -> Color(0xFF1A0A33)
     }
     val containerBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.25f)
         UiTheme.AMOLED_STEALTH -> accent.copy(alpha = 0.72f)
         UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = 0.90f)
+        UiTheme.GTA_VI -> Color(0xFF00E5FF).copy(alpha = 0.82f)
     }
 
     Box(
@@ -439,7 +545,33 @@ fun ThemedPhaseLogoEmblem(
                 UiTheme.MATERIAL_YOU -> drawMaterialYouPhase(timePhase, accent, softAccent)
                 UiTheme.AMOLED_STEALTH -> drawAmoledStealthPhase(timePhase, accent)
                 UiTheme.FRUTIGER_AERO -> drawFrutigerAeroPhase(timePhase)
+                UiTheme.GTA_VI -> drawGtaViPhase(timePhase)
             }
+        }
+    }
+}
+
+private fun DrawScope.drawGtaViPhase(phase: DayTimePhase) {
+    val w = size.width
+    val h = size.height
+    val cx = w * 0.5f
+    val cy = h * 0.5f
+    when (phase) {
+        DayTimePhase.MORNING, DayTimePhase.AFTERNOON -> {
+            drawCircle(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFFFFB84D), Color(0xFFFF3B9A))
+                ),
+                radius = w * 0.32f,
+                center = Offset(cx, cy)
+            )
+            drawLine(Color(0xFF1A0A33), Offset(w * 0.18f, h * 0.58f), Offset(w * 0.82f, h * 0.58f), 2.2.dp.toPx())
+            drawLine(Color(0xFF00E5FF), Offset(w * 0.14f, h * 0.74f), Offset(w * 0.86f, h * 0.74f), 1.8.dp.toPx(), StrokeCap.Round)
+        }
+        DayTimePhase.NIGHT -> {
+            drawCrescentPath(Color(0xFFFF3B9A))
+            drawCircle(Color(0xFF00E5FF), 2.5.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
+            drawCircle(Color(0xFFFFB84D), 1.8.dp.toPx(), Offset(w * 0.24f, h * 0.28f))
         }
     }
 }

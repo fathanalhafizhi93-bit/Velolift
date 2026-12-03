@@ -3,8 +3,13 @@ package com.fathan.ironpulse.data
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DayTimeMode
+import com.fathan.ironpulse.model.EquipmentAccessProfile
+import com.fathan.ironpulse.model.FitnessGoal
+import com.fathan.ironpulse.model.GymExperienceLevel
 import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.PerformancePreferences
@@ -12,6 +17,7 @@ import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +32,7 @@ data class AppPreferences(
     val themeAnimationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
     val accentColorHex: String = MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT,
     val materialTintColorHex: String? = null,
+    val hasExplicitAccent: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val mascotVoiceEnabled: Boolean = true,
     val mascotPersonality: MascotPersonality = MascotPersonality.PARTNER,
@@ -59,6 +66,16 @@ class PreferencesStore(context: Context) {
             ),
             materialTintColorHex = prefs.getString(KEY_MATERIAL_TINT, null)?.let {
                 if (Regex("^#[0-9A-Fa-f]{6}$").matches(it)) it.uppercase() else null
+            },
+            hasExplicitAccent = if (prefs.contains(KEY_HAS_EXPLICIT_ACCENT)) {
+                prefs.getBoolean(KEY_HAS_EXPLICIT_ACCENT, false)
+            } else {
+                val savedAccent = prefs.getString(KEY_ACCENT_COLOR, null)
+                val savedTint = prefs.getString(KEY_MATERIAL_TINT, null)
+                prefs.contains(KEY_ACCENT_COLOR) && (
+                    !savedAccent.equals(MaterialYouColorEngine.DEFAULT_ACCENT_COLOR, ignoreCase = true) ||
+                        !savedTint.isNullOrBlank()
+                    )
             },
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
             mascotVoiceEnabled = prefs.getBoolean(KEY_MASCOT_VOICE, true),
@@ -95,8 +112,14 @@ class PreferencesStore(context: Context) {
 
     fun setAccentColor(hex: String) {
         val normalized = MaterialYouColorEngine.normalizeHexColor(hex)
-        prefs.edit().putString(KEY_ACCENT_COLOR, normalized).apply()
-        _state.value = _state.value.copy(accentColorHex = normalized)
+        prefs.edit()
+            .putString(KEY_ACCENT_COLOR, normalized)
+            .putBoolean(KEY_HAS_EXPLICIT_ACCENT, true)
+            .apply()
+        _state.value = _state.value.copy(
+            accentColorHex = normalized,
+            hasExplicitAccent = true
+        )
     }
 
     fun setMaterialTintColor(hex: String?) {
@@ -143,10 +166,12 @@ class PreferencesStore(context: Context) {
         prefs.edit()
             .remove(KEY_MATERIAL_TINT)
             .putString(KEY_ACCENT_COLOR, nextAccent)
+            .putBoolean(KEY_HAS_EXPLICIT_ACCENT, false)
             .apply()
         _state.value = current.copy(
             accentColorHex = nextAccent,
-            materialTintColorHex = null
+            materialTintColorHex = null,
+            hasExplicitAccent = false
         )
     }
 
@@ -248,6 +273,7 @@ class PreferencesStore(context: Context) {
             .putString(KEY_UI_THEME, imported.uiTheme.wireValue)
             .putString(KEY_THEME_ANIMATION_STYLE, imported.themeAnimationStyle.wireValue)
             .putString(KEY_ACCENT_COLOR, normalizedAccent)
+            .putBoolean(KEY_HAS_EXPLICIT_ACCENT, imported.hasExplicitAccent)
             .putBoolean(KEY_HAPTICS, imported.hapticsEnabled)
             .putBoolean(KEY_MASCOT_VOICE, imported.mascotVoiceEnabled)
             .putString(KEY_MASCOT_PERSONALITY, imported.mascotPersonality.wireValue)
@@ -344,6 +370,58 @@ class PreferencesStore(context: Context) {
             .apply()
     }
 
+    fun loadBodyProfile(uid: String): BodyTrainingProfile {
+        val safeUid = uid.ifBlank { "default" }
+        val prefix = "bp_$safeUid"
+        val isConfigured = prefs.getBoolean("${prefix}_configured", false)
+        val weight = prefs.getFloat("${prefix}_weight", 68f).toDouble().coerceIn(30.0, 220.0)
+        val height = prefs.getFloat("${prefix}_height", 172f).toDouble().coerceIn(120.0, 230.0)
+        val exp = GymExperienceLevel.fromWire(prefs.getString("${prefix}_exp", null))
+        val goal = FitnessGoal.fromWire(prefs.getString("${prefix}_goal", null))
+        val freq = prefs.getInt("${prefix}_freq", 4).coerceIn(2, 6)
+        val rawDays = prefs.getString("${prefix}_days", null)
+        val parsedDays = rawDays
+            ?.split(',')
+            ?.mapNotNull { token -> DayKey.entries.firstOrNull { it.key == token.trim() } }
+            ?.toSet()
+            ?.takeIf { it.isNotEmpty() }
+            ?: WorkoutRecommendationCalculator.defaultDaysForFrequency(freq)
+        val equipment = EquipmentAccessProfile.fromWire(prefs.getString("${prefix}_eq", null))
+        return BodyTrainingProfile(
+            weightKg = weight,
+            heightCm = height,
+            experience = exp,
+            goal = goal,
+            weeklyFrequency = parsedDays.size.coerceIn(2, 6),
+            preferredGymDays = parsedDays,
+            equipmentAccess = equipment,
+            isConfigured = isConfigured
+        )
+    }
+
+    fun saveBodyProfile(uid: String, profile: BodyTrainingProfile) {
+        val safeUid = uid.ifBlank { "default" }
+        val prefix = "bp_$safeUid"
+        val daysCsv = DayKey.entries
+            .filter { it in profile.preferredGymDays }
+            .joinToString(",") { it.key }
+            .ifBlank {
+                DayKey.entries
+                    .filter { it in WorkoutRecommendationCalculator.defaultDaysForFrequency(profile.weeklyFrequency) }
+                    .joinToString(",") { it.key }
+            }
+        prefs.edit()
+            .putFloat("${prefix}_weight", profile.safeWeightKg.toFloat())
+            .putFloat("${prefix}_height", profile.safeHeightCm.toFloat())
+            .putString("${prefix}_exp", profile.experience.wireValue)
+            .putString("${prefix}_goal", profile.goal.wireValue)
+            .putInt("${prefix}_freq", profile.weeklyFrequency.coerceIn(2, 6))
+            .putString("${prefix}_days", daysCsv)
+            .putString("${prefix}_eq", profile.equipmentAccess.wireValue)
+            .putBoolean("${prefix}_configured", profile.isConfigured)
+            .apply()
+    }
+
     data class MascotRelationshipSnapshot(
         val bondScore: Float = DEFAULT_INITIAL_BOND_SCORE,
         val interactionCount: Int = 0,
@@ -366,6 +444,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_THEME_ANIMATION_STYLE = "theme_animation_style"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_MATERIAL_TINT = "material_tint"
+        private const val KEY_HAS_EXPLICIT_ACCENT = "has_explicit_accent"
         private const val KEY_HAPTICS = "haptics_enabled"
         private const val KEY_MASCOT_VOICE = "mascot_voice_enabled"
         private const val KEY_MASCOT_PERSONALITY = "mascot_personality"

@@ -64,11 +64,15 @@ object MaterialYouColorEngine {
     const val DEFAULT_ACCENT_COLOR = "#C8FF2E"
     const val AMOLED_STEALTH_CYAN_ACCENT = "#00E5FF"
     const val AERO_SKY_ACCENT = "#0099E5"
+    const val VICE_MAGENTA_ACCENT = "#FF3B9A"
+    const val VICE_CYAN_ACCENT = "#00E5FF"
+    const val VICE_GOLD_ACCENT = "#FFB84D"
 
     fun defaultTintForTheme(theme: UiTheme): String = when (theme) {
         UiTheme.MATERIAL_YOU -> "#1C1B22"
         UiTheme.AMOLED_STEALTH -> "#070A0F"
         UiTheme.FRUTIGER_AERO -> "#DDF5FF"
+        UiTheme.GTA_VI -> "#140929"
     }
 
     fun normalizeHexColor(hex: String?, fallback: String = DEFAULT_ACCENT_COLOR): String {
@@ -254,8 +258,12 @@ object MaterialYouColorEngine {
         seedHex: String,
         surfaceTintOverrideHex: String? = null,
         isLight: Boolean = false,
-        isAeroNight: Boolean = false
+        isAeroNight: Boolean = false,
+        isGtaVice: Boolean = false
     ): MaterialYouPalette {
+        if (isGtaVice) {
+            return buildGtaViViceNeonPalette(normalizeHexColor(seedHex, VICE_MAGENTA_ACCENT))
+        }
         if (isAeroNight) {
             return buildFrutigerAeroTwilightPalette(normalizeHexColor(seedHex, AERO_SKY_ACCENT))
         }
@@ -489,6 +497,84 @@ object MaterialYouColorEngine {
         val onSurfaceVariantHex = "#B4D3EB"
         val outlineHex = "#5AA9D9"
         val outlineVariantHex = "#336796"
+
+        return MaterialYouPalette(
+            seed = primaryHex,
+            primaryHex = primaryHex,
+            onPrimaryHex = onPrimaryHex,
+            primaryContainerHex = primaryContainerHex,
+            onPrimaryContainerHex = onPrimaryContainerHex,
+            secondaryHex = secondaryHex,
+            onSecondaryHex = onSecondaryHex,
+            secondaryContainerHex = secondaryContainerHex,
+            onSecondaryContainerHex = onSecondaryContainerHex,
+            tertiaryHex = tertiaryHex,
+            onTertiaryHex = onTertiaryHex,
+            tertiaryContainerHex = tertiaryContainerHex,
+            onTertiaryContainerHex = onTertiaryContainerHex,
+            surfaceHex = surfaceHex,
+            surfaceContainerLowestHex = surfaceContainerLowestHex,
+            surfaceContainerLowHex = surfaceContainerLowHex,
+            surfaceContainerHex = surfaceContainerHex,
+            surfaceContainerHighHex = surfaceContainerHighHex,
+            surfaceContainerHighestHex = surfaceContainerHighestHex,
+            onSurfaceHex = onSurfaceHex,
+            onSurfaceVariantHex = onSurfaceVariantHex,
+            outlineHex = outlineHex,
+            outlineVariantHex = outlineVariantHex,
+            primary = parseColor(primaryHex),
+            onPrimary = parseColor(onPrimaryHex),
+            primaryContainer = parseColor(primaryContainerHex),
+            onPrimaryContainer = parseColor(onPrimaryContainerHex),
+            secondary = parseColor(secondaryHex),
+            onSecondary = parseColor(onSecondaryHex),
+            secondaryContainer = parseColor(secondaryContainerHex),
+            onSecondaryContainer = parseColor(onSecondaryContainerHex),
+            tertiary = parseColor(tertiaryHex),
+            onTertiary = parseColor(onTertiaryHex),
+            tertiaryContainer = parseColor(tertiaryContainerHex),
+            onTertiaryContainer = parseColor(onTertiaryContainerHex),
+            surface = parseColor(surfaceHex),
+            surfaceContainerLowest = parseColor(surfaceContainerLowestHex),
+            surfaceContainerLow = parseColor(surfaceContainerLowHex),
+            surfaceContainer = parseColor(surfaceContainerHex),
+            surfaceContainerHigh = parseColor(surfaceContainerHighHex),
+            surfaceContainerHighest = parseColor(surfaceContainerHighestHex),
+            onSurface = parseColor(onSurfaceHex),
+            onSurfaceVariant = parseColor(onSurfaceVariantHex),
+            outline = parseColor(outlineHex),
+            outlineVariant = parseColor(outlineVariantHex)
+        )
+    }
+
+    /**
+     * GTA VI Vice Neon ("Vice City Night Neon") palette:
+     * midnight tropical twilight purple-black, hot neon magenta primary, electric cyan secondary,
+     * sunset gold tertiary, and crisp moonlight typography contrast.
+     */
+    private fun buildGtaViViceNeonPalette(primaryHex: String): MaterialYouPalette {
+        val onPrimaryHex = "#18041A"
+        val primaryContainerHex = "#4B1248"
+        val onPrimaryContainerHex = "#FFD4EC"
+        val secondaryHex = "#00E5FF"
+        val onSecondaryHex = "#031B24"
+        val secondaryContainerHex = "#0E334D"
+        val onSecondaryContainerHex = "#C4F7FF"
+        val tertiaryHex = "#FFB84D"
+        val onTertiaryHex = "#241300"
+        val tertiaryContainerHex = "#422416"
+        val onTertiaryContainerHex = "#FFE3BA"
+
+        val surfaceHex = "#090416"
+        val surfaceContainerLowestHex = "#060210"
+        val surfaceContainerLowHex = "#100824"
+        val surfaceContainerHex = "#170C30"
+        val surfaceContainerHighHex = "#211240"
+        val surfaceContainerHighestHex = "#2C1852"
+        val onSurfaceHex = "#F8F3FF"
+        val onSurfaceVariantHex = "#C9B8E6"
+        val outlineHex = "#9B5DE5"
+        val outlineVariantHex = "#45236E"
 
         return MaterialYouPalette(
             seed = primaryHex,

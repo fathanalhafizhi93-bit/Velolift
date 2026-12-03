@@ -97,12 +97,21 @@ enum class UiTheme(
         subtitleId = "Kaca bening bernuansa langit biru cerah dan senja",
         subtitleEn = "Glossy translucent glass in bright sky blue and twilight",
         isExclusive = true
+    ),
+    GTA_VI(
+        wireValue = "gta-vi",
+        titleId = "GTA VI · Vice Neon",
+        titleEn = "GTA VI · Vice Neon",
+        subtitleId = "Neon malam Vice City dengan magenta, cyan elektrik, dan siluet palm",
+        subtitleEn = "Vice City night neon with electric magenta, cyan, and palm silhouettes",
+        isExclusive = true
     );
 
     companion object {
         fun fromWire(raw: String?): UiTheme = when (raw) {
             MATERIAL_YOU.wireValue -> MATERIAL_YOU
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
+            GTA_VI.wireValue -> GTA_VI
             AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
             // Default and retired themes route seamlessly to AMOLED Stealth
             else -> AMOLED_STEALTH

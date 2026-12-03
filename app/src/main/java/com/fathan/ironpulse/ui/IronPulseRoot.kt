@@ -662,6 +662,12 @@ fun IronPulseRoot(
                                 startAtWelcomeLanguageStep = state.tutorialStartWithLang,
                                 homeOrbBoundsHolder = homeOrbBoundsHolder,
                                 spotlightRegistry = spotlightRegistry,
+                                userId = state.userUid.orEmpty(),
+                                initialBodyProfile = state.bodyProfile,
+                                showBodyWizardFirst = state.tutorialStartWithLang,
+                                onApplyPersonalizedSchedule = { plan, customSchedules ->
+                                    viewModel.applyPersonalizedSchedule(plan, customSchedules)
+                                },
                                 onSelectLanguage = { viewModel.setLang(it) },
                                 onNavigateToStepTab = { tab ->
                                     navigateToTab(tab)
@@ -1016,6 +1022,7 @@ internal fun PersistedTabStage(
                                         motionSpec.tabExitScale
                                     }
                                     val s = lerp(1f, scaleTarget, absOff)
+                                    val depthAlpha = if (noAnim) 1f else lerp(1f, 0.42f, (absOff * 1.15f).coerceIn(0f, 1f))
                                     val settledAtRest = isCurrent &&
                                         !running &&
                                         abs(off) < 0.001f &&
@@ -1024,7 +1031,7 @@ internal fun PersistedTabStage(
                                         placeable.place(0, 0)
                                     } else {
                                         placeable.placeWithLayer(0, 0) {
-                                            alpha = 1f
+                                            alpha = depthAlpha
                                             translationX = off * (w + gapPx)
                                             translationY = 0f
                                             scaleX = s
