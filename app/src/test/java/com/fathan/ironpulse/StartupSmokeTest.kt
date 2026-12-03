@@ -82,6 +82,7 @@ import com.google.firebase.firestore.MemoryCacheSettings
 import com.google.firebase.firestore.MemoryEagerGcSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.AthleteGender
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.CalculatedProgramPlan
 import com.fathan.ironpulse.model.ClockFormat
@@ -95,6 +96,7 @@ import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.FitnessGoal
 import com.fathan.ironpulse.model.GymExperienceLevel
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.JointComfortPreference
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.MedalUnlockEvent
 import com.fathan.ironpulse.model.MonthlyMedalEvaluator
@@ -144,6 +146,7 @@ import com.fathan.ironpulse.ui.components.ProceduralMedalEmblem
 import com.fathan.ironpulse.ui.components.PulseMascotTutorialOverlay
 import com.fathan.ironpulse.ui.components.TabChoreography
 import com.fathan.ironpulse.ui.components.MascotOrbFace
+import com.fathan.ironpulse.ui.components.NamePromptModal
 import com.fathan.ironpulse.ui.components.PhaseLogoEmblem
 import com.fathan.ironpulse.ui.components.SaveCustomScheduleDialog
 import com.fathan.ironpulse.ui.components.ScheduleTopProgramStrip
@@ -5273,8 +5276,44 @@ class StartupSmokeTest {
     }
 
     @Test
+    fun workoutRecommendationCalculator_scalesByGenderAgeJointAndFocusMuscles() {
+        val malePrime = BodyTrainingProfile(
+            gender = AthleteGender.MALE,
+            ageYears = 25,
+            weightKg = 78.0,
+            heightCm = 178.0,
+            experience = GymExperienceLevel.INTERMEDIATE,
+            goal = FitnessGoal.MUSCLE_HYPERTROPHY,
+            weeklyFrequency = 4,
+            preferredGymDays = WorkoutRecommendationCalculator.defaultDaysForFrequency(4),
+            equipmentAccess = EquipmentAccessProfile.FULL_GYM,
+            jointComfort = JointComfortPreference.STANDARD
+        )
+        val femalePrime = malePrime.copy(gender = AthleteGender.FEMALE)
+        val seniorJointFriendly = malePrime.copy(
+            ageYears = 60,
+            jointComfort = JointComfortPreference.JOINT_FRIENDLY,
+            focusMuscles = setOf(MuscleGroup.LENGAN)
+        )
+
+        val benchTmpl = GymPresets.EXERCISE_LIBRARY.first { it.name == "Barbell Bench Press" }
+        val maleWeight = WorkoutRecommendationCalculator.computeRecommendedWeightKg(benchTmpl, malePrime)
+        val femaleWeight = WorkoutRecommendationCalculator.computeRecommendedWeightKg(benchTmpl, femalePrime)
+        val seniorWeight = WorkoutRecommendationCalculator.computeRecommendedWeightKg(benchTmpl, seniorJointFriendly)
+
+        assertTrue("Female starting load ($femaleWeight) should be calibrated below male ($maleWeight)", femaleWeight < maleWeight)
+        assertTrue("Senior + joint-friendly load ($seniorWeight) should be lighter than prime standard ($maleWeight)", seniorWeight < maleWeight)
+
+        val jointPlan = WorkoutRecommendationCalculator.calculateRecommendation(seniorJointFriendly, "u_joint", AppLanguage.ID)
+        val jointExercises = jointPlan.schedules.values.filter { it.isGymDay }.flatMap { it.exercises }
+        assertTrue("Joint-friendly plan should avoid Barbell Back Squat", jointExercises.none { it.name == "Barbell Back Squat" })
+        assertTrue("Joint-friendly plan should substitute Leg Press", jointExercises.any { it.name == "Leg Press" })
+        assertTrue("Tools text should not be blank", jointPlan.recommendedToolsText(AppLanguage.ID).isNotBlank())
+    }
+
+    @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun tutorialBodyWizard_calculatesBmiAcceptsQuizAndCustomizesScheduleBeforeTour() {
+    fun tutorialBodyWizard_walks7MascotQuestionsAndCustomizesScheduleBeforeTour() {
         var appliedPlan: CalculatedProgramPlan? = null
         var appliedCustomMap: Map<DayKey, DaySchedule>? = null
         val visitedTabs = mutableListOf<AppTab>()
@@ -5310,33 +5349,188 @@ class StartupSmokeTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("tutorial_body_wizard").assertIsDisplayed()
-        composeRule.onNodeWithTag("wizard_bmi_value").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_mascot_question_bubble").assertIsDisplayed()
 
-        // Step 1 -> Step 2 (Gym Quiz)
+        // Q1: Gender -> Male -> Next
+        composeRule.onNodeWithTag("wizard_gender_male").performScrollTo().performClick()
         composeRule.onNodeWithTag("wizard_next_button").performClick()
         composeRule.waitForIdle()
 
-        // Pick Experienced + Strength + 5x frequency
+        // Q2: Age -> +1 button + Slider -> Next
+        composeRule.onNodeWithTag("wizard_age_slider").assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_age_plus").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wizard_age_value").assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Q3: Height & Weight Sliders + BMI -> Next
+        composeRule.onNodeWithTag("wizard_height_slider").assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_weight_slider").assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_bmi_value").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Q4: Gym Experience -> Experienced -> Next
         composeRule.onNodeWithTag("wizard_exp_experienced").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Q5: Goal & Muscle Focus -> Strength + Chest -> Next
         composeRule.onNodeWithTag("wizard_goal_strength").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_focus_DADA").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Q6: Equipment & Days -> Full Gym + 5x -> Next
+        composeRule.onNodeWithTag("wizard_eq_full_gym").performScrollTo().performClick()
         composeRule.onNodeWithTag("wizard_freq_5").performScrollTo().performClick()
         composeRule.onNodeWithTag("wizard_next_button").performClick()
         composeRule.waitForIdle()
 
-        // Step 3: Schedule Plan & Customizer visible -> Apply Plan & Start Tour
+        // Q7: Joint Comfort -> Joint Friendly -> Calculate
+        composeRule.onNodeWithTag("wizard_joint_joint_friendly").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wizard_next_button").performClick()
+        composeRule.waitForIdle()
+
+        // Results: Program title & recommended tools visible -> Apply Plan & Start Tour
         composeRule.onNodeWithTag("wizard_recommended_program_title").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("wizard_recommended_tools").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("wizard_apply_schedule_button").performClick()
         composeRule.waitForIdle()
 
         assertNotNull("Personalized plan should be applied", appliedPlan)
         assertNotNull("Customized schedule map should be passed", appliedCustomMap)
+        assertEquals(AthleteGender.MALE, appliedPlan?.profile?.gender)
+        assertEquals(25, appliedPlan?.profile?.ageYears)
         assertEquals(GymExperienceLevel.EXPERIENCED, appliedPlan?.profile?.experience)
         assertEquals(FitnessGoal.STRENGTH, appliedPlan?.profile?.goal)
+        assertEquals(JointComfortPreference.JOINT_FRIENDLY, appliedPlan?.profile?.jointComfort)
+        assertTrue(MuscleGroup.DADA in (appliedPlan?.profile?.focusMuscles ?: emptySet()))
         assertEquals(5, appliedCustomMap?.values?.count { it.isGymDay })
 
-        // Now inside 6-step spotlight tour (Today tab)
+        // Transitions cleanly into 6-step spotlight tour (Today tab)
         composeRule.onNodeWithTag("pulse_tutorial_bubble_dock").assertIsDisplayed()
         composeRule.onNodeWithTag("pulse_tutorial_next_step_button").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun tutorialBodyWizard_standaloneModeAppliesScheduleAndClosesWithoutForcingTour() {
+        var appliedCount = 0
+        var completedCount = 0
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.AMOLED_STEALTH,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                PulseMascotTutorialOverlay(
+                    userName = "Fathan",
+                    baseMascot = MascotUiState(),
+                    mascotEyeFlow = null,
+                    startAtWelcomeLanguageStep = true,
+                    userId = "u_standalone",
+                    initialBodyProfile = BodyTrainingProfile(isConfigured = true),
+                    showBodyWizardFirst = true,
+                    standaloneBodyWizard = true,
+                    onApplyPersonalizedSchedule = { _, _ -> appliedCount++ },
+                    onSelectLanguage = {},
+                    onNavigateToStepTab = {},
+                    onPlayChirp = {},
+                    onTapMascotFeedback = {},
+                    onComplete = { completedCount++ }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        repeat(7) {
+            composeRule.onNodeWithTag("wizard_next_button").performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("wizard_apply_schedule_button").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, appliedCount)
+        assertEquals(1, completedCount)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun namePromptModal_rendersFullscreenWithLanguageSwitchAndSubmitsName() {
+        var savedName = ""
+        var selectedLang = AppLanguage.ID
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GTA_VI,
+                    lang = selectedLang,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                NamePromptModal(
+                    initialName = "",
+                    mascot = MascotUiState(),
+                    onSelectLanguage = { selectedLang = it },
+                    onSaveName = { savedName = it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("name_prompt_fullscreen").assertIsDisplayed()
+        composeRule.onNodeWithTag("name_prompt_lang_en").performClick()
+        composeRule.waitForIdle()
+        assertEquals(AppLanguage.EN, selectedLang)
+        composeRule.onNodeWithTag("name_prompt_input").performTextInput("  Raka  ")
+        composeRule.onNodeWithTag("name_prompt_submit_button").performClick()
+        composeRule.waitForIdle()
+        assertEquals("Raka", savedName)
+    }
+
+    @Test
+    fun preferencesStore_savesExpandedBodyProfileAndFourThemesRenderSurface() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val store = PreferencesStore(context)
+        val profile = BodyTrainingProfile(
+            weightKg = 74.0,
+            heightCm = 175.0,
+            experience = GymExperienceLevel.INTERMEDIATE,
+            goal = FitnessGoal.STRENGTH,
+            weeklyFrequency = 4,
+            equipmentAccess = EquipmentAccessProfile.DUMBBELL_HOME,
+            isConfigured = true,
+            gender = AthleteGender.FEMALE,
+            ageYears = 31,
+            focusMuscles = setOf(MuscleGroup.KAKI, MuscleGroup.PUNGGUNG),
+            jointComfort = JointComfortPreference.JOINT_FRIENDLY
+        )
+        store.saveBodyProfile("u_prof_roundtrip", profile)
+        val loaded = store.loadBodyProfile("u_prof_roundtrip")
+        assertEquals(AthleteGender.FEMALE, loaded.gender)
+        assertEquals(31, loaded.ageYears)
+        assertEquals(setOf(MuscleGroup.KAKI, MuscleGroup.PUNGGUNG), loaded.focusMuscles)
+        assertEquals(JointComfortPreference.JOINT_FRIENDLY, loaded.jointComfort)
+
+        var activeTheme by mutableStateOf(UiTheme.AMOLED_STEALTH)
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = activeTheme,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.NIGHT
+            ) {
+                val t = LocalIronPulseTokens.current
+                Box(modifier = Modifier.fillMaxSize().ironGlassSurface(t)) {
+                    AmbientPhaseBackdrop()
+                }
+            }
+        }
+        UiTheme.entries.forEach { uiTheme ->
+            composeRule.runOnIdle { activeTheme = uiTheme }
+            composeRule.waitForIdle()
+        }
     }
 }
 

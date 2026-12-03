@@ -183,18 +183,19 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         )
                         UiTheme.AMOLED_STEALTH -> null
                         UiTheme.GTA_VI -> Brush.verticalGradient(
-                            0.0f to Color(0xFF070212),
-                            0.42f to Color(0xFF1A0836),
-                            0.74f to Color(0xFF2B0E47),
-                            1.0f to Color(0xFF0A1633)
+                            0.0f to Color(0xFF070214),
+                            0.30f to Color(0xFF1A093A),
+                            0.58f to Color(0xFF43114D),
+                            0.82f to Color(0xFF6B1B4C),
+                            1.0f to Color(0xFF160B2E)
                         )
                     }
                     val topGlow = when {
                         suppressGlow -> null
                         tokens.uiTheme == UiTheme.AMOLED_STEALTH -> Brush.radialGradient(
-                            colors = listOf(tokens.accentColor.copy(alpha = 0.07f), Color.Transparent),
+                            colors = listOf(tokens.accentColor.copy(alpha = 0.06f), Color.Transparent),
                             center = Offset(size.width * 0.5f, 0f),
-                            radius = size.width.coerceAtLeast(480f) * 0.72f
+                            radius = size.width.coerceAtLeast(480f) * 0.70f
                         )
                         tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.radialGradient(
@@ -211,12 +212,12 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         }
                         tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
                             colors = listOf(
-                                Color(0x4DFF3B9A),
-                                Color(0x24FFB84D),
+                                Color(0x40FF5C8D),
+                                Color(0x1FFFB347),
                                 Color.Transparent
                             ),
-                            center = Offset(size.width * 0.76f, size.height * 0.22f),
-                            radius = size.width.coerceAtLeast(540f) * 0.92f
+                            center = Offset(size.width * 0.72f, size.height * 0.62f),
+                            radius = size.width.coerceAtLeast(540f) * 0.96f
                         )
                         else -> Brush.radialGradient(
                             colors = listOf(tokens.accentColor.copy(alpha = 0.14f), Color.Transparent),
@@ -227,7 +228,7 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                     val secondaryGlow = when {
                         suppressGlow -> null
                         tokens.uiTheme == UiTheme.MATERIAL_YOU -> Brush.radialGradient(
-                            colors = listOf(tokens.palette.tertiary.copy(alpha = 0.09f), Color.Transparent),
+                            colors = listOf(tokens.palette.tertiary.copy(alpha = 0.10f), Color.Transparent),
                             center = Offset(size.width * 0.86f, size.height * 0.72f),
                             radius = size.width.coerceAtLeast(520f) * 0.85f
                         )
@@ -245,8 +246,8 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             )
                         }
                         tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
-                            colors = listOf(Color(0x3D00E5FF), Color.Transparent),
-                            center = Offset(size.width * 0.16f, size.height * 0.82f),
+                            colors = listOf(Color(0x2800D9F5), Color.Transparent),
+                            center = Offset(size.width * 0.18f, size.height * 0.28f),
                             radius = size.width.coerceAtLeast(520f) * 0.88f
                         )
                         else -> null
@@ -514,26 +515,13 @@ private fun AeroAnimatedOverlay(
 @Composable
 private fun ViceNeonAnimatedOverlay(
     runAnim: Boolean,
-    suppressGlow: Boolean,
+    @Suppress("UNUSED_PARAMETER") suppressGlow: Boolean,
     cadenceScale: Float = 1.0f
 ) {
-    val staticMid = remember { mutableFloatStateOf(0.5f) }
-    val pulseState: State<Float>
-    val swayState: State<Float>
-    if (runAnim) {
-        val viceInfinite = rememberInfiniteTransition(label = "viceBackdropInfinite")
-        val pulseMs = (4600f * cadenceScale).roundToInt().coerceIn(2800, 7400)
-        val swayMs = (6200f * cadenceScale).roundToInt().coerceIn(3600, 9200)
-        pulseState = viceInfinite.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = pulseMs, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "viceNeonPulse"
-        )
-        swayState = viceInfinite.animateFloat(
+    val swayState: State<Float> = if (runAnim) {
+        val viceInfinite = rememberInfiniteTransition(label = "vicePalmInfinite")
+        val swayMs = (6400f * cadenceScale).roundToInt().coerceIn(3800, 9600)
+        viceInfinite.animateFloat(
             initialValue = -1f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -543,123 +531,100 @@ private fun ViceNeonAnimatedOverlay(
             label = "vicePalmSway"
         )
     } else {
-        pulseState = staticMid
-        swayState = remember { mutableFloatStateOf(0f) }
+        remember { mutableFloatStateOf(0f) }
     }
 
     Spacer(
         modifier = Modifier
             .fillMaxSize()
             .drawWithCache {
-                val sunCenter = Offset(size.width * 0.78f, size.height * 0.32f)
-                val sunRadius = (size.width * 0.24f).coerceAtLeast(72.dp.toPx())
-                val sunBrush = Brush.verticalGradient(
-                    0.0f to Color(0x42FFB84D),
-                    0.52f to Color(0x3BFF3B9A),
-                    1.0f to Color(0x109B5DE5),
-                    startY = sunCenter.y - sunRadius,
-                    endY = sunCenter.y + sunRadius
-                )
-                val horizonStreak = Brush.horizontalGradient(
-                    0.0f to Color.Transparent,
-                    0.22f to Color(0x5200E5FF),
-                    0.52f to Color(0x6EFF3B9A),
-                    0.82f to Color(0x48FFB84D),
-                    1.0f to Color.Transparent
-                )
-                val palmSilhouetteColor = Color(0xFF05010E).copy(alpha = 0.72f)
-                val starColorMagenta = Color(0xFFFF6EC7)
-                val starColorCyan = Color(0xFF00E5FF)
-                val stars = listOf(
-                    Offset(size.width * 0.14f, size.height * 0.11f) to 1.4.dp.toPx(),
-                    Offset(size.width * 0.34f, size.height * 0.08f) to 1.1.dp.toPx(),
-                    Offset(size.width * 0.56f, size.height * 0.15f) to 1.5.dp.toPx(),
-                    Offset(size.width * 0.90f, size.height * 0.13f) to 1.2.dp.toPx(),
-                    Offset(size.width * 0.25f, size.height * 0.24f) to 1.1.dp.toPx()
-                )
-                val horizonY = size.height * 0.77f
+                val palmColorMain = Color(0xFF06020E).copy(alpha = 0.88f)
+                val palmColorBack = Color(0xFF0A0416).copy(alpha = 0.62f)
                 onDrawBehind {
-                    val pulse = pulseState.value
-                    val swayPx = swayState.value * 8.dp.toPx()
+                    val swayPx = swayState.value * 7.dp.toPx()
 
-                    if (!suppressGlow) {
-                        stars.forEachIndexed { idx, (pos, r) ->
-                            val starAlpha = if (idx % 2 == 0) 0.32f + pulse * 0.30f else 0.52f - pulse * 0.22f
-                            drawCircle(
-                                color = (if (idx % 2 == 0) starColorCyan else starColorMagenta).copy(alpha = starAlpha),
-                                radius = r,
-                                center = pos
-                            )
-                        }
-                        drawCircle(
-                            brush = sunBrush,
-                            radius = sunRadius * (0.96f + pulse * 0.06f),
-                            center = sunCenter
-                        )
-                        drawLine(
-                            brush = horizonStreak,
-                            start = Offset(0f, horizonY),
-                            end = Offset(size.width, horizonY),
-                            strokeWidth = (1.6f + pulse * 0.7f).dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-
-                    // Right-side tall Vice palm silhouette with gentle tropical breeze sway
-                    val rightBase = Offset(size.width * 0.94f, size.height * 0.94f)
-                    val rightCrown = Offset(size.width * 0.80f + swayPx, size.height * 0.56f)
-                    val rightTrunk = Path().apply {
-                        moveTo(rightBase.x, rightBase.y)
-                        quadraticBezierTo(size.width * 0.91f + swayPx * 0.4f, size.height * 0.74f, rightCrown.x, rightCrown.y)
-                    }
-                    drawPath(rightTrunk, palmSilhouetteColor, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round))
-                    val rightFronds = listOf(
-                        Offset(rightCrown.x - size.width * 0.19f + swayPx * 0.6f, rightCrown.y - 10.dp.toPx()),
-                        Offset(rightCrown.x - size.width * 0.14f + swayPx * 0.5f, rightCrown.y - 46.dp.toPx()),
-                        Offset(rightCrown.x + size.width * 0.02f + swayPx * 0.8f, rightCrown.y - 54.dp.toPx()),
-                        Offset(rightCrown.x + size.width * 0.15f + swayPx * 0.9f, rightCrown.y - 24.dp.toPx()),
-                        Offset(rightCrown.x - size.width * 0.16f + swayPx * 0.4f, rightCrown.y + 22.dp.toPx())
+                    // Soft dusk distant palm silhouette on far left for horizon depth
+                    drawFilledPalmSilhouette(
+                        base = Offset(size.width * 0.08f, size.height * 1.02f),
+                        crown = Offset(size.width * 0.16f + swayPx * 0.65f, size.height * 0.72f),
+                        controlBendX = size.width * 0.09f + swayPx * 0.30f,
+                        baseHalfWidthPx = 8.dp.toPx(),
+                        crownHalfWidthPx = 2.6.dp.toPx(),
+                        frondScalePx = size.width * 0.16f,
+                        color = palmColorBack,
+                        swayOffsetPx = swayPx * 0.7f
                     )
-                    rightFronds.forEach { tip ->
-                        val frond = Path().apply {
-                            moveTo(rightCrown.x, rightCrown.y)
-                            quadraticBezierTo(
-                                (rightCrown.x + tip.x) * 0.5f,
-                                minOf(rightCrown.y, tip.y) - 18.dp.toPx(),
-                                tip.x,
-                                tip.y
-                            )
-                        }
-                        drawPath(frond, palmSilhouetteColor, style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round))
-                    }
 
-                    // Left lower palm silhouette for depth balance
-                    val leftBase = Offset(size.width * 0.05f, size.height * 0.95f)
-                    val leftCrown = Offset(size.width * 0.14f + swayPx * 0.7f, size.height * 0.72f)
-                    val leftTrunk = Path().apply {
-                        moveTo(leftBase.x, leftBase.y)
-                        quadraticBezierTo(size.width * 0.07f + swayPx * 0.3f, size.height * 0.83f, leftCrown.x, leftCrown.y)
-                    }
-                    drawPath(leftTrunk, palmSilhouetteColor, style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round))
-                    listOf(
-                        Offset(leftCrown.x - size.width * 0.11f + swayPx * 0.4f, leftCrown.y - 16.dp.toPx()),
-                        Offset(leftCrown.x + size.width * 0.01f + swayPx * 0.6f, leftCrown.y - 36.dp.toPx()),
-                        Offset(leftCrown.x + size.width * 0.13f + swayPx * 0.8f, leftCrown.y - 12.dp.toPx())
-                    ).forEach { tip ->
-                        val frond = Path().apply {
-                            moveTo(leftCrown.x, leftCrown.y)
-                            quadraticBezierTo(
-                                (leftCrown.x + tip.x) * 0.5f,
-                                minOf(leftCrown.y, tip.y) - 12.dp.toPx(),
-                                tip.x,
-                                tip.y
-                            )
-                        }
-                        drawPath(frond, palmSilhouetteColor, style = Stroke(width = 3.4.dp.toPx(), cap = StrokeCap.Round))
-                    }
+                    // Hero foreground GTA sunset/night palm silhouette on lower right
+                    drawFilledPalmSilhouette(
+                        base = Offset(size.width * 0.94f, size.height * 1.02f),
+                        crown = Offset(size.width * 0.79f + swayPx, size.height * 0.54f),
+                        controlBendX = size.width * 0.90f + swayPx * 0.42f,
+                        baseHalfWidthPx = 11.dp.toPx(),
+                        crownHalfWidthPx = 3.2.dp.toPx(),
+                        frondScalePx = size.width * 0.24f,
+                        color = palmColorMain,
+                        swayOffsetPx = swayPx
+                    )
                 }
             }
     )
+}
+
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFilledPalmSilhouette(
+    base: Offset,
+    crown: Offset,
+    controlBendX: Float,
+    baseHalfWidthPx: Float,
+    crownHalfWidthPx: Float,
+    frondScalePx: Float,
+    color: Color,
+    swayOffsetPx: Float = 0f
+) {
+    val midY = (base.y + crown.y) * 0.52f
+    val trunkPath = Path().apply {
+        moveTo(base.x - baseHalfWidthPx, base.y)
+        quadraticTo(controlBendX - crownHalfWidthPx, midY, crown.x - crownHalfWidthPx, crown.y)
+        lineTo(crown.x + crownHalfWidthPx, crown.y)
+        quadraticTo(controlBendX + baseHalfWidthPx * 0.6f, midY, base.x + baseHalfWidthPx, base.y)
+        close()
+    }
+    drawPath(trunkPath, color = color)
+
+    data class FrondSpec(
+        val tipDx: Float,
+        val tipDy: Float,
+        val archLift: Float,
+        val thickness: Float,
+        val swayMult: Float
+    )
+    val fronds = listOf(
+        FrondSpec(-1.05f, -0.14f, 0.34f, 0.11f, 0.70f),
+        FrondSpec(-0.92f, 0.32f, 0.26f, 0.10f, 0.55f),
+        FrondSpec(-0.62f, -0.58f, 0.30f, 0.10f, 0.85f),
+        FrondSpec(-0.08f, -0.74f, 0.24f, 0.095f, 0.95f),
+        FrondSpec(0.56f, -0.62f, 0.28f, 0.10f, 1.00f),
+        FrondSpec(0.95f, -0.18f, 0.32f, 0.105f, 0.90f),
+        FrondSpec(0.84f, 0.34f, 0.25f, 0.095f, 0.75f)
+    )
+    fronds.forEach { f ->
+        val tip = Offset(
+            x = crown.x + f.tipDx * frondScalePx + swayOffsetPx * f.swayMult,
+            y = crown.y + f.tipDy * frondScalePx
+        )
+        val archCtrl = Offset(
+            x = (crown.x + tip.x) * 0.5f,
+            y = minOf(crown.y, tip.y) - f.archLift * frondScalePx
+        )
+        val leafDepth = f.thickness * frondScalePx
+        val leafPath = Path().apply {
+            moveTo(crown.x, crown.y)
+            quadraticTo(archCtrl.x, archCtrl.y - leafDepth * 0.32f, tip.x, tip.y)
+            quadraticTo(archCtrl.x, archCtrl.y + leafDepth * 0.95f, crown.x, crown.y)
+            close()
+        }
+        drawPath(leafPath, color = color)
+    }
 }
 
 @Composable

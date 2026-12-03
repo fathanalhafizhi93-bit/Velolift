@@ -7,6 +7,90 @@ import com.fathan.ironpulse.data.ProgramTemplatePresets
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
+enum class AthleteGender(
+    val wireValue: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val loadFactor: Double
+) {
+    MALE(
+        wireValue = "male",
+        titleId = "Pria",
+        titleEn = "Male",
+        subtitleId = "Baseline kekuatan tubuh atas & bawah standar pria.",
+        subtitleEn = "Standard male upper & lower body baseline strength ratio.",
+        loadFactor = 1.0
+    ),
+    FEMALE(
+        wireValue = "female",
+        titleId = "Wanita",
+        titleEn = "Female",
+        subtitleId = "Kalibrasi beban awal tubuh atas lebih presisi & progresif untuk kaki/glutes.",
+        subtitleEn = "Calibrated upper-body starting weights & balanced lower/glute progression.",
+        loadFactor = 0.74
+    ),
+    NEUTRAL(
+        wireValue = "neutral",
+        titleId = "Pilih Netral",
+        titleEn = "Prefer Neutral",
+        subtitleId = "Menggunakan baseline aman seimbang untuk semua postur tubuh.",
+        subtitleEn = "Uses a balanced, conservative baseline suitable for any frame.",
+        loadFactor = 0.88
+    );
+
+    fun title(lang: AppLanguage): String = lang.t(titleId, titleEn)
+    fun subtitle(lang: AppLanguage): String = lang.t(subtitleId, subtitleEn)
+
+    companion object {
+        fun fromWire(raw: String?): AthleteGender =
+            entries.firstOrNull { it.wireValue == raw } ?: NEUTRAL
+    }
+}
+
+enum class JointComfortPreference(
+    val wireValue: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val loadFactor: Double
+) {
+    STANDARD(
+        wireValue = "standard",
+        titleId = "Sendi Sehat · Beban Progresif",
+        titleEn = "Healthy Joints · Progressive",
+        subtitleId = "Semua gerakan bebas (squat barbel, deadlift, press) dengan beban optimal.",
+        subtitleEn = "All free-weight & machine lifts included at full recommended loads.",
+        loadFactor = 1.0
+    ),
+    JOINT_FRIENDLY(
+        wireValue = "joint_friendly",
+        titleId = "Ramah Sendi (Lutut / Punggung)",
+        titleEn = "Joint-Friendly (Knees / Back)",
+        subtitleId = "Memprioritaskan gerakan mesin/dumbbell stabil yang minim tekanan tulang belakang & lutut.",
+        subtitleEn = "Prioritizes stable machines & controlled dumbbell paths gentle on knees and spine.",
+        loadFactor = 0.86
+    ),
+    LIGHT_TECHNIQUE(
+        wireValue = "light_technique",
+        titleId = "Beban Awal Ringan · Fokus Teknik",
+        titleEn = "Light Start · Form First",
+        subtitleId = "Mulai lebih ringan sekitar 25% untuk membangun kontrol gerak & mencegah pegal ekstrem.",
+        subtitleEn = "Starts ~25% lighter to build crisp movement control and steady confidence.",
+        loadFactor = 0.72
+    );
+
+    fun title(lang: AppLanguage): String = lang.t(titleId, titleEn)
+    fun subtitle(lang: AppLanguage): String = lang.t(subtitleId, subtitleEn)
+
+    companion object {
+        fun fromWire(raw: String?): JointComfortPreference =
+            entries.firstOrNull { it.wireValue == raw } ?: STANDARD
+    }
+}
+
 enum class GymExperienceLevel(
     val wireValue: String,
     val titleId: String,
@@ -17,8 +101,8 @@ enum class GymExperienceLevel(
 ) {
     BEGINNER(
         wireValue = "beginner",
-        titleId = "Baru Mulai / Pemula",
-        titleEn = "Beginner (< 3 mos)",
+        titleId = "Belum Pernah / Pemula (< 3 Bln)",
+        titleEn = "Never / Beginner (< 3 mos)",
         subtitleId = "Fokus teknik gerak dasar, beban aman & konsistensi 3–4 hari/minggu.",
         subtitleEn = "Focus on form fundamentals, safe starting loads & steady 3–4 day rhythm.",
         strengthFactor = 0.62
@@ -154,10 +238,15 @@ data class BodyTrainingProfile(
     val weeklyFrequency: Int = 4,
     val preferredGymDays: Set<DayKey> = WorkoutRecommendationCalculator.defaultDaysForFrequency(4),
     val equipmentAccess: EquipmentAccessProfile = EquipmentAccessProfile.FULL_GYM,
-    val isConfigured: Boolean = false
+    val isConfigured: Boolean = false,
+    val gender: AthleteGender = AthleteGender.NEUTRAL,
+    val ageYears: Int = 24,
+    val focusMuscles: Set<MuscleGroup> = emptySet(),
+    val jointComfort: JointComfortPreference = JointComfortPreference.STANDARD
 ) {
     val safeWeightKg: Double get() = weightKg.coerceIn(30.0, 220.0)
     val safeHeightCm: Double get() = heightCm.coerceIn(120.0, 230.0)
+    val safeAgeYears: Int get() = ageYears.coerceIn(14, 75)
     val bmi: Double get() = WorkoutRecommendationCalculator.computeBmi(safeWeightKg, safeHeightCm)
 
     fun bmiCategory(lang: AppLanguage): String = when {
@@ -186,6 +275,20 @@ data class CalculatedProgramPlan(
     fun programName(lang: AppLanguage): String = lang.t(programNameId, programNameEn)
     fun splitTag(lang: AppLanguage): String = lang.t(splitTagId, splitTagEn)
     fun reason(lang: AppLanguage): String = lang.t(reasonId, reasonEn)
+    fun recommendedToolsText(lang: AppLanguage): String {
+        val eqs = schedules.values
+            .filter { it.isGymDay }
+            .flatMap { it.exercises }
+            .map { it.equipment.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(5)
+        return if (eqs.isEmpty()) {
+            profile.equipmentAccess.title(lang)
+        } else {
+            eqs.joinToString(" · ")
+        }
+    }
 }
 
 object WorkoutRecommendationCalculator {
@@ -216,12 +319,20 @@ object WorkoutRecommendationCalculator {
         return rounded.coerceAtLeast(minKg)
     }
 
+    fun ageSafetyFactor(ageYears: Int): Double = when {
+        ageYears < 18 -> 0.80
+        ageYears <= 40 -> 1.00
+        ageYears <= 55 -> 0.88
+        else -> 0.74
+    }
+
     fun computeRecommendedWeightKg(
         exercise: PresetExerciseTemplate,
         profile: BodyTrainingProfile
     ): Double {
         if (!exercise.usesWeight) return 0.0
-        val bw = profile.safeWeightKg
+        // High BMI leverage cap prevents unrealistic initial weights for heavier beginners
+        val effectiveBw = profile.safeWeightKg.coerceAtMost(98.0 + (profile.safeWeightKg - 98.0).coerceAtLeast(0.0) * 0.35)
         val lowerName = exercise.name.lowercase()
         val lowerEq = exercise.equipment.lowercase()
 
@@ -248,7 +359,12 @@ object WorkoutRecommendationCalculator {
             lowerEq.contains("mesin") -> 10.0
             else -> 2.5
         }
-        val raw = bw * baseRatio * profile.experience.strengthFactor * profile.goal.loadFactor
+        val combinedFactor = profile.experience.strengthFactor *
+            profile.goal.loadFactor *
+            profile.gender.loadFactor *
+            ageSafetyFactor(profile.safeAgeYears) *
+            profile.jointComfort.loadFactor
+        val raw = effectiveBw * baseRatio * combinedFactor
         return roundToQuarterPlate(raw, minKg = minFloor)
     }
 
@@ -365,7 +481,8 @@ object WorkoutRecommendationCalculator {
 
     fun libraryForEquipment(
         equipmentAccess: EquipmentAccessProfile,
-        muscleGroup: MuscleGroup? = null
+        muscleGroup: MuscleGroup? = null,
+        jointComfort: JointComfortPreference = JointComfortPreference.STANDARD
     ): List<PresetExerciseTemplate> {
         return GymPresets.EXERCISE_LIBRARY.filter { tmpl ->
             val groupMatch = muscleGroup == null || tmpl.muscleGroup == muscleGroup
@@ -380,7 +497,12 @@ object WorkoutRecommendationCalculator {
                     eq.contains("tanpa alat") || eq.contains("pull-up") || eq.contains("dip") || eq.contains("tali")
                 }
             }
-            groupMatch && eqMatch
+            val jointMatch = if (jointComfort == JointComfortPreference.JOINT_FRIENDLY) {
+                tmpl.name !in jointFriendlySubstitutes.keys
+            } else {
+                true
+            }
+            groupMatch && eqMatch && jointMatch
         }
     }
 
@@ -429,6 +551,19 @@ object WorkoutRecommendationCalculator {
         GymPresets.EXERCISE_LIBRARY.associateBy { it.name }
     }
 
+    private val jointFriendlySubstitutes: Map<String, String> = mapOf(
+        "Barbell Back Squat" to "Leg Press",
+        "Hack Squat Machine" to "Leg Press",
+        "Barbell Bench Press" to "Flat Dumbbell Bench Press",
+        "Overhead Barbell Press" to "Seated Dumbbell Shoulder Press",
+        "Romanian Deadlift (RDL)" to "Seated Leg Curl Machine",
+        "Barbell Bent-Over Row" to "Seated Cable Row",
+        "Bulgarian Split Squat" to "Leg Extension Machine",
+        "Walking Lunges" to "Seated Leg Curl Machine",
+        "Weighted Dips" to "Cable Chest Fly",
+        "Burpees Conditioning" to "Plank"
+    )
+
     private val dumbbellSubstitutes: Map<String, String> = mapOf(
         "Barbell Bench Press" to "Flat Dumbbell Bench Press",
         "Incline Barbell Bench Press" to "Incline Dumbbell Press",
@@ -465,7 +600,7 @@ object WorkoutRecommendationCalculator {
         "Incline Dumbbell Press" to "Diamond Push-Up",
         "Incline Barbell Bench Press" to "Diamond Push-Up",
         "Flat Dumbbell Bench Press" to "Push-Up",
-        "Overhead Barbell Press" to "Weighted Dips",
+        "Overhead Barbell Press" to "Push-Up",
         "Seated Dumbbell Shoulder Press" to "Push-Up",
         "Dumbbell Lateral Raise" to "Side Plank",
         "Cable Lateral Raise" to "Side Plank",
@@ -485,7 +620,7 @@ object WorkoutRecommendationCalculator {
         "Hammer Curl" to "Chin-Up",
         "Barbell Back Squat" to "Wall Sit",
         "Hack Squat Machine" to "Mountain Climbers",
-        "Leg Press" to "Burpees Conditioning",
+        "Leg Press" to "Wall Sit",
         "Romanian Deadlift (RDL)" to "Nordic Hamstring Curl",
         "Barbell Hip Thrust" to "Nordic Hamstring Curl",
         "Bulgarian Split Squat" to "Mountain Climbers",
@@ -500,15 +635,27 @@ object WorkoutRecommendationCalculator {
 
     private fun resolveTemplateForProfile(
         desiredName: String,
-        access: EquipmentAccessProfile
+        profile: BodyTrainingProfile
     ): PresetExerciseTemplate? {
-        val mappedName = when (access) {
-            EquipmentAccessProfile.FULL_GYM -> desiredName
-            EquipmentAccessProfile.DUMBBELL_HOME -> dumbbellSubstitutes[desiredName] ?: desiredName
-            EquipmentAccessProfile.BODYWEIGHT_ONLY -> bodyweightSubstitutes[desiredName] ?: desiredName
+        val jointPassName = if (profile.jointComfort == JointComfortPreference.JOINT_FRIENDLY) {
+            jointFriendlySubstitutes[desiredName] ?: desiredName
+        } else {
+            desiredName
+        }
+        val mappedName = when (profile.equipmentAccess) {
+            EquipmentAccessProfile.FULL_GYM -> jointPassName
+            EquipmentAccessProfile.DUMBBELL_HOME -> {
+                dumbbellSubstitutes[jointPassName] ?: dumbbellSubstitutes[desiredName] ?: jointPassName
+            }
+            EquipmentAccessProfile.BODYWEIGHT_ONLY -> {
+                bodyweightSubstitutes[jointPassName] ?: bodyweightSubstitutes[desiredName] ?: jointPassName
+            }
         }
         val candidate = libraryByName[mappedName] ?: libraryByName[desiredName] ?: return null
-        val allowed = libraryForEquipment(access)
+        val allowed = libraryForEquipment(
+            equipmentAccess = profile.equipmentAccess,
+            jointComfort = profile.jointComfort
+        ).ifEmpty { libraryForEquipment(profile.equipmentAccess) }
         if (candidate in allowed) return candidate
         return allowed.firstOrNull { it.muscleGroup == candidate.muscleGroup } ?: candidate
     }
@@ -522,16 +669,36 @@ object WorkoutRecommendationCalculator {
         val seenNames = HashSet<String>()
         val result = mutableListOf<ExerciseItem>()
         exerciseNames.forEachIndexed { idx, rawName ->
-            val tmpl = resolveTemplateForProfile(rawName, profile.equipmentAccess) ?: return@forEachIndexed
+            val tmpl = resolveTemplateForProfile(rawName, profile) ?: return@forEachIndexed
             if (seenNames.add(tmpl.name)) {
                 result += createPersonalizedExerciseItem(tmpl, profile, "${idPrefix}_$idx")
+            }
+        }
+        // Emphasize user's chosen favorite muscle groups by adding up to 1 extra matching lift if absent
+        if (profile.focusMuscles.isNotEmpty() && result.size < 7) {
+            val missingFocus = profile.focusMuscles.firstOrNull { mg ->
+                result.none { it.muscleGroup == mg }
+            }
+            if (missingFocus != null) {
+                val focusCandidate = libraryForEquipment(
+                    equipmentAccess = profile.equipmentAccess,
+                    muscleGroup = missingFocus,
+                    jointComfort = profile.jointComfort
+                ).ifEmpty {
+                    libraryForEquipment(profile.equipmentAccess, muscleGroup = missingFocus)
+                }.firstOrNull { it.name !in seenNames }
+                if (focusCandidate != null && seenNames.add(focusCandidate.name)) {
+                    result += createPersonalizedExerciseItem(focusCandidate, profile, "${idPrefix}_focus")
+                }
             }
         }
         if (includeFinisherCardio && result.none { it.muscleGroup == MuscleGroup.KARDIO }) {
             val cardioName = when (profile.equipmentAccess) {
                 EquipmentAccessProfile.FULL_GYM -> "Incline Treadmill Walk"
-                EquipmentAccessProfile.DUMBBELL_HOME -> "Jump Rope (Skipping)"
-                EquipmentAccessProfile.BODYWEIGHT_ONLY -> "Mountain Climbers"
+                EquipmentAccessProfile.DUMBBELL_HOME ->
+                    if (profile.jointComfort == JointComfortPreference.JOINT_FRIENDLY) "Plank" else "Jump Rope (Skipping)"
+                EquipmentAccessProfile.BODYWEIGHT_ONLY ->
+                    if (profile.jointComfort == JointComfortPreference.JOINT_FRIENDLY) "Plank" else "Mountain Climbers"
             }
             libraryByName[cardioName]?.let { tmpl ->
                 result += createPersonalizedExerciseItem(tmpl, profile, "${idPrefix}_cardio")

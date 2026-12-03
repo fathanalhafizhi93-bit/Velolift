@@ -3,6 +3,7 @@ package com.fathan.ironpulse.data
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.AthleteGender
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.DayKey
@@ -10,8 +11,10 @@ import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.EquipmentAccessProfile
 import com.fathan.ironpulse.model.FitnessGoal
 import com.fathan.ironpulse.model.GymExperienceLevel
+import com.fathan.ironpulse.model.JointComfortPreference
 import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.MedalTier
+import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.StorageMode
@@ -387,6 +390,14 @@ class PreferencesStore(context: Context) {
             ?.takeIf { it.isNotEmpty() }
             ?: WorkoutRecommendationCalculator.defaultDaysForFrequency(freq)
         val equipment = EquipmentAccessProfile.fromWire(prefs.getString("${prefix}_eq", null))
+        val gender = AthleteGender.fromWire(prefs.getString("${prefix}_gender", null))
+        val ageYears = prefs.getInt("${prefix}_age", 24).coerceIn(14, 75)
+        val focusMuscles = prefs.getString("${prefix}_focus", null)
+            ?.split(',')
+            ?.mapNotNull { wire -> MuscleGroup.entries.firstOrNull { it.name == wire.trim() } }
+            ?.toSet()
+            ?: emptySet()
+        val jointComfort = JointComfortPreference.fromWire(prefs.getString("${prefix}_joint", null))
         return BodyTrainingProfile(
             weightKg = weight,
             heightCm = height,
@@ -395,7 +406,11 @@ class PreferencesStore(context: Context) {
             weeklyFrequency = parsedDays.size.coerceIn(2, 6),
             preferredGymDays = parsedDays,
             equipmentAccess = equipment,
-            isConfigured = isConfigured
+            isConfigured = isConfigured,
+            gender = gender,
+            ageYears = ageYears,
+            focusMuscles = focusMuscles,
+            jointComfort = jointComfort
         )
     }
 
@@ -410,6 +425,9 @@ class PreferencesStore(context: Context) {
                     .filter { it in WorkoutRecommendationCalculator.defaultDaysForFrequency(profile.weeklyFrequency) }
                     .joinToString(",") { it.key }
             }
+        val focusCsv = MuscleGroup.entries
+            .filter { it in profile.focusMuscles }
+            .joinToString(",") { it.name }
         prefs.edit()
             .putFloat("${prefix}_weight", profile.safeWeightKg.toFloat())
             .putFloat("${prefix}_height", profile.safeHeightCm.toFloat())
@@ -418,6 +436,10 @@ class PreferencesStore(context: Context) {
             .putInt("${prefix}_freq", profile.weeklyFrequency.coerceIn(2, 6))
             .putString("${prefix}_days", daysCsv)
             .putString("${prefix}_eq", profile.equipmentAccess.wireValue)
+            .putString("${prefix}_gender", profile.gender.wireValue)
+            .putInt("${prefix}_age", profile.safeAgeYears)
+            .putString("${prefix}_focus", focusCsv)
+            .putString("${prefix}_joint", profile.jointComfort.wireValue)
             .putBoolean("${prefix}_configured", profile.isConfigured)
             .apply()
     }

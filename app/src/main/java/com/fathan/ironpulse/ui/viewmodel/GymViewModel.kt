@@ -254,6 +254,7 @@ data class IronPulseUiState(
     val showNamePrompt: Boolean = false,
     val tutorialOpen: Boolean = false,
     val tutorialStartWithLang: Boolean = true,
+    val calculatorStandaloneMode: Boolean = false,
     val showAboutDialog: Boolean = false,
     val activeTestAlarm: ActiveTestAlarmState? = null,
     val cooldownAlertTarget: CooldownTarget? = null,
@@ -331,6 +332,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private val _showNamePrompt = MutableStateFlow(false)
     private val _tutorialOpen = MutableStateFlow(false)
     private val _tutorialStartWithLang = MutableStateFlow(true)
+    private val _calculatorStandaloneMode = MutableStateFlow(false)
     private val _showAboutDialog = MutableStateFlow(false)
     private val _activeTestAlarm = MutableStateFlow<ActiveTestAlarmState?>(null)
     private val _cooldownUntilMs = MutableStateFlow(0L)
@@ -517,6 +519,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val showNamePrompt: Boolean,
         val tutorialOpen: Boolean,
         val tutorialStartWithLang: Boolean,
+        val calculatorStandaloneMode: Boolean,
         val showAboutDialog: Boolean,
         val activeTestAlarm: ActiveTestAlarmState?,
         val cooldownAlertTarget: CooldownTarget?,
@@ -578,11 +581,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         combine(prefsStore.state, _activeTab, _focusedWorkoutExerciseId, _selectedExerciseDayKey) { pr, tab, foc, eday ->
             listOf(pr, tab, foc, eday)
         },
-        combine(_showNamePrompt, _tutorialOpen, _tutorialStartWithLang, _showAboutDialog, _activeTestAlarm) { np, to, tl, ab, ta ->
-            listOf(np, to, tl, ab, ta)
+        combine(_showNamePrompt, _tutorialOpen, _tutorialStartWithLang, _calculatorStandaloneMode, _showAboutDialog) { np, to, tl, cs, ab ->
+            listOf(np, to, tl, cs, ab)
         },
-        combine(_cooldownAlertTarget, _previewingRingtoneId, _uploadingRingtone) { ca, pr, up ->
-            Triple(ca, pr, up)
+        combine(_activeTestAlarm, _cooldownAlertTarget, _previewingRingtoneId, _uploadingRingtone) { ta, ca, pr, up ->
+            listOf(ta, ca, pr, up)
         },
         combine(_hasNotifPerm, _canExactAlarm, _mascotState) { hn, ce, ms ->
             Triple(hn, ce, ms)
@@ -600,11 +603,12 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             showNamePrompt = g2[0] as Boolean,
             tutorialOpen = g2[1] as Boolean,
             tutorialStartWithLang = g2[2] as Boolean,
-            showAboutDialog = g2[3] as Boolean,
-            activeTestAlarm = g2[4] as ActiveTestAlarmState?,
-            cooldownAlertTarget = g3.first,
-            previewingRingtoneId = g3.second,
-            uploadingRingtone = g3.third,
+            calculatorStandaloneMode = g2[3] as Boolean,
+            showAboutDialog = g2[4] as Boolean,
+            activeTestAlarm = g3[0] as ActiveTestAlarmState?,
+            cooldownAlertTarget = g3[1] as CooldownTarget?,
+            previewingRingtoneId = g3[2] as String?,
+            uploadingRingtone = g3[3] as Boolean,
             hasNotifPerm = g4.first,
             canExactAlarm = g4.second,
             mascot = g4.third,
@@ -785,6 +789,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             showNamePrompt = _showNamePrompt.value,
             tutorialOpen = _tutorialOpen.value,
             tutorialStartWithLang = _tutorialStartWithLang.value,
+            calculatorStandaloneMode = _calculatorStandaloneMode.value,
             mascot = _mascotState.value,
             savedCustomSchedules = _scheduleLibrary.value.savedSchedules,
             activeScheduleProfileId = _scheduleLibrary.value.activeProfileId,
@@ -875,6 +880,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             showNamePrompt = shell.showNamePrompt,
             tutorialOpen = shell.tutorialOpen,
             tutorialStartWithLang = shell.tutorialStartWithLang,
+            calculatorStandaloneMode = shell.calculatorStandaloneMode,
             showAboutDialog = shell.showAboutDialog,
             activeTestAlarm = shell.activeTestAlarm,
             cooldownAlertTarget = shell.cooldownAlertTarget,
@@ -1442,7 +1448,15 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openTutorial(startWithLang: Boolean = false) {
         haptics.buttonTap()
+        _calculatorStandaloneMode.value = false
         _tutorialStartWithLang.value = startWithLang
+        _tutorialOpen.value = true
+    }
+
+    fun openBodyWizardFromSettings() {
+        haptics.buttonTap()
+        _calculatorStandaloneMode.value = true
+        _tutorialStartWithLang.value = true
         _tutorialOpen.value = true
     }
 
@@ -1471,9 +1485,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeTutorial() {
+        val wasStandalone = _calculatorStandaloneMode.value
+        _calculatorStandaloneMode.value = false
         _tutorialOpen.value = false
         resolveActiveUid()?.let { uid -> prefsStore.setTutorialSeen(uid, true) }
-        if (_activeTab.value != AppTab.TODAY) {
+        if (!wasStandalone && _activeTab.value != AppTab.TODAY) {
             _activeTab.value = AppTab.TODAY
         }
         if (!initialGreetingFired && _profile.value != null && !_showNamePrompt.value) {
@@ -1493,6 +1509,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             _showNamePrompt.value = false
             scheduleCachePersist(uid, markInitialized = true)
             if (!prefsStore.isTutorialSeen(uid)) {
+                _calculatorStandaloneMode.value = false
                 _tutorialStartWithLang.value = true
                 _tutorialOpen.value = true
             } else if (!initialGreetingFired) {
@@ -1507,6 +1524,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 prefsStore.setNameConfirmed(uid, true)
                 _showNamePrompt.value = false
                 if (!prefsStore.isTutorialSeen(uid)) {
+                    _calculatorStandaloneMode.value = false
                     _tutorialStartWithLang.value = true
                     _tutorialOpen.value = true
                 } else if (!initialGreetingFired) {

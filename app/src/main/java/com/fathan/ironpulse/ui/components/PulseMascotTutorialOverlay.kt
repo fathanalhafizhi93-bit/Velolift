@@ -66,6 +66,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -244,6 +245,7 @@ fun PulseMascotTutorialOverlay(
     userId: String = "",
     initialBodyProfile: BodyTrainingProfile = BodyTrainingProfile(),
     showBodyWizardFirst: Boolean = false,
+    standaloneBodyWizard: Boolean = false,
     onApplyPersonalizedSchedule: ((CalculatedProgramPlan, Map<DayKey, DaySchedule>) -> Unit)? = null,
     onSelectLanguage: (AppLanguage) -> Unit,
     onNavigateToStepTab: (AppTab) -> Unit,
@@ -282,10 +284,12 @@ fun PulseMascotTutorialOverlay(
     }
 
     // Drive tab navigation + soft chirp when step changes
-    LaunchedEffect(inWizardStage, stepIndex, isReturningHome) {
+    LaunchedEffect(inWizardStage, stepIndex, isReturningHome, standaloneBodyWizard) {
         if (isReturningHome) return@LaunchedEffect
         if (inWizardStage || stepIndex == -1) {
-            onNavigateToStepTab(AppTab.TODAY)
+            if (!standaloneBodyWizard) {
+                onNavigateToStepTab(AppTab.TODAY)
+            }
             onPlayChirp("ready")
         } else {
             val step = PULSE_TUTORIAL_STEPS[stepIndex.coerceIn(0, PULSE_TUTORIAL_STEPS.lastIndex)]
@@ -369,6 +373,8 @@ fun PulseMascotTutorialOverlay(
             // Let flight finish
         } else if (confirmSkip) {
             confirmSkip = false
+        } else if (inWizardStage && standaloneBodyWizard) {
+            onComplete()
         } else if (inWizardStage) {
             confirmSkip = true
         } else if (stepIndex > 0) {
@@ -487,7 +493,32 @@ fun PulseMascotTutorialOverlay(
                 }
                 .testTag("pulse_tutorial_tap_area")
         ) {
-            drawRect(Color.Black.copy(alpha = scrimAlpha))
+            if (inWizardStage && !isReturningHome && !confirmSkip) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF06080F),
+                            Color(0xFF0A0E19),
+                            Color(0xFF0D1220)
+                        )
+                    )
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            tokens.accentColor.copy(alpha = 0.16f),
+                            tokens.accentColor.copy(alpha = 0.04f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.18f),
+                        radius = size.minDimension * 0.65f
+                    ),
+                    center = Offset(size.width * 0.5f, size.height * 0.18f),
+                    radius = size.minDimension * 0.65f
+                )
+            } else {
+                drawRect(Color.Black.copy(alpha = scrimAlpha))
+            }
 
             if (rawSpotlightRect != null && !isReturningHome) {
                 val w = (animSpotRight - animSpotLeft).coerceAtLeast(0f)
@@ -607,9 +638,16 @@ fun PulseMascotTutorialOverlay(
                     mascot = tutorialMascot,
                     mascotEyeFlow = mascotEyeFlow,
                     pulseScale = pulseScale,
+                    standaloneMode = standaloneBodyWizard,
                     onSelectLanguage = onSelectLanguage,
                     onTapPulse = handleTapPulse,
-                    onRequestSkipAll = { confirmSkip = true },
+                    onRequestSkipAll = {
+                        if (standaloneBodyWizard) {
+                            onComplete()
+                        } else {
+                            confirmSkip = true
+                        }
+                    },
                     onSkipWizardToTour = {
                         inWizardStage = false
                         stepIndex = 0
@@ -617,8 +655,12 @@ fun PulseMascotTutorialOverlay(
                     onApplyAndStartTour = { plan, customSchedules ->
                         onApplyPersonalizedSchedule?.invoke(plan, customSchedules)
                         onPlayChirp("celebrate")
-                        inWizardStage = false
-                        stepIndex = 0
+                        if (standaloneBodyWizard) {
+                            onComplete()
+                        } else {
+                            inWizardStage = false
+                            stepIndex = 0
+                        }
                     }
                 )
             }

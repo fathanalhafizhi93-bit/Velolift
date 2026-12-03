@@ -12,6 +12,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -37,6 +40,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +79,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -82,6 +89,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.MascotMood
+import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
@@ -89,8 +98,10 @@ import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.viewmodel.ActiveTestAlarmState
 import com.fathan.ironpulse.ui.viewmodel.AppTab
+import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -282,126 +293,310 @@ fun VeloliftLaunchSplash(
 fun NamePromptModal(
     initialName: String,
     mascot: MascotUiState,
+    mascotEyeFlow: StateFlow<MascotEyeState>? = null,
+    onSelectLanguage: ((AppLanguage) -> Unit)? = null,
+    onTapMascotFeedback: (() -> Unit)? = null,
     onSaveName: (String) -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
     var nameInput by remember(initialName) { mutableStateOf(initialName) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var tapBounce by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tapBounce) {
+        if (tapBounce) {
+            delay(220L)
+            tapBounce = false
+        }
+    }
+
+    val mascotScale by animateFloatAsState(
+        targetValue = if (tapBounce) 1.12f else 1f,
+        animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.45f, stiffness = 420f),
+        label = "nameIntroMascotScale"
+    )
+    val introMascot = remember(mascot) {
+        mascot.copy(
+            mood = MascotMood.WELCOME,
+            urgentMood = null,
+            activeTimePose = TimePhasePose.SPARKLE
+        )
+    }
+
+    val submitName = {
+        val cleaned = nameInput.trim()
+        if (cleaned.isEmpty()) {
+            errorMsg = lang.t("Masukkan nama panggilanmu terlebih dahulu.", "Please enter your name first.")
+        } else {
+            onSaveName(cleaned)
+        }
+    }
 
     BackHandler { /* Name prompt requires entry */ }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.56f))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF06080F),
+                        Color(0xFF0A0E19),
+                        Color(0xFF0D1220)
+                    )
+                )
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {}
             )
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        contentAlignment = Alignment.Center
+            .testTag("name_prompt_fullscreen")
     ) {
+        // Subtle focused dark studio accent halo behind Pulse
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        tokens.accentColor.copy(alpha = 0.19f),
+                        tokens.accentColor.copy(alpha = 0.05f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.5f, size.height * 0.27f),
+                    radius = size.minDimension * 0.62f
+                ),
+                center = Offset(size.width * 0.5f, size.height * 0.27f),
+                radius = size.minDimension * 0.62f
+            )
+        }
+
         Column(
             modifier = Modifier
-                .widthIn(max = 460.dp)
-                .fillMaxWidth()
-                .fluidModalEntrance(tokens.performance.noAnimations)
-                .ironGlassSurface(
-                    tokens = tokens,
-                    borderOverride = tokens.accentColor.copy(alpha = 0.35f)
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
-                .padding(22.dp)
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 22.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Top bar: Brand mark + ID/EN toggle pills
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                MascotOrbFace(mascot = mascot, size = 60.dp)
-                Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(tokens.accentColor)
+                    )
                     Text(
-                        text = lang.t("KENALAN DENGAN PULSE", "MEET PULSE"),
+                        text = "VELOLIFT · PULSE",
+                        fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                        color = Color(0xFF9FB0CC)
+                    )
+                }
+
+                if (onSelectLanguage != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            Triple(AppLanguage.ID, "ID", "name_prompt_lang_id"),
+                            Triple(AppLanguage.EN, "EN", "name_prompt_lang_en")
+                        ).forEach { (option, shortCode, tag) ->
+                            val selected = lang == option
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        if (selected) tokens.accentColor.copy(alpha = 0.22f)
+                                        else Color(0xFF131A2B)
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) tokens.accentColor else Color(0xFF28334D),
+                                        shape = RoundedCornerShape(999.dp)
+                                    )
+                                    .clickable { onSelectLanguage(option) }
+                                    .padding(horizontal = 13.dp, vertical = 7.dp)
+                                    .testTag(tag),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = shortCode,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) tokens.accentColor else Color(0xFFB5C2D9)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Center Focused Content
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = mascotScale
+                            scaleY = mascotScale
+                        }
+                        .clip(CircleShape)
+                        .clickable {
+                            tapBounce = true
+                            onTapMascotFeedback?.invoke()
+                        }
+                        .testTag("name_prompt_mascot"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    MascotOrbFace(
+                        mascot = introMascot,
+                        eyeStateFlow = mascotEyeFlow,
+                        size = 90.dp,
+                        animActive = true
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(tokens.accentColor.copy(alpha = 0.14f))
+                        .border(1.dp, tokens.accentColor.copy(alpha = 0.36f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = lang.t("PERKENALAN PERTAMA · PULSE", "FIRST INTRODUCTION · PULSE"),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
                         color = tokens.accentColor
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = lang.t("Hai! Siapa nama panggilanmu?", "Hi there! What should I call you?"),
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 26.sp,
+                    lineHeight = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                    color = Color(0xFFF4F7FF)
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = lang.t(
+                        "Sebelum kita menghitung jadwal latihan, gerakan, dan beban awal yang paling cocok buat tubuhmu, kenalan dulu yuk!",
+                        "Before Pulse calculates your tailored split, exercises, and starting weights, let's get to know your name!"
+                    ),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center,
+                    color = Color(0xFFAAB7CF),
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(26.dp))
+
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = {
+                        nameInput = it.take(100)
+                        errorMsg = null
+                    },
+                    label = { Text(lang.t("Nama Panggilan", "Nickname / Display Name")) },
+                    placeholder = { Text(lang.t("Contoh: Fathan", "e.g. Alex")) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submitName() }),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = tokens.accentColor,
+                        unfocusedBorderColor = Color(0xFF2B3752),
+                        focusedContainerColor = Color(0xFF0E1424),
+                        unfocusedContainerColor = Color(0xFF0B101D),
+                        focusedTextColor = Color(0xFFF4F7FF),
+                        unfocusedTextColor = Color(0xFFF4F7FF),
+                        focusedLabelColor = tokens.accentColor,
+                        unfocusedLabelColor = Color(0xFF8FA0BE),
+                        focusedPlaceholderColor = Color(0xFF5F6E8B),
+                        unfocusedPlaceholderColor = Color(0xFF5F6E8B)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("name_prompt_input")
+                )
+
+                if (errorMsg != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = lang.t("Siapa nama panggilanmu?", "What should I call you?"),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.palette.onSurface
+                        text = errorMsg ?: "",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.dangerColor,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = lang.t(
-                    "Pulse akan menyapamu dengan nama ini dan memandumu mengenal Velolift. Kamu bisa menggantinya kapan saja di Pengaturan.",
-                    "Pulse will greet you by this name and guide you around Velolift. You can change it anytime in Settings."
-                ),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                color = tokens.palette.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = nameInput,
-                onValueChange = {
-                    nameInput = it.take(100)
-                    errorMsg = null
-                },
-                label = { Text(lang.t("Nama Panggilan", "Nickname / Display Name")) },
-                placeholder = { Text(lang.t("Contoh: Fathan", "e.g. Alex")) },
-                singleLine = true,
-                shape = tokens.inputShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = tokens.accentColor,
-                    unfocusedBorderColor = tokens.surfaceBorderColor,
-                    focusedTextColor = tokens.palette.onSurface,
-                    unfocusedTextColor = tokens.palette.onSurface
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (errorMsg != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = errorMsg ?: "", fontSize = 12.sp, color = tokens.dangerColor)
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-            IronPulseButton(
-                onClick = {
-                    val cleaned = nameInput.trim()
-                    if (cleaned.isEmpty()) {
-                        errorMsg = lang.t("Masukkan nama panggilanmu terlebih dahulu.", "Please enter your name first.")
-                    } else {
-                        onSaveName(cleaned)
-                    }
-                },
-                shape = tokens.buttonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = tokens.accentColor,
-                    contentColor = tokens.onAccentColor
-                ),
+            // Sticky bottom primary action button
+            Column(
                 modifier = Modifier
+                    .widthIn(max = 460.dp)
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, tint = tokens.onAccentColor, size = 18.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(lang.t("Simpan & Lanjutkan", "Save & Continue"), fontWeight = FontWeight.Bold)
+                IronPulseButton(
+                    onClick = submitName,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accentColor,
+                        contentColor = tokens.onAccentColor
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .testTag("name_prompt_submit_button")
+                ) {
+                    ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, tint = tokens.onAccentColor, size = 19.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = lang.t("Mulai Kenalan & Hitung Jadwal", "Continue to Profile Setup"),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
         }
     }

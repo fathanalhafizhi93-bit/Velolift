@@ -648,6 +648,9 @@ fun IronPulseRoot(
                             NamePromptModal(
                                 initialName = state.profile?.displayName ?: state.userDisplayName ?: "",
                                 mascot = state.mascot,
+                                mascotEyeFlow = viewModel.mascotEyeFlow,
+                                onSelectLanguage = { viewModel.setLang(it) },
+                                onTapMascotFeedback = { viewModel.tapTutorialMascot() },
                                 onSaveName = { viewModel.confirmDisplayNameOnboarding(it) }
                             )
                         }
@@ -665,6 +668,7 @@ fun IronPulseRoot(
                                 userId = state.userUid.orEmpty(),
                                 initialBodyProfile = state.bodyProfile,
                                 showBodyWizardFirst = state.tutorialStartWithLang,
+                                standaloneBodyWizard = state.calculatorStandaloneMode,
                                 onApplyPersonalizedSchedule = { plan, customSchedules ->
                                     viewModel.applyPersonalizedSchedule(plan, customSchedules)
                                 },

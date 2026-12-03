@@ -1,6 +1,7 @@
 package com.fathan.ironpulse.data
 
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.AthleteGender
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.DayKey
@@ -12,6 +13,7 @@ import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.FitnessGoal
 import com.fathan.ironpulse.model.GymExperienceLevel
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.JointComfortPreference
 import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.PerformancePreferences
@@ -532,6 +534,12 @@ object VeloliftBackupCodec {
             DayKey.entries.filter { it in bp.preferredGymDays }.forEach { put(it.key) }
         })
         put("equipmentAccess", bp.equipmentAccess.wireValue)
+        put("gender", bp.gender.wireValue)
+        put("ageYears", bp.safeAgeYears)
+        put("focusMuscles", JSONArray().apply {
+            MuscleGroup.entries.filter { it in bp.focusMuscles }.forEach { put(it.name) }
+        })
+        put("jointComfort", bp.jointComfort.wireValue)
         put("isConfigured", bp.isConfigured)
     }
 
@@ -546,6 +554,15 @@ object VeloliftBackupCodec {
                 }
             }
         }.ifEmpty { WorkoutRecommendationCalculator.defaultDaysForFrequency(freq) }
+        val focusArr = o.optJSONArray("focusMuscles")
+        val focusMuscles = buildSet {
+            if (focusArr != null) {
+                for (i in 0 until focusArr.length()) {
+                    val token = focusArr.optString(i)
+                    MuscleGroup.entries.firstOrNull { it.name == token }?.let { add(it) }
+                }
+            }
+        }
         return BodyTrainingProfile(
             weightKg = o.optDouble("weightKg", 68.0).coerceIn(30.0, 220.0),
             heightCm = o.optDouble("heightCm", 172.0).coerceIn(120.0, 230.0),
@@ -554,6 +571,10 @@ object VeloliftBackupCodec {
             weeklyFrequency = days.size.coerceIn(2, 6),
             preferredGymDays = days,
             equipmentAccess = EquipmentAccessProfile.fromWire(o.optString("equipmentAccess")),
+            gender = AthleteGender.fromWire(o.optString("gender")),
+            ageYears = o.optInt("ageYears", 24).coerceIn(14, 75),
+            focusMuscles = focusMuscles,
+            jointComfort = JointComfortPreference.fromWire(o.optString("jointComfort")),
             isConfigured = o.optBoolean("isConfigured", false)
         )
     }

@@ -116,6 +116,7 @@ import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.fluidModalEntrance
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
+import com.fathan.ironpulse.ui.components.drawFilledPalmSilhouette
 import com.fathan.ironpulse.ui.components.tutorialSpotlightTarget
 import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
@@ -536,7 +537,7 @@ fun SettingsScreen(
                             SystemDisplayAndGuideCard(
                                 keepScreenOnWorkout = state.appPrefs.keepScreenOnWorkout,
                                 onToggleKeepScreenOn = { viewModel.setKeepScreenOnWorkout(it) },
-                                onOpenBodyWizard = { viewModel.openTutorial(startWithLang = true) },
+                                onOpenBodyWizard = { viewModel.openBodyWizardFromSettings() },
                                 onOpenTutorial = { viewModel.openTutorial(startWithLang = false) },
                                 modifier = Modifier
                                     .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
@@ -2840,12 +2841,11 @@ private fun ThemePreviewCard(
                                     end = Offset(size.width, size.height)
                                 )
                             }
-                            UiTheme.GTA_VI -> Brush.linearGradient(
-                                0.0f to Color(0xFF170733),
-                                0.55f to Color(0xFF390F52),
-                                1.0f to Color(0xFF0D234B),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height)
+                            UiTheme.GTA_VI -> Brush.verticalGradient(
+                                0.0f to Color(0xFF0A0318),
+                                0.42f to Color(0xFF280B46),
+                                0.78f to Color(0xFF6B1B4C),
+                                1.0f to Color(0xFF1A0A33)
                             )
                         }
                         val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
@@ -2880,27 +2880,14 @@ private fun ThemePreviewCard(
                             }
                             drawRect(finishBrush)
                             if (isGtaPreview) {
-                                // Mini Vice City sunset + palm silhouette + neon horizon
-                                drawCircle(
-                                    brush = Brush.verticalGradient(listOf(Color(0xCCFFB84D), Color(0xAAFF3B9A))),
-                                    radius = size.height * 0.24f,
-                                    center = Offset(size.width * 0.78f, size.height * 0.56f)
-                                )
-                                val trunk = Path().apply {
-                                    moveTo(size.width * 0.88f, size.height)
-                                    quadraticBezierTo(size.width * 0.85f, size.height * 0.68f, size.width * 0.78f, size.height * 0.42f)
-                                }
-                                drawPath(trunk, Color(0xFF06010F), style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
-                                val frond = Path().apply {
-                                    moveTo(size.width * 0.78f, size.height * 0.42f)
-                                    quadraticBezierTo(size.width * 0.68f, size.height * 0.32f, size.width * 0.61f, size.height * 0.44f)
-                                }
-                                drawPath(frond, Color(0xFF06010F), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
-                                drawLine(
-                                    brush = Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF00E5FF), Color(0xFFFF3B9A))),
-                                    start = Offset(0f, size.height * 0.86f),
-                                    end = Offset(size.width, size.height * 0.86f),
-                                    strokeWidth = 1.3.dp.toPx()
+                                drawFilledPalmSilhouette(
+                                    base = Offset(size.width * 0.87f, size.height),
+                                    crown = Offset(size.width * 0.76f, size.height * 0.44f),
+                                    controlBendX = size.width * 0.84f,
+                                    baseHalfWidthPx = 3.dp.toPx(),
+                                    crownHalfWidthPx = 1.dp.toPx(),
+                                    frondScalePx = size.width * 0.16f,
+                                    color = Color(0xFF06020E)
                                 )
                             }
                             if (aeroFlareBrush != null) {
@@ -2960,7 +2947,7 @@ private fun ThemePreviewCard(
                             UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
                             UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
-                            UiTheme.GTA_VI -> Color(0xCC00E5FF)
+                            UiTheme.GTA_VI -> Color(0xAAFF4D9D)
                         },
                         previewShape
                     )
