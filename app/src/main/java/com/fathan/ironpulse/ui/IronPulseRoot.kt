@@ -236,6 +236,7 @@ fun IronPulseRoot(
                     val tourScrollScope = rememberCoroutineScope()
                     var showExerciseLibraryScreen by remember { mutableStateOf(false) }
                     var activeStatsMode by remember { mutableStateOf(StatsViewMode.CHARTS_AND_PR) }
+                    var requestedStatsMode by remember { mutableStateOf<StatsViewMode?>(null) }
 
                     var lastActiveTabForExercisesReset by remember { mutableStateOf(state.activeTab) }
                     LaunchedEffect(state.activeTab, state.selectedExerciseDayKey) {
@@ -374,7 +375,11 @@ fun IronPulseRoot(
                                             onResetRest = { viewModel.resetRestTimer() },
                                             onOpenWorkout = { exId -> viewModel.openWorkout(exId) },
                                             onOpenSchedule = { navigateToTab(AppTab.SCHEDULE) },
-                                            onOpenExercisesForDay = { day -> viewModel.openExercisesForDay(day) }
+                                            onOpenExercisesForDay = { day -> viewModel.openExercisesForDay(day) },
+                                            onOpenBodyTracker = {
+                                                requestedStatsMode = StatsViewMode.BODY_METRICS
+                                                navigateToTab(AppTab.STATS)
+                                            }
                                         )
 
                                         AppTab.WORKOUT -> WorkoutScreen(
@@ -418,7 +423,12 @@ fun IronPulseRoot(
                                                         subViewTag = mode.wireValue
                                                     )
                                                 }
-                                            }
+                                            },
+                                            requestedMode = requestedStatsMode,
+                                            onConsumeRequestedMode = { requestedStatsMode = null },
+                                            onAskPulseCoach = { prompt -> viewModel.askPulseCoach(prompt) },
+                                            onSaveBodyMetric = { entry -> viewModel.saveBodyMetric(entry) },
+                                            onDeleteBodyMetric = { dateKey -> viewModel.deleteBodyMetric(dateKey) }
                                         )
 
                                         AppTab.EXERCISES -> ExercisesScreen(

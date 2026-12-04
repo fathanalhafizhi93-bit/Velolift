@@ -1,6 +1,8 @@
 package com.fathan.ironpulse.data
 
 import android.content.Context
+import com.fathan.ironpulse.model.BodyMetricEntry
+import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.CustomRingtone
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DaySchedule
@@ -27,7 +29,8 @@ data class GymCachedSnapshot(
     val todayDateKey: String? = null,
     val todayLog: WorkoutLog? = null,
     val workoutHistory: List<WorkoutLog> = emptyList(),
-    val weeklyStreak: Int = 0
+    val weeklyStreak: Int = 0,
+    val bodyMetrics: List<BodyMetricEntry> = emptyList()
 )
 
 /**
@@ -140,6 +143,11 @@ class LocalGymCacheStore(private val context: Context) {
                 snap.workoutHistory.forEach { put(encodeWorkoutLog(it)) }
             })
         }
+        if (snap.bodyMetrics.isNotEmpty()) {
+            put("bodyMetrics", JSONArray().apply {
+                snap.bodyMetrics.forEach { put(encodeBodyMetric(it)) }
+            })
+        }
     }
 
     private fun decodeSnapshot(root: JSONObject, uid: String): GymCachedSnapshot {
@@ -170,6 +178,14 @@ class LocalGymCacheStore(private val context: Context) {
                 decodeWorkoutLog(obj, uid)?.let { history += it }
             }
         }
+        val metricsArr = root.optJSONArray("bodyMetrics")
+        val metrics = mutableListOf<BodyMetricEntry>()
+        if (metricsArr != null) {
+            for (i in 0 until metricsArr.length()) {
+                val obj = metricsArr.optJSONObject(i) ?: continue
+                decodeBodyMetric(obj, uid)?.let { metrics += it }
+            }
+        }
         return GymCachedSnapshot(
             userInitialized = root.optBoolean("userInitialized", false),
             cachedAtMs = root.optLong("cachedAtMs", 0L),
@@ -179,7 +195,8 @@ class LocalGymCacheStore(private val context: Context) {
             todayDateKey = root.optString("todayDateKey").takeIf { it.isNotBlank() },
             todayLog = todayLog,
             workoutHistory = history,
-            weeklyStreak = root.optInt("weeklyStreak", 0)
+            weeklyStreak = root.optInt("weeklyStreak", 0),
+            bodyMetrics = BodyMetricsEvaluator.sortedDescending(metrics)
         )
     }
 
@@ -380,6 +397,47 @@ class LocalGymCacheStore(private val context: Context) {
             firstSetElapsedMs = o.optLong("firstSetElapsedMs", 0L).coerceAtLeast(0L),
             serverCreatedAtMs = o.optLong("serverCreatedAtMs", 0L).coerceAtLeast(0L),
             serverUpdatedAtMs = o.optLong("serverUpdatedAtMs", 0L).coerceAtLeast(0L)
+        )
+    }
+
+    private fun encodeBodyMetric(m: BodyMetricEntry): JSONObject = JSONObject().apply {
+        put("userId", m.userId)
+        put("dateKey", m.dateKey)
+        put("weightKg", m.weightKg)
+        m.waistCm?.let { put("waistCm", it) }
+        m.chestCm?.let { put("chestCm", it) }
+        m.armCm?.let { put("armCm", it) }
+        m.thighCm?.let { put("thighCm", it) }
+        m.bodyFatPct?.let { put("bodyFatPct", it) }
+        if (m.note.isNotBlank()) put("note", m.note.take(200))
+        put("serverCreatedAtMs", m.serverCreatedAtMs)
+        put("serverUpdatedAtMs", m.serverUpdatedAtMs)
+    }
+
+    private fun decodeBodyMetric(o: JSONObject, uid: String): BodyMetricEntry? {
+        val dateKey = o.optString("dateKey")
+        if (!BodyMetricsEvaluator.isValidDateKey(dateKey)) return null
+        val weight = o.optDouble("weightKg", -1.0)
+        if (weight < 25.0 || weight > 300.0) return null
+        fun optMeasure(key: String, min: Double, max: Double): Double? {
+            if (!o.has(key) || o.isNull(key)) return null
+            val v = o.optDouble(key, Double.NaN)
+            return if (v.isFinite() && v in min..max) v else null
+        }
+        return BodyMetricsEvaluator.sanitizeEntry(
+            BodyMetricEntry(
+                userId = o.optString("userId", uid).ifBlank { uid },
+                dateKey = dateKey,
+                weightKg = weight,
+                waistCm = optMeasure("waistCm", 15.0, 250.0),
+                chestCm = optMeasure("chestCm", 15.0, 250.0),
+                armCm = optMeasure("armCm", 15.0, 250.0),
+                thighCm = optMeasure("thighCm", 15.0, 250.0),
+                bodyFatPct = optMeasure("bodyFatPct", 2.0, 70.0),
+                note = o.optString("note", "").take(200),
+                serverCreatedAtMs = o.optLong("serverCreatedAtMs", 0L).coerceAtLeast(0L),
+                serverUpdatedAtMs = o.optLong("serverUpdatedAtMs", 0L).coerceAtLeast(0L)
+            )
         )
     }
 }

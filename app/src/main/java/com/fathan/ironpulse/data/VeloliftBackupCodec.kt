@@ -3,6 +3,10 @@ package com.fathan.ironpulse.data
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.AthleteGender
+import com.fathan.ironpulse.model.BarbellPlateCalculator
+import com.fathan.ironpulse.model.BarbellToolPreferences
+import com.fathan.ironpulse.model.BodyMetricEntry
+import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.DayKey
@@ -47,7 +51,8 @@ data class VeloliftBackupPayload(
     val workoutHistory: List<WorkoutLog> = emptyList(),
     val todayLog: WorkoutLog? = null,
     val weeklyStreak: Int = 0,
-    val bodyProfile: BodyTrainingProfile? = null
+    val bodyProfile: BodyTrainingProfile? = null,
+    val bodyMetrics: List<BodyMetricEntry> = emptyList()
 )
 
 data class BackupPreviewSummary(
@@ -57,7 +62,8 @@ data class BackupPreviewSummary(
     val gymDaysCount: Int,
     val totalExercisesCount: Int,
     val savedSchedulesCount: Int,
-    val hasPreferences: Boolean
+    val hasPreferences: Boolean,
+    val bodyMetricsCount: Int = 0
 )
 
 data class BackupMergeOutcome(
@@ -72,7 +78,9 @@ data class BackupMergeOutcome(
     val updatedWorkoutsCount: Int,
     val addedExercisesCount: Int,
     val addedSavedSchedulesCount: Int,
-    val mergedBodyProfile: BodyTrainingProfile? = null
+    val mergedBodyProfile: BodyTrainingProfile? = null,
+    val mergedBodyMetrics: List<BodyMetricEntry> = emptyList(),
+    val addedBodyMetricsCount: Int = 0
 )
 
 enum class BackupCodecErrorReason {
@@ -135,6 +143,13 @@ object VeloliftBackupCodec {
             put("workoutLogs", JSONArray().apply {
                 mergedLogs.forEach { put(encodeWorkoutLog(it)) }
             })
+            if (payload.bodyMetrics.isNotEmpty()) {
+                put("bodyMetrics", JSONArray().apply {
+                    BodyMetricsEvaluator.sortedDescending(payload.bodyMetrics).forEach {
+                        put(encodeBodyMetric(it))
+                    }
+                })
+            }
         }
         return if (prettyIndent > 0) root.toString(prettyIndent) else root.toString()
     }
@@ -199,17 +214,28 @@ object VeloliftBackupCodec {
             logsByDate[legacyToday.dateKey] = legacyToday
         }
 
+        val bodyMetrics = mutableListOf<BodyMetricEntry>()
+        val bodyMetricsArr = root.optJSONArray("bodyMetrics")
+        if (bodyMetricsArr != null) {
+            for (i in 0 until bodyMetricsArr.length()) {
+                val obj = bodyMetricsArr.optJSONObject(i) ?: continue
+                decodeBodyMetric(obj, targetUid)?.let { bodyMetrics += it }
+            }
+        }
+
         val hasAnyDomainData = profile != null ||
             bodyProfile != null ||
             preferences != null ||
             schedules.isNotEmpty() ||
             savedSchedules.isNotEmpty() ||
-            logsByDate.isNotEmpty()
+            logsByDate.isNotEmpty() ||
+            bodyMetrics.isNotEmpty()
         if (!hasAnyDomainData) {
             throw VeloliftBackupException(BackupCodecErrorReason.NO_RECOGNIZED_DATA)
         }
 
         val sortedLogs = logsByDate.values.sortedByDescending { it.dateKey }
+        val sortedMetrics = BodyMetricsEvaluator.sortedDescending(bodyMetrics)
         return VeloliftBackupPayload(
             format = format,
             schemaVersion = schemaVersion,
@@ -223,7 +249,8 @@ object VeloliftBackupCodec {
             workoutHistory = sortedLogs,
             todayLog = null,
             weeklyStreak = root.optInt("weeklyStreak", 0).coerceAtLeast(0),
-            bodyProfile = bodyProfile
+            bodyProfile = bodyProfile,
+            bodyMetrics = sortedMetrics
         )
     }
 
@@ -242,7 +269,8 @@ object VeloliftBackupCodec {
             gymDaysCount = gymDaysCount,
             totalExercisesCount = totalExercises,
             savedSchedulesCount = nonBackupSaved,
-            hasPreferences = payload.preferences != null
+            hasPreferences = payload.preferences != null,
+            bodyMetricsCount = payload.bodyMetrics.size
         )
     }
 
@@ -257,7 +285,8 @@ object VeloliftBackupCodec {
         existingWorkoutHistory: List<WorkoutLog>,
         existingTodayLog: WorkoutLog?,
         availableCustomRingtoneIds: Set<String>,
-        existingBodyProfile: BodyTrainingProfile? = null
+        existingBodyProfile: BodyTrainingProfile? = null,
+        existingBodyMetrics: List<BodyMetricEntry> = emptyList()
     ): BackupMergeOutcome {
         val builtinIds = GymModelHelpers.BUILTIN_RINGTONES.map { it.id }.toSet()
         fun isRingtoneAvailable(id: String): Boolean =
@@ -415,6 +444,36 @@ object VeloliftBackupCodec {
             else -> existingBodyProfile
         }
 
+        // 6. Merge BodyMetrics by dateKey (newer serverUpdatedAtMs or richer detail wins)
+        val metricsByDate = LinkedHashMap<String, BodyMetricEntry>(existingBodyMetrics.size + payload.bodyMetrics.size)
+        existingBodyMetrics.forEach { m ->
+            if (BodyMetricsEvaluator.isValidDateKey(m.dateKey)) {
+                metricsByDate[m.dateKey] = BodyMetricsEvaluator.sanitizeEntry(m.copy(userId = targetUid))
+            }
+        }
+        var addedBodyMetricsCount = 0
+        payload.bodyMetrics.forEach { rawImp ->
+            val imp = BodyMetricsEvaluator.sanitizeEntry(rawImp.copy(userId = targetUid))
+            if (!BodyMetricsEvaluator.isValidDateKey(imp.dateKey)) return@forEach
+            val existingMetric = metricsByDate[imp.dateKey]
+            if (existingMetric == null) {
+                metricsByDate[imp.dateKey] = imp
+                addedBodyMetricsCount += 1
+            } else {
+                val impDetailCount = listOfNotNull(imp.waistCm, imp.chestCm, imp.armCm, imp.thighCm, imp.bodyFatPct).size
+                val curDetailCount = listOfNotNull(existingMetric.waistCm, existingMetric.chestCm, existingMetric.armCm, existingMetric.thighCm, existingMetric.bodyFatPct).size
+                val takeImp = when {
+                    imp.serverUpdatedAtMs > existingMetric.serverUpdatedAtMs -> true
+                    imp.serverUpdatedAtMs < existingMetric.serverUpdatedAtMs -> false
+                    else -> impDetailCount > curDetailCount
+                }
+                if (takeImp) {
+                    metricsByDate[imp.dateKey] = imp
+                }
+            }
+        }
+        val mergedBodyMetrics = BodyMetricsEvaluator.sortedDescending(metricsByDate.values.toList())
+
         return BackupMergeOutcome(
             mergedProfile = mergedProfile,
             mergedPreferences = mergedPreferences,
@@ -427,7 +486,9 @@ object VeloliftBackupCodec {
             updatedWorkoutsCount = updatedWorkoutsCount,
             addedExercisesCount = addedExercisesCount,
             addedSavedSchedulesCount = addedSavedSchedulesCount,
-            mergedBodyProfile = resolvedBodyProfile
+            mergedBodyProfile = resolvedBodyProfile,
+            mergedBodyMetrics = mergedBodyMetrics,
+            addedBodyMetricsCount = addedBodyMetricsCount
         )
     }
 
@@ -600,6 +661,8 @@ object VeloliftBackupCodec {
         put("staticMascot", p.performance.staticMascot)
         put("workoutFocusHudEnabled", p.workoutFocusHudEnabled)
         put("keepScreenOnWorkout", p.keepScreenOnWorkout)
+        put("barbellBarKg", p.barbellPrefs.barWeightKg)
+        put("barbellPlatesCsv", BarbellPlateCalculator.encodePlatesCsv(p.barbellPrefs.enabledPlatesKg))
     }
 
     private fun decodePreferences(o: JSONObject): AppPreferences {
@@ -635,7 +698,13 @@ object VeloliftBackupCodec {
                 staticMascot = o.optBoolean("staticMascot", false)
             ),
             workoutFocusHudEnabled = o.optBoolean("workoutFocusHudEnabled", true),
-            keepScreenOnWorkout = o.optBoolean("keepScreenOnWorkout", true)
+            keepScreenOnWorkout = o.optBoolean("keepScreenOnWorkout", true),
+            barbellPrefs = BarbellToolPreferences(
+                barWeightKg = o.optDouble("barbellBarKg", 20.0).coerceIn(5.0, 50.0),
+                enabledPlatesKg = BarbellPlateCalculator.decodePlatesCsv(
+                    o.optString("barbellPlatesCsv", "").takeIf { it.isNotBlank() }
+                )
+            )
         )
     }
 
@@ -822,6 +891,46 @@ object VeloliftBackupCodec {
             firstSetElapsedMs = o.optLong("firstSetElapsedMs", 0L).coerceAtLeast(0L),
             serverCreatedAtMs = o.optLong("serverCreatedAtMs", 0L).coerceAtLeast(0L),
             serverUpdatedAtMs = o.optLong("serverUpdatedAtMs", 0L).coerceAtLeast(0L)
+        )
+    }
+
+    private fun encodeBodyMetric(m: BodyMetricEntry): JSONObject = JSONObject().apply {
+        put("dateKey", m.dateKey)
+        put("weightKg", m.weightKg)
+        m.waistCm?.let { put("waistCm", it) }
+        m.chestCm?.let { put("chestCm", it) }
+        m.armCm?.let { put("armCm", it) }
+        m.thighCm?.let { put("thighCm", it) }
+        m.bodyFatPct?.let { put("bodyFatPct", it) }
+        if (m.note.isNotBlank()) put("note", m.note.take(200))
+        put("serverCreatedAtMs", m.serverCreatedAtMs)
+        put("serverUpdatedAtMs", m.serverUpdatedAtMs)
+    }
+
+    private fun decodeBodyMetric(o: JSONObject, uid: String): BodyMetricEntry? {
+        val dateKey = o.optString("dateKey")
+        if (!BodyMetricsEvaluator.isValidDateKey(dateKey)) return null
+        val weight = o.optDouble("weightKg", -1.0)
+        if (!weight.isFinite() || weight < 25.0 || weight > 300.0) return null
+        fun optMeasure(key: String, min: Double, max: Double): Double? {
+            if (!o.has(key) || o.isNull(key)) return null
+            val v = o.optDouble(key, Double.NaN)
+            return if (v.isFinite() && v in min..max) v else null
+        }
+        return BodyMetricsEvaluator.sanitizeEntry(
+            BodyMetricEntry(
+                userId = uid,
+                dateKey = dateKey,
+                weightKg = weight,
+                waistCm = optMeasure("waistCm", 15.0, 250.0),
+                chestCm = optMeasure("chestCm", 15.0, 250.0),
+                armCm = optMeasure("armCm", 15.0, 250.0),
+                thighCm = optMeasure("thighCm", 15.0, 250.0),
+                bodyFatPct = optMeasure("bodyFatPct", 2.0, 70.0),
+                note = o.optString("note", "").take(200),
+                serverCreatedAtMs = o.optLong("serverCreatedAtMs", 0L).coerceAtLeast(0L),
+                serverUpdatedAtMs = o.optLong("serverUpdatedAtMs", 0L).coerceAtLeast(0L)
+            )
         )
     }
 }

@@ -1030,6 +1030,18 @@ internal fun BackupImportPreviewDialog(
                 )
             }
 
+            if (summary.bodyMetricsCount > 0) {
+                Text(
+                    text = lang.t(
+                        "Termasuk ${summary.bodyMetricsCount} catatan berat & ukuran tubuh.",
+                        "Includes ${summary.bodyMetricsCount} body weight & measurement check-in(s)."
+                    ),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.accentTextColor
+                )
+            }
+
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = tokens.successColor.copy(alpha = 0.12f),

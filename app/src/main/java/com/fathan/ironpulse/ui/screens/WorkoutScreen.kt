@@ -66,6 +66,7 @@ import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.ui.components.AnimatedMetricText
+import com.fathan.ironpulse.ui.components.BarbellPlateAndOneRmSheet
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
@@ -104,6 +105,7 @@ fun WorkoutScreen(
 
     var selectedExerciseId by remember { mutableStateOf("") }
     var restBarDismissed by remember { mutableStateOf(false) }
+    var plateCalcTarget by remember { mutableStateOf<PlateCalcTargetState?>(null) }
     val expandedNotes = remember { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(state.focusedWorkoutExerciseId, todayEntries) {
@@ -377,6 +379,17 @@ fun WorkoutScreen(
                     ) { (idx, _) ->
                         val entry = todayEntries.getOrNull(idx) ?: activeEntry
                         val spec = specById[entry.exerciseId]
+                        val coachSuggestion = remember(
+                            entry.exerciseId,
+                            entry.name,
+                            spec?.targetReps,
+                            spec?.equipment,
+                            state.workoutHistory,
+                            state.todayDateKey,
+                            state.appPrefs.mascotPersonality
+                        ) {
+                            viewModel.suggestLoadForActiveExercise(entry, spec)
+                        }
                         GymFocusHudStage(
                             index = idx,
                             totalExercises = todayEntries.size,
@@ -443,11 +456,43 @@ fun WorkoutScreen(
                             },
                             onAddSet = { viewModel.addSetToExercise(entry.exerciseId) },
                             onRemoveSet = { viewModel.removeSetFromExercise(entry.exerciseId) },
-                            secUnit = secUnit
+                            secUnit = secUnit,
+                            onOpenPlateCalculator = { w, r ->
+                                val targetSetNum = entry.sets.firstOrNull { !it.completed }?.setNumber
+                                    ?: entry.sets.firstOrNull()?.setNumber ?: 1
+                                plateCalcTarget = PlateCalcTargetState(
+                                    exerciseId = entry.exerciseId,
+                                    exerciseName = entry.name,
+                                    setNumber = targetSetNum,
+                                    weightKg = w,
+                                    reps = r
+                                )
+                            },
+                            coachSuggestion = coachSuggestion,
+                            onApplyCoachSuggestion = { sug ->
+                                val targetSetNum = entry.sets.firstOrNull { !it.completed }?.setNumber
+                                    ?: entry.sets.firstOrNull()?.setNumber ?: 1
+                                viewModel.applyPulseLoadSuggestion(entry.exerciseId, targetSetNum, sug)
+                            }
                         )
                     }
                 }
             }
+        }
+
+        plateCalcTarget?.let { target ->
+            BarbellPlateAndOneRmSheet(
+                exerciseName = target.exerciseName,
+                initialWeightKg = target.weightKg,
+                initialReps = target.reps,
+                barbellPrefs = state.appPrefs.barbellPrefs,
+                onUpdatePrefs = { prefs -> viewModel.setBarbellToolPreferences(prefs) },
+                onApplyToSet = { w, r ->
+                    viewModel.applyBarbellLoadToSet(target.exerciseId, target.setNumber, w, r)
+                    plateCalcTarget = null
+                },
+                onDismiss = { plateCalcTarget = null }
+            )
         }
 
         WorkoutCelebrationOverlay(
@@ -777,3 +822,11 @@ private fun SummaryStatPill(
         )
     }
 }
+
+private data class PlateCalcTargetState(
+    val exerciseId: String,
+    val exerciseName: String,
+    val setNumber: Int,
+    val weightKg: Double,
+    val reps: Int
+)

@@ -29,6 +29,7 @@ import com.fathan.ironpulse.data.PreferencesStore
 import com.fathan.ironpulse.data.PresetExerciseTemplate
 import com.fathan.ironpulse.data.ProgramTemplatePresets
 import com.fathan.ironpulse.data.PulseBioState
+import com.fathan.ironpulse.data.PulseCoachEngine
 import com.fathan.ironpulse.data.PulseMindDecision
 import com.fathan.ironpulse.data.PulseMindEngine
 import com.fathan.ironpulse.data.PulseSituation
@@ -40,6 +41,9 @@ import com.fathan.ironpulse.lib.HapticFeedbackHelper
 import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BarbellToolPreferences
+import com.fathan.ironpulse.model.BodyMetricEntry
+import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.BondStage
 import com.fathan.ironpulse.model.CalculatedProgramPlan
@@ -65,6 +69,10 @@ import com.fathan.ironpulse.model.MonthlyMedalEvaluator
 import com.fathan.ironpulse.model.MonthlyMedalSummary
 import com.fathan.ironpulse.model.NewPrAchievement
 import com.fathan.ironpulse.model.PerformancePresetId
+import com.fathan.ironpulse.model.PulseCoachAnswer
+import com.fathan.ironpulse.model.PulseCoachQuickPrompt
+import com.fathan.ironpulse.model.PulseCoachReport
+import com.fathan.ironpulse.model.PulseLoadSuggestion
 import com.fathan.ironpulse.model.SavedCustomSchedule
 import com.fathan.ironpulse.model.ScheduleLibraryState
 import com.fathan.ironpulse.model.ScheduleProgramMerger
@@ -283,7 +291,24 @@ data class IronPulseUiState(
     val pendingMedalUnlock: MedalUnlockEvent? = null,
     val medalLandingBurstTick: Int = 0,
     val liveSessionElapsedSeconds: Int = 0,
-    val bodyProfile: BodyTrainingProfile = BodyTrainingProfile()
+    val bodyProfile: BodyTrainingProfile = BodyTrainingProfile(),
+    val bodyMetrics: List<BodyMetricEntry> = emptyList(),
+    val pulseCoachReport: PulseCoachReport = PulseCoachReport(
+        momentumScore = 0,
+        momentumLabelId = "Belum Aktif",
+        momentumLabelEn = "No Sessions Yet",
+        sessionsLast30Days = 0,
+        topProgressLift = null,
+        topProgressDeltaPct = null,
+        plateauLifts = emptyList(),
+        pushPullRatio = null,
+        strengthToBodyweightRatio = null,
+        bodyWeightTrendKg = null,
+        primaryHeadlineId = "Siap Mulai Pelacakan",
+        primaryHeadlineEn = "Ready to Track Progress",
+        primaryDetailId = "Catat sesi latihanmu untuk membuka analisis Pulse.",
+        primaryDetailEn = "Log a workout session to unlock Pulse analysis."
+    )
 ) {
     val isSignedIn: Boolean get() = userUid != null
     val isLocalMode: Boolean get() = storageMode == StorageMode.LOCAL
@@ -352,6 +377,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private val _scheduleLibrary = MutableStateFlow(ScheduleLibraryState())
     private val _applyingScheduleProfile = MutableStateFlow(false)
     private val _bodyProfile = MutableStateFlow(BodyTrainingProfile())
+    private val _bodyMetrics = MutableStateFlow<List<BodyMetricEntry>>(emptyList())
     private val _liveSessionElapsedSeconds = MutableStateFlow(0)
     private val _pendingMedalUnlock = MutableStateFlow<MedalUnlockEvent?>(null)
     private val _medalLandingBurstTick = MutableStateFlow(0)
@@ -671,6 +697,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             _customRingtones.value = cached.customRingtones
             _workoutHistory.value = cached.workoutHistory
             _weeklyStreak.value = cached.weeklyStreak
+            _bodyMetrics.value = cached.bodyMetrics
             if (cached.todayDateKey == _todayDateKey.value) {
                 _todayLog.value = cached.todayLog
             }
@@ -728,6 +755,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 GymModelHelpers.computeWeeklyStreak(cached.workoutHistory)
             }
+            _bodyMetrics.value = cached.bodyMetrics
             _todayLog.value = if (cached.todayDateKey == _todayDateKey.value) cached.todayLog else null
         } else {
             _profile.value = UserProfile(
@@ -739,6 +767,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             _customRingtones.value = emptyList()
             _workoutHistory.value = emptyList()
             _weeklyStreak.value = 0
+            _bodyMetrics.value = emptyList()
             _todayLog.value = null
             scheduleCachePersist(uid, markInitialized = true)
         }
@@ -796,21 +825,30 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             activeScheduleProfileId = _scheduleLibrary.value.activeProfileId,
             activeScheduleProfileName = _scheduleLibrary.value.activeProfileName,
             applyingScheduleProfile = _applyingScheduleProfile.value,
-            bodyProfile = _bodyProfile.value
+            bodyProfile = _bodyProfile.value,
+            bodyMetrics = _bodyMetrics.value
         )
     }
+
+    private data class LibAndBodyBundle(
+        val library: ScheduleLibraryState,
+        val applying: Boolean,
+        val bodyProfile: BodyTrainingProfile,
+        val bodyMetrics: List<BodyMetricEntry>
+    )
 
     val uiState: StateFlow<IronPulseUiState> = combine(
         cloudFlow,
         runtimeFlow,
         shellFlow,
-        combine(_scheduleLibrary, _applyingScheduleProfile, _bodyProfile) { lib, applying, bodyProf ->
-            Triple(lib, applying, bodyProf)
+        combine(_scheduleLibrary, _applyingScheduleProfile, _bodyProfile, _bodyMetrics) { lib, applying, bodyProf, metrics ->
+            LibAndBodyBundle(lib, applying, bodyProf, metrics)
         }
     ) { cloud, run, shell, libBundle ->
-        val schedLib = libBundle.first
-        val applyingSched = libBundle.second
-        val bodyProfile = libBundle.third
+        val schedLib = libBundle.library
+        val applyingSched = libBundle.applying
+        val bodyProfile = libBundle.bodyProfile
+        val bodyMetrics = libBundle.bodyMetrics
         haptics.enabled = shell.appPrefs.hapticsEnabled
         val mode = shell.appPrefs.storageMode
         val activeUid = cloud.user?.uid
@@ -851,6 +889,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 liveTodayElapsedSec = 0
             )
         } else null
+
+        val coachReport = PulseCoachEngine.evaluateReport(
+            logs = mergedLogsForMedal,
+            bodyMetrics = bodyMetrics,
+            bodyProfile = bodyProfile,
+            todayDateKey = run.todayDateKey,
+            personality = shell.appPrefs.mascotPersonality
+        )
 
         IronPulseUiState(
             authReady = cloud.authReady,
@@ -899,7 +945,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             pendingMedalUnlock = shell.pendingMedalUnlock,
             medalLandingBurstTick = shell.medalLandingBurstTick,
             liveSessionElapsedSeconds = 0,
-            bodyProfile = bodyProfile
+            bodyProfile = bodyProfile,
+            bodyMetrics = bodyMetrics,
+            pulseCoachReport = coachReport
         )
     }.stateIn(
         scope = viewModelScope,
@@ -970,6 +1018,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _scheduleLibrary.value = ScheduleLibraryState()
                     _applyingScheduleProfile.value = false
                     _bodyProfile.value = BodyTrainingProfile()
+                    _bodyMetrics.value = emptyList()
                     _liveSessionElapsedSeconds.value = 0
                     _pendingMedalUnlock.value = null
                     _workoutCelebration.value = null
@@ -1019,6 +1068,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             val activeScheds = _schedules.value
             val activeHist = _workoutHistory.value
             val activeTones = _customRingtones.value
+            val activeMetrics = _bodyMetrics.value
             GymCachedSnapshot(
                 userInitialized = existing.userInitialized || markInitialized || (_profile.value != null && activeScheds.size == DayKey.entries.size),
                 profile = _profile.value ?: existing.profile,
@@ -1027,7 +1077,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 todayDateKey = _todayDateKey.value,
                 todayLog = _todayLog.value,
                 workoutHistory = if (activeHist.isNotEmpty() || existing.userInitialized) activeHist else existing.workoutHistory,
-                weeklyStreak = _weeklyStreak.value
+                weeklyStreak = _weeklyStreak.value,
+                bodyMetrics = if (activeMetrics.isNotEmpty() || existing.userInitialized) activeMetrics else existing.bodyMetrics
             )
         }
     }
@@ -1096,6 +1147,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     _customRingtones.value = cached.customRingtones
                     _workoutHistory.value = cached.workoutHistory
                     _weeklyStreak.value = cached.weeklyStreak
+                    _bodyMetrics.value = cached.bodyMetrics
                     if (cached.todayDateKey == _todayDateKey.value) {
                         _todayLog.value = cached.todayLog
                     }
@@ -1183,6 +1235,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                         evaluateAndTriggerMedalUnlock()
                         scheduleCachePersist(uid)
                     }
+                }
+            }
+            launch {
+                repo.observeBodyMetrics(uid) { err ->
+                    _syncError.value = "Gagal memuat metrik tubuh: ${err.localizedMessage ?: "Coba lagi."}"
+                }.collect { metrics ->
+                    _bodyMetrics.value = metrics
+                    scheduleCachePersist(uid)
                 }
             }
 
@@ -1682,6 +1742,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.setKeepScreenOnWorkout(enabled)
     }
 
+    fun setBarbellToolPreferences(barbellPrefs: BarbellToolPreferences) {
+        haptics.toggle()
+        prefsStore.setBarbellPreferences(barbellPrefs)
+    }
+
     // --- Auth & Storage Mode (Local vs Cloud) ---
 
     fun chooseLocalStorageMode() {
@@ -1710,6 +1775,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             val localRingtones = if (hadLocalMode) (_customRingtones.value.ifEmpty { localSnap?.customRingtones.orEmpty() }) else emptyList()
             val localToday = if (hadLocalMode) (_todayLog.value ?: localSnap?.todayLog) else null
             val localHistory = if (hadLocalMode) (_workoutHistory.value.ifEmpty { localSnap?.workoutHistory.orEmpty() }) else emptyList()
+            val localBodyMetrics = if (hadLocalMode) (_bodyMetrics.value.ifEmpty { localSnap?.bodyMetrics.orEmpty() }) else emptyList()
             val localLogsToMigrate = buildList {
                 addAll(localHistory)
                 if (localToday != null && none { it.dateKey == localToday.dateKey }) {
@@ -1738,7 +1804,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                             profile = localProfile,
                             schedules = localSchedules,
                             logs = localLogsToMigrate,
-                            customRingtones = localRingtones
+                            customRingtones = localRingtones,
+                            bodyMetrics = localBodyMetrics
                         )
                     }.onSuccess {
                         val lang = prefsStore.state.value.lang
@@ -1808,6 +1875,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         _todayLog.value = null
         _workoutHistory.value = emptyList()
         _weeklyStreak.value = 0
+        _bodyMetrics.value = emptyList()
         _scheduleLibrary.value = ScheduleLibraryState()
         _applyingScheduleProfile.value = false
         _showNamePrompt.value = false
@@ -2385,6 +2453,90 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun applyBarbellLoadToSet(
+        exerciseId: String,
+        setNumber: Int,
+        weightKg: Double,
+        reps: Int? = null
+    ) {
+        haptics.setComplete()
+        val entries = currentTodayEntriesSnapshot()
+        val targetEntry = entries.firstOrNull { it.exerciseId == exerciseId } ?: return
+        val existingSet = targetEntry.sets.firstOrNull { it.setNumber == setNumber } ?: return
+        updateSetMetrics(
+            exerciseId = exerciseId,
+            setNumber = setNumber,
+            weightKg = weightKg,
+            reps = reps ?: existingSet.reps
+        )
+        val lang = prefsStore.state.value.lang
+        _snackbarEvents.tryEmit(
+            lang.t(
+                "Beban ${GymModelHelpers.formatWeight(weightKg)} kg diterapkan ke Set #$setNumber.",
+                "Applied ${GymModelHelpers.formatWeight(weightKg)} kg to Set #$setNumber."
+            )
+        )
+    }
+
+    fun applyPulseLoadSuggestion(
+        exerciseId: String,
+        setNumber: Int,
+        suggestion: PulseLoadSuggestion
+    ) {
+        haptics.setComplete()
+        updateSetMetrics(
+            exerciseId = exerciseId,
+            setNumber = setNumber,
+            weightKg = suggestion.suggestedWeightKg,
+            reps = suggestion.suggestedReps
+        )
+        val lang = prefsStore.state.value.lang
+        _snackbarEvents.tryEmit(
+            lang.t(
+                "Saran Pulse diterapkan: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg × ${suggestion.suggestedReps}.",
+                "Pulse advice applied: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg × ${suggestion.suggestedReps}."
+            )
+        )
+    }
+
+    fun suggestLoadForActiveExercise(
+        entry: WorkoutLogEntry,
+        spec: ExerciseItem?
+    ): PulseLoadSuggestion? {
+        return PulseCoachEngine.suggestLoadForExercise(
+            exerciseName = entry.name,
+            targetRepsSpec = spec?.targetReps ?: "8-12",
+            equipment = spec?.equipment ?: "Barbell",
+            usesWeight = entry.usesWeight,
+            priorLogs = _workoutHistory.value,
+            todayDateKey = _todayDateKey.value,
+            personality = prefsStore.state.value.mascotPersonality
+        )
+    }
+
+    fun askPulseCoach(prompt: PulseCoachQuickPrompt): PulseCoachAnswer {
+        haptics.buttonTap()
+        val curDate = _todayDateKey.value
+        val logs = rememberMergedLogsForMedal(_workoutHistory.value, _todayLog.value, curDate)
+        val report = PulseCoachEngine.evaluateReport(
+            logs = logs,
+            bodyMetrics = _bodyMetrics.value,
+            bodyProfile = _bodyProfile.value,
+            todayDateKey = curDate,
+            personality = prefsStore.state.value.mascotPersonality
+        )
+        return PulseCoachEngine.answerQuickPrompt(
+            prompt = prompt,
+            report = report,
+            logs = logs,
+            bodyMetrics = _bodyMetrics.value,
+            bodyProfile = _bodyProfile.value,
+            todayDateKey = curDate,
+            lang = prefsStore.state.value.lang,
+            personality = prefsStore.state.value.mascotPersonality
+        )
     }
 
     fun updateSetDuration(exerciseId: String, setNumber: Int, durationSeconds: Int) {
@@ -3083,6 +3235,67 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.saveBodyProfile(uid, normalized)
     }
 
+    fun saveBodyMetric(entry: BodyMetricEntry) {
+        val uid = resolveActiveUid() ?: return
+        val lang = prefsStore.state.value.lang
+        val clean = BodyMetricsEvaluator.sanitizeEntry(entry.copy(userId = uid))
+        if (!BodyMetricsEvaluator.isValidDateKey(clean.dateKey)) return
+        val nowMs = System.currentTimeMillis()
+        val stamped = clean.copy(
+            serverCreatedAtMs = if (clean.serverCreatedAtMs > 0L) clean.serverCreatedAtMs else nowMs,
+            serverUpdatedAtMs = nowMs
+        )
+        val updatedList = BodyMetricsEvaluator.sortedDescending(
+            _bodyMetrics.value.filterNot { it.dateKey == stamped.dateKey } + stamped
+        )
+        _bodyMetrics.value = updatedList
+        val newest = updatedList.firstOrNull()
+        if (newest != null && newest.dateKey == stamped.dateKey) {
+            val nextProfile = _bodyProfile.value.copy(weightKg = stamped.weightKg)
+            _bodyProfile.value = nextProfile
+            prefsStore.saveBodyProfile(uid, nextProfile)
+        }
+        haptics.setComplete()
+        scheduleCachePersist(uid, markInitialized = true)
+        _snackbarEvents.tryEmit(
+            lang.t(
+                "Catatan tubuh ${stamped.dateKey} tersimpan (${GymModelHelpers.formatWeight(stamped.weightKg)} kg).",
+                "Body check-in saved for ${stamped.dateKey} (${GymModelHelpers.formatWeight(stamped.weightKg)} kg)."
+            )
+        )
+        if (!isLocalOnlySession(uid)) {
+            viewModelScope.launch {
+                runCatching {
+                    repo.saveBodyMetric(uid, stamped)
+                }.onFailure { err ->
+                    _snackbarEvents.tryEmit(
+                        lang.t(
+                            "Tersimpan lokal; sinkronisasi cloud tertunda: ${err.localizedMessage ?: "Coba lagi"}",
+                            "Saved locally; cloud sync pending: ${err.localizedMessage ?: "Retry"}"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteBodyMetric(dateKey: String) {
+        val uid = resolveActiveUid() ?: return
+        if (!BodyMetricsEvaluator.isValidDateKey(dateKey)) return
+        val lang = prefsStore.state.value.lang
+        haptics.destructive()
+        _bodyMetrics.value = _bodyMetrics.value.filterNot { it.dateKey == dateKey }
+        scheduleCachePersist(uid, markInitialized = true)
+        _snackbarEvents.tryEmit(
+            lang.t("Catatan tanggal $dateKey dihapus.", "Deleted check-in for $dateKey.")
+        )
+        if (!isLocalOnlySession(uid)) {
+            viewModelScope.launch {
+                runCatching { repo.deleteBodyMetric(uid, dateKey) }
+            }
+        }
+    }
+
     fun applyPersonalizedSchedule(
         plan: CalculatedProgramPlan,
         customSchedules: Map<DayKey, DaySchedule>,
@@ -3439,7 +3652,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             workoutHistory = _workoutHistory.value,
             todayLog = _todayLog.value,
             weeklyStreak = _weeklyStreak.value,
-            bodyProfile = _bodyProfile.value.takeIf { it.isConfigured }
+            bodyProfile = _bodyProfile.value.takeIf { it.isConfigured },
+            bodyMetrics = _bodyMetrics.value
         )
         viewModelScope.launch {
             _backupBusy.value = true
@@ -3553,16 +3767,22 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                         existingWorkoutHistory = _workoutHistory.value,
                         existingTodayLog = _todayLog.value,
                         availableCustomRingtoneIds = _customRingtones.value.map { it.id }.toSet(),
-                        existingBodyProfile = _bodyProfile.value
+                        existingBodyProfile = _bodyProfile.value,
+                        existingBodyMetrics = _bodyMetrics.value
                     )
                 }
 
                 writeMutex.withLock {
                     _profile.value = outcome.mergedProfile
-                    outcome.mergedBodyProfile?.let { bp ->
+                    val latestMetricWeight = outcome.mergedBodyMetrics.firstOrNull()?.weightKg
+                    val mergedBp = outcome.mergedBodyProfile?.let { bp ->
+                        if (latestMetricWeight != null) bp.copy(weightKg = latestMetricWeight) else bp
+                    }
+                    mergedBp?.let { bp ->
                         _bodyProfile.value = bp
                         prefsStore.saveBodyProfile(uid, bp)
                     }
+                    _bodyMetrics.value = outcome.mergedBodyMetrics
                     prefsStore.applyBackupPreferences(outcome.mergedPreferences)
                     com.fathan.ironpulse.util.LauncherIconManager.applyLauncherIcon(
                         getApplication(),
@@ -3601,7 +3821,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                                 profile = outcome.mergedProfile,
                                 schedules = outcome.mergedSchedules,
                                 logs = outcome.mergedWorkoutHistory,
-                                customRingtones = emptyList()
+                                customRingtones = emptyList(),
+                                bodyMetrics = outcome.mergedBodyMetrics
                             )
                         }
                     }

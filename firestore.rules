@@ -118,6 +118,27 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidBodyMetric(data, userId, dateKey) {
+      return data.keys().hasAll([
+        'userId', 'dateKey', 'weightKg', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'dateKey', 'weightKg', 'waistCm', 'chestCm', 'armCm',
+        'thighCm', 'bodyFatPct', 'note', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == userId && isValidId(data.userId)
+      && data.dateKey is string && data.dateKey == dateKey && isValidDateKey(data.dateKey)
+      && data.weightKg is number && data.weightKg >= 25 && data.weightKg <= 300
+      && (!('waistCm' in data) || (data.waistCm is number && data.waistCm >= 15 && data.waistCm <= 250))
+      && (!('chestCm' in data) || (data.chestCm is number && data.chestCm >= 15 && data.chestCm <= 250))
+      && (!('armCm' in data) || (data.armCm is number && data.armCm >= 15 && data.armCm <= 250))
+      && (!('thighCm' in data) || (data.thighCm is number && data.thighCm >= 15 && data.thighCm <= 250))
+      && (!('bodyFatPct' in data) || (data.bodyFatPct is number && data.bodyFatPct >= 2 && data.bodyFatPct <= 70))
+      && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
       allow list: if false;
@@ -198,6 +219,27 @@ service cloud.firestore {
           && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
         allow delete: if isValidId(userId) && isValidId(ringtoneId) && isVerifiedOwner(userId);
+      }
+
+      match /bodyMetrics/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow create: if isValidId(userId) && isValidDateKey(dateKey)
+          && isVerifiedOwner(userId)
+          && isValidBodyMetric(incoming(), userId, dateKey)
+          && incoming().createdAt is timestamp && incoming().createdAt <= request.time
+          && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isValidId(userId) && isValidDateKey(dateKey)
+          && isVerifiedOwner(userId)
+          && isValidBodyMetric(incoming(), userId, dateKey)
+          && incoming().userId == existing().userId
+          && incoming().dateKey == existing().dateKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'weightKg', 'waistCm', 'chestCm', 'armCm', 'thighCm', 'bodyFatPct', 'note', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isVerifiedOwner(userId);
       }
     }
   }

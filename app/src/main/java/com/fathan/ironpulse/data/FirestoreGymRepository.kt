@@ -3,6 +3,8 @@ package com.fathan.ironpulse.data
 import android.content.Context
 import android.util.Log
 import com.fathan.ironpulse.R
+import com.fathan.ironpulse.model.BodyMetricEntry
+import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.CustomRingtone
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DaySchedule
@@ -613,7 +615,8 @@ class FirestoreGymRepository(
         profile: UserProfile?,
         schedules: Map<DayKey, DaySchedule>,
         logs: List<WorkoutLog>,
-        customRingtones: List<CustomRingtone>
+        customRingtones: List<CustomRingtone>,
+        bodyMetrics: List<BodyMetricEntry> = emptyList()
     ) {
         if (profile != null) {
             updateProfile(
@@ -647,6 +650,118 @@ class FirestoreGymRepository(
             if (hasWork) {
                 saveWorkoutLog(uid, log.copy(userId = uid), existedBefore = true)
             }
+        }
+        bodyMetrics.forEach { entry ->
+            if (BodyMetricsEvaluator.isValidDateKey(entry.dateKey)) {
+                saveBodyMetric(uid, entry.copy(userId = uid))
+            }
+        }
+    }
+
+    fun observeBodyMetrics(
+        uid: String,
+        onError: (Exception) -> Unit = {}
+    ): Flow<List<BodyMetricEntry>> = callbackFlow {
+        val path = "users/$uid/bodyMetrics"
+        val parseSeq = AtomicLong(0L)
+        var parseJob: Job? = null
+        val reg: ListenerRegistration = db.collection("users").document(uid)
+            .collection("bodyMetrics")
+            .whereEqualTo("userId", uid)
+            .limit(365)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    handleFirestoreError(error, OP_LIST, path)
+                    onError(error)
+                    return@addSnapshotListener
+                }
+                val docs = snapshot?.documents
+                val ticket = parseSeq.incrementAndGet()
+                parseJob?.cancel()
+                parseJob = launch(Dispatchers.Default) {
+                    val entries = docs
+                        ?.mapNotNull { parseBodyMetric(it, uid) }
+                        ?.let { BodyMetricsEvaluator.sortedDescending(it) }
+                        ?: emptyList()
+                    if (parseSeq.get() == ticket) {
+                        trySend(entries)
+                    }
+                }
+            }
+        awaitClose {
+            parseJob?.cancel()
+            reg.remove()
+        }
+    }
+
+    suspend fun saveBodyMetric(uid: String, entry: BodyMetricEntry) {
+        val clean = BodyMetricsEvaluator.sanitizeEntry(entry.copy(userId = uid))
+        if (!BodyMetricsEvaluator.isValidDateKey(clean.dateKey)) return
+        val docRef = db.collection("users").document(uid)
+            .collection("bodyMetrics").document(clean.dateKey)
+        val path = "users/$uid/bodyMetrics/${clean.dateKey}"
+
+        val updateMap = mutableMapOf<String, Any>(
+            "weightKg" to clean.weightKg,
+            "waistCm" to (clean.waistCm ?: FieldValue.delete()),
+            "chestCm" to (clean.chestCm ?: FieldValue.delete()),
+            "armCm" to (clean.armCm ?: FieldValue.delete()),
+            "thighCm" to (clean.thighCm ?: FieldValue.delete()),
+            "bodyFatPct" to (clean.bodyFatPct ?: FieldValue.delete()),
+            "note" to (clean.note.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+        try {
+            docRef.update(updateMap).await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                val createMap = buildMap<String, Any> {
+                    put("userId", uid)
+                    put("dateKey", clean.dateKey)
+                    put("weightKg", clean.weightKg)
+                    clean.waistCm?.let { put("waistCm", it) }
+                    clean.chestCm?.let { put("chestCm", it) }
+                    clean.armCm?.let { put("armCm", it) }
+                    clean.thighCm?.let { put("thighCm", it) }
+                    clean.bodyFatPct?.let { put("bodyFatPct", it) }
+                    if (clean.note.isNotEmpty()) put("note", clean.note)
+                    put("createdAt", FieldValue.serverTimestamp())
+                    put("updatedAt", FieldValue.serverTimestamp())
+                }
+                try {
+                    docRef.set(createMap).await()
+                    return
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (setErr: Exception) {
+                    handleFirestoreError(setErr, OP_CREATE, path)
+                    throw setErr
+                }
+            }
+            handleFirestoreError(e, OP_UPDATE, path)
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OP_UPDATE, path)
+            throw e
+        }
+    }
+
+    suspend fun deleteBodyMetric(uid: String, dateKey: String) {
+        if (!BodyMetricsEvaluator.isValidDateKey(dateKey)) return
+        val path = "users/$uid/bodyMetrics/$dateKey"
+        try {
+            db.collection("users").document(uid)
+                .collection("bodyMetrics").document(dateKey)
+                .delete()
+                .await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OP_DELETE, path)
+            throw e
         }
     }
 
@@ -857,6 +972,28 @@ class FirestoreGymRepository(
             map["sessionDurationSec"] = sessionDurationSec.coerceIn(0, 86400)
         }
         return map
+    }
+
+    private fun parseBodyMetric(doc: DocumentSnapshot, uid: String): BodyMetricEntry? {
+        val dateKey = doc.getString("dateKey") ?: doc.id
+        if (!BodyMetricsEvaluator.isValidDateKey(dateKey)) return null
+        val weight = doc.getDouble("weightKg") ?: return null
+        if (weight < 25.0 || weight > 300.0) return null
+        return BodyMetricsEvaluator.sanitizeEntry(
+            BodyMetricEntry(
+                userId = doc.getString("userId") ?: uid,
+                dateKey = dateKey,
+                weightKg = weight,
+                waistCm = doc.getDouble("waistCm")?.takeIf { it in 15.0..250.0 },
+                chestCm = doc.getDouble("chestCm")?.takeIf { it in 15.0..250.0 },
+                armCm = doc.getDouble("armCm")?.takeIf { it in 15.0..250.0 },
+                thighCm = doc.getDouble("thighCm")?.takeIf { it in 15.0..250.0 },
+                bodyFatPct = doc.getDouble("bodyFatPct")?.takeIf { it in 2.0..70.0 },
+                note = doc.getString("note") ?: "",
+                serverCreatedAtMs = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                serverUpdatedAtMs = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+            )
+        )
     }
 
     companion object {

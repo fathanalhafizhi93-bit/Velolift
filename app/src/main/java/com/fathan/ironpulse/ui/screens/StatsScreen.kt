@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyMetricEntry
+import com.fathan.ironpulse.model.PulseCoachAnswer
+import com.fathan.ironpulse.model.PulseCoachQuickPrompt
 import com.fathan.ironpulse.model.StatsViewMode
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.ui.components.IronPulseIcon
@@ -65,7 +68,12 @@ fun StatsScreen(
     state: IronPulseUiState,
     contentPadding: PaddingValues,
     listState: LazyListState = rememberLazyListState(),
-    onSubModeChanged: (StatsViewMode) -> Unit = {}
+    onSubModeChanged: (StatsViewMode) -> Unit = {},
+    requestedMode: StatsViewMode? = null,
+    onConsumeRequestedMode: () -> Unit = {},
+    onAskPulseCoach: ((PulseCoachQuickPrompt) -> PulseCoachAnswer)? = null,
+    onSaveBodyMetric: (BodyMetricEntry) -> Unit = {},
+    onDeleteBodyMetric: (String) -> Unit = {}
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -74,6 +82,13 @@ fun StatsScreen(
 
     var statsMode by rememberSaveable { mutableStateOf(StatsViewMode.CHARTS_AND_PR) }
     var analyticsPeriod by rememberSaveable { mutableStateOf(AnalyticsPeriod.DAYS_30) }
+
+    LaunchedEffect(requestedMode) {
+        if (requestedMode != null) {
+            statsMode = requestedMode
+            onConsumeRequestedMode()
+        }
+    }
 
     LaunchedEffect(statsMode, tabActive) {
         if (tabActive) {
@@ -147,7 +162,9 @@ fun StatsScreen(
                                 period = analyticsPeriod,
                                 lang = lang,
                                 tabActive = tabActive,
-                                noAnim = noAnim
+                                noAnim = noAnim,
+                                pulseCoachReport = state.pulseCoachReport,
+                                onAskPulseCoach = onAskPulseCoach
                             )
                         }
 
@@ -159,6 +176,20 @@ fun StatsScreen(
                                 lang = lang,
                                 tabActive = tabActive,
                                 noAnim = noAnim
+                            )
+                        }
+
+                        StatsViewMode.BODY_METRICS -> {
+                            StatsBodyMetricsContent(
+                                entries = state.bodyMetrics,
+                                bodyProfile = state.bodyProfile,
+                                period = analyticsPeriod,
+                                todayDateKey = state.todayDateKey,
+                                lang = lang,
+                                tabActive = tabActive,
+                                noAnim = noAnim,
+                                onSaveEntry = onSaveBodyMetric,
+                                onDeleteEntry = onDeleteBodyMetric
                             )
                         }
                     }
@@ -201,8 +232,13 @@ private fun StatsModeSwitcher(
                 )
                 StatsViewMode.MUSCLE_ANALYTICS -> Triple(
                     "stats_mode_muscle",
-                    lang.t("Analitik Otot", "Muscle Stats"),
+                    lang.t("Otot", "Muscle"),
                     IronPulseIcon.EXERCISES
+                )
+                StatsViewMode.BODY_METRICS -> Triple(
+                    "stats_mode_body_metrics",
+                    lang.t("Tubuh", "Body"),
+                    IronPulseIcon.PERSON
                 )
             }
             val bgColor by animateColorAsState(
@@ -233,7 +269,7 @@ private fun StatsModeSwitcher(
                     )
                     .clip(pillShape)
                     .clickable(role = Role.Tab) { onSelectMode(mode) }
-                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                    .padding(horizontal = 6.dp, vertical = 10.dp)
                     .testTag(tag),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -242,13 +278,13 @@ private fun StatsModeSwitcher(
                     icon = icon,
                     contentDescription = null,
                     tint = contentColor,
-                    size = 16.dp
+                    size = 15.dp
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = label,
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 12.5.sp,
+                    fontSize = 11.5.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                     color = contentColor,
                     maxLines = 1,

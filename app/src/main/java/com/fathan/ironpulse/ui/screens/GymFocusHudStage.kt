@@ -74,12 +74,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.PulseLoadSuggestion
 import com.fathan.ironpulse.model.TimerDirection
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
+import com.fathan.ironpulse.ui.components.PulseLoadSuggestionPill
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.tactilePress
 import com.fathan.ironpulse.ui.theme.IronPulseButton
@@ -123,7 +125,10 @@ fun GymFocusHudStage(
     onAddSet: () -> Unit,
     onRemoveSet: () -> Unit,
     secUnit: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenPlateCalculator: ((Double, Int) -> Unit)? = null,
+    coachSuggestion: PulseLoadSuggestion? = null,
+    onApplyCoachSuggestion: ((PulseLoadSuggestion) -> Unit)? = null
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -711,6 +716,60 @@ fun GymFocusHudStage(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+
+            if (usesWeight && onOpenPlateCalculator != null) {
+                IronPulseTonalSurface(
+                    onClick = { onOpenPlateCalculator(activeSet.weightKg, activeSet.reps) },
+                    shape = RoundedCornerShape(12.dp),
+                    baseColor = tokens.controlBg,
+                    border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("hud_plate_calc_btn")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.EXERCISES,
+                                contentDescription = null,
+                                tint = tokens.accentTextColor,
+                                size = 16.dp
+                            )
+                            Text(
+                                text = lang.t("Kalkulator Pelat Barbel & 1RM", "Barbell Plate & 1RM Calculator"),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.palette.onSurface
+                            )
+                        }
+                        ThemedIcon(
+                            icon = IronPulseIcon.FORWARD,
+                            contentDescription = null,
+                            tint = tokens.mutedTextColor,
+                            size = 16.dp
+                        )
+                    }
+                }
+            }
+
+            if (usesWeight && coachSuggestion != null && onApplyCoachSuggestion != null) {
+                PulseLoadSuggestionPill(
+                    suggestion = coachSuggestion,
+                    currentWeightKg = activeSet.weightKg,
+                    currentReps = activeSet.reps,
+                    onApply = { onApplyCoachSuggestion(coachSuggestion) }
+                )
             }
 
             HudCompleteSetButton(

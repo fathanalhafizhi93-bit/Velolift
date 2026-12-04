@@ -80,6 +80,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fathan.ironpulse.R
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.BodyMetricKind
+import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DaySchedule
@@ -149,7 +151,8 @@ fun TodayScreen(
     onResetRest: () -> Unit,
     onOpenWorkout: (String?) -> Unit,
     onOpenSchedule: () -> Unit,
-    onOpenExercisesForDay: (DayKey) -> Unit
+    onOpenExercisesForDay: (DayKey) -> Unit,
+    onOpenBodyTracker: (() -> Unit)? = null
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -206,6 +209,17 @@ fun TodayScreen(
     val numberFormat = remember(lang) {
         NumberFormat.getIntegerInstance(if (lang == AppLanguage.EN) Locale.US else Locale.forLanguageTag("id-ID"))
     }
+    val bodyCheckInSummary = remember(state.bodyMetrics, state.bodyProfile.safeHeightCm, state.todayDateKey) {
+        BodyMetricsEvaluator.evaluateSummary(
+            entries = state.bodyMetrics,
+            kind = BodyMetricKind.WEIGHT,
+            period = com.fathan.ironpulse.model.AnalyticsPeriod.ALL_TIME,
+            profileHeightCm = state.bodyProfile.safeHeightCm,
+            todayDateKey = state.todayDateKey
+        )
+    }
+    val needsBodyCheckIn = onOpenBodyTracker != null &&
+        (bodyCheckInSummary.totalEntries == 0 || (bodyCheckInSummary.daysSinceLastLog ?: 0) >= 7)
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -632,6 +646,70 @@ fun TodayScreen(
                     onAdjustRest = onAdjustRest,
                     onResetRest = onResetRest
                 )
+            }
+        }
+
+        // Subtle Periodic Body Check-In Prompt Strip (empty or >= 7 days overdue)
+        if (needsBodyCheckIn && onOpenBodyTracker != null) {
+            item(key = "today_body_checkin_pill", contentType = "body_checkin") {
+                IronPulseTonalSurface(
+                    onClick = onOpenBodyTracker,
+                    shape = RoundedCornerShape(14.dp),
+                    baseColor = tokens.controlBg,
+                    border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                        .testTag("today_body_checkin_pill")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.PERSON,
+                            contentDescription = null,
+                            tint = tokens.accentTextColor,
+                            size = 18.dp
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = if (bodyCheckInSummary.totalEntries == 0) {
+                                    lang.t("Catat Berat Badan Awal", "Log Initial Body Weight")
+                                } else {
+                                    lang.t(
+                                        "Cek Berkala Berat Tubuh (${bodyCheckInSummary.daysSinceLastLog} hari lalu)",
+                                        "Body Weight Check-In (${bodyCheckInSummary.daysSinceLastLog}d ago)"
+                                    )
+                                },
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.palette.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = lang.t(
+                                    "Pantau tren berat, ukuran & BMI di Statistik -> Tubuh",
+                                    "Track weight trends, circumferences & BMI in Stats -> Body"
+                                ),
+                                fontSize = 11.sp,
+                                color = tokens.mutedTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        ThemedIcon(
+                            icon = IronPulseIcon.FORWARD,
+                            contentDescription = null,
+                            tint = tokens.mutedTextColor,
+                            size = 16.dp
+                        )
+                    }
+                }
             }
         }
 

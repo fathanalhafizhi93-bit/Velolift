@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.AthleteGender
+import com.fathan.ironpulse.model.BarbellPlateCalculator
+import com.fathan.ironpulse.model.BarbellToolPreferences
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.DayKey
@@ -46,7 +48,8 @@ data class AppPreferences(
     val floatingOrbYRatio: Float = 0.72f,
     val workoutFocusHudEnabled: Boolean = true,
     val keepScreenOnWorkout: Boolean = true,
-    val storageMode: StorageMode = StorageMode.UNSELECTED
+    val storageMode: StorageMode = StorageMode.UNSELECTED,
+    val barbellPrefs: BarbellToolPreferences = BarbellToolPreferences()
 )
 
 class PreferencesStore(context: Context) {
@@ -99,7 +102,13 @@ class PreferencesStore(context: Context) {
             floatingOrbYRatio = prefs.getFloat(KEY_ORB_Y_RATIO, 0.72f).coerceIn(0.15f, 0.85f),
             workoutFocusHudEnabled = prefs.getBoolean(KEY_WORKOUT_FOCUS_HUD, true),
             keepScreenOnWorkout = prefs.getBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, true),
-            storageMode = StorageMode.fromWire(prefs.getString(KEY_STORAGE_MODE, StorageMode.UNSELECTED.wireValue))
+            storageMode = StorageMode.fromWire(prefs.getString(KEY_STORAGE_MODE, StorageMode.UNSELECTED.wireValue)),
+            barbellPrefs = BarbellToolPreferences(
+                barWeightKg = prefs.getFloat(KEY_BARBELL_BAR_KG, 20f).toDouble().coerceIn(5.0, 50.0),
+                enabledPlatesKg = BarbellPlateCalculator.decodePlatesCsv(
+                    prefs.getString(KEY_BARBELL_PLATES_CSV, null)
+                )
+            )
         )
     }
 
@@ -274,6 +283,18 @@ class PreferencesStore(context: Context) {
         _state.value = _state.value.copy(keepScreenOnWorkout = enabled)
     }
 
+    fun setBarbellPreferences(barbellPrefs: BarbellToolPreferences) {
+        val safeBar = barbellPrefs.barWeightKg.coerceIn(5.0, 50.0)
+        val csv = BarbellPlateCalculator.encodePlatesCsv(barbellPrefs.enabledPlatesKg)
+        val safePlates = BarbellPlateCalculator.decodePlatesCsv(csv)
+        val normalized = BarbellToolPreferences(barWeightKg = safeBar, enabledPlatesKg = safePlates)
+        prefs.edit()
+            .putFloat(KEY_BARBELL_BAR_KG, safeBar.toFloat())
+            .putString(KEY_BARBELL_PLATES_CSV, csv)
+            .apply()
+        _state.value = _state.value.copy(barbellPrefs = normalized)
+    }
+
     fun applyBackupPreferences(imported: AppPreferences) {
         val current = _state.value
         val normalizedAccent = MaterialYouColorEngine.normalizeHexColor(
@@ -300,6 +321,11 @@ class PreferencesStore(context: Context) {
             .putBoolean(KEY_PERF_STATIC_MASCOT, imported.performance.staticMascot)
             .putBoolean(KEY_WORKOUT_FOCUS_HUD, imported.workoutFocusHudEnabled)
             .putBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, imported.keepScreenOnWorkout)
+            .putFloat(KEY_BARBELL_BAR_KG, imported.barbellPrefs.barWeightKg.coerceIn(5.0, 50.0).toFloat())
+            .putString(
+                KEY_BARBELL_PLATES_CSV,
+                BarbellPlateCalculator.encodePlatesCsv(imported.barbellPrefs.enabledPlatesKg)
+            )
         if (normalizedTint != null) {
             editor.putString(KEY_MATERIAL_TINT, normalizedTint)
         } else {
@@ -494,5 +520,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_WORKOUT_FOCUS_HUD = "workout_focus_hud"
         private const val KEY_KEEP_SCREEN_ON_WORKOUT = "keep_screen_on_workout"
         private const val KEY_STORAGE_MODE = "storage_mode"
+        private const val KEY_BARBELL_BAR_KG = "barbell_bar_kg"
+        private const val KEY_BARBELL_PLATES_CSV = "barbell_plates_csv"
     }
 }

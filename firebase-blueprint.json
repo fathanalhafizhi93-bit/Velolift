@@ -223,6 +223,60 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "BodyMetric": {
+      "title": "BodyMetric",
+      "description": "Periodic body weight, optional circumferences (cm), body fat %, and notes keyed by dateKey.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "waistCm": {
+          "type": "number"
+        },
+        "chestCm": {
+          "type": "number"
+        },
+        "armCm": {
+          "type": "number"
+        },
+        "thighCm": {
+          "type": "number"
+        },
+        "bodyFatPct": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "weightKg",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -241,6 +295,10 @@
     "/users/{userId}/ringtones/{ringtoneId}": {
       "schema": { "$ref": "#/entities/CustomRingtone" },
       "description": "User uploaded custom ringtone records"
+    },
+    "/users/{userId}/bodyMetrics/{dateKey}": {
+      "schema": { "$ref": "#/entities/BodyMetric" },
+      "description": "Periodic body weight and circumference check-ins"
     }
   }
 }

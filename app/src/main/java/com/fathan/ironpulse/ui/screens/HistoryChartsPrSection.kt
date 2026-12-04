@@ -77,12 +77,16 @@ import com.fathan.ironpulse.model.ExerciseProgressPoint
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MuscleGroup
+import com.fathan.ironpulse.model.PulseCoachAnswer
+import com.fathan.ironpulse.model.PulseCoachQuickPrompt
+import com.fathan.ironpulse.model.PulseCoachReport
 import com.fathan.ironpulse.model.VolumeTrendPoint
 import com.fathan.ironpulse.model.VolumeTrendSummary
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.PulseCoachCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
@@ -172,7 +176,9 @@ fun ChartsAndPrContent(
     period: AnalyticsPeriod,
     lang: AppLanguage,
     tabActive: Boolean,
-    noAnim: Boolean
+    noAnim: Boolean,
+    pulseCoachReport: PulseCoachReport? = null,
+    onAskPulseCoach: ((PulseCoachQuickPrompt) -> PulseCoachAnswer)? = null
 ) {
     val volumeSummary = remember(mergedLogs, period, todayDateKey) {
         WorkoutAnalyticsEvaluator.buildVolumeTrend(mergedLogs, period, todayDateKey)
@@ -188,6 +194,15 @@ fun ChartsAndPrContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (pulseCoachReport != null && onAskPulseCoach != null) {
+            PulseCoachCard(
+                report = pulseCoachReport,
+                lang = lang,
+                onAskPrompt = onAskPulseCoach,
+                modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+            )
+        }
+
         VolumeTrendCard(
             summary = volumeSummary,
             period = period,
