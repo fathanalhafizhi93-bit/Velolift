@@ -38,6 +38,7 @@ import com.fathan.ironpulse.data.VeloliftBackupException
 import com.fathan.ironpulse.data.VeloliftBackupPayload
 import com.fathan.ironpulse.lib.HapticFeedbackHelper
 import com.fathan.ironpulse.model.AnalyticsPeriod
+import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.BondStage
@@ -1569,6 +1570,12 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun setUiTheme(theme: UiTheme) {
         haptics.toggle()
         prefsStore.setUiTheme(theme)
+    }
+
+    fun setAppIconStyle(style: AppIconStyle) {
+        haptics.toggle()
+        prefsStore.setAppIconStyle(style)
+        com.fathan.ironpulse.util.LauncherIconManager.applyLauncherIcon(getApplication(), style)
     }
 
     fun setThemeAnimationStyle(style: ThemeAnimationStyle) {
@@ -3557,6 +3564,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                         prefsStore.saveBodyProfile(uid, bp)
                     }
                     prefsStore.applyBackupPreferences(outcome.mergedPreferences)
+                    com.fathan.ironpulse.util.LauncherIconManager.applyLauncherIcon(
+                        getApplication(),
+                        outcome.mergedPreferences.appIconStyle
+                    )
                     haptics.enabled = outcome.mergedPreferences.hapticsEnabled
                     _timePhase.value = GymModelHelpers.resolveDayTimePhase(
                         outcome.mergedPreferences.todayThemeMode,

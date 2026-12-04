@@ -577,7 +577,7 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.AMOLED_STEALTH -> Color(0xFF05070B)
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xFF14274E) else Color(0xFFF2FAFF)
         UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh
-        UiTheme.GTA_VI -> Color(0xFF140929)
+        UiTheme.GTA_VI -> Color(0xFF181A2E)
     }
 
     ModalBottomSheet(

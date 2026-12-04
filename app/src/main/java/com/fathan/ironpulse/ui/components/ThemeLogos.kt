@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
@@ -63,10 +65,26 @@ fun resolvePreviewAccentForTheme(
 }
 
 @Composable
+fun UnifiedAppLogoCanvas(
+    style: AppIconStyle,
+    size: Dp = 44.dp,
+    modifier: Modifier = Modifier
+) {
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .testTag("unified_app_logo_${style.wireValue}")
+    ) {
+        drawUnifiedAppLogo(style)
+    }
+}
+
+@Composable
 fun ThemeBrandEmblem(
     theme: UiTheme,
     accentOverride: Color? = null,
     size: Dp = 32.dp,
+    iconStyleOverride: AppIconStyle? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
@@ -77,13 +95,286 @@ fun ThemeBrandEmblem(
             .size(size)
             .testTag("theme_brand_emblem_${theme.wireValue}")
     ) {
-        when (theme) {
-            UiTheme.MATERIAL_YOU -> drawMaterialYouEmblem(accent)
-            UiTheme.AMOLED_STEALTH -> drawAmoledStealthEmblem(accent)
-            UiTheme.FRUTIGER_AERO -> drawFrutigerAeroEmblem()
-            UiTheme.GTA_VI -> drawGtaViEmblem()
+        if (iconStyleOverride != null) {
+            drawUnifiedAppLogo(iconStyleOverride)
+        } else {
+            when (theme) {
+                UiTheme.MATERIAL_YOU -> drawMaterialYouEmblem(accent)
+                UiTheme.AMOLED_STEALTH -> drawAmoledStealthEmblem(accent)
+                UiTheme.FRUTIGER_AERO -> drawFrutigerAeroEmblem()
+                UiTheme.GTA_VI -> drawGtaViEmblem()
+            }
         }
     }
+}
+
+private data class AppLogoPalette(
+    val bgStart: Color,
+    val bgMid: Color,
+    val bgEnd: Color,
+    val borderStart: Color,
+    val borderEnd: Color,
+    val halo: Color,
+    val contour: Color,
+    val bar: Color,
+    val barSheen: Color,
+    val collar: Color,
+    val outerCap: Color,
+    val outerCapSheen: Color,
+    val midPlate: Color,
+    val midPlateSheen: Color,
+    val innerPlate: Color,
+    val innerPlateSheen: Color,
+    val corePulse: Color,
+    val glossTopDome: Boolean = false
+)
+
+private fun paletteForAppIcon(style: AppIconStyle): AppLogoPalette = when (style) {
+    AppIconStyle.STEALTH_OBSIDIAN -> AppLogoPalette(
+        bgStart = Color(0xFF0D1726),
+        bgMid = Color(0xFF070C14),
+        bgEnd = Color(0xFF000000),
+        borderStart = Color(0xFF00E5FF),
+        borderEnd = Color(0xFF0284C7),
+        halo = Color(0x3300E5FF),
+        contour = Color(0xFF05080F),
+        bar = Color(0xFF94A3B8),
+        barSheen = Color(0xFFE2E8F0),
+        collar = Color(0xFF64748B),
+        outerCap = Color(0xFF0284C7),
+        outerCapSheen = Color(0xFF7DD3FC),
+        midPlate = Color(0xFF00E5FF),
+        midPlateSheen = Color(0xCCFFFFFF),
+        innerPlate = Color(0xFF38BDF8),
+        innerPlateSheen = Color(0x99E0F2FE),
+        corePulse = Color(0xFF00E5FF)
+    )
+    AppIconStyle.MATERIAL_VELVET -> AppLogoPalette(
+        bgStart = Color(0xFF3B2E58),
+        bgMid = Color(0xFF241C38),
+        bgEnd = Color(0xFF120E1D),
+        borderStart = Color(0xFFC4B5FD),
+        borderEnd = Color(0xFF8B5CF6),
+        halo = Color(0x36A78BFA),
+        contour = Color(0xFF120D1F),
+        bar = Color(0xFFCBD5E1),
+        barSheen = Color(0xFFF8FAFC),
+        collar = Color(0xFF94A3B8),
+        outerCap = Color(0xFF8B5CF6),
+        outerCapSheen = Color(0xFFDDD6FE),
+        midPlate = Color(0xFFC4B5FD),
+        midPlateSheen = Color(0xBBFFFFFF),
+        innerPlate = Color(0xFFDDD6FE),
+        innerPlateSheen = Color(0x88F5F3FF),
+        corePulse = Color(0xFFC4B5FD)
+    )
+    AppIconStyle.AERO_GLASS -> AppLogoPalette(
+        bgStart = Color(0xFF67E8F9),
+        bgMid = Color(0xFF0094DC),
+        bgEnd = Color(0xFF0A5C8A),
+        borderStart = Color(0xEEFFFFFF),
+        borderEnd = Color(0xFFBAE6FD),
+        halo = Color(0x45FFFFFF),
+        contour = Color(0xFF04335C),
+        bar = Color(0xFFE0F2FE),
+        barSheen = Color(0xFFFFFFFF),
+        collar = Color(0xFF7DD3FC),
+        outerCap = Color(0xFF10B981),
+        outerCapSheen = Color(0xFFA7F3D0),
+        midPlate = Color(0xFFE0F7FA),
+        midPlateSheen = Color(0xDDFFFFFF),
+        innerPlate = Color(0xFFFFFFFF),
+        innerPlateSheen = Color(0xFFBAE6FD),
+        corePulse = Color(0xFF34D399),
+        glossTopDome = true
+    )
+    AppIconStyle.VICE_PASTEL -> AppLogoPalette(
+        bgStart = Color(0xFF483452),
+        bgMid = Color(0xFF28223E),
+        bgEnd = Color(0xFF101220),
+        borderStart = Color(0xFFE58FA9),
+        borderEnd = Color(0xFF86CBD6),
+        halo = Color(0x36E58FA9),
+        contour = Color(0xFF0B0D18),
+        bar = Color(0xFFD4CCE8),
+        barSheen = Color(0xFFF5F3FF),
+        collar = Color(0xFF86CBD6),
+        outerCap = Color(0xFFE8B590),
+        outerCapSheen = Color(0xFFFDE6D2),
+        midPlate = Color(0xFFE58FA9),
+        midPlateSheen = Color(0xBBFCE7F3),
+        innerPlate = Color(0xFFF2B8C9),
+        innerPlateSheen = Color(0x99FFF1F5),
+        corePulse = Color(0xFF86CBD6)
+    )
+    AppIconStyle.CLASSIC_VOLT -> AppLogoPalette(
+        bgStart = Color(0xFF4C1D95),
+        bgMid = Color(0xFF190933),
+        bgEnd = Color(0xFF050508),
+        borderStart = Color(0xFFC8FF2E),
+        borderEnd = Color(0xFF84CC16),
+        halo = Color(0x387C3AED),
+        contour = Color(0xFF08080F),
+        bar = Color(0xFFCBD5E1),
+        barSheen = Color(0xFFF8FAFC),
+        collar = Color(0xFF94A3B8),
+        outerCap = Color(0xFF84CC16),
+        outerCapSheen = Color(0xFFD9F99D),
+        midPlate = Color(0xFFC8FF2E),
+        midPlateSheen = Color(0xAAFFFFFF),
+        innerPlate = Color(0xFFA3E635),
+        innerPlateSheen = Color(0x88ECFCCB),
+        corePulse = Color(0xFFC8FF2E)
+    )
+}
+
+fun DrawScope.drawUnifiedAppLogo(style: AppIconStyle) {
+    val w = size.width
+    val h = size.height
+    val corner = w * 0.25f
+    val p = paletteForAppIcon(style)
+
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(p.bgStart, p.bgMid, p.bgEnd),
+            start = Offset.Zero,
+            end = Offset(w, h)
+        ),
+        cornerRadius = CornerRadius(corner, corner)
+    )
+
+    if (p.glossTopDome) {
+        drawOval(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color.White.copy(alpha = 0.56f), Color.Transparent)
+            ),
+            topLeft = Offset(w * 0.12f, h * 0.05f),
+            size = Size(w * 0.76f, h * 0.42f)
+        )
+    }
+
+    drawCircle(
+        color = p.halo,
+        radius = w * 0.29f,
+        center = Offset(w * 0.5f, h * 0.5f)
+    )
+
+    // Unified -28 deg athletic dumbbell + central pulse core across all 5 styles
+    rotate(degrees = -28f, pivot = Offset(w * 0.5f, h * 0.5f)) {
+        val sx = w / 108f
+        val sy = h / 108f
+
+        // Backing contour silhouette
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(39.8f * sx, 49.4f * sy),
+            size = Size(28.4f * sx, 9.2f * sy),
+            cornerRadius = CornerRadius(2f * sx, 2f * sy)
+        )
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(25.2f * sx, 43.2f * sy),
+            size = Size(7.2f * sx, 21.6f * sy),
+            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
+        )
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(30.6f * sx, 39.2f * sy),
+            size = Size(7.2f * sx, 29.6f * sy),
+            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
+        )
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(35.8f * sx, 36.2f * sy),
+            size = Size(7.6f * sx, 35.6f * sy),
+            cornerRadius = CornerRadius(2.6f * sx, 2.6f * sy)
+        )
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(64.6f * sx, 36.2f * sy),
+            size = Size(7.6f * sx, 35.6f * sy),
+            cornerRadius = CornerRadius(2.6f * sx, 2.6f * sy)
+        )
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(70.2f * sx, 39.2f * sy),
+            size = Size(7.2f * sx, 29.6f * sy),
+            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
+        )
+        drawRoundRect(
+            color = p.contour,
+            topLeft = Offset(75.6f * sx, 43.2f * sy),
+            size = Size(7.2f * sx, 21.6f * sy),
+            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
+        )
+
+        // Metallic center bar + collars + signature center pulse core
+        drawRect(p.bar, topLeft = Offset(41.5f * sx, 51.4f * sy), size = Size(25.0f * sx, 5.2f * sy))
+        drawRect(p.barSheen, topLeft = Offset(41.5f * sx, 51.4f * sy), size = Size(25.0f * sx, 2.2f * sy))
+        drawRect(p.corePulse, topLeft = Offset(51.0f * sx, 52.0f * sy), size = Size(6.0f * sx, 4.0f * sy))
+        drawRect(p.collar, topLeft = Offset(42.2f * sx, 50.8f * sy), size = Size(2.4f * sx, 6.4f * sy))
+        drawRect(p.collar, topLeft = Offset(63.4f * sx, 50.8f * sy), size = Size(2.4f * sx, 6.4f * sy))
+
+        // Left & Right Outer Caps
+        listOf(27.0f, 76.4f).forEach { x ->
+            drawRoundRect(
+                color = p.outerCap,
+                topLeft = Offset(x * sx, 45.0f * sy),
+                size = Size(4.6f * sx, 18.0f * sy),
+                cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
+            )
+            drawRoundRect(
+                color = p.outerCapSheen,
+                topLeft = Offset(x * sx, 45.0f * sy),
+                size = Size(4.6f * sx, 4.2f * sy),
+                cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
+            )
+        }
+
+        // Left & Right Mid Plates
+        listOf(31.8f, 71.4f).forEach { x ->
+            drawRoundRect(
+                color = p.midPlate,
+                topLeft = Offset(x * sx, 40.8f * sy),
+                size = Size(4.8f * sx, 26.4f * sy),
+                cornerRadius = CornerRadius(1.5f * sx, 1.5f * sy)
+            )
+            drawRoundRect(
+                color = p.midPlateSheen,
+                topLeft = Offset(x * sx, 40.8f * sy),
+                size = Size(4.8f * sx, 4.6f * sy),
+                cornerRadius = CornerRadius(1.5f * sx, 1.5f * sy)
+            )
+        }
+
+        // Left & Right Heavy Inner Plates
+        listOf(36.8f, 65.8f).forEach { x ->
+            drawRoundRect(
+                color = p.innerPlate,
+                topLeft = Offset(x * sx, 37.8f * sy),
+                size = Size(5.4f * sx, 32.4f * sy),
+                cornerRadius = CornerRadius(1.8f * sx, 1.8f * sy)
+            )
+            drawRoundRect(
+                color = p.innerPlateSheen,
+                topLeft = Offset(x * sx, 37.8f * sy),
+                size = Size(5.4f * sx, 5.2f * sy),
+                cornerRadius = CornerRadius(1.8f * sx, 1.8f * sy)
+            )
+        }
+    }
+
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(p.borderStart.copy(alpha = 0.78f), p.borderEnd.copy(alpha = 0.72f)),
+            start = Offset.Zero,
+            end = Offset(w, h)
+        ),
+        topLeft = Offset(w * 0.03f, h * 0.03f),
+        size = Size(w * 0.94f, h * 0.94f),
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = w * 0.052f)
+    )
 }
 
 private fun DrawScope.drawMaterialYouEmblem(accent: Color) {
@@ -272,33 +563,33 @@ private fun DrawScope.drawGtaViEmblem() {
     val h = size.height
     val corner = w * 0.24f
 
-    // Vice twilight gradient container
+    // Soft Vice Pastel twilight gradient container
     drawRoundRect(
         brush = Brush.linearGradient(
-            colors = listOf(Color(0xFF1A0736), Color(0xFF330C4E), Color(0xFF0A1D3D)),
+            colors = listOf(Color(0xFF101220), Color(0xFF28223E), Color(0xFF392B45)),
             start = Offset.Zero,
             end = Offset(w, h)
         ),
         cornerRadius = CornerRadius(corner, corner)
     )
-    // Neon sunset disc behind silhouette
+    // Soft pastel peach-rose dusk sun disc
     drawCircle(
         brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFFFFB84D), Color(0xFFFF3B9A))
+            colors = listOf(Color(0xFFE8B590), Color(0xFFE58FA9))
         ),
         radius = w * 0.25f,
         center = Offset(w * 0.50f, h * 0.44f)
     )
-    // Retro scan stripes across sunset disc
-    drawLine(Color(0xFF1E0838), Offset(w * 0.24f, h * 0.48f), Offset(w * 0.76f, h * 0.48f), w * 0.042f)
-    drawLine(Color(0xFF1E0838), Offset(w * 0.26f, h * 0.58f), Offset(w * 0.74f, h * 0.58f), w * 0.048f)
+    // Soft horizon scan stripes
+    drawLine(Color(0xFF1B1C32), Offset(w * 0.24f, h * 0.48f), Offset(w * 0.76f, h * 0.48f), w * 0.040f)
+    drawLine(Color(0xFF1B1C32), Offset(w * 0.26f, h * 0.58f), Offset(w * 0.74f, h * 0.58f), w * 0.044f)
 
     // Palm silhouette trunk + 3 fronds
     val trunk = Path().apply {
         moveTo(w * 0.58f, h * 0.86f)
         quadraticBezierTo(w * 0.56f, h * 0.62f, w * 0.64f, h * 0.42f)
     }
-    drawPath(trunk, Color(0xFF070212), style = Stroke(width = w * 0.075f, cap = StrokeCap.Round))
+    drawPath(trunk, Color(0xFF0A0C16), style = Stroke(width = w * 0.075f, cap = StrokeCap.Round))
     val frondLeft = Path().apply {
         moveTo(w * 0.64f, h * 0.43f)
         quadraticBezierTo(w * 0.46f, h * 0.30f, w * 0.32f, h * 0.42f)
@@ -311,11 +602,11 @@ private fun DrawScope.drawGtaViEmblem() {
         moveTo(w * 0.64f, h * 0.43f)
         quadraticBezierTo(w * 0.78f, h * 0.34f, w * 0.86f, h * 0.49f)
     }
-    drawPath(frondLeft, Color(0xFF070212), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
-    drawPath(frondMid, Color(0xFF070212), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
-    drawPath(frondRight, Color(0xFF070212), style = Stroke(width = w * 0.055f, cap = StrokeCap.Round))
+    drawPath(frondLeft, Color(0xFF0A0C16), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+    drawPath(frondMid, Color(0xFF0A0C16), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+    drawPath(frondRight, Color(0xFF0A0C16), style = Stroke(width = w * 0.055f, cap = StrokeCap.Round))
 
-    // Vice neon pulse wave across bottom foreground
+    // Seafoam mist telemetry wave across lower horizon
     val pulse = Path().apply {
         moveTo(w * 0.16f, h * 0.72f)
         lineTo(w * 0.32f, h * 0.72f)
@@ -324,19 +615,19 @@ private fun DrawScope.drawGtaViEmblem() {
         lineTo(w * 0.58f, h * 0.66f)
         lineTo(w * 0.84f, h * 0.66f)
     }
-    drawPath(pulse, Color(0xFF00E5FF), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(pulse, Color(0xFF86CBD6), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-    // Magenta-cyan neon rim
+    // Soft dusty-coral to seafoam rim
     drawRoundRect(
         brush = Brush.linearGradient(
-            colors = listOf(Color(0xFFFF3B9A), Color(0xFF00E5FF)),
+            colors = listOf(Color(0xFFE58FA9).copy(alpha = 0.85f), Color(0xFF86CBD6).copy(alpha = 0.85f)),
             start = Offset.Zero,
             end = Offset(w, h)
         ),
         topLeft = Offset(w * 0.03f, h * 0.03f),
         size = Size(w * 0.94f, h * 0.94f),
         cornerRadius = CornerRadius(corner, corner),
-        style = Stroke(width = w * 0.06f)
+        style = Stroke(width = w * 0.055f)
     )
 }
 
@@ -423,7 +714,7 @@ fun ThemeBrandWordmark(
             withStyle(
                 SpanStyle(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFFFFB84D), Color(0xFFFF3B9A))
+                        colors = listOf(Color(0xFFE8B590), Color(0xFFE58FA9))
                     ),
                     fontFamily = fontPack.displayFont,
                     fontWeight = FontWeight.ExtraBold,
@@ -435,7 +726,7 @@ fun ThemeBrandWordmark(
             withStyle(
                 SpanStyle(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFFFF3B9A), Color(0xFF00E5FF))
+                        colors = listOf(Color(0xFFE58FA9), Color(0xFF86CBD6))
                     ),
                     fontFamily = fontPack.displayFont,
                     fontWeight = FontWeight.Black,
@@ -471,6 +762,7 @@ fun ThemeBrandLockup(
     fontSize: TextUnit = 21.sp,
     onClick: (() -> Unit)? = null,
     activeTab: AppTab? = null,
+    iconStyleOverride: AppIconStyle? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
@@ -494,7 +786,12 @@ fun ThemeBrandLockup(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ThemeBrandEmblem(theme = theme, accentOverride = accentColor, size = emblemSize)
+        ThemeBrandEmblem(
+            theme = theme,
+            accentOverride = accentColor,
+            size = emblemSize,
+            iconStyleOverride = iconStyleOverride
+        )
         ThemeBrandWordmark(theme = theme, accentColor = accentColor, fontSize = fontSize)
     }
 }
@@ -522,13 +819,13 @@ fun ThemedPhaseLogoEmblem(
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.16f)
         UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
         UiTheme.FRUTIGER_AERO -> Color.Transparent
-        UiTheme.GTA_VI -> Color(0xFF1A0A33)
+        UiTheme.GTA_VI -> Color(0xFF181A2E)
     }
     val containerBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.25f)
         UiTheme.AMOLED_STEALTH -> accent.copy(alpha = 0.72f)
         UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = 0.90f)
-        UiTheme.GTA_VI -> Color(0xFF00E5FF).copy(alpha = 0.82f)
+        UiTheme.GTA_VI -> Color(0xFF86CBD6).copy(alpha = 0.68f)
     }
 
     Box(
@@ -560,18 +857,18 @@ private fun DrawScope.drawGtaViPhase(phase: DayTimePhase) {
         DayTimePhase.MORNING, DayTimePhase.AFTERNOON -> {
             drawCircle(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFFFB84D), Color(0xFFFF3B9A))
+                    colors = listOf(Color(0xFFE8B590), Color(0xFFE58FA9))
                 ),
                 radius = w * 0.32f,
                 center = Offset(cx, cy)
             )
-            drawLine(Color(0xFF1A0A33), Offset(w * 0.18f, h * 0.58f), Offset(w * 0.82f, h * 0.58f), 2.2.dp.toPx())
-            drawLine(Color(0xFF00E5FF), Offset(w * 0.14f, h * 0.74f), Offset(w * 0.86f, h * 0.74f), 1.8.dp.toPx(), StrokeCap.Round)
+            drawLine(Color(0xFF181A2E), Offset(w * 0.18f, h * 0.58f), Offset(w * 0.82f, h * 0.58f), 2.2.dp.toPx())
+            drawLine(Color(0xFF86CBD6), Offset(w * 0.14f, h * 0.74f), Offset(w * 0.86f, h * 0.74f), 1.8.dp.toPx(), StrokeCap.Round)
         }
         DayTimePhase.NIGHT -> {
-            drawCrescentPath(Color(0xFFFF3B9A))
-            drawCircle(Color(0xFF00E5FF), 2.5.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
-            drawCircle(Color(0xFFFFB84D), 1.8.dp.toPx(), Offset(w * 0.24f, h * 0.28f))
+            drawCrescentPath(Color(0xFFE58FA9))
+            drawCircle(Color(0xFF86CBD6), 2.5.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
+            drawCircle(Color(0xFFE8B590), 1.8.dp.toPx(), Offset(w * 0.24f, h * 0.28f))
         }
     }
 }

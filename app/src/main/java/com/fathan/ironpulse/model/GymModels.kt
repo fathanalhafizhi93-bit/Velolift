@@ -100,10 +100,10 @@ enum class UiTheme(
     ),
     GTA_VI(
         wireValue = "gta-vi",
-        titleId = "GTA VI · Vice Neon",
-        titleEn = "GTA VI · Vice Neon",
-        subtitleId = "Neon malam Vice City dengan magenta, cyan elektrik, dan siluet palm",
-        subtitleEn = "Vice City night neon with electric magenta, cyan, and palm silhouettes",
+        titleId = "GTA VI · Vice Pastel",
+        titleEn = "GTA VI · Vice Pastel",
+        subtitleId = "Senja pastel Vice City yang lembut, hangat, dan siluet palm tenang",
+        subtitleEn = "Soft Vice City pastel dusk tones with warm horizon gradients and palm silhouettes",
         isExclusive = true
     );
 
@@ -115,6 +115,74 @@ enum class UiTheme(
             AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
             // Default and retired themes route seamlessly to AMOLED Stealth
             else -> AMOLED_STEALTH
+        }
+    }
+}
+
+enum class AppIconStyle(
+    val wireValue: String,
+    val aliasClassName: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val badgeLabel: String
+) {
+    STEALTH_OBSIDIAN(
+        wireValue = "stealth-obsidian",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasStealthObsidian",
+        titleId = "Stealth Obsidian",
+        titleEn = "Stealth Obsidian",
+        subtitleId = "Hitam pekat taktis dengan aksen cyan presisi",
+        subtitleEn = "Pitch-black tactical plate with precision cyan",
+        badgeLabel = "OLED"
+    ),
+    MATERIAL_VELVET(
+        wireValue = "material-velvet",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasMaterialVelvet",
+        titleId = "Material Tonal",
+        titleEn = "Material Tonal",
+        subtitleId = "Plum tonal lembut bergaya Material 3 modern",
+        subtitleEn = "Soft plum tonal layers in modern Material 3",
+        badgeLabel = "M3"
+    ),
+    AERO_GLASS(
+        wireValue = "aero-glass",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasAeroGlass",
+        titleId = "Aero Glass",
+        titleEn = "Aero Glass",
+        subtitleId = "Kaca biru langit berkilau dengan nuansa mint",
+        subtitleEn = "Glossy sky-blue glass with mint highlight",
+        badgeLabel = "AERO"
+    ),
+    VICE_PASTEL(
+        wireValue = "vice-pastel",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasVicePastel",
+        titleId = "Vice Pastel",
+        titleEn = "Vice Pastel",
+        subtitleId = "Senja pastel coral-rose lembut & tenang",
+        subtitleEn = "Soft coral-rose dusk pastel gradient",
+        badgeLabel = "VICE"
+    ),
+    CLASSIC_VOLT(
+        wireValue = "classic-volt",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasClassicVolt",
+        titleId = "Classic Volt",
+        titleEn = "Classic Volt",
+        subtitleId = "Arang khas Velolift dengan aksen volt cerah",
+        subtitleEn = "Signature Velolift charcoal with crisp volt lime",
+        badgeLabel = "CORE"
+    );
+
+    companion object {
+        fun fromWire(raw: String?): AppIconStyle =
+            entries.firstOrNull { it.wireValue == raw } ?: STEALTH_OBSIDIAN
+
+        fun forTheme(theme: UiTheme): AppIconStyle = when (theme) {
+            UiTheme.AMOLED_STEALTH -> STEALTH_OBSIDIAN
+            UiTheme.MATERIAL_YOU -> MATERIAL_VELVET
+            UiTheme.FRUTIGER_AERO -> AERO_GLASS
+            UiTheme.GTA_VI -> VICE_PASTEL
         }
     }
 }

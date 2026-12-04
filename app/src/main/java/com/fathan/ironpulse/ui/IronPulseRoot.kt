@@ -175,15 +175,17 @@ fun IronPulseRoot(
         }
     }
 
-    val navigateToTab: (AppTab) -> Unit = { target ->
-        if (target == AppTab.SETTINGS) {
-            if (state.activeTab != AppTab.SETTINGS) {
-                tabBeforeSettings = state.activeTab
-                activeSettingsCategory = null
+    val navigateToTab: (AppTab) -> Unit = remember(viewModel, state.activeTab) {
+        { target ->
+            if (target == AppTab.SETTINGS) {
+                if (state.activeTab != AppTab.SETTINGS) {
+                    tabBeforeSettings = state.activeTab
+                    activeSettingsCategory = null
+                }
+                viewModel.selectTab(AppTab.SETTINGS)
+            } else {
+                viewModel.selectTab(target)
             }
-            viewModel.selectTab(AppTab.SETTINGS)
-        } else {
-            viewModel.selectTab(target)
         }
     }
 
@@ -312,12 +314,14 @@ fun IronPulseRoot(
 
                     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    val topBarContentHeight = 60.dp
-                    val bottomBarContentHeight = if (state.activeTab == AppTab.SETTINGS) 0.dp else 68.dp
-                    val innerPadding = PaddingValues(
-                        top = statusBarTop + topBarContentHeight,
-                        bottom = navBarBottom + bottomBarContentHeight
-                    )
+                    val isSettingsTab = state.activeTab == AppTab.SETTINGS
+                    val bottomBarContentHeight = if (isSettingsTab) 0.dp else 68.dp
+                    val innerPadding = remember(statusBarTop, navBarBottom, bottomBarContentHeight) {
+                        PaddingValues(
+                            top = statusBarTop + 60.dp,
+                            bottom = navBarBottom + bottomBarContentHeight
+                        )
+                    }
 
                     CompositionLocalProvider(
                         LocalTutorialSpotlightRegistry provides spotlightRegistry,

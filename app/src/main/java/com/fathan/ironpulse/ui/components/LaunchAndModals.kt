@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -230,7 +231,8 @@ fun VeloliftLaunchSplash(
                 ThemeBrandEmblem(
                     theme = tokens.uiTheme,
                     accentOverride = haloAccent,
-                    size = 88.dp
+                    size = 88.dp,
+                    iconStyleOverride = tokens.appIconStyle
                 )
             }
 
@@ -355,22 +357,31 @@ fun NamePromptModal(
             )
             .testTag("name_prompt_fullscreen")
     ) {
-        // Subtle focused dark studio accent halo behind Pulse
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        tokens.accentColor.copy(alpha = 0.19f),
-                        tokens.accentColor.copy(alpha = 0.05f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.27f),
-                    radius = size.minDimension * 0.62f
-                ),
-                center = Offset(size.width * 0.5f, size.height * 0.27f),
-                radius = size.minDimension * 0.62f
-            )
-        }
+        // Subtle focused dark studio accent halo behind Pulse (cached Brush)
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val haloCenter = Offset(size.width * 0.5f, size.height * 0.27f)
+                    val haloRadius = size.minDimension.coerceAtLeast(320f) * 0.62f
+                    val haloBrush = Brush.radialGradient(
+                        colors = listOf(
+                            tokens.accentColor.copy(alpha = 0.19f),
+                            tokens.accentColor.copy(alpha = 0.05f),
+                            Color.Transparent
+                        ),
+                        center = haloCenter,
+                        radius = haloRadius
+                    )
+                    onDrawBehind {
+                        drawCircle(
+                            brush = haloBrush,
+                            center = haloCenter,
+                            radius = haloRadius
+                        )
+                    }
+                }
+        )
 
         Column(
             modifier = Modifier
@@ -858,7 +869,8 @@ fun AboutContentCards(
                 ThemeBrandEmblem(
                     theme = tokens.uiTheme,
                     accentOverride = tokens.accentColor,
-                    size = 44.dp
+                    size = 44.dp,
+                    iconStyleOverride = tokens.appIconStyle
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ThemeBrandWordmark(

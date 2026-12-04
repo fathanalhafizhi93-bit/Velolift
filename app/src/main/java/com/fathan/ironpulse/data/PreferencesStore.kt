@@ -2,6 +2,7 @@ package com.fathan.ironpulse.data
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.AthleteGender
 import com.fathan.ironpulse.model.BodyTrainingProfile
@@ -32,6 +33,7 @@ data class AppPreferences(
     val clockFormat: ClockFormat = ClockFormat.H24,
     val todayThemeMode: DayTimeMode = DayTimeMode.AUTO,
     val uiTheme: UiTheme = UiTheme.AMOLED_STEALTH,
+    val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN,
     val themeAnimationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
     val accentColorHex: String = MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT,
     val materialTintColorHex: String? = null,
@@ -60,6 +62,9 @@ class PreferencesStore(context: Context) {
             clockFormat = ClockFormat.fromWire(prefs.getString(KEY_CLOCK_FORMAT, "24h")),
             todayThemeMode = DayTimeMode.fromWire(prefs.getString(KEY_TODAY_THEME_MODE, "auto")),
             uiTheme = UiTheme.fromWire(prefs.getString(KEY_UI_THEME, UiTheme.AMOLED_STEALTH.wireValue)),
+            appIconStyle = AppIconStyle.fromWire(
+                prefs.getString(KEY_APP_ICON_STYLE, AppIconStyle.STEALTH_OBSIDIAN.wireValue)
+            ),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(
                 prefs.getString(KEY_THEME_ANIMATION_STYLE, ThemeAnimationStyle.SILK_GLIDE.wireValue)
             ),
@@ -148,6 +153,15 @@ class PreferencesStore(context: Context) {
             .apply()
 
         _state.value = current.copy(uiTheme = next)
+    }
+
+    fun setAppIconStyle(style: AppIconStyle) {
+        val current = _state.value
+        if (style == current.appIconStyle) return
+        prefs.edit()
+            .putString(KEY_APP_ICON_STYLE, style.wireValue)
+            .apply()
+        _state.value = current.copy(appIconStyle = style)
     }
 
     fun setThemeAnimationStyle(style: ThemeAnimationStyle) {
@@ -274,6 +288,7 @@ class PreferencesStore(context: Context) {
             .putString(KEY_CLOCK_FORMAT, imported.clockFormat.wireValue)
             .putString(KEY_TODAY_THEME_MODE, imported.todayThemeMode.wireValue)
             .putString(KEY_UI_THEME, imported.uiTheme.wireValue)
+            .putString(KEY_APP_ICON_STYLE, imported.appIconStyle.wireValue)
             .putString(KEY_THEME_ANIMATION_STYLE, imported.themeAnimationStyle.wireValue)
             .putString(KEY_ACCENT_COLOR, normalizedAccent)
             .putBoolean(KEY_HAS_EXPLICIT_ACCENT, imported.hasExplicitAccent)
@@ -463,6 +478,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_CLOCK_FORMAT = "clock_format"
         private const val KEY_TODAY_THEME_MODE = "today_theme_mode"
         private const val KEY_UI_THEME = "ui_theme"
+        private const val KEY_APP_ICON_STYLE = "app_icon_style"
         private const val KEY_THEME_ANIMATION_STYLE = "theme_animation_style"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_MATERIAL_TINT = "material_tint"

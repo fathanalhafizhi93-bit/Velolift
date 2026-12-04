@@ -1,0 +1,1511 @@
+package com.fathan.ironpulse.ui.screens
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fathan.ironpulse.model.AppIconStyle
+import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.ColorPairTemplate
+import com.fathan.ironpulse.model.DayTimeMode
+import com.fathan.ironpulse.model.DayTimePhase
+import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.IronPulseMotion
+import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
+import com.fathan.ironpulse.ui.components.ThemedIcon
+import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
+import com.fathan.ironpulse.ui.components.VisualPickColorPill
+import com.fathan.ironpulse.ui.components.drawFilledPalmSilhouette
+import com.fathan.ironpulse.ui.components.resolvePreviewAccentForTheme
+import com.fathan.ironpulse.ui.components.tactilePress
+import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
+import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
+import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
+import com.fathan.ironpulse.ui.theme.ThemeMaterialShaderCache
+import com.fathan.ironpulse.ui.theme.ironGlassSurface
+import com.fathan.ironpulse.ui.theme.resolveThemeFontPack
+import kotlin.math.roundToInt
+
+@Composable
+internal fun ThemesGridCard(
+    selectedTheme: UiTheme,
+    onSelectTheme: (UiTheme) -> Unit,
+    onResetTheme: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+
+    val standardThemes = remember { UiTheme.entries.filter { !it.isExclusive } }
+    val exclusiveThemes = remember { UiTheme.entries.filter { it.isExclusive } }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = lang.t(
+                        "Gaya Antarmuka (${UiTheme.entries.size} Tema)",
+                        "Interface Style (${UiTheme.entries.size} Themes)"
+                    ),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Pilih gaya visual antarmuka yang paling cocok untukmu.",
+                        "Choose the visual style that fits your training space."
+                    ),
+                    fontSize = 11.5.sp,
+                    color = tokens.palette.onSurfaceVariant
+                )
+            }
+            TextButton(onClick = onResetTheme) {
+                ThemedIcon(IronPulseIcon.REFRESH, contentDescription = null, tint = tokens.accentTextColor, size = 15.dp)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(lang.t("Reset", "Reset"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tokens.accentTextColor)
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("themes_group_standard"),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = lang.t("Tema Standar", "Standard Themes"),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    color = tokens.mutedTextColor
+                )
+                Text(
+                    text = "${standardThemes.size}",
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.mutedTextColor
+                )
+            }
+            standardThemes.forEach { theme ->
+                ThemePreviewCard(
+                    theme = theme,
+                    selected = selectedTheme == theme,
+                    lang = lang,
+                    accentColor = tokens.accentColor,
+                    onSelect = { onSelectTheme(theme) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        HorizontalDivider(color = tokens.subtleBorderColor)
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("themes_group_exclusive"),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = lang.t("Tema Eksklusif", "Exclusive Themes"),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    color = tokens.accentTextColor
+                )
+                Text(
+                    text = "${exclusiveThemes.size}",
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accentTextColor
+                )
+            }
+            exclusiveThemes.forEach { theme ->
+                ThemePreviewCard(
+                    theme = theme,
+                    selected = selectedTheme == theme,
+                    lang = lang,
+                    accentColor = tokens.accentColor,
+                    onSelect = { onSelectTheme(theme) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AppIconPickerCard(
+    selectedStyle: AppIconStyle,
+    onSelectStyle: (AppIconStyle) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("app_icon_picker_card")
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = lang.t(
+                        "Logo Aplikasi (5 Variasi Tema)",
+                        "App Logo (5 Theme Variations)"
+                    ),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Siluet barbel Velolift yang sama, tampil serasi di ikon HP & header dalam aplikasi.",
+                        "Same signature Velolift dumbbell silhouette across your home screen & in-app header."
+                    ),
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = tokens.palette.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            IronPulseTonalSurface(
+                shape = tokens.buttonShape,
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
+            ) {
+                Text(
+                    text = "Home + App",
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accentTextColor,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppIconStyle.entries.forEach { style ->
+                val selected = selectedStyle == style
+                val rowBg by animateColorAsState(
+                    targetValue = if (selected) {
+                        lerp(tokens.wellBg, tokens.accentColor, if (tokens.isLightTheme) 0.16f else 0.18f)
+                    } else {
+                        tokens.wellBg
+                    },
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "appIconBg_${style.wireValue}"
+                )
+                val rowBorder by animateColorAsState(
+                    targetValue = if (selected) tokens.accentColor else tokens.subtleBorderColor,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "appIconBorder_${style.wireValue}"
+                )
+
+                IronPulseTonalSurface(
+                    onClick = { onSelectStyle(style) },
+                    shape = tokens.subtleCardShape,
+                    baseColor = rowBg,
+                    isAccent = false,
+                    pressedScale = 0.97f,
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = rowBorder
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("app_icon_card_${style.wireValue}"),
+                    visualModifier = Modifier.defaultMinSize(minHeight = 64.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        UnifiedAppLogoCanvas(
+                            style = style,
+                            size = 44.dp
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = lang.t(style.titleId, style.titleEn),
+                                    fontFamily = tokens.fontPack.displayFont,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) tokens.accentTextColor else tokens.palette.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                IronPulseTonalSurface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                                    border = BorderStroke(0.8.dp, tokens.accentColor.copy(alpha = 0.30f))
+                                ) {
+                                    Text(
+                                        text = style.badgeLabel,
+                                        fontFamily = tokens.fontPack.monoFont,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = tokens.accentTextColor,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = lang.t(style.subtitleId, style.subtitleEn),
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
+                                color = tokens.mutedTextColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (selected) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.CHECK_CIRCLE,
+                                contentDescription = lang.t("Aktif", "Active"),
+                                tint = tokens.accentTextColor,
+                                size = 20.dp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ColorPairTemplatesCard(
+    accentColorHex: String,
+    materialTintColorHex: String?,
+    onSelectTemplate: (ColorPairTemplate) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val activeAccentHex = MaterialYouColorEngine.colorToHex(tokens.accentColor)
+    val rows = remember { GymModelHelpers.COLOR_PAIR_TEMPLATES.chunked(2) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("color_pair_templates_card")
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = lang.t("Template Warna Siap Pakai", "Ready-Made Color Templates"),
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Kombinasi warna aksen & latar gelap/pastel serasi dalam sekali ketuk.",
+                        "Curated dark, pastel, and tonal color pairs in one tap."
+                    ),
+                    fontSize = 11.5.sp,
+                    color = tokens.mutedTextColor
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            IronPulseTonalSurface(
+                shape = tokens.buttonShape,
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
+            ) {
+                Text(
+                    text = "${GymModelHelpers.COLOR_PAIR_TEMPLATES.size} ${lang.t("Paket", "Pairs")}",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accentTextColor,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        if (tokens.accentLocked) {
+            Text(
+                text = lang.t(
+                    "Ketuk template mana saja untuk langsung beralih ke Material You & menerapkan warnanya.",
+                    "Tap any template to switch to Material You and apply its colors immediately."
+                ),
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                color = tokens.mutedTextColor
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            rows.forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    pair.forEach { tmpl ->
+                        val previewAccent = MaterialYouColorEngine.parseColor(tmpl.accentHex)
+                        val previewTint = MaterialYouColorEngine.parseColor(tmpl.tintHex)
+                        val isSelected = !tokens.accentLocked &&
+                            activeAccentHex.equals(tmpl.accentHex, ignoreCase = true) &&
+                            materialTintColorHex.equals(tmpl.tintHex, ignoreCase = true)
+                        val noAnim = tokens.performance.noAnimations
+                        val cardBg by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                lerp(tokens.wellBg, previewAccent, 0.16f)
+                            } else {
+                                tokens.wellBg
+                            },
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "tmplCardBg_${tmpl.id}"
+                        )
+                        val cardBorder by animateColorAsState(
+                            targetValue = if (isSelected) previewAccent else tokens.subtleBorderColor,
+                            animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "tmplCardBorder_${tmpl.id}"
+                        )
+
+                        IronPulseTonalSurface(
+                            onClick = { onSelectTemplate(tmpl) },
+                            shape = tokens.subtleCardShape,
+                            baseColor = cardBg,
+                            pressedScale = 0.96f,
+                            border = BorderStroke(
+                                if (isSelected) 1.5.dp else 1.dp,
+                                cardBorder
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("color_template_${tmpl.id}"),
+                            visualModifier = Modifier.defaultMinSize(minHeight = 96.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(previewTint)
+                                        .border(
+                                            1.dp,
+                                            Color.White.copy(alpha = 0.14f),
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(24.dp)
+                                                    .height(8.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(previewAccent)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(12.dp)
+                                                    .height(8.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(previewAccent.copy(alpha = 0.45f))
+                                            )
+                                        }
+
+                                        if (isSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(16.dp)
+                                                    .clip(CircleShape)
+                                                    .background(previewAccent),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                ThemedIcon(
+                                                    icon = IronPulseIcon.CHECK,
+                                                    contentDescription = null,
+                                                    tint = if (previewAccent.luminance() > 0.45f) Color(0xFF0A0B0E) else Color.White,
+                                                    size = 10.dp
+                                                )
+                                            }
+                                        } else {
+                                            IronPulseTonalSurface(
+                                                shape = RoundedCornerShape(999.dp),
+                                                baseColor = previewAccent.copy(alpha = 0.18f),
+                                                border = BorderStroke(0.8.dp, previewAccent.copy(alpha = 0.45f))
+                                            ) {
+                                                Text(
+                                                    text = lang.t(tmpl.badgeId, tmpl.badgeEn),
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = previewAccent,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = lang.t(tmpl.titleId, tmpl.titleEn),
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.palette.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = lang.t(tmpl.subtitleId, tmpl.subtitleEn),
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 13.5.sp,
+                                        color = tokens.mutedTextColor,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AccentAndTintSettingsCard(
+    accentColorHex: String,
+    materialTintColorHex: String?,
+    onSelectAccent: (String) -> Unit,
+    onOpenAccentPicker: () -> Unit,
+    onOpenTintPicker: () -> Unit,
+    onSelectMaterialTint: (String?) -> Unit,
+    selectedDayTimeMode: DayTimeMode = DayTimeMode.AUTO,
+    onSelectDayTimeMode: ((DayTimeMode) -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+    val activeAccentHex = MaterialYouColorEngine.colorToHex(tokens.accentColor)
+    val activeAccentName = remember(activeAccentHex, lang) {
+        MaterialYouColorEngine.friendlyColorName(
+            hex = activeAccentHex,
+            presets = GymModelHelpers.ACCENT_COLOR_PRESETS,
+            lang = lang
+        )
+    }
+    val activeTintName = remember(materialTintColorHex, lang) {
+        materialTintColorHex?.let {
+            MaterialYouColorEngine.friendlyColorName(
+                hex = it,
+                presets = GymModelHelpers.MATERIAL_TINT_PRESETS,
+                lang = lang
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironGlassSurface(tokens)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = lang.t("Warna Aksen Utama", "Primary Accent Color"),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = tokens.palette.onSurface
+            )
+            IronPulseTonalSurface(
+                shape = tokens.buttonShape,
+                baseColor = tokens.accentColor.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.35f)),
+                modifier = Modifier.testTag("accent_active_visual_badge")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(tokens.accentColor)
+                    )
+                    Text(
+                        text = activeAccentName,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface
+                    )
+                }
+            }
+        }
+
+        if (tokens.accentLocked) {
+            val isGtaVi = tokens.uiTheme == UiTheme.GTA_VI
+            val lockBadgeShape = if (isGtaVi) RoundedCornerShape(11.dp) else CircleShape
+            val lockBadgeBrush = if (isGtaVi) {
+                Brush.linearGradient(
+                    listOf(Color(0xFFE58FA9), Color(0xFF86CBD6), Color(0xFFE8B590))
+                )
+            } else {
+                Brush.verticalGradient(
+                    0.0f to Color(0xFF66DAFF),
+                    0.5f to Color(0xFF0099E5),
+                    1.0f to Color(0xFF006FB8)
+                )
+            }
+            val lockedTitle = if (isGtaVi) {
+                lang.t("Vice Pastel Terkunci", "Vice Pastel Palette Locked")
+            } else {
+                lang.t("Biru Aero Terkunci", "Aero Sky Blue Locked")
+            }
+            val lockedDesc = if (isGtaVi) {
+                lang.t(
+                    "Tema GTA VI · Vice Pastel mengunci palet dusty coral-rose, seafoam mist, dan dusk peach agar atmosfer senja Vice City tetap tenang dan menyatu. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "GTA VI · Vice Pastel locks its cohesive coral-rose, seafoam mist, and dusk peach palette so the soft twilight look stays harmonious. Your custom colors remain saved for other themes."
+                )
+            } else {
+                lang.t(
+                    "Tema Frutiger Aero mengunci warna aksen biru langit khas Y2K agar nuansa kaca glossy tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
+                    "Frutiger Aero locks its signature Y2K sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
+                )
+            }
+            IronPulseTonalSurface(
+                shape = RoundedCornerShape(14.dp),
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.42f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("accent_locked_banner")
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(lockBadgeShape)
+                            .background(lockBadgeBrush)
+                            .border(1.dp, Color.White.copy(alpha = 0.80f), lockBadgeShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.LOCK,
+                            contentDescription = lang.t("Warna aksen terkunci", "Accent color locked"),
+                            tint = Color.White,
+                            size = 18.dp
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = lockedTitle,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurface
+                        )
+                        Text(
+                            text = lockedDesc,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp,
+                            color = tokens.palette.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (tokens.uiTheme == UiTheme.FRUTIGER_AERO) {
+                val stripShape = RoundedCornerShape(14.dp)
+                IronPulseTonalSurface(
+                    shape = stripShape,
+                    baseColor = tokens.wellBg,
+                    border = BorderStroke(1.dp, tokens.subtleBorderColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("aero_phase_preview_strip")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = lang.t("Fase Otomatis Frutiger Aero", "Frutiger Aero Auto Phase"),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.palette.onSurface
+                                )
+                                Text(
+                                    text = lang.t(
+                                        "Otomatis beralih ke Aero Senja Lembut pukul 18:00–04:59.",
+                                        "Automatically switches to Soft Twilight Aero from 18:00–04:59."
+                                    ),
+                                    fontSize = 11.sp,
+                                    color = tokens.palette.onSurfaceVariant
+                                )
+                            }
+                            IronPulseTonalSurface(
+                                shape = RoundedCornerShape(999.dp),
+                                baseColor = if (tokens.isAeroNight) Color(0x3338BDF8) else tokens.accentColor.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, tokens.accentTextColor.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = if (tokens.isAeroNight) {
+                                        lang.t("Senja Malam", "Twilight Night")
+                                    } else {
+                                        lang.t("Langit Cerah", "Bright Sky")
+                                    },
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.accentTextColor,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val quickModes = listOf(
+                                Triple(DayTimeMode.AUTO, lang.t("Auto", "Auto"), "aero_phase_btn_auto"),
+                                Triple(DayTimeMode.AFTERNOON, lang.t("Siang", "Day"), "aero_phase_btn_day"),
+                                Triple(DayTimeMode.NIGHT, lang.t("Malam", "Night"), "aero_phase_btn_night")
+                            )
+                            quickModes.forEach { (mode, label, tag) ->
+                                val isActive = when (mode) {
+                                    DayTimeMode.AUTO -> selectedDayTimeMode == DayTimeMode.AUTO
+                                    DayTimeMode.AFTERNOON -> selectedDayTimeMode == DayTimeMode.AFTERNOON || selectedDayTimeMode == DayTimeMode.MORNING
+                                    DayTimeMode.NIGHT -> selectedDayTimeMode == DayTimeMode.NIGHT
+                                    else -> false
+                                }
+                                val pillShape = RoundedCornerShape(999.dp)
+                                IronPulseTonalSurface(
+                                    onClick = { onSelectDayTimeMode?.invoke(mode) },
+                                    shape = pillShape,
+                                    baseColor = if (isActive) tokens.accentColor else tokens.controlBg,
+                                    isAccent = isActive,
+                                    pressedScale = 0.95f,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isActive) {
+                                            if (tokens.isAeroNight) Color(0xCCBAE6FD) else Color.White.copy(alpha = 0.85f)
+                                        } else {
+                                            tokens.surfaceBorderColor
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag(tag),
+                                    visualModifier = Modifier.height(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isActive) Color.White else tokens.palette.onSurface,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GymModelHelpers.ACCENT_COLOR_PRESETS.forEach { opt ->
+                    val color = MaterialYouColorEngine.parseColor(opt.hex)
+                    val active = activeAccentHex.equals(opt.hex, ignoreCase = true)
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .testTag("accent_preset_${opt.id}")
+                            .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(
+                                width = if (active) 3.dp else 1.dp,
+                                color = if (active) Color.White else Color.White.copy(alpha = 0.25f),
+                                shape = CircleShape
+                            )
+                            .clickable { onSelectAccent(opt.hex) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (active) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.CHECK,
+                                contentDescription = lang.t(opt.labelId, opt.labelEn),
+                                tint = if (color.luminance() > 0.45f) Color(0xFF0A0B0E) else Color.White,
+                                size = 18.dp
+                            )
+                        }
+                    }
+                }
+
+                VisualPickColorPill(
+                    label = lang.t("Pilih Warna", "Pick Color"),
+                    onClick = onOpenAccentPicker,
+                    modifier = Modifier.testTag("accent_pick_color_button")
+                )
+            }
+
+            HorizontalDivider(color = tokens.subtleBorderColor)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = lang.t("Nuansa Permukaan (Material Tint)", "Material Surface Tint"),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface
+                    )
+                    if (activeTintName != null) {
+                        Text(
+                            text = activeTintName,
+                            fontSize = 11.sp,
+                            color = tokens.palette.onSurfaceVariant
+                        )
+                    }
+                }
+                TextButton(onClick = { onSelectMaterialTint(null) }) {
+                    Text(
+                        text = lang.t("Bawaan Tema", "Theme Default"),
+                        fontSize = 11.5.sp,
+                        color = if (materialTintColorHex == null) tokens.accentColor else tokens.palette.onSurfaceVariant
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GymModelHelpers.MATERIAL_TINT_PRESETS.forEach { opt ->
+                    val color = MaterialYouColorEngine.parseColor(opt.hex)
+                    val active = materialTintColorHex.equals(opt.hex, ignoreCase = true)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .testTag("tint_preset_${opt.id}")
+                            .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(color)
+                            .border(
+                                width = if (active) 2.5.dp else 1.dp,
+                                color = if (active) tokens.accentColor else Color.White.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onSelectMaterialTint(opt.hex) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (active) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.CHECK,
+                                contentDescription = lang.t(opt.labelId, opt.labelEn),
+                                tint = if (color.luminance() > 0.50f) Color(0xFF0A0B0E) else Color.White,
+                                size = 16.dp
+                            )
+                        }
+                    }
+                }
+
+                VisualPickColorPill(
+                    label = lang.t("Pilih Warna", "Pick Color"),
+                    onClick = onOpenTintPicker,
+                    modifier = Modifier.testTag("tint_pick_color_button")
+                )
+            }
+        }
+
+        HorizontalDivider(color = tokens.subtleBorderColor)
+
+        Text(
+            text = if (tokens.uiTheme == UiTheme.MATERIAL_YOU) {
+                lang.t("Palet Tonal Material You Aktif", "Live Material You Tonal Palette")
+            } else {
+                lang.t("Palet Tonal Tema Aktif", "Live Theme Tonal Palette")
+            },
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                "Primary" to tokens.palette.primary,
+                "PriCont" to tokens.palette.primaryContainer,
+                "Second" to tokens.palette.secondary,
+                "Tertiary" to tokens.palette.tertiary,
+                "SurfHi" to tokens.palette.surfaceContainerHigh,
+                "Outline" to tokens.palette.outlineVariant
+            ).forEach { (label, swatchColor) ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .clip(tokens.buttonShape)
+                            .background(swatchColor)
+                    )
+                    Text(
+                        text = label,
+                        fontSize = 9.5.sp,
+                        color = tokens.palette.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TodayPhaseMoodCard(
+    selectedMode: DayTimeMode,
+    onSelectMode: (DayTimeMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironGlassSurface(tokens)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = lang.t("Suasana Waktu Hari Ini", "Today Time Phase Mood"),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurface
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val nightDot = if (tokens.isLightTheme) Color(0xFF4338CA) else Color(0xFFA5B4FC)
+            listOf(
+                Triple(DayTimeMode.AUTO, lang.t("Auto", "Auto"), tokens.successColor),
+                Triple(DayTimeMode.MORNING, lang.t("Pagi", "Morning"), tokens.warningColor),
+                Triple(DayTimeMode.AFTERNOON, lang.t("Siang", "Day"), tokens.infoColor),
+                Triple(DayTimeMode.NIGHT, lang.t("Malam", "Night"), nightDot)
+            ).forEach { (mode, label, dot) ->
+                val active = selectedMode == mode
+                val moodShape = tokens.subtleCardShape
+                val moodBg = if (active) {
+                    lerp(tokens.controlBg, dot, if (tokens.isLightTheme) 0.16f else 0.18f)
+                } else {
+                    tokens.palette.surfaceContainerLow
+                }
+                IronPulseTonalSurface(
+                    onClick = { onSelectMode(mode) },
+                    shape = moodShape,
+                    baseColor = moodBg,
+                    isAccent = false,
+                    pressedScale = 0.95f,
+                    border = BorderStroke(1.dp, if (active) dot else tokens.surfaceBorderColor),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(dot)
+                        )
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) dot else tokens.palette.onSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewCard(
+    theme: UiTheme,
+    selected: Boolean,
+    lang: AppLanguage,
+    accentColor: Color,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val noAnim = tokens.performance.noAnimations
+    val previewAccent = resolvePreviewAccentForTheme(theme, accentColor, tokens.timePhase)
+    val readableAccent = remember(previewAccent, tokens.isLightTheme) {
+        if (tokens.isLightTheme) MaterialYouColorEngine.readableAccentOnLight(previewAccent) else previewAccent
+    }
+    val fontPack = remember(theme) { resolveThemeFontPack(theme) }
+    val isAeroPreview = theme == UiTheme.FRUTIGER_AERO
+    val isGtaPreview = theme == UiTheme.GTA_VI
+    val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
+
+    val cardShape = when (theme) {
+        UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
+        UiTheme.FRUTIGER_AERO -> RoundedCornerShape(18.dp)
+        UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
+        UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
+    }
+
+    val outerBaseColor by animateColorAsState(
+        targetValue = if (selected) {
+            lerp(tokens.controlBg, readableAccent, if (tokens.isLightTheme) 0.16f else 0.14f)
+        } else {
+            tokens.controlBg
+        },
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "themeCardBg_${theme.wireValue}"
+    )
+    val outerBorderColor by animateColorAsState(
+        targetValue = if (selected) readableAccent else tokens.surfaceBorderColor,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "themeCardBorder_${theme.wireValue}"
+    )
+    IronPulseTonalSurface(
+        onClick = onSelect,
+        shape = cardShape,
+        baseColor = outerBaseColor,
+        isAccent = false,
+        pressedScale = 0.97f,
+        border = BorderStroke(
+            width = if (selected) 1.7.dp else 1.dp,
+            color = outerBorderColor
+        ),
+        visualModifier = Modifier.drawWithCache {
+            val topHighlight = Brush.verticalGradient(
+                0.0f to if (selected) readableAccent.copy(alpha = 0.16f) else Color.White.copy(alpha = if (tokens.isLightTheme) 0.22f else 0.05f),
+                0.45f to Color.Transparent
+            )
+            val selectedBottomRim = if (selected) {
+                Brush.verticalGradient(
+                    0.70f to Color.Transparent,
+                    1.0f to readableAccent.copy(alpha = 0.10f)
+                )
+            } else null
+            onDrawBehind {
+                drawRect(topHighlight)
+                if (selectedBottomRim != null) {
+                    drawRect(selectedBottomRim)
+                }
+            }
+        },
+        modifier = modifier.testTag("theme_card_${theme.wireValue}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val previewShape = when (theme) {
+                UiTheme.MATERIAL_YOU -> RoundedCornerShape(14.dp)
+                UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
+                UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
+                UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
+            }
+            Column(
+                modifier = Modifier
+                    .width(102.dp)
+                    .height(66.dp)
+                    .clip(previewShape)
+                    .drawWithCache {
+                        val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
+                        val baseBg = when (theme) {
+                            UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
+                            UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
+                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
+                            UiTheme.GTA_VI -> Color(0xFF101220)
+                        }
+                        val shaderBrush = when (theme) {
+                            UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
+                            UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI -> null
+                        }
+                        val finishBrush = when (theme) {
+                            UiTheme.MATERIAL_YOU -> Brush.radialGradient(
+                                colors = listOf(previewAccent.copy(alpha = 0.28f), Color.Transparent),
+                                center = Offset(size.width * 0.85f, size.height * 0.20f),
+                                radius = (size.width * 0.85f).coerceAtLeast(1f)
+                            )
+                            UiTheme.AMOLED_STEALTH -> Brush.verticalGradient(
+                                0.0f to previewAccent.copy(alpha = 0.16f),
+                                0.48f to Color.Transparent
+                            )
+                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) {
+                                Brush.linearGradient(
+                                    0.0f to Color(0xFF0D2145),
+                                    0.50f to Color(0xFF133A64),
+                                    1.0f to Color(0xFF0B3D3C),
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, size.height)
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    0.0f to Color(0xFF4AC7FA),
+                                    0.55f to Color(0xFFC8F7EE),
+                                    1.0f to Color(0xFF7BE8B8),
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, size.height)
+                                )
+                            }
+                            UiTheme.GTA_VI -> Brush.verticalGradient(
+                                0.0f to Color(0xFF101220),
+                                0.42f to Color(0xFF28223E),
+                                0.78f to Color(0xFF483452),
+                                1.0f to Color(0xFF151729)
+                            )
+                        }
+                        val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
+                        val aeroFlareBrush = if (isAeroPreview) {
+                            Brush.radialGradient(
+                                colors = if (isAeroNightPreview) {
+                                    listOf(Color(0x99BAE6FD), Color(0x3838BDF8), Color.Transparent)
+                                } else {
+                                    listOf(Color(0xE6FFFFFF), Color(0x557CE8FF), Color.Transparent)
+                                },
+                                center = aeroFlareCenter,
+                                radius = size.width * 0.34f
+                            )
+                        } else null
+                        val aeroGlossDome = if (isAeroPreview) {
+                            Path().apply {
+                                moveTo(0f, 0f)
+                                lineTo(size.width, 0f)
+                                lineTo(size.width, size.height * 0.42f)
+                                cubicTo(
+                                    size.width * 0.66f, size.height * 0.56f,
+                                    size.width * 0.34f, size.height * 0.36f,
+                                    0f, size.height * 0.50f
+                                )
+                                close()
+                            }
+                        } else null
+                        onDrawBehind {
+                            drawRect(baseBg)
+                            if (shaderBrush != null) {
+                                drawRect(shaderBrush, alpha = 0.90f)
+                            }
+                            drawRect(finishBrush)
+                            if (isGtaPreview) {
+                                drawFilledPalmSilhouette(
+                                    base = Offset(size.width * 0.87f, size.height),
+                                    crown = Offset(size.width * 0.76f, size.height * 0.44f),
+                                    controlBendX = size.width * 0.84f,
+                                    baseHalfWidthPx = 3.dp.toPx(),
+                                    crownHalfWidthPx = 1.dp.toPx(),
+                                    frondScalePx = size.width * 0.16f,
+                                    color = Color(0xFF101322)
+                                )
+                            }
+                            if (aeroFlareBrush != null) {
+                                drawCircle(
+                                    brush = aeroFlareBrush,
+                                    radius = size.width * 0.34f,
+                                    center = aeroFlareCenter
+                                )
+                                drawCircle(
+                                    color = if (isAeroNightPreview) Color(0xFF7DD3FC).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.48f),
+                                    radius = size.width * 0.16f,
+                                    center = aeroFlareCenter,
+                                    style = Stroke(0.9.dp.toPx())
+                                )
+                                drawCircle(
+                                    color = if (isAeroNightPreview) Color(0xFF5EEAD4).copy(alpha = 0.24f) else Color(0xFFA7F3D0).copy(alpha = 0.42f),
+                                    radius = size.width * 0.075f,
+                                    center = Offset(size.width * 0.46f, size.height * 0.54f)
+                                )
+                                drawCircle(
+                                    color = if (isAeroNightPreview) Color(0xFF2DD4BF).copy(alpha = 0.20f) else Color.White.copy(alpha = 0.35f),
+                                    radius = size.width * 0.095f,
+                                    center = Offset(size.width * 0.22f, size.height * 0.74f)
+                                )
+                            }
+                            if (aeroGlossDome != null) {
+                                drawPath(
+                                    path = aeroGlossDome,
+                                    brush = Brush.verticalGradient(
+                                        if (isAeroNightPreview) {
+                                            listOf(Color(0x52E0F4FF), Color(0x16BAE6FD))
+                                        } else {
+                                            listOf(Color(0x92FFFFFF), Color(0x2CFFFFFF))
+                                        }
+                                    )
+                                )
+                            }
+                            if (theme == UiTheme.AMOLED_STEALTH) {
+                                val bLen = 5.5.dp.toPx()
+                                val bPad = 2.dp.toPx()
+                                val bColor = previewAccent.copy(alpha = 0.90f)
+                                val bSw = 1.15.dp.toPx()
+                                drawLine(bColor, Offset(bPad, bPad), Offset(bPad + bLen, bPad), bSw)
+                                drawLine(bColor, Offset(bPad, bPad), Offset(bPad, bPad + bLen), bSw)
+                                drawLine(bColor, Offset(size.width - bPad, bPad), Offset(size.width - bPad - bLen, bPad), bSw)
+                                drawLine(bColor, Offset(size.width - bPad, bPad), Offset(size.width - bPad, bPad + bLen), bSw)
+                                drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad + bLen, size.height - bPad), bSw)
+                                drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad, size.height - bPad - bLen), bSw)
+                                drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad - bLen, size.height - bPad), bSw)
+                                drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad, size.height - bPad - bLen), bSw)
+                            }
+                        }
+                    }
+                    .border(
+                        1.dp,
+                        when (theme) {
+                            UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
+                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
+                            UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
+                            UiTheme.GTA_VI -> Color(0xAAE58FA9)
+                        },
+                        previewShape
+                    )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .background(
+                            when (theme) {
+                                UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
+                                UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
+                                UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
+                                UiTheme.GTA_VI -> Color(0xD8151729)
+                            }
+                        )
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(24.dp)
+                            .height(3.5.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                when {
+                                    isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
+                                    isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
+                                    isGtaPreview -> Color(0xFFE58FA9).copy(alpha = 0.88f)
+                                    else -> previewAccent.copy(alpha = 0.85f)
+                                }
+                            )
+                    )
+                    when (theme) {
+                        UiTheme.FRUTIGER_AERO -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF38BDF8)))
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22C55E)))
+                        }
+                        UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
+                        UiTheme.MATERIAL_YOU -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.75f)))
+                        UiTheme.GTA_VI -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE58FA9)))
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF86CBD6)))
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = when {
+                        isAeroNightPreview -> Color(0x667DD3FC)
+                        isAeroPreview -> Color(0x550082C8)
+                        isGtaPreview -> Color(0x6686CBD6)
+                        else -> Color.White.copy(alpha = 0.10f)
+                    }
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    ThemeBrandEmblem(
+                        theme = theme,
+                        accentOverride = previewAccent,
+                        size = 28.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.85f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(
+                                    when {
+                                        isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
+                                        isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
+                                        isGtaPreview -> Color(0xFF86CBD6).copy(alpha = 0.85f)
+                                        else -> Color.White.copy(alpha = 0.75f)
+                                    }
+                                )
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val iconTint = when {
+                                isAeroNightPreview -> Color(0xFF38BDF8)
+                                isAeroPreview -> Color(0xFF005F9E)
+                                isGtaPreview -> Color(0xFFE58FA9)
+                                else -> previewAccent
+                            }
+                            ThemedIcon(
+                                icon = IronPulseIcon.TODAY,
+                                contentDescription = null,
+                                tint = iconTint,
+                                size = 12.dp,
+                                themeOverride = theme
+                            )
+                            ThemedIcon(
+                                icon = IronPulseIcon.EXERCISES,
+                                contentDescription = null,
+                                tint = when {
+                                    isAeroNightPreview -> Color(0xFFF0F8FF).copy(alpha = 0.90f)
+                                    isAeroPreview -> Color(0xFF073257)
+                                    else -> Color.White.copy(alpha = 0.85f)
+                                },
+                                size = 12.dp,
+                                themeOverride = theme
+                            )
+                            ThemedIcon(
+                                icon = IronPulseIcon.TIMER,
+                                contentDescription = null,
+                                tint = iconTint,
+                                size = 12.dp,
+                                themeOverride = theme
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = lang.t(theme.titleId, theme.titleEn),
+                        fontFamily = fontPack.displayFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    IronPulseTonalSurface(
+                        shape = tokens.buttonShape,
+                        baseColor = readableAccent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f),
+                        border = BorderStroke(1.dp, readableAccent.copy(alpha = if (tokens.isLightTheme) 0.42f else 0.36f))
+                    ) {
+                        Text(
+                            text = fontPack.osBadgeLabel,
+                            fontFamily = fontPack.monoFont,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = readableAccent,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = fontPack.fontDisplayName,
+                    fontFamily = fontPack.bodyFont,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = readableAccent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = lang.t(theme.subtitleId, theme.subtitleEn),
+                    fontSize = 11.sp,
+                    lineHeight = 14.5.sp,
+                    color = tokens.palette.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (selected) {
+                ThemedIcon(
+                    icon = IronPulseIcon.CHECK_CIRCLE,
+                    contentDescription = lang.t("Dipilih", "Selected"),
+                    tint = readableAccent,
+                    size = 20.dp,
+                    themeOverride = theme
+                )
+            }
+        }
+    }
+}

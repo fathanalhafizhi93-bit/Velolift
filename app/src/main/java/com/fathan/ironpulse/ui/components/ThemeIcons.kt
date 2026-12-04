@@ -179,9 +179,9 @@ private fun resolveThemeIconStyle(
     )
     UiTheme.GTA_VI -> ThemeIconStyle(
         primary = tint,
-        secondary = Color(0xFF00E5FF),
-        fillWash = tint.copy(alpha = 0.18f),
-        highlight = Color(0xFFFFB84D).copy(alpha = 0.90f),
+        secondary = Color(0xFF86CBD6),
+        fillWash = tint.copy(alpha = 0.16f),
+        highlight = Color(0xFFE8B590).copy(alpha = 0.85f),
         strokeWidth = widthPx * 0.088f,
         cap = StrokeCap.Round,
         join = StrokeJoin.Round,
@@ -249,7 +249,7 @@ private fun DrawScope.drawThemeIconUnderlay(
             if (filledBadge) {
                 drawRoundRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(Color(0x55FF3B9A), Color(0x4400E5FF)),
+                        colors = listOf(Color(0x3DE58FA9), Color(0x3286CBD6)),
                         start = Offset.Zero,
                         end = Offset(w, h)
                     ),
@@ -259,7 +259,7 @@ private fun DrawScope.drawThemeIconUnderlay(
                 )
                 drawRoundRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(Color(0xCCFF3B9A), Color(0xCC00E5FF)),
+                        colors = listOf(Color(0x99E58FA9), Color(0x9986CBD6)),
                         start = Offset.Zero,
                         end = Offset(w, h)
                     ),
@@ -301,7 +301,7 @@ private fun DrawScope.drawThemeIconOverlay(
         }
         UiTheme.GTA_VI -> {
             drawCircle(
-                color = Color(0xFF00E5FF).copy(alpha = 0.90f),
+                color = Color(0xFF86CBD6).copy(alpha = 0.85f),
                 radius = w * 0.045f,
                 center = Offset(w * 0.84f, h * 0.16f)
             )

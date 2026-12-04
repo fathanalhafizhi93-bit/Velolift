@@ -64,15 +64,15 @@ object MaterialYouColorEngine {
     const val DEFAULT_ACCENT_COLOR = "#C8FF2E"
     const val AMOLED_STEALTH_CYAN_ACCENT = "#00E5FF"
     const val AERO_SKY_ACCENT = "#0099E5"
-    const val VICE_MAGENTA_ACCENT = "#FF3B9A"
-    const val VICE_CYAN_ACCENT = "#00E5FF"
-    const val VICE_GOLD_ACCENT = "#FFB84D"
+    const val VICE_MAGENTA_ACCENT = "#E58FA9"
+    const val VICE_CYAN_ACCENT = "#86CBD6"
+    const val VICE_GOLD_ACCENT = "#E8B590"
 
     fun defaultTintForTheme(theme: UiTheme): String = when (theme) {
         UiTheme.MATERIAL_YOU -> "#1C1B22"
         UiTheme.AMOLED_STEALTH -> "#070A0F"
         UiTheme.FRUTIGER_AERO -> "#DDF5FF"
-        UiTheme.GTA_VI -> "#140929"
+        UiTheme.GTA_VI -> "#16182A"
     }
 
     fun normalizeHexColor(hex: String?, fallback: String = DEFAULT_ACCENT_COLOR): String {
@@ -548,33 +548,33 @@ object MaterialYouColorEngine {
     }
 
     /**
-     * GTA VI Vice Neon ("Vice City Night Neon") palette:
-     * midnight tropical twilight purple-black, hot neon magenta primary, electric cyan secondary,
-     * sunset gold tertiary, and crisp moonlight typography contrast.
+     * GTA VI Vice Pastel ("Vice Dusk Soft Pastel") palette:
+     * muted twilight slate-plum canvas, dusty coral-rose primary, serene seafoam secondary,
+     * warm dusk peach tertiary, and cohesive low-glare neutral surfaces.
      */
     private fun buildGtaViViceNeonPalette(primaryHex: String): MaterialYouPalette {
-        val onPrimaryHex = "#18041A"
-        val primaryContainerHex = "#4B1248"
-        val onPrimaryContainerHex = "#FFD4EC"
-        val secondaryHex = "#00E5FF"
-        val onSecondaryHex = "#031B24"
-        val secondaryContainerHex = "#0E334D"
-        val onSecondaryContainerHex = "#C4F7FF"
-        val tertiaryHex = "#FFB84D"
-        val onTertiaryHex = "#241300"
-        val tertiaryContainerHex = "#422416"
-        val onTertiaryContainerHex = "#FFE3BA"
+        val onPrimaryHex = "#240E17"
+        val primaryContainerHex = "#3B2437"
+        val onPrimaryContainerHex = "#F9DDE6"
+        val secondaryHex = "#86CBD6"
+        val onSecondaryHex = "#0D2329"
+        val secondaryContainerHex = "#1D3741"
+        val onSecondaryContainerHex = "#DDF3F6"
+        val tertiaryHex = "#E8B590"
+        val onTertiaryHex = "#291A0D"
+        val tertiaryContainerHex = "#3D2B24"
+        val onTertiaryContainerHex = "#FAE5D5"
 
-        val surfaceHex = "#090416"
-        val surfaceContainerLowestHex = "#060210"
-        val surfaceContainerLowHex = "#100824"
-        val surfaceContainerHex = "#170C30"
-        val surfaceContainerHighHex = "#211240"
-        val surfaceContainerHighestHex = "#2C1852"
-        val onSurfaceHex = "#F8F3FF"
-        val onSurfaceVariantHex = "#C9B8E6"
-        val outlineHex = "#9B5DE5"
-        val outlineVariantHex = "#45236E"
+        val surfaceHex = "#101220"
+        val surfaceContainerLowestHex = "#0B0D18"
+        val surfaceContainerLowHex = "#16182A"
+        val surfaceContainerHex = "#1D1F34"
+        val surfaceContainerHighHex = "#252740"
+        val surfaceContainerHighestHex = "#2F304D"
+        val onSurfaceHex = "#F5F2FA"
+        val onSurfaceVariantHex = "#C4BEDA"
+        val outlineHex = "#7D749E"
+        val outlineVariantHex = "#3C3859"
 
         return MaterialYouPalette(
             seed = primaryHex,

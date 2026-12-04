@@ -1,0 +1,261 @@
+package com.fathan.ironpulse
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.test.core.app.ApplicationProvider
+import com.fathan.ironpulse.data.AppPreferences
+import com.fathan.ironpulse.data.PreferencesStore
+import com.fathan.ironpulse.data.VeloliftBackupCodec
+import com.fathan.ironpulse.data.VeloliftBackupPayload
+import com.fathan.ironpulse.model.AppIconStyle
+import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.DayKey
+import com.fathan.ironpulse.model.DayTimePhase
+import com.fathan.ironpulse.model.PerformancePreferences
+import com.fathan.ironpulse.model.ScheduleLibraryState
+import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.UserProfile
+import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
+import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
+import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
+import com.fathan.ironpulse.ui.screens.SettingsCategory
+import com.fathan.ironpulse.ui.screens.SettingsScreen
+import com.fathan.ironpulse.ui.theme.IronPulseTheme
+import com.fathan.ironpulse.ui.theme.LocalTabActive
+import com.fathan.ironpulse.ui.viewmodel.GymViewModel
+import com.fathan.ironpulse.util.LauncherIconManager
+import com.google.firebase.FirebaseApp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class SettingsRevampAndAppLogosTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun appIconStyle_fiveUnifiedAliasesRegisteredAndSwitchCleanly() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val pm = ctx.packageManager
+
+        assertEquals(5, AppIconStyle.entries.size)
+        assertEquals(5, AppIconStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(5, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
+
+        // Every launcher alias must resolve in the manifest
+        AppIconStyle.entries.forEach { style ->
+            val cn = ComponentName(ctx.packageName, style.aliasClassName)
+            val info = pm.getActivityInfo(cn, PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS)
+            assertEquals(style.aliasClassName, info.name)
+            if (style == AppIconStyle.STEALTH_OBSIDIAN) {
+                assertTrue("Default launcher alias should be enabled", info.enabled)
+            }
+        }
+
+        // Switching across all 5 styles enables only the target alias
+        AppIconStyle.entries.forEach { target ->
+            assertTrue(LauncherIconManager.applyLauncherIcon(ctx, target))
+            assertEquals(target, LauncherIconManager.resolveEnabledStyle(ctx))
+            AppIconStyle.entries.forEach { candidate ->
+                val state = pm.getComponentEnabledSetting(ComponentName(ctx.packageName, candidate.aliasClassName))
+                if (candidate == target) {
+                    assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state)
+                } else {
+                    assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun preferencesAndBackupCodec_roundTripAppIconStyle() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val prefsStore = PreferencesStore(ctx)
+        prefsStore.setAppIconStyle(AppIconStyle.VICE_PASTEL)
+        assertEquals(AppIconStyle.VICE_PASTEL, prefsStore.state.value.appIconStyle)
+
+        val reloadedStore = PreferencesStore(ctx)
+        assertEquals(AppIconStyle.VICE_PASTEL, reloadedStore.state.value.appIconStyle)
+
+        val payload = VeloliftBackupPayload(
+            exportedAtMs = 1_700_000_000_000L,
+            profile = UserProfile(userId = "u_icon_test", email = "raka@velolift.app", displayName = "Raka"),
+            preferences = AppPreferences(
+                uiTheme = UiTheme.GTA_VI,
+                appIconStyle = AppIconStyle.VICE_PASTEL
+            ),
+            schedules = emptyMap(),
+            workoutHistory = emptyList()
+        )
+        val encoded = VeloliftBackupCodec.encodeBackup(payload)
+        assertTrue(encoded.contains("\"appIconStyle\"") && encoded.contains("\"vice-pastel\""))
+        val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_icon_test")
+        assertEquals(UiTheme.GTA_VI, decoded.preferences?.uiTheme)
+        assertEquals(AppIconStyle.VICE_PASTEL, decoded.preferences?.appIconStyle)
+    }
+
+    @Test
+    fun unifiedLogoAndVicePastelEmblems_renderAcrossAllStylesAndThemes() {
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GTA_VI,
+                    appIconStyle = AppIconStyle.VICE_PASTEL,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.NIGHT
+            ) {
+                AmbientPhaseBackdrop()
+                Column {
+                    AppIconStyle.entries.forEach { style ->
+                        UnifiedAppLogoCanvas(style = style, size = 40.dp)
+                        ThemeBrandEmblem(
+                            theme = UiTheme.GTA_VI,
+                            size = 28.dp,
+                            iconStyleOverride = style
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("os_backdrop_gta-vi").assertIsDisplayed()
+        AppIconStyle.entries.forEach { style ->
+            composeRule.onNodeWithTag("unified_app_logo_${style.wireValue}").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun settingsHub_quickControlsAndThemeLogoPickerWorkEndToEnd() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+
+            composeRule.setContent {
+                val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        performance = uiState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = uiState.timePhase
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        SettingsScreen(
+                            state = uiState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBack = {},
+                            onRequestNotificationPermission = {},
+                            onOpenExactAlarmSettings = {},
+                            onPickCustomRingtone = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.runOnUiThread {
+                viewModel.chooseLocalStorageMode()
+                viewModel.setLang(AppLanguage.ID)
+                viewModel.setClockFormat(ClockFormat.H24)
+                viewModel.setUiTheme(UiTheme.AMOLED_STEALTH)
+                viewModel.setAppIconStyle(AppIconStyle.STEALTH_OBSIDIAN)
+            }
+            composeRule.waitForIdle()
+
+            // Verify Hub sections + quick controls strip
+            composeRule.onNodeWithTag("settings_overview_hero").assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("settings_quick_controls_card"))
+            composeRule.onNodeWithTag("settings_quick_controls_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_quick_theme_${UiTheme.GTA_VI.wireValue}").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(UiTheme.GTA_VI, viewModel.uiState.value.appPrefs.uiTheme)
+
+            composeRule.onNodeWithTag("settings_quick_icon_${AppIconStyle.VICE_PASTEL.wireValue}").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(AppIconStyle.VICE_PASTEL, viewModel.uiState.value.appPrefs.appIconStyle)
+            assertEquals(AppIconStyle.VICE_PASTEL, LauncherIconManager.resolveEnabledStyle(ctx))
+
+            composeRule.onNodeWithTag("settings_quick_lang_toggle").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(AppLanguage.EN, viewModel.uiState.value.appPrefs.lang)
+
+            composeRule.onNodeWithTag("settings_quick_clock_toggle").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(ClockFormat.H12, viewModel.uiState.value.appPrefs.clockFormat)
+
+            composeRule.onNodeWithTag("settings_quick_perf_cycle").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            // Open Theme sub-menu and verify 5-logo AppIconPickerCard + Vice Pastel Palette Locked banner
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
+            composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("app_icon_picker_card"))
+            composeRule.onNodeWithTag("app_icon_picker_card").assertIsDisplayed()
+
+            AppIconStyle.entries.forEach { style ->
+                composeRule.onNodeWithTag("app_icon_card_${style.wireValue}")
+                    .performScrollTo()
+                    .assertIsDisplayed()
+            }
+
+            composeRule.onNodeWithTag("app_icon_card_${AppIconStyle.AERO_GLASS.wireValue}")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(AppIconStyle.AERO_GLASS, viewModel.uiState.value.appPrefs.appIconStyle)
+            assertEquals(AppIconStyle.AERO_GLASS, LauncherIconManager.resolveEnabledStyle(ctx))
+
+            // Verify reworked Vice Pastel locked banner wording
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("accent_locked_banner"))
+            composeRule.onNodeWithText("Vice Pastel Palette Locked")
+                .performScrollTo()
+                .assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
+}

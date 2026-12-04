@@ -1,5 +1,6 @@
 package com.fathan.ironpulse.data
 
+import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.AthleteGender
 import com.fathan.ironpulse.model.BodyTrainingProfile
@@ -584,6 +585,7 @@ object VeloliftBackupCodec {
         put("clockFormat", p.clockFormat.wireValue)
         put("todayThemeMode", p.todayThemeMode.wireValue)
         put("uiTheme", p.uiTheme.wireValue)
+        put("appIconStyle", p.appIconStyle.wireValue)
         put("themeAnimationStyle", p.themeAnimationStyle.wireValue)
         put("accentColorHex", p.accentColorHex)
         put("hasExplicitAccent", p.hasExplicitAccent)
@@ -617,6 +619,9 @@ object VeloliftBackupCodec {
             clockFormat = ClockFormat.fromWire(o.optString("clockFormat", "24h")),
             todayThemeMode = DayTimeMode.fromWire(o.optString("todayThemeMode", "auto")),
             uiTheme = UiTheme.fromWire(o.optString("uiTheme", UiTheme.AMOLED_STEALTH.wireValue)),
+            appIconStyle = AppIconStyle.fromWire(
+                o.optString("appIconStyle", AppIconStyle.STEALTH_OBSIDIAN.wireValue)
+            ),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(o.optString("themeAnimationStyle", ThemeAnimationStyle.SILK_GLIDE.wireValue)),
             accentColorHex = accentHex,
             materialTintColorHex = rawTint,
