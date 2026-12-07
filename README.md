@@ -18,14 +18,14 @@
 
 ---
 
-**Velolift** is a native Kotlin and Jetpack Compose gym companion engineered for lifters who want crisp athletic telemetry without cloud bloat. It combines a phase-aware **Today** dashboard, exact workout alarms, a dual **Gym Focus HUD / Standard Cockpit**, deep **Personal Record & Muscle Heatmap Analytics**, an intelligent **100% on-device Pulse mascot brain (`PulseMindEngine`)**, **anti-cheat 3D monthly consistency medals**, a **327-exercise bilingual anatomy library**, and **local-first storage with optional Firebase Cloud Firestore sync**.
+**Velolift** is a native Kotlin and Jetpack Compose gym companion engineered for lifters who want crisp athletic telemetry without cloud bloat. It combines a phase-aware **Today** dashboard, exact workout alarms, a focused **Gym Focus HUD** with celebration feedback and a **Barbell Plate & 1RM Calculator**, dedicated **History & Stats** analytics (**PR Hall of Fame**, **Muscle Heatmap**, **Body & Weight Tracker**, and on-device **Pulse AI Coach** summary), an intelligent **100% on-device Pulse mascot brain (`PulseMindEngine`)**, **anti-cheat 3D monthly consistency medals**, a **327-exercise bilingual anatomy library**, **4 visual themes & 5 dynamic launcher icons**, and **local-first storage with JSON backup/merge and optional Firebase Cloud Firestore sync**.
 
 ---
 
 ## Table of Contents
 
 - [Core Features](#core-features)
-- [3 OS Themes, Typography & Motion Presets](#3-os-themes-typography--motion-presets)
+- [4 Themes, 5 Dynamic Launcher Icons & Typography](#4-themes-5-dynamic-launcher-icons--typography)
 - [System Architecture & Data Flow](#system-architecture--data-flow)
 - [Tech Stack & Dependencies](#tech-stack--dependencies)
 - [Android Permissions & Zero-Trust Cloud Security](#android-permissions--zero-trust-cloud-security)
@@ -37,27 +37,31 @@
 
 ### 1. Phase-Aware Today Dashboard & Exact Workout Alarms
 - **Time-of-Day Phase Engine:** Automatically shifts ambient backdrop gradients, status pills, and Pulse's posture across **Morning**, **Afternoon**, and **Night** phases.
-- **Crisp Telemetry Hero Card:** Surfaces your next scheduled workout alarm, live completed-set counts, lifted tonnage (or timed duration), and completion percentage in high-contrast tabular numerals.
+- **Crisp Telemetry Hero Card:** Surfaces your next scheduled workout alarm, live completed-set counts, lifted tonnage (or timed duration), and completion percentage in animated tabular numerals (`AnimatedMetricText`).
 - **Exact Alarm Scheduling (`AlarmManager`):** Schedules precise `SCHEDULE_EXACT_ALARM` wakeups paired with a lock-screen capable `AlarmRingActivity`, boot/timezone rescheduling (`BootCompletedReceiver`), configurable snooze intervals, **5 native PCM synthesized ringtones** (`NativeAudioEngine`), and custom audio file selection.
 
-### 2. Dual Workout Experience & Foreground Rest Service
-- **Gym Focus HUD (`GymFocusHudStage`):** High-legibility gym-floor mode built for mid-set glances with oversized weight/rep controls, steppers, previous/next movement switching, live session stopwatch, and haptic feedback (`HapticFeedbackHelper`).
-- **Standard Workout Cockpit (`WorkoutScreen`):** Structured set-by-set checklist supporting weighted reps, bodyweight reps, countdown timers, count-up stopwatches, and session exercise switching.
-- **Background Rest Timer (`RestTimerService`):** Runs a `specialUse` foreground service notification between sets with configurable auto-start presets (`30s`–`180s`) and dedicated rest chimes.
+### 2. Focused Gym HUD, Barbell Plate Calculator & Celebrations
+- **Gym Focus HUD (`GymFocusHudStage` & `WorkoutScreen`):** Spacious, high-legibility gym-floor cockpit supporting weighted reps, bodyweight reps, countdown timers, count-up stopwatches, set-selector pills, giant steppers with direct input, live session progress ring, and tactile haptics (`HapticFeedbackHelper`).
+- **Celebration Overlays (`WorkoutCelebrationOverlay`):** Animated set-completion, new PR, and full-session completion bursts with spring-physics badges and confetti/particle accents.
+- **Barbell Plate Loader & Blended 1RM Estimator (`BarbellPlateCalculator`):** Visual per-side plate breakdown (supports `20/15/10 kg` bars and `25` down to `1.25 kg` plates) paired with blended Epley/Brzycki 1RM estimates, training percentage zones, and one-tap set application.
+- **On-Device Load Progression Advice (`PulseLoadSuggestionPill`):** Context-aware weight/rep progression and deload suggestions directly inside the active set card based on recent session history.
+- **Background Rest Timer (`RestTimerService`):** Runs a `specialUse` foreground service notification between sets with configurable quick presets (`45s`–`120s` + movement default), circular HUD countdown ring, and dedicated rest chimes.
 
-### 3. Personal Records, Strength Charts & Muscle Analytics (`WorkoutAnalyticsEvaluator`)
-Available directly inside the **History** tab via a 3-mode segmented switcher (`Calendar` · `Charts & PR` · `Muscle Stats`) with `7D`, `30D`, `90D`, and `ALL` time windows:
+### 3. Dedicated Stats, Strength Charts, Muscle Heatmap & Body Tracker
+Available inside the **Stats** tab (`Charts & PR` · `Muscle` · `Body`) with `7D`, `30D`, `90D`, and `ALL` time windows, alongside the **History** tab calendar and monthly medal showcase:
+- **Pulse AI Coach Summary (`PulseCoachEngine`):** Concise on-device coaching overview displaying your `0–100` momentum score, primary training headline/insight, 30-day sessions, Push/Pull ratio, 1RM-to-bodyweight ratio, and plateau alerts.
 - **Training Volume Trend:** Interactive Canvas bar chart with dashed average-session reference line, period-over-period delta badge, and tap-to-inspect session tonnage breakdown.
 - **Per-Exercise Strength Progression:** Select any logged movement to plot **Epley Estimated 1RM** (`weight × (1 + reps / 30)`), **Peak Load**, bodyweight reps, or timed duration over time, complete with interactive point scrubbing and recent session logs.
-- **Searchable PR Hall of Fame:** Aggregates all-time Peak Load, Est. 1RM, Best Session Volume, Best Reps, and Best Duration per exercise with muscle-group filter chips and `New PR!` indicators for breakthroughs within the last 7 days.
+- **Searchable PR Hall of Fame:** Aggregates all-time Peak Load, Est. 1RM, Best Session Volume, Best Reps, and Best Duration per exercise with muscle-group filter chips and `New` indicators for breakthroughs within the last 7 days.
 - **Dual Muscle Activity Heatmap & Balance Alerts:** Interactive front/back anatomical heatmap (`MuscleHeatmapDualDiagram`) paired with **Push vs. Pull** and **Upper vs. Lower** balance bars plus undertrained-muscle callouts.
+- **Body & Weight Tracker (`BodyMetricsEvaluator`):** Log Weight, Waist, Chest, Arm, Thigh, and Body Fat % with EMA trendlines, period delta, and automatic BMI classification.
 
 ### 4. Pulse Mascot Companion: On-Device `PulseMindEngine` & 2.5D Orb
 - **100% Local Reasoning Engine (`PulseMindEngine`):** Runs deterministically on-device with zero cloud LLM latency or API keys.
-- **Persistent Relationship Progression (`BondStage`):** Pulse does not act overly familiar on day one—interactions, clean workout set completions, and PRs gradually build a persisted bond score through **`STRANGER` → `ACQUAINTANCE` → `PARTNER` → `BONDED`**, unlocking warmer dialogue and deeper trust.
+- **Persistent Relationship Progression (`BondStage`):** Interactions, clean workout set completions, and PRs gradually build a persisted bond score through **`STRANGER` → `ACQUAINTANCE` → `PARTNER` → `BONDED`**, unlocking warmer dialogue and deeper trust.
 - **Graded Annoyance & Sulking Cooldowns:** Rapidly poking the orb escalates Pulse's mood from calm through **`ANNOYED` → `GRUMPY` → `SULKING`** with a 6-second cooldown (`SULKING_DURATION_MS`) before settling back down, or immediately softening when you log real workout sets.
-- **Live Context & Sub-View Awareness:** Tracks the active tab (`Today`, `Workout`, `Schedule`, `History`, `Exercises`, `Settings`), History sub-views (`Calendar`, `Charts & PR`, `Muscle Stats`), dominant/undertrained muscle groups, and newly broken PRs (`NewPrAchievement`) to surface timely insights.
-- **19 Facial Expressions & 2.5D Orb Physics:** Includes `GUARDED`, `ANNOYED`, `GRUMPY`, `SULKING`, and `IMPRESSED` alongside breathing, blinking, spring-drag physics, per-letter speech fade-in (`MascotComponents`), **Partner** vs. **Coach** bilingual (`ID`/`EN`) dialogue banks, optional offline `TextToSpeech` (`MascotTtsSpeaker`), and an interactive spotlight tutorial.
+- **Live Context & Sub-View Awareness:** Tracks the active tab (`Today`, `Workout`, `Schedule`, `History`, `Stats`, `Exercises`, `Settings`), sub-views (`Calendar`, `Charts & PR`, `Muscle`, `Body`), dominant/undertrained muscle groups, and newly broken PRs (`NewPrAchievement`) to surface timely insights.
+- **19 Facial Expressions & 2.5D Orb Physics:** Includes `GUARDED`, `ANNOYED`, `GRUMPY`, `SULKING`, and `IMPRESSED` alongside breathing, blinking, spring-drag physics, per-letter speech fade-in (`MascotComponents`), **Partner** vs. **Coach** bilingual (`ID`/`EN`) dialogue banks, optional offline `TextToSpeech` (`MascotTtsSpeaker`), and an interactive spotlight + body onboarding wizard (`TutorialBodyWizard`).
 
 ### 5. Anti-Cheat All-3D Monthly Consistency Medals
 - **Integrity-Verified Training Days (`WorkoutIntegrityEvaluator`):** Audits sessions so only real workouts count toward monthly medals (**≥ 2 distinct exercises**, **≥ 6 paced sets**, and **≥ 15 active minutes**, excluding rapid `< 20s` set spam beyond the bypass threshold):
@@ -68,27 +72,31 @@ Available directly inside the **History** tab via a 3-mode segmented switcher (`
 - **Unlock Celebration & Parabolic Flight:** Reaching a medal tier launches a 5-second showcase (`MedalUnlockCelebrationOverlay`), then flies along a curved 3D arc (`FlyingMedalOverlay`) into the History medal slot, where `Interactive3DMedalEmblem` supports touch-drag orbit and 360° tap spins.
 
 ### 6. 7-Day Split Planner & 327-Exercise Bilingual Anatomy Library
-- **Flexible Weekly Scheduler (`ScheduleScreen`):** Configure Monday–Sunday focus titles, gym vs. rest days, per-day alarm times, ringtone overrides, and swap full weekly program templates (`ScheduleProgramSwitcher`, `ProgramTemplatePresets`).
+- **Flexible Weekly Scheduler (`ScheduleScreen`):** Configure Monday–Sunday focus titles, gym vs. rest days, per-day alarm times, ringtone overrides, swap full weekly program templates (`ScheduleProgramSwitcher`, `ProgramTemplatePresets`), or auto-generate a personalized split via `WorkoutRecommendationCalculator`.
 - **327 Built-In Movements (`GymPresets` + `ExerciseLibraryExtended`):** Instant bilingual (`ID`/`EN`) search and muscle/equipment filtering across 167 core movements and 160 extended movements, complete with front/back muscle anatomy thumbnails and form notes.
 
-### 7. Dual Storage, Instant Bilingual UI & Low-End Performance Mode
+### 7. Dual Storage, JSON Backup/Merge, Bilingual UI & Streamlined Settings
 - **Private Local Mode or Cloud Sync (`StorageMode`):** Run completely offline on-device via `LocalGymCacheStore` (`StorageMode.LOCAL`), or link Google Sign-In (`CredentialManager` + Firebase Auth) anytime for real-time `FirestoreGymRepository` sync with automatic offline write queuing.
-- **Full `ID` / `EN` Switching & `PerformancePreferences`:** Instant Indonesian and English switching across every screen and dialogue, plus **Balanced**, **Battery Saver**, and **Ultra Light** toggles (`noAnimations`, `noAmbientGlow`, `staticMascot`) for budget devices.
+- **Full JSON Backup & Smart Merge (`VeloliftBackupCodec`):** Export all workout logs, schedules, saved custom programs, preferences, body profile, and body metrics to a portable JSON backup and import with preview + non-destructive merge.
+- **Streamlined Settings Hub (`SettingsScreen`):** Clean Overview Hero and 3 structured groups (**Account & Look**, **Training & Experience**, **System & Info**) covering Profile, Themes & App Icons, Mascot/Performance Configuration, Alarms, Language (`ID`/`EN`), Clock Format (`24H`/`12H`), Backup/Restore, and About.
+- **Low-End Performance Presets (`PerformancePreferences`):** Choose **Balanced**, **Battery Saver**, or **Ultra Light** (`noAnimations`, `noAmbientGlow`, `staticMascot`) for smooth frame pacing on budget devices.
 
 ---
 
-## 3 OS Themes, Typography & Motion Presets
+## 4 Themes, 5 Dynamic Launcher Icons & Typography
 
 Every chrome bar, card container, vector icon pack (`ThemeIcons.kt`), wordmark (`ThemeLogos.kt`), and Pulse palette adapts dynamically to the selected `UiTheme`:
 
-| Theme (`UiTheme`) | Aesthetic & Palette Signature | Bundled Typography Pack (`ThemeTypography.kt`) |
-| :--- | :--- | :--- |
-| **AMOLED Stealth** | Pure `#000000` OLED canvas with razor-thin precision reticles & customizable neon cyan/custom accent | **Display:** Space Grotesk · **Body:** Plus Jakarta Sans · **Telemetry:** JetBrains Mono |
-| **Material You (M3)** | Adaptive crisp tonal surfaces, rounded pill geometry, custom accent & optional surface tint pairing | **Display / Body:** Plus Jakarta Sans · **Telemetry:** JetBrains Mono |
-| **Frutiger Aero (Y2K)** | Glossy sky-aqua Day and Twilight Night glass panels with luminous specular bevels | **Display / Body:** Nunito · **Telemetry:** JetBrains Mono |
+| Theme (`UiTheme`) | Tier | Aesthetic & Palette Signature | Bundled Typography Pack (`ThemeTypography.kt`) |
+| :--- | :--- | :--- | :--- |
+| **Obsidian OLED** | Standard | Pure `#000000` OLED canvas with micro-dot stealth matrix, sharp reticles & customizable neon/custom accent | **Display:** Sora · **Body:** Space Grotesk · **Telemetry:** JetBrains Mono |
+| **Tonal Velvet** | Standard | Adaptive soft tonal surfaces, rounded pill geometry, custom accent & optional surface tint pairing | **Display / Body:** Plus Jakarta Sans · **Telemetry:** JetBrains Mono |
+| **Sky Glass** | Exclusive | Glossy translucent glass panels across bright sky-aqua Day and soft twilight Night phases with specular bevels | **Display / Body:** Nunito Sans · **Telemetry:** JetBrains Mono |
+| **Dusk Pastel** | Exclusive | Soft coral and seafoam dusk pastel gradient with calm horizon palm silhouettes | **Display:** Oswald · **Body:** Outfit · **Telemetry:** JetBrains Mono |
 
+- **5 Synchronized App Icon Styles (`AppIconStyle` & `LauncherIconManager`):** Switch between **Obsidian OLED**, **Tonal Velvet**, **Sky Glass**, **Dusk Pastel**, and **Classic Volt** to update both the Android home-screen launcher alias and in-app brand emblems (`UnifiedAppLogoCanvas`).
 - **Motion Presets (`ThemeAnimationStyle`):** **`Silk Glide`** (balanced horizontal transitions with low overdraw) and **`Elastic Pop`** (vertical spring-damped motion).
-- **Accent Customization:** Choose curated color pairs or pick custom accent/tint hexes in `VisualColorPickerDialog`.
+- **Accent Customization:** Choose curated color pairs (`ColorPairTemplatesCard`) or pick custom accent/tint hexes in `VisualColorPickerDialog` on **Obsidian OLED** and **Tonal Velvet** (`Sky Glass` and `Dusk Pastel` preserve their signature locked palettes).
 
 ---
 
@@ -100,15 +108,17 @@ Velolift is driven by a single source of truth `StateFlow<IronPulseUiState>` ins
 ```text
 +-----------------------------------------------------------------------------+
 |                         Jetpack Compose UI Layer                            |
-|   Today · GymFocusHUD · Workout · Schedule · History (Calendar/PR/Muscle)   |
-|   Exercises (327 Library) · Settings (6 Categories) · 3D Medals · Pulse Orb |
+|   Today · Workout (GymFocusHUD + Plate/1RM Sheet) · Schedule · History      |
+|   Stats (Pulse Coach / Charts & PR / Muscle / Body) · Exercises (327 Lib)   |
+|   Settings (6 Focused Sub-Screens) · 3D Medals · Pulse Orb                  |
 +--------------------------------------+--------------------------------------+
                                        | collects StateFlow & dispatches intents
                                        v
 +-----------------------------------------------------------------------------+
 |                        ViewModel Layer (GymViewModel)                       |
-|   Auth & StorageMode Gate · Theme/Font Tokens · WorkoutIntegrityEvaluator   |
-|   WorkoutAnalyticsEvaluator · PulseMindEngine · Alarm & Rest Timer Control  |
+|   Auth & StorageMode Gate · Theme/Font/Icon Tokens · WorkoutIntegrityEval   |
+|   WorkoutAnalyticsEvaluator · PulseCoachEngine · PulseMindEngine            |
+|   BodyMetricsEvaluator · VeloliftBackupCodec · Alarm & Rest Timer Control   |
 +-------------------+-------------------------------------+-------------------+
                     |                                     |
                     v                                     v
@@ -117,13 +127,13 @@ Velolift is driven by a single source of truth `StateFlow<IronPulseUiState>` ins
 |  LocalGymCacheStore (offline cache +  | |  Jetpack CredentialManager        |
 |   pending sync queue replay)          | |  (GetSignInWithGoogleOption)      |
 |  PreferencesStore (prefs & Pulse bio) | |  -> Firebase Auth                 |
-|  ScheduleProfileStore                 | |  -> FirestoreGymRepository        |
+|  ScheduleProfileStore · IconAliases   | |  -> FirestoreGymRepository        |
 |  AlarmScheduler · RestTimerService    | |  -> Zero-Trust firestore.rules    |
 |  NativeAudioEngine · MascotTtsSpeaker | |                                   |
 +---------------------------------------+ +-----------------------------------+
 ```
 
-### Live Analytics & On-Device Pulse Feedback Loop
+### Live Analytics, Coaching & On-Device Pulse Feedback Loop
 
 ```text
   [Workout Set Completed] ──> WorkoutIntegrityEvaluator (anti-cheat >=20s pacing)
@@ -131,12 +141,12 @@ Velolift is driven by a single source of truth `StateFlow<IronPulseUiState>` ins
            │                          ├─> MonthlyMedalEvaluator ──> 3D Medal Unlock Flight
            │                          │
            ▼                          ▼
-  WorkoutAnalyticsEvaluator    PulseMindEngine (100% On-Device)
+  Analytics & Coach Engines    PulseMindEngine (100% On-Device)
    ├─ Volume Trend & Delta      ├─ Updates PulseBioState (BondStage / Annoyance / Sulking)
    ├─ Est. 1RM & Peak Load      ├─ Inspects Active Tab + Sub-View + NewPrAchievement
-   ├─ PR Hall of Fame           └─ Emits Bilingual Dialogue + 19 Facial Expressions
-   └─ Front/Back Muscle Heat         │
-                                     ▼
+   ├─ PR Hall & Muscle Heat     └─ Emits Bilingual Dialogue + 19 Facial Expressions
+   ├─ Body EMA & BMI Trend            │
+   └─ PulseCoachEngine Summary        ▼
                           [Mascot Speech & MascotTtsSpeaker]
 ```
 
