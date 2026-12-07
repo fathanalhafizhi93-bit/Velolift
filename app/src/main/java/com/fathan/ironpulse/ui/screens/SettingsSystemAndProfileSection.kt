@@ -457,7 +457,9 @@ internal fun SystemLocalizationAndClockCard(
                         isAccent = active,
                         pressedScale = 0.95f,
                         border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("settings_lang_${option.name.lowercase()}")
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -518,7 +520,9 @@ internal fun SystemLocalizationAndClockCard(
                         isAccent = active,
                         pressedScale = 0.95f,
                         border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("settings_clock_${fmt.name.lowercase()}")
                     ) {
                         Text(
                             text = label,

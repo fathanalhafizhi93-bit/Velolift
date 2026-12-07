@@ -81,28 +81,28 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         bodyFont = PlusJakartaSansFamily,
         monoFont = JetBrainsMonoFamily,
         fontDisplayName = "Plus Jakarta Sans",
-        osBadgeLabel = "M3 OS"
+        osBadgeLabel = "TONAL"
     )
     UiTheme.AMOLED_STEALTH -> ThemeFontPack(
         displayFont = SoraFamily,
         bodyFont = SpaceGroteskFamily,
         monoFont = JetBrainsMonoFamily,
         fontDisplayName = "Sora + Space Grotesk",
-        osBadgeLabel = "HUD"
+        osBadgeLabel = "OLED"
     )
     UiTheme.FRUTIGER_AERO -> ThemeFontPack(
         displayFont = NunitoFamily,
         bodyFont = NunitoFamily,
         monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "Nunito Aero",
-        osBadgeLabel = "AERO"
+        fontDisplayName = "Nunito Sans",
+        osBadgeLabel = "GLASS"
     )
     UiTheme.GTA_VI -> ThemeFontPack(
         displayFont = OswaldFamily,
         bodyFont = OutfitFamily,
         monoFont = JetBrainsMonoFamily,
         fontDisplayName = "Oswald + Outfit",
-        osBadgeLabel = "VICE"
+        osBadgeLabel = "DUSK"
     )
 }
 

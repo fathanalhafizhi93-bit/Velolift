@@ -77,8 +77,6 @@ import com.fathan.ironpulse.model.ExerciseProgressPoint
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MuscleGroup
-import com.fathan.ironpulse.model.PulseCoachAnswer
-import com.fathan.ironpulse.model.PulseCoachQuickPrompt
 import com.fathan.ironpulse.model.PulseCoachReport
 import com.fathan.ironpulse.model.VolumeTrendPoint
 import com.fathan.ironpulse.model.VolumeTrendSummary
@@ -177,8 +175,7 @@ fun ChartsAndPrContent(
     lang: AppLanguage,
     tabActive: Boolean,
     noAnim: Boolean,
-    pulseCoachReport: PulseCoachReport? = null,
-    onAskPulseCoach: ((PulseCoachQuickPrompt) -> PulseCoachAnswer)? = null
+    pulseCoachReport: PulseCoachReport? = null
 ) {
     val volumeSummary = remember(mergedLogs, period, todayDateKey) {
         WorkoutAnalyticsEvaluator.buildVolumeTrend(mergedLogs, period, todayDateKey)
@@ -189,16 +186,16 @@ fun ChartsAndPrContent(
     val personalRecords = remember(mergedLogs, todayDateKey) {
         WorkoutAnalyticsEvaluator.computePersonalRecords(mergedLogs, todayDateKey)
     }
+    val hasCoach = pulseCoachReport != null
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        if (pulseCoachReport != null && onAskPulseCoach != null) {
+        if (pulseCoachReport != null) {
             PulseCoachCard(
                 report = pulseCoachReport,
                 lang = lang,
-                onAskPrompt = onAskPulseCoach,
                 modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
             )
         }
@@ -208,13 +205,13 @@ fun ChartsAndPrContent(
             period = period,
             tabActive = tabActive,
             lang = lang,
-            modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+            modifier = Modifier.staggeredCardEntrance(if (hasCoach) 3 else 2, active = tabActive, disabledByPerf = noAnim)
         )
 
         PersonalRecordsCard(
             records = personalRecords,
             lang = lang,
-            modifier = Modifier.staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+            modifier = Modifier.staggeredCardEntrance(if (hasCoach) 4 else 3, active = tabActive, disabledByPerf = noAnim)
         )
 
         ExerciseProgressCard(
@@ -224,7 +221,7 @@ fun ChartsAndPrContent(
             todayDateKey = todayDateKey,
             tabActive = tabActive,
             lang = lang,
-            modifier = Modifier.staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+            modifier = Modifier.staggeredCardEntrance(if (hasCoach) 5 else 4, active = tabActive, disabledByPerf = noAnim)
         )
     }
 }
@@ -620,9 +617,9 @@ private fun PersonalRecordsCard(
                 ambientGlowColor = if (!noGlow && hasRecentPr) tokens.accentColor else null
             )
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
-            .padding(vertical = 16.dp)
+            .padding(vertical = 18.dp)
             .testTag("pr_hall_of_fame_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier
@@ -1023,9 +1020,9 @@ private fun ExerciseProgressCard(
                 ambientGlowColor = if (!noGlow && chartExpanded) tokens.infoColor else null
             )
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
-            .padding(vertical = 16.dp)
+            .padding(vertical = 18.dp)
             .testTag("exercise_progress_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier

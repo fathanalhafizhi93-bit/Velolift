@@ -41,6 +41,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -193,7 +194,7 @@ fun GymFocusHudStage(
         modifier = modifier
             .fillMaxWidth()
             .testTag("gym_focus_hud_stage"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. CLEAN EXERCISE HEADER CARD (Prev/Next + Big Title + Merged Summary & Form Drawer)
         Column(
@@ -205,7 +206,7 @@ fun GymFocusHudStage(
                     ambientGlowColor = if (allDone) doneGreen else tokens.accentColor
                 )
                 .then(if (noAnim) Modifier else Modifier.animateContentSize(IronPulseMotion.FluidCardSpring))
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("hud_exercise_header_card"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -543,9 +544,9 @@ fun GymFocusHudStage(
                     elevated = true,
                     ambientGlowColor = if (activeSet.completed) doneGreen else tokens.accentColor
                 )
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("hud_active_set_card"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -772,6 +773,10 @@ fun GymFocusHudStage(
                 )
             }
 
+            if ((usesWeight && onOpenPlateCalculator != null) || (usesWeight && coachSuggestion != null && onApplyCoachSuggestion != null)) {
+                HorizontalDivider(color = tokens.dividerColor.copy(alpha = 0.7f))
+            }
+
             HudCompleteSetButton(
                 setNumber = activeSet.setNumber,
                 completed = activeSet.completed,
@@ -840,10 +845,10 @@ private fun HudRestTimerRingCard(
                     elevated = restRunning,
                     ambientGlowColor = ringColor
                 )
-                .padding(16.dp)
+                .padding(18.dp)
                 .testTag("hud_rest_ring_card"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1066,9 +1071,9 @@ private fun HudRestTimerRingCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .ironGlassSurface(tokens)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .testTag("hud_rest_idle_strip"),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1172,10 +1177,10 @@ private fun HudGiantStepper(
                 color = tokens.subtleBorderColor.copy(alpha = 0.68f),
                 shape = RoundedCornerShape(16.dp)
             )
-            .padding(12.dp)
+            .padding(14.dp)
             .testTag(cardTag),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
             text = label,
@@ -1584,7 +1589,7 @@ private fun HudCompleteSetButton(
         border = null,
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(56.dp)
             .testTag("hud_complete_set_button")
     ) {
         Row(

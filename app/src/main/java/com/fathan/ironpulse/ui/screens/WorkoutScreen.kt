@@ -156,7 +156,7 @@ fun WorkoutScreen(
                 top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 640.dp)

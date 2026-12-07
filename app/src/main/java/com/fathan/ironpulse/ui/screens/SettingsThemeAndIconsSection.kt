@@ -426,8 +426,8 @@ fun ColorPairTemplatesCard(
         if (tokens.accentLocked) {
             Text(
                 text = lang.t(
-                    "Ketuk template mana saja untuk langsung beralih ke Material You & menerapkan warnanya.",
-                    "Tap any template to switch to Material You and apply its colors immediately."
+                    "Ketuk template mana saja untuk langsung beralih ke Tonal Velvet & menerapkan warnanya.",
+                    "Tap any template to switch to Tonal Velvet and apply its colors immediately."
                 ),
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
@@ -679,19 +679,19 @@ fun AccentAndTintSettingsCard(
                 )
             }
             val lockedTitle = if (isGtaVi) {
-                lang.t("Vice Pastel Terkunci", "Vice Pastel Palette Locked")
+                lang.t("Palet Dusk Pastel Terkunci", "Dusk Pastel Palette Locked")
             } else {
-                lang.t("Biru Aero Terkunci", "Aero Sky Blue Locked")
+                lang.t("Palet Sky Glass Terkunci", "Sky Glass Palette Locked")
             }
             val lockedDesc = if (isGtaVi) {
                 lang.t(
-                    "Tema GTA VI · Vice Pastel mengunci palet dusty coral-rose, seafoam mist, dan dusk peach agar atmosfer senja Vice City tetap tenang dan menyatu. Warna kustommu tetap tersimpan untuk tema lain.",
-                    "GTA VI · Vice Pastel locks its cohesive coral-rose, seafoam mist, and dusk peach palette so the soft twilight look stays harmonious. Your custom colors remain saved for other themes."
+                    "Tema Dusk Pastel mengunci palet dusty coral-rose, seafoam mist, dan dusk peach agar atmosfer senja tetap tenang dan menyatu. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "Dusk Pastel locks its cohesive coral-rose, seafoam mist, and dusk peach palette so the soft twilight look stays harmonious. Your custom colors remain saved for other themes."
                 )
             } else {
                 lang.t(
-                    "Tema Frutiger Aero mengunci warna aksen biru langit khas Y2K agar nuansa kaca glossy tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
-                    "Frutiger Aero locks its signature Y2K sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
+                    "Tema Sky Glass mengunci warna aksen biru langit agar nuansa kaca bening tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
+                    "Sky Glass locks its signature sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
                 )
             }
             IronPulseTonalSurface(
@@ -763,15 +763,15 @@ fun AccentAndTintSettingsCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = lang.t("Fase Otomatis Frutiger Aero", "Frutiger Aero Auto Phase"),
+                                    text = lang.t("Fase Otomatis Sky Glass", "Sky Glass Auto Phase"),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.palette.onSurface
                                 )
                                 Text(
                                     text = lang.t(
-                                        "Otomatis beralih ke Aero Senja Lembut pukul 18:00–04:59.",
-                                        "Automatically switches to Soft Twilight Aero from 18:00–04:59."
+                                        "Otomatis beralih ke Senja Kaca Lembut pukul 18:00–04:59.",
+                                        "Automatically switches to Soft Twilight Glass from 18:00–04:59."
                                     ),
                                     fontSize = 11.sp,
                                     color = tokens.palette.onSurfaceVariant
@@ -964,7 +964,7 @@ fun AccentAndTintSettingsCard(
 
         Text(
             text = if (tokens.uiTheme == UiTheme.MATERIAL_YOU) {
-                lang.t("Palet Tonal Material You Aktif", "Live Material You Tonal Palette")
+                lang.t("Palet Tonal Aktif", "Live Tonal Palette")
             } else {
                 lang.t("Palet Tonal Tema Aktif", "Live Theme Tonal Palette")
             },

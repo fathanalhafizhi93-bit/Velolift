@@ -734,7 +734,7 @@ fun ThemeBrandWordmark(
                     letterSpacing = 1.1.sp
                 )
             ) {
-                append("LIFT VI")
+                append("LIFT")
             }
         }
     }

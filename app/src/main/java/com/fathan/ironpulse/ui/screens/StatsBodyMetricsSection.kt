@@ -123,7 +123,7 @@ fun StatsBodyMetricsContent(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("stats_body_metrics_content"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // 1. Summary KPIs + Log CTA
         Column(

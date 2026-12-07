@@ -76,34 +76,34 @@ enum class UiTheme(
 ) {
     AMOLED_STEALTH(
         wireValue = "amoled-stealth",
-        titleId = "AMOLED Stealth",
-        titleEn = "AMOLED Stealth",
+        titleId = "Obsidian OLED",
+        titleEn = "Obsidian OLED",
         subtitleId = "Hitam pekat OLED dengan aksen presisi dan kontras tinggi",
         subtitleEn = "True pitch-black OLED surfaces with sharp precision lines",
         isExclusive = false
     ),
     MATERIAL_YOU(
         wireValue = "material-you",
-        titleId = "Material You (M3)",
-        titleEn = "Material You (M3)",
+        titleId = "Tonal Velvet",
+        titleEn = "Tonal Velvet",
         subtitleId = "Lapisan tonal lembut dengan bentuk pil modern",
         subtitleEn = "Soft tonal layers with rounded pill controls",
         isExclusive = false
     ),
     FRUTIGER_AERO(
         wireValue = "frutiger-aero",
-        titleId = "Frutiger Aero (Y2K)",
-        titleEn = "Frutiger Aero (Y2K)",
-        subtitleId = "Kaca bening bernuansa langit biru cerah dan senja",
-        subtitleEn = "Glossy translucent glass in bright sky blue and twilight",
+        titleId = "Sky Glass",
+        titleEn = "Sky Glass",
+        subtitleId = "Kaca bening bernuansa langit biru cerah dan senja lembut",
+        subtitleEn = "Glossy translucent glass in bright sky blue and soft twilight",
         isExclusive = true
     ),
     GTA_VI(
         wireValue = "gta-vi",
-        titleId = "GTA VI · Vice Pastel",
-        titleEn = "GTA VI · Vice Pastel",
-        subtitleId = "Senja pastel Vice City yang lembut, hangat, dan siluet palm tenang",
-        subtitleEn = "Soft Vice City pastel dusk tones with warm horizon gradients and palm silhouettes",
+        titleId = "Dusk Pastel",
+        titleEn = "Dusk Pastel",
+        subtitleId = "Senja pastel coral dan seafoam lembut dengan siluet palm tenang",
+        subtitleEn = "Soft coral and seafoam dusk pastel tones with calm horizon silhouettes",
         isExclusive = true
     );
 
@@ -113,7 +113,7 @@ enum class UiTheme(
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
             GTA_VI.wireValue -> GTA_VI
             AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
-            // Default and retired themes route seamlessly to AMOLED Stealth
+            // Default and retired themes route seamlessly to Obsidian OLED
             else -> AMOLED_STEALTH
         }
     }
@@ -131,8 +131,8 @@ enum class AppIconStyle(
     STEALTH_OBSIDIAN(
         wireValue = "stealth-obsidian",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasStealthObsidian",
-        titleId = "Stealth Obsidian",
-        titleEn = "Stealth Obsidian",
+        titleId = "Obsidian OLED",
+        titleEn = "Obsidian OLED",
         subtitleId = "Hitam pekat taktis dengan aksen cyan presisi",
         subtitleEn = "Pitch-black tactical plate with precision cyan",
         badgeLabel = "OLED"
@@ -140,29 +140,29 @@ enum class AppIconStyle(
     MATERIAL_VELVET(
         wireValue = "material-velvet",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasMaterialVelvet",
-        titleId = "Material Tonal",
-        titleEn = "Material Tonal",
-        subtitleId = "Plum tonal lembut bergaya Material 3 modern",
-        subtitleEn = "Soft plum tonal layers in modern Material 3",
-        badgeLabel = "M3"
+        titleId = "Tonal Velvet",
+        titleEn = "Tonal Velvet",
+        subtitleId = "Plum tonal lembut dengan kedalaman berlapis",
+        subtitleEn = "Soft plum tonal layers with modern depth",
+        badgeLabel = "TONAL"
     ),
     AERO_GLASS(
         wireValue = "aero-glass",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasAeroGlass",
-        titleId = "Aero Glass",
-        titleEn = "Aero Glass",
+        titleId = "Sky Glass",
+        titleEn = "Sky Glass",
         subtitleId = "Kaca biru langit berkilau dengan nuansa mint",
         subtitleEn = "Glossy sky-blue glass with mint highlight",
-        badgeLabel = "AERO"
+        badgeLabel = "GLASS"
     ),
     VICE_PASTEL(
         wireValue = "vice-pastel",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasVicePastel",
-        titleId = "Vice Pastel",
-        titleEn = "Vice Pastel",
+        titleId = "Dusk Pastel",
+        titleEn = "Dusk Pastel",
         subtitleId = "Senja pastel coral-rose lembut & tenang",
         subtitleEn = "Soft coral-rose dusk pastel gradient",
-        badgeLabel = "VICE"
+        badgeLabel = "DUSK"
     ),
     CLASSIC_VOLT(
         wireValue = "classic-volt",

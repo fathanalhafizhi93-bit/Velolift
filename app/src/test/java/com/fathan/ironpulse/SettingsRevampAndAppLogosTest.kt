@@ -150,7 +150,7 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun settingsHub_quickControlsAndThemeLogoPickerWorkEndToEnd() {
+    fun settingsHub_noQuickControlsAndThemeLogoPickerWorkEndToEnd() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(ctx).isEmpty()) {
             FirebaseApp.initializeApp(ctx)
@@ -193,42 +193,24 @@ class SettingsRevampAndAppLogosTest {
             }
             composeRule.waitForIdle()
 
-            // Verify Hub sections + quick controls strip
+            // Verify Hub renders Overview Hero + sections and Quick Settings card is completely removed
             composeRule.onNodeWithTag("settings_overview_hero").assertIsDisplayed()
-            composeRule.onNodeWithTag("settings_list")
-                .performScrollToNode(hasTestTag("settings_quick_controls_card"))
-            composeRule.onNodeWithTag("settings_quick_controls_card").assertIsDisplayed()
-            composeRule.onNodeWithTag("settings_quick_theme_${UiTheme.GTA_VI.wireValue}").performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-            assertEquals(UiTheme.GTA_VI, viewModel.uiState.value.appPrefs.uiTheme)
+            composeRule.onNodeWithTag("settings_quick_controls_card").assertDoesNotExist()
+            composeRule.onNodeWithTag("settings_section_account_appearance").assertIsDisplayed()
 
-            composeRule.onNodeWithTag("settings_quick_icon_${AppIconStyle.VICE_PASTEL.wireValue}").performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-            assertEquals(AppIconStyle.VICE_PASTEL, viewModel.uiState.value.appPrefs.appIconStyle)
-            assertEquals(AppIconStyle.VICE_PASTEL, LauncherIconManager.resolveEnabledStyle(ctx))
-
-            composeRule.onNodeWithTag("settings_quick_lang_toggle").performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-            assertEquals(AppLanguage.EN, viewModel.uiState.value.appPrefs.lang)
-
-            composeRule.onNodeWithTag("settings_quick_clock_toggle").performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-            assertEquals(ClockFormat.H12, viewModel.uiState.value.appPrefs.clockFormat)
-
-            composeRule.onNodeWithTag("settings_quick_perf_cycle").performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-
-            // Open Theme sub-menu and verify 5-logo AppIconPickerCard + Vice Pastel Palette Locked banner
+            // Open Theme sub-menu, select Dusk Pastel (GTA_VI), verify 5-logo AppIconPickerCard + Dusk Pastel Palette Locked banner
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
             composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("theme_card_${UiTheme.GTA_VI.wireValue}"))
+            composeRule.onNodeWithTag("theme_card_${UiTheme.GTA_VI.wireValue}").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(UiTheme.GTA_VI, viewModel.uiState.value.appPrefs.uiTheme)
 
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag("app_icon_picker_card"))
@@ -248,12 +230,40 @@ class SettingsRevampAndAppLogosTest {
             assertEquals(AppIconStyle.AERO_GLASS, viewModel.uiState.value.appPrefs.appIconStyle)
             assertEquals(AppIconStyle.AERO_GLASS, LauncherIconManager.resolveEnabledStyle(ctx))
 
-            // Verify reworked Vice Pastel locked banner wording
+            // Verify renamed Dusk Pastel locked banner wording
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag("accent_locked_banner"))
-            composeRule.onNodeWithText("Vice Pastel Palette Locked")
+            composeRule.onNodeWithText("Palet Dusk Pastel Terkunci")
                 .performScrollTo()
                 .assertIsDisplayed()
+
+            // Return to Hub and open System sub-menu to verify language & clock format controls
+            composeRule.onNodeWithTag("settings_subpage_back_button").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag(SettingsCategory.SYSTEM.testTag))
+            composeRule.onNodeWithTag(SettingsCategory.SYSTEM.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_lang_en").performScrollTo().performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(AppLanguage.EN, viewModel.uiState.value.appPrefs.lang)
+
+            composeRule.onNodeWithTag("settings_clock_h12").performScrollTo().performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(ClockFormat.H12, viewModel.uiState.value.appPrefs.clockFormat)
+
+            composeRule.onNodeWithTag("settings_subpage_back_button").performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("settings_overview_hero"))
+            composeRule.onNodeWithTag("settings_overview_hero").assertIsDisplayed()
         } finally {
             vmStore.clear()
         }

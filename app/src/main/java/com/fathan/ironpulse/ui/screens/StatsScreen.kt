@@ -47,8 +47,6 @@ import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.model.AnalyticsPeriod
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.BodyMetricEntry
-import com.fathan.ironpulse.model.PulseCoachAnswer
-import com.fathan.ironpulse.model.PulseCoachQuickPrompt
 import com.fathan.ironpulse.model.StatsViewMode
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.ui.components.IronPulseIcon
@@ -71,7 +69,6 @@ fun StatsScreen(
     onSubModeChanged: (StatsViewMode) -> Unit = {},
     requestedMode: StatsViewMode? = null,
     onConsumeRequestedMode: () -> Unit = {},
-    onAskPulseCoach: ((PulseCoachQuickPrompt) -> PulseCoachAnswer)? = null,
     onSaveBodyMetric: (BodyMetricEntry) -> Unit = {},
     onDeleteBodyMetric: (String) -> Unit = {}
 ) {
@@ -112,7 +109,7 @@ fun StatsScreen(
                 top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
@@ -163,8 +160,7 @@ fun StatsScreen(
                                 lang = lang,
                                 tabActive = tabActive,
                                 noAnim = noAnim,
-                                pulseCoachReport = state.pulseCoachReport,
-                                onAskPulseCoach = onAskPulseCoach
+                                pulseCoachReport = state.pulseCoachReport
                             )
                         }
 

@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,7 +49,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -60,14 +58,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.CustomRingtone
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.PerformancePreferences
-import com.fathan.ironpulse.model.PerformancePresetId
-import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.components.AboutContentCards
 import com.fathan.ironpulse.ui.components.ConfirmDeleteDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
@@ -77,7 +72,6 @@ import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.components.VisualColorPickerDialog
 import com.fathan.ironpulse.ui.components.VisualColorPickerMode
-import com.fathan.ironpulse.ui.components.resolvePreviewAccentForTheme
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
 import com.fathan.ironpulse.ui.components.tutorialSpotlightTarget
@@ -193,32 +187,6 @@ fun SettingsScreen(
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
-                        item(key = "settings_quick_controls", contentType = "settings_quick_controls") {
-                            SettingsQuickControlsCard(
-                                state = state,
-                                onSelectTheme = { viewModel.setUiTheme(it) },
-                                onSelectAppIcon = { viewModel.setAppIconStyle(it) },
-                                onToggleLanguage = {
-                                    val next = if (state.appPrefs.lang == AppLanguage.ID) AppLanguage.EN else AppLanguage.ID
-                                    viewModel.setLang(next)
-                                },
-                                onToggleClock = {
-                                    val next = if (state.appPrefs.clockFormat == ClockFormat.H24) ClockFormat.H12 else ClockFormat.H24
-                                    viewModel.setClockFormat(next)
-                                },
-                                onCyclePerformance = {
-                                    val nextPreset = when (state.appPrefs.performance) {
-                                        PerformancePreferences() -> PerformancePresetId.BATTERY
-                                        PerformancePreferences(noAnimations = false, noAmbientGlow = true, staticMascot = false) -> PerformancePresetId.ULTRA
-                                        else -> PerformancePresetId.BALANCED
-                                    }
-                                    viewModel.applyPerformancePreset(nextPreset)
-                                },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
                         val hubSections = listOf(
                             Triple(
                                 "account_appearance",
@@ -245,17 +213,17 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .staggeredCardEntrance(
-                                            sectionIndex + 2,
+                                            sectionIndex + 1,
                                             active = tabActive,
                                             disabledByPerf = noAnim
                                         )
                                         .then(if (noAnim) itemAnimMod else Modifier.animateItem()),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     SettingsHubSectionHeader(
                                         title = sectionTitle,
                                         modifier = Modifier
-                                            .padding(top = 2.dp)
+                                            .padding(top = 4.dp)
                                             .testTag("settings_section_$sectionKey")
                                     )
                                     Column(
@@ -267,7 +235,7 @@ fun SettingsScreen(
                                         cats.forEachIndexed { rowIdx, cat ->
                                             if (rowIdx > 0) {
                                                 HorizontalDivider(
-                                                    modifier = Modifier.padding(start = 74.dp, end = 16.dp),
+                                                    modifier = Modifier.padding(start = 76.dp, end = 16.dp),
                                                     color = tokens.dividerColor
                                                 )
                                             }
@@ -722,8 +690,8 @@ private fun SettingsOverviewHeroCard(
                     Modifier
                 }
             )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier
@@ -814,7 +782,8 @@ private fun SettingsOverviewHeroCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(tokens.wellBg)
-                .padding(vertical = 6.dp, horizontal = 4.dp),
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .padding(vertical = 8.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -826,7 +795,7 @@ private fun SettingsOverviewHeroCard(
                     .clickable { onSelectCategory(SettingsCategory.THEME) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
                     .testTag("settings_hero_theme_chip"),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -841,7 +810,7 @@ private fun SettingsOverviewHeroCard(
                     Text(
                         text = lang.t("GAYA TEMA", "THEME LOOK"),
                         fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp,
                         color = tokens.mutedTextColor,
@@ -852,7 +821,7 @@ private fun SettingsOverviewHeroCard(
                 Text(
                     text = themeTitle,
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
@@ -863,7 +832,7 @@ private fun SettingsOverviewHeroCard(
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(30.dp)
+                    .height(32.dp)
                     .background(tokens.dividerColor)
             )
 
@@ -876,12 +845,12 @@ private fun SettingsOverviewHeroCard(
                     .clickable { onSelectCategory(SettingsCategory.SYSTEM) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
                     .testTag("settings_hero_system_chip"),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = lang.t("BAHASA & JAM", "LANG & CLOCK"),
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                     color = tokens.mutedTextColor,
@@ -891,7 +860,7 @@ private fun SettingsOverviewHeroCard(
                 Text(
                     text = "${state.appPrefs.lang.name} · $clockLabel",
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
@@ -902,7 +871,7 @@ private fun SettingsOverviewHeroCard(
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(30.dp)
+                    .height(32.dp)
                     .background(tokens.dividerColor)
             )
 
@@ -915,12 +884,12 @@ private fun SettingsOverviewHeroCard(
                     .clickable { onSelectCategory(SettingsCategory.ALARM) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
                     .testTag("settings_hero_alarm_chip"),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = lang.t("JADWAL ALARM", "NEXT ALARM"),
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                     color = tokens.mutedTextColor,
@@ -931,290 +900,12 @@ private fun SettingsOverviewHeroCard(
                     text = nextAlarm?.let { "${it.dayLabel.take(3)} ${it.alarmTime}" }
                         ?: lang.t("Nonaktif", "Off"),
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (nextAlarm != null) tokens.accentTextColor else tokens.palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsQuickControlsCard(
-    state: IronPulseUiState,
-    onSelectTheme: (UiTheme) -> Unit,
-    onSelectAppIcon: (AppIconStyle) -> Unit,
-    onToggleLanguage: () -> Unit,
-    onToggleClock: () -> Unit,
-    onCyclePerformance: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalIronPulseTokens.current
-    val lang = tokens.lang
-    val noAnim = tokens.performance.noAnimations
-
-    val perfLabel = when (state.appPrefs.performance) {
-        PerformancePreferences() -> lang.t("Seimbang", "Balanced")
-        PerformancePreferences(noAnimations = false, noAmbientGlow = true, staticMascot = false) ->
-            lang.t("Hemat", "Battery")
-        PerformancePreferences(noAnimations = true, noAmbientGlow = true, staticMascot = true) ->
-            lang.t("Ultra", "Ultra")
-        else -> lang.t("Kustom", "Custom")
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("settings_quick_controls_card")
-            .ironGlassSurface(tokens)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = lang.t("PINTASAN CEPAT", "QUICK CONTROLS"),
-                fontFamily = tokens.fontPack.monoFont,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-                color = tokens.accentTextColor
-            )
-            Text(
-                text = lang.t(
-                    state.appPrefs.appIconStyle.titleId,
-                    state.appPrefs.appIconStyle.titleEn
-                ),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = tokens.mutedTextColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        // Row 1: 4 Instant Theme Pills
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            UiTheme.entries.forEach { theme ->
-                val active = state.appPrefs.uiTheme == theme
-                val previewAccent = resolvePreviewAccentForTheme(theme, tokens.accentColor, tokens.timePhase)
-                val pillBg by animateColorAsState(
-                    targetValue = if (active) {
-                        lerp(tokens.wellBg, previewAccent, if (tokens.isLightTheme) 0.20f else 0.22f)
-                    } else {
-                        tokens.wellBg
-                    },
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
-                    label = "quickThemeBg_${theme.wireValue}"
-                )
-                val shortName = when (theme) {
-                    UiTheme.AMOLED_STEALTH -> "Stealth"
-                    UiTheme.MATERIAL_YOU -> "Material"
-                    UiTheme.FRUTIGER_AERO -> "Aero"
-                    UiTheme.GTA_VI -> "Vice"
-                }
-                IronPulseTonalSurface(
-                    onClick = { onSelectTheme(theme) },
-                    shape = tokens.buttonShape,
-                    baseColor = pillBg,
-                    isAccent = false,
-                    pressedScale = 0.95f,
-                    border = BorderStroke(
-                        width = if (active) 1.4.dp else 1.dp,
-                        color = if (active) previewAccent else tokens.subtleBorderColor
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("settings_quick_theme_${theme.wireValue}"),
-                    visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(previewAccent)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = shortName,
-                            fontSize = 11.sp,
-                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (active) tokens.palette.onSurface else tokens.mutedTextColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-
-        // Row 2: 5 Unified App Logo Variations
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            AppIconStyle.entries.forEach { style ->
-                val active = state.appPrefs.appIconStyle == style
-                IronPulseTonalSurface(
-                    onClick = { onSelectAppIcon(style) },
-                    shape = RoundedCornerShape(12.dp),
-                    baseColor = if (active) {
-                        lerp(tokens.wellBg, tokens.accentColor, 0.18f)
-                    } else {
-                        tokens.wellBg
-                    },
-                    isAccent = false,
-                    pressedScale = 0.94f,
-                    border = BorderStroke(
-                        width = if (active) 1.5.dp else 1.dp,
-                        color = if (active) tokens.accentColor else tokens.subtleBorderColor
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("settings_quick_icon_${style.wireValue}"),
-                    visualModifier = Modifier.defaultMinSize(minHeight = 52.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp, horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        UnifiedAppLogoCanvas(
-                            style = style,
-                            size = 26.dp
-                        )
-                        Text(
-                            text = style.badgeLabel,
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 8.5.sp,
-                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (active) tokens.accentTextColor else tokens.mutedTextColor,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
-        // Row 3: 1-Tap Utility Toggles (Language, Clock, Performance)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            IronPulseTonalSurface(
-                onClick = onToggleLanguage,
-                shape = tokens.buttonShape,
-                baseColor = tokens.wellBg,
-                pressedScale = 0.95f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("settings_quick_lang_toggle"),
-                visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = state.appPrefs.lang.name,
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.accentTextColor
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = lang.t("Bahasa", "Lang"),
-                        fontSize = 10.5.sp,
-                        color = tokens.mutedTextColor,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            IronPulseTonalSurface(
-                onClick = onToggleClock,
-                shape = tokens.buttonShape,
-                baseColor = tokens.wellBg,
-                pressedScale = 0.95f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("settings_quick_clock_toggle"),
-                visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (state.appPrefs.clockFormat == ClockFormat.H24) "24H" else "12H",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.accentTextColor
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = lang.t("Jam", "Clock"),
-                        fontSize = 10.5.sp,
-                        color = tokens.mutedTextColor,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            IronPulseTonalSurface(
-                onClick = onCyclePerformance,
-                shape = tokens.buttonShape,
-                baseColor = tokens.wellBg,
-                pressedScale = 0.95f,
-                border = BorderStroke(1.dp, tokens.subtleBorderColor),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("settings_quick_perf_cycle"),
-                visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.SPEED,
-                        contentDescription = null,
-                        tint = tokens.accentTextColor,
-                        size = 13.dp
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = perfLabel,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -1322,11 +1013,11 @@ private fun SettingsCategoryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 68.dp)
+            .defaultMinSize(minHeight = 72.dp)
             .testTag(category.testTag)
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {

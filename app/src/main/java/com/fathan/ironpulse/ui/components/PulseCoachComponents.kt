@@ -1,25 +1,15 @@
 package com.fathan.ironpulse.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,18 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,14 +31,11 @@ import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.LoadSuggestionAction
-import com.fathan.ironpulse.model.PulseCoachAnswer
-import com.fathan.ironpulse.model.PulseCoachQuickPrompt
 import com.fathan.ironpulse.model.PulseCoachReport
 import com.fathan.ironpulse.model.PulseLoadSuggestion
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
-import com.fathan.ironpulse.ui.theme.ironTonalControl
 import kotlin.math.abs
 
 @Composable
@@ -163,13 +144,11 @@ fun PulseLoadSuggestionPill(
 fun PulseCoachCard(
     report: PulseCoachReport,
     lang: AppLanguage,
-    onAskPrompt: (PulseCoachQuickPrompt) -> PulseCoachAnswer,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
     val noGlow = tokens.performance.noAmbientGlow
-    var activeAnswer by remember { mutableStateOf<PulseCoachAnswer?>(null) }
 
     Column(
         modifier = modifier
@@ -182,7 +161,7 @@ fun PulseCoachCard(
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
             .padding(18.dp)
             .testTag("pulse_coach_card"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header row
         Row(
@@ -267,9 +246,10 @@ fun PulseCoachCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(tokens.wellBg.copy(alpha = 0.8f))
-                .padding(vertical = 10.dp, horizontal = 6.dp),
+                .clip(RoundedCornerShape(14.dp))
+                .background(tokens.wellBg)
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .padding(vertical = 10.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CoachMiniMetric(
@@ -278,14 +258,14 @@ fun PulseCoachCard(
                 accent = tokens.infoColor,
                 modifier = Modifier.weight(1f)
             )
-            Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
+            Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
             CoachMiniMetric(
                 label = "Push / Pull",
                 value = report.pushPullRatio?.let { "${it}x" } ?: "-",
                 accent = tokens.accentTextColor,
                 modifier = Modifier.weight(1f)
             )
-            Box(modifier = Modifier.width(1.dp).height(24.dp).background(tokens.dividerColor))
+            Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
             CoachMiniMetric(
                 label = lang.t("1RM : BB", "1RM : BW"),
                 value = report.strengthToBodyweightRatio?.let { "${GymModelHelpers.formatWeight(it)}x" } ?: "-",
@@ -297,7 +277,7 @@ fun PulseCoachCard(
         // Plateau badges if detected
         if (report.plateauLifts.isNotEmpty()) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 report.plateauLifts.forEach { lift ->
@@ -306,9 +286,9 @@ fun PulseCoachCard(
                             .clip(RoundedCornerShape(999.dp))
                             .background(tokens.warningColor.copy(alpha = 0.14f))
                             .border(1.dp, tokens.warningColor.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         ThemedIcon(
                             icon = IronPulseIcon.WARNING,
@@ -321,143 +301,6 @@ fun PulseCoachCard(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = tokens.warningColor
-                        )
-                    }
-                }
-            }
-        }
-
-        // Interactive Quick Prompts
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = lang.t("Tanya Cepat Pulse", "Quick Ask Pulse"),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurfaceVariant
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PulseCoachQuickPrompt.entries.forEach { prompt ->
-                    val isSelected = activeAnswer?.prompt == prompt
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .tactilePress(disabledByPerf = noAnim)
-                            .ironTonalControl(
-                                tokens = tokens,
-                                shape = RoundedCornerShape(12.dp),
-                                baseColor = if (isSelected) tokens.accentColor else tokens.controlBg,
-                                isAccent = isSelected
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) tokens.accentColor.copy(alpha = 0.5f) else tokens.subtleBorderColor.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(role = Role.Button) {
-                                activeAnswer = if (isSelected) null else onAskPrompt(prompt)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("coach_prompt_${prompt.id}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = prompt.label(lang),
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (isSelected) tokens.onAccentColor else tokens.palette.onSurface
-                        )
-                    }
-                }
-            }
-        }
-
-        // Answer Panel
-        AnimatedVisibility(
-            visible = activeAnswer != null,
-            enter = if (noAnim) EnterTransition.None else expandVertically(tween(200)) + fadeIn(tween(180)),
-            exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(160)) + fadeOut(tween(140))
-        ) {
-            activeAnswer?.let { answer ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(tokens.accentColor.copy(alpha = 0.10f))
-                        .border(1.dp, tokens.accentColor.copy(alpha = 0.34f), RoundedCornerShape(14.dp))
-                        .padding(14.dp)
-                        .testTag("coach_answer_panel"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = answer.headline,
-                            fontFamily = tokens.fontPack.displayFont,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = tokens.accentTextColor,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(
-                            onClick = { activeAnswer = null },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            ThemedIcon(
-                                icon = IronPulseIcon.CLOSE,
-                                contentDescription = lang.t("Tutup jawaban", "Close answer"),
-                                tint = tokens.mutedTextColor,
-                                size = 16.dp
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = answer.summary,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                        color = tokens.palette.onSurface
-                    )
-
-                    answer.bullets.forEach { bullet ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(
-                                text = "•",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tokens.accentTextColor
-                            )
-                            Text(
-                                text = bullet,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                color = tokens.palette.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tokens.wellBg)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "${lang.t("Langkah Berikutnya", "Next Step")}: ${answer.actionTip}",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            lineHeight = 16.5.sp,
-                            color = tokens.palette.onSurface
                         )
                     }
                 }

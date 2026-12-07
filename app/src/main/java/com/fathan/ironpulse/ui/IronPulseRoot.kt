@@ -426,7 +426,6 @@ fun IronPulseRoot(
                                             },
                                             requestedMode = requestedStatsMode,
                                             onConsumeRequestedMode = { requestedStatsMode = null },
-                                            onAskPulseCoach = { prompt -> viewModel.askPulseCoach(prompt) },
                                             onSaveBodyMetric = { entry -> viewModel.saveBodyMetric(entry) },
                                             onDeleteBodyMetric = { dateKey -> viewModel.deleteBodyMetric(dateKey) }
                                         )

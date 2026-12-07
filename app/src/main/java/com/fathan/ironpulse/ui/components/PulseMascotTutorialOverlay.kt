@@ -229,8 +229,8 @@ val PULSE_TUTORIAL_STEPS: List<PulseTutorialStepSpec> = listOf(
         chirpVariant = "celebrate",
         labelId = "Pengaturan · Tema & Alarm",
         labelEn = "Settings · Themes & Alarms",
-        bubbleId = "Terakhir! Di sini kamu bisa ganti tema (termasuk GTA VI Vice Pastel & AMOLED Stealth!), atur ulang kalkulator BB/TB, unggah ringtone, dan uji alarm!",
-        bubbleEn = "Last stop! Switch themes (including GTA VI Vice Pastel & AMOLED Stealth!), re-run the Body Calculator, upload custom ringtones, and test alarms here!"
+        bubbleId = "Terakhir! Di sini kamu bisa ganti tema (termasuk Dusk Pastel, Sky Glass & Obsidian OLED!), atur ulang kalkulator BB/TB, unggah ringtone, dan uji alarm!",
+        bubbleEn = "Last stop! Switch themes (including Dusk Pastel, Sky Glass & Obsidian OLED!), re-run the Body Calculator, upload custom ringtones, and test alarms here!"
     )
 )
 

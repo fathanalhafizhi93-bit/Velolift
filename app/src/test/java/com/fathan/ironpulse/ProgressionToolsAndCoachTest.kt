@@ -287,7 +287,7 @@ class ProgressionToolsAndCoachTest {
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun pulseCoachCard_expandsQuickAskAnswerPanel() {
+    fun pulseCoachCard_displaysSummaryWithoutQuickAsk() {
         val report = PulseCoachEngine.evaluateReport(
             logs = emptyList(),
             bodyMetrics = emptyList(),
@@ -305,24 +305,15 @@ class ProgressionToolsAndCoachTest {
             ) {
                 PulseCoachCard(
                     report = report,
-                    lang = AppLanguage.ID,
-                    onAskPrompt = { prompt ->
-                        PulseCoachEngine.answerQuickPrompt(
-                            prompt = prompt,
-                            report = report,
-                            logs = emptyList(),
-                            bodyMetrics = emptyList(),
-                            bodyProfile = BodyTrainingProfile(),
-                            todayDateKey = "2026-11-30",
-                            lang = AppLanguage.ID
-                        )
-                    }
+                    lang = AppLanguage.ID
                 )
             }
         }
 
-        composeRule.onNodeWithTag("coach_prompt_progress_30d").performClick()
-        composeRule.onNodeWithTag("coach_answer_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("pulse_coach_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("pulse_coach_momentum_badge").assertIsDisplayed()
+        composeRule.onNodeWithTag("coach_prompt_progress_30d").assertDoesNotExist()
+        composeRule.onNodeWithTag("coach_answer_panel").assertDoesNotExist()
     }
 
     @Test

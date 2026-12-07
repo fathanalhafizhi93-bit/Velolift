@@ -659,7 +659,7 @@ fun TodayScreen(
                     border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                        .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
                         .testTag("today_body_checkin_pill")
                 ) {
                     Row(
@@ -732,7 +732,7 @@ fun TodayScreen(
                     actionTestTag = "today_rest_open_schedule_button",
                     onAction = onOpenSchedule,
                     modifier = Modifier
-                        .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+                        .staggeredCardEntrance(if (needsBodyCheckIn) 5 else 4, active = tabActive, disabledByPerf = noAnim)
                         .testTag("rest_day_card")
                 )
             }
@@ -751,7 +751,7 @@ fun TodayScreen(
                     actionTestTag = "today_empty_add_exercise_button",
                     onAction = { onOpenExercisesForDay(state.todayDayKey) },
                     modifier = Modifier
-                        .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+                        .staggeredCardEntrance(if (needsBodyCheckIn) 5 else 4, active = tabActive, disabledByPerf = noAnim)
                         .testTag("empty_exercises_card")
                 )
             }
@@ -760,7 +760,7 @@ fun TodayScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+                        .staggeredCardEntrance(if (needsBodyCheckIn) 5 else 4, active = tabActive, disabledByPerf = noAnim)
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -803,7 +803,7 @@ fun TodayScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredCardEntrance(5, active = tabActive, disabledByPerf = noAnim)
+                        .staggeredCardEntrance(if (needsBodyCheckIn) 6 else 5, active = tabActive, disabledByPerf = noAnim)
                         .ironGlassSurface(tokens = tokens)
                 ) {
                     todayEntries.forEachIndexed { idx, entry ->

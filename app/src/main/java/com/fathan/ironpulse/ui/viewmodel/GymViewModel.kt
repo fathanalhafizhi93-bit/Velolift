@@ -69,8 +69,6 @@ import com.fathan.ironpulse.model.MonthlyMedalEvaluator
 import com.fathan.ironpulse.model.MonthlyMedalSummary
 import com.fathan.ironpulse.model.NewPrAchievement
 import com.fathan.ironpulse.model.PerformancePresetId
-import com.fathan.ironpulse.model.PulseCoachAnswer
-import com.fathan.ironpulse.model.PulseCoachQuickPrompt
 import com.fathan.ironpulse.model.PulseCoachReport
 import com.fathan.ironpulse.model.PulseLoadSuggestion
 import com.fathan.ironpulse.model.SavedCustomSchedule
@@ -2512,29 +2510,6 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
             usesWeight = entry.usesWeight,
             priorLogs = _workoutHistory.value,
             todayDateKey = _todayDateKey.value,
-            personality = prefsStore.state.value.mascotPersonality
-        )
-    }
-
-    fun askPulseCoach(prompt: PulseCoachQuickPrompt): PulseCoachAnswer {
-        haptics.buttonTap()
-        val curDate = _todayDateKey.value
-        val logs = rememberMergedLogsForMedal(_workoutHistory.value, _todayLog.value, curDate)
-        val report = PulseCoachEngine.evaluateReport(
-            logs = logs,
-            bodyMetrics = _bodyMetrics.value,
-            bodyProfile = _bodyProfile.value,
-            todayDateKey = curDate,
-            personality = prefsStore.state.value.mascotPersonality
-        )
-        return PulseCoachEngine.answerQuickPrompt(
-            prompt = prompt,
-            report = report,
-            logs = logs,
-            bodyMetrics = _bodyMetrics.value,
-            bodyProfile = _bodyProfile.value,
-            todayDateKey = curDate,
-            lang = prefsStore.state.value.lang,
             personality = prefsStore.state.value.mascotPersonality
         )
     }

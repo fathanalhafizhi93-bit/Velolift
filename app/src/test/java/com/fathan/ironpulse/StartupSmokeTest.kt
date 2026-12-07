@@ -1424,7 +1424,7 @@ class StartupSmokeTest {
             resolvedOnSurface
         )
         composeRule.onNodeWithTag("accent_locked_banner").assertIsDisplayed()
-        composeRule.onNodeWithText("Biru Aero Terkunci").assertIsDisplayed()
+        composeRule.onNodeWithText("Palet Sky Glass Terkunci").assertIsDisplayed()
         composeRule.onNodeWithTag("accent_pick_color_button").assertDoesNotExist()
         composeRule.onNodeWithTag("tint_pick_color_button").assertDoesNotExist()
     }
@@ -5224,8 +5224,8 @@ class StartupSmokeTest {
             }
         }
         composeRule.waitForIdle()
-        assertTrue("GTA_VI must lock its Vice Neon signature palette", resolvedAccentLocked)
-        assertEquals("VICE", resolvedFontBadge)
+        assertTrue("GTA_VI must lock its Dusk Pastel signature palette", resolvedAccentLocked)
+        assertEquals("DUSK", resolvedFontBadge)
         composeRule.onNodeWithTag("os_backdrop_gta-vi").assertIsDisplayed()
         store.resetThemeCustomization()
     }
