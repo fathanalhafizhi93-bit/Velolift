@@ -152,9 +152,9 @@ fun StatsBodyMetricsContent(
                         color = tokens.palette.onSurface
                     )
                     val subtitle = summary.daysSinceLastLog?.let { days ->
-                        if (days == 0) lang.t("Diperbarui hari ini", "Updated today")
-                        else lang.t("Terakhir dicatat $days hari lalu", "Last logged $days day(s) ago")
-                    } ?: lang.t("Belum ada pengukuran tubuh", "No body check-ins yet")
+                        if (days == 0) lang.t("Hari ini", "Today")
+                        else lang.t("${days}h lalu", "${days}d ago")
+                    } ?: lang.t("Belum ada data", "No logs yet")
                     Text(
                         text = subtitle,
                         fontSize = 11.5.sp,
@@ -296,10 +296,10 @@ fun StatsBodyMetricsContent(
         if (sortedEntries.isEmpty()) {
             PolishedEmptyStateCard(
                 icon = IronPulseIcon.PERSON,
-                title = lang.t("Mulai Catat Progres Tubuh", "Start Tracking Body Metrics"),
+                title = lang.t("Catat Progres Tubuh", "Track Body Metrics"),
                 description = lang.t(
-                    "Simpan berat badan berkala serta lingkar pinggang, dada, lengan, atau paha untuk memantau komposisi tubuh bersama tren kekuatan.",
-                    "Log periodic weight and optional waist, chest, arm, or thigh measurements alongside your strength progression."
+                    "Simpan berat badan dan ukuran tubuh berkala.",
+                    "Log weight and body measurements periodically."
                 ),
                 accentTint = tokens.accentTextColor,
                 actionLabel = lang.t("+ Catat Berat Pertama", "+ Log First Weight"),
@@ -432,7 +432,7 @@ private fun BodyMetricsTrendChartCard(
                     color = tokens.palette.onSurface
                 )
                 Text(
-                    text = "${period.label(lang)} · ${lang.t("Garis halus EMA & titik mentah", "EMA smooth curve & raw points")}",
+                    text = "${period.label(lang)} · ${lang.t("EMA & titik data", "EMA & raw points")}",
                     fontSize = 11.sp,
                     color = tokens.mutedTextColor
                 )

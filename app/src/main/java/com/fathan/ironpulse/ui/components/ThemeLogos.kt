@@ -800,18 +800,19 @@ fun ThemeBrandLockup(
 fun ThemedPhaseLogoEmblem(
     timePhase: DayTimePhase,
     theme: UiTheme,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 52.dp
 ) {
     val tokens = LocalIronPulseTokens.current
     val accent = tokens.phaseTokens.accentBright
     val softAccent = tokens.phaseTokens.accent
 
-    val containerShape = remember(theme) {
+    val containerShape = remember(theme, size) {
         when (theme) {
-            UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(10.dp)
+            UiTheme.MATERIAL_YOU -> RoundedCornerShape(size * 0.346f)
+            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(size * 0.192f)
             UiTheme.FRUTIGER_AERO -> CircleShape
-            UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
+            UiTheme.GTA_VI -> RoundedCornerShape(size * 0.308f)
         }
     }
 
@@ -827,17 +828,18 @@ fun ThemedPhaseLogoEmblem(
         UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = 0.90f)
         UiTheme.GTA_VI -> Color(0xFF86CBD6).copy(alpha = 0.68f)
     }
+    val canvasSize = if (theme == UiTheme.FRUTIGER_AERO) size else size * (32f / 52f)
 
     Box(
         modifier = modifier
-            .size(52.dp)
+            .size(size)
             .clip(containerShape)
             .background(containerBg, containerShape)
             .border(1.2.dp, containerBorder, containerShape)
             .testTag("phase_emblem_${theme.wireValue}_${timePhase.name.lowercase()}"),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(if (theme == UiTheme.FRUTIGER_AERO) 52.dp else 32.dp)) {
+        Canvas(modifier = Modifier.size(canvasSize)) {
             when (theme) {
                 UiTheme.MATERIAL_YOU -> drawMaterialYouPhase(timePhase, accent, softAccent)
                 UiTheme.AMOLED_STEALTH -> drawAmoledStealthPhase(timePhase, accent)

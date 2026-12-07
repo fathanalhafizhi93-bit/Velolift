@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,17 +44,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,11 +65,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -88,7 +88,7 @@ import com.fathan.ironpulse.model.DaySchedule
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
-import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.ui.components.AnimatedMetricText
 import com.fathan.ironpulse.ui.components.GpuSheenOverlay
 import com.fathan.ironpulse.ui.components.IronPulseIcon
@@ -101,19 +101,17 @@ import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TodayMascot
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
-import com.fathan.ironpulse.ui.components.tutorialSpotlightTarget
 import com.fathan.ironpulse.ui.components.rememberScaledResourceBitmap
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
 import com.fathan.ironpulse.ui.components.tactilePress
+import com.fathan.ironpulse.ui.components.tutorialSpotlightTarget
 import com.fathan.ironpulse.ui.theme.IronPulseButton
-import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
 import com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.theme.LocalTabSettled
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
-import com.fathan.ironpulse.ui.theme.ironTonalControl
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.RestTimerDisplayState
@@ -121,6 +119,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -221,6 +221,28 @@ fun TodayScreen(
     val needsBodyCheckIn = onOpenBodyTracker != null &&
         (bodyCheckInSummary.totalEntries == 0 || (bodyCheckInSummary.daysSinceLastLog ?: 0) >= 7)
 
+    val weekStripDays = remember(
+        state.todayDateKey,
+        state.todayDayKey,
+        state.schedules,
+        state.workoutHistory,
+        state.todayLog,
+        summary.totalSets,
+        summary.completedSets
+    ) {
+        buildCurrentWeekStripDays(
+            todayDateKey = state.todayDateKey,
+            todayDayKey = state.todayDayKey,
+            schedules = state.schedules,
+            workoutHistory = state.workoutHistory,
+            todayLog = state.todayLog,
+            todayAllDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets,
+            todayHasPartial = summary.completedSets > 0 && summary.completedSets < summary.totalSets
+        )
+    }
+    val completedThisWeekCount = remember(weekStripDays) { weekStripDays.count { it.isCompleted } }
+    val scheduledGymThisWeekCount = remember(weekStripDays) { weekStripDays.count { it.isGymDay } }
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -230,16 +252,16 @@ fun TodayScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 16.dp,
+                top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
                 .testTag("today_list")
         ) {
-        // 1. COMPACT HERO BANNER CARD
+        // 1. UNIFIED COMMAND COCKPIT HERO CARD
         item(key = "hero_banner", contentType = "hero") {
             Box(
                 modifier = Modifier
@@ -267,217 +289,251 @@ fun TodayScreen(
                 )
 
                 Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Zone 1: Phase Emblem + Clock + Phase / Alarm Status Chips
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        PhaseLogoEmblem(timePhase = state.timePhase)
-                        Column(modifier = Modifier.weight(1f)) {
-                            LiveFluidClockSlot(
-                                clockSecondsFlow = clockSecondsFlow,
-                                clockFormat = tokens.clockFormat,
-                                lang = lang
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            val alarmText = if (activeSchedule?.isGymDay == true) {
-                                val fmt = GymModelHelpers.formatAlarmTime(activeSchedule.alarmTime, tokens.clockFormat, lang)
-                                if (activeSchedule.alarmEnabled) {
-                                    "${lang.t("Alarm", "Alarm")} $fmt"
-                                } else {
-                                    "$fmt (${lang.t("Mati", "Off")})"
-                                }
-                            } else {
-                                lang.t("Hari Istirahat", "Rest Day")
+                    // Zone 1: Top Showcase — Giant HH:MM Clock + Seconds Badge on left, 72dp Phase Emblem on right
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                LiveFluidClockSlot(
+                                    clockSecondsFlow = clockSecondsFlow,
+                                    clockFormat = tokens.clockFormat,
+                                    lang = lang,
+                                    heroShowcase = true
+                                )
                             }
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                itemVerticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(tokens.phaseTokens.accent.copy(alpha = 0.16f))
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = state.timePhase.label(lang).uppercase(),
-                                        fontFamily = tokens.fontPack.monoFont,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.7.sp,
-                                        color = tokens.phaseTokens.accentBright
+
+                            Box(contentAlignment = Alignment.Center) {
+                                if (!tokens.performance.noAmbientGlow) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(80.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(
+                                                        tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.16f else 0.24f),
+                                                        Color.Transparent
+                                                    )
+                                                )
+                                            )
                                     )
                                 }
-                                Text(
-                                    text = alarmText,
-                                    fontFamily = tokens.fontPack.monoFont,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = tokens.palette.onSurfaceVariant
+                                PhaseLogoEmblem(
+                                    timePhase = state.timePhase,
+                                    size = 72.dp
                                 )
                             }
                         }
+
+                        val alarmText = if (activeSchedule?.isGymDay == true) {
+                            val fmt = GymModelHelpers.formatAlarmTime(activeSchedule.alarmTime, tokens.clockFormat, lang)
+                            if (activeSchedule.alarmEnabled) {
+                                "${lang.t("Alarm", "Alarm")} $fmt"
+                            } else {
+                                "$fmt (${lang.t("Mati", "Off")})"
+                            }
+                        } else {
+                            lang.t("Hari Istirahat", "Rest Day")
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(tokens.phaseTokens.accent.copy(alpha = 0.16f))
+                                    .padding(horizontal = 8.dp, vertical = 2.5.dp)
+                            ) {
+                                Text(
+                                    text = state.timePhase.label(lang).uppercase(),
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.7.sp,
+                                    color = tokens.phaseTokens.accentBright
+                                )
+                            }
+
+                            val streakActive = state.weeklyStreak > 0
+                            val streakPillColor = if (streakActive) tokens.warningColor else tokens.mutedTextColor
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        if (streakActive) tokens.warningColor.copy(alpha = 0.15f)
+                                        else tokens.subtleChipBg
+                                    )
+                                    .border(
+                                        width = 0.8.dp,
+                                        color = if (streakActive) tokens.warningColor.copy(alpha = 0.38f)
+                                        else tokens.subtleBorderColor.copy(alpha = 0.45f),
+                                        shape = RoundedCornerShape(999.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 2.5.dp)
+                                    .testTag("today_weekly_streak_badge"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                ThemedIcon(
+                                    icon = IronPulseIcon.FLAME,
+                                    contentDescription = null,
+                                    tint = streakPillColor,
+                                    size = 11.dp
+                                )
+                                Text(
+                                    text = if (streakActive) {
+                                        "${state.weeklyStreak} ${lang.t("mgg", "wk")}"
+                                    } else {
+                                        lang.t("Minggu #1", "Week #1")
+                                    },
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (streakActive) streakPillColor else tokens.palette.onSurfaceVariant
+                                )
+                            }
+
+                            Text(
+                                text = alarmText,
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tokens.palette.onSurfaceVariant
+                            )
+                        }
                     }
+
+                    // Zone 2: Integrated 7-Day Weekly Momentum Strip (Sen - Min)
+                    TodayWeeklyCalendarStrip(
+                        days = weekStripDays,
+                        completedSessions = completedThisWeekCount,
+                        scheduledGymSessions = scheduledGymThisWeekCount,
+                        lang = lang,
+                        tokens = tokens,
+                        onSelectDay = { dayItem ->
+                            if (dayItem.isToday) {
+                                if (dayItem.isGymDay && todayEntries.isNotEmpty()) {
+                                    onOpenWorkout(null)
+                                } else {
+                                    onOpenSchedule()
+                                }
+                            } else if (dayItem.isGymDay) {
+                                onOpenExercisesForDay(dayItem.dayKey)
+                            } else {
+                                onOpenSchedule()
+                            }
+                        }
+                    )
 
                     HorizontalDivider(color = tokens.dividerColor)
 
-                    // Zone 2: Date Lead-In + Dominant Focus Title
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TodayLongDateLabel(
-                            clockSecondsFlow = clockSecondsFlow,
-                            lang = lang,
-                            accentColor = tokens.accentTextColor,
-                            monoFont = tokens.fontPack.monoFont
-                        )
-                        Text(
-                            text = if (activeSchedule?.isGymDay == true) {
-                                activeSchedule.focusTitle
-                            } else {
-                                "$dayLabel — ${lang.t("Hari Istirahat", "Rest Day")}"
-                            },
-                            fontFamily = tokens.fontPack.displayFont,
-                            fontSize = 25.sp,
-                            lineHeight = 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.4).sp,
-                            color = tokens.palette.onSurface
-                        )
-                    }
+                    // Zone 3: Split Cockpit Telemetry (Date + Focus + KPIs | Radial Progress Ring)
+                    val isGymWithMoves = activeSchedule?.isGymDay == true && activeSchedule.exercises.isNotEmpty()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TodayLongDateLabel(
+                                clockSecondsFlow = clockSecondsFlow,
+                                lang = lang,
+                                accentColor = tokens.accentTextColor,
+                                monoFont = tokens.fontPack.monoFont
+                            )
+                            Text(
+                                text = if (activeSchedule?.isGymDay == true) {
+                                    activeSchedule.focusTitle
+                                } else {
+                                    "$dayLabel · ${lang.t("Istirahat", "Rest Day")}"
+                                },
+                                fontFamily = tokens.fontPack.displayFont,
+                                fontSize = 22.sp,
+                                lineHeight = 27.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.4).sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = tokens.palette.onSurface
+                            )
 
-                    // Structured 3-Tile Telemetry KPIs + Animated Progress Bar
-                    if (activeSchedule?.isGymDay == true && activeSchedule.exercises.isNotEmpty()) {
-                        val barMotionSpec = LocalThemeMotionSpec.current
-                        val animatedBarState = animateFloatAsState(
-                            targetValue = (summary.progressPct / 100f).coerceIn(0f, 1f),
-                            animationSpec = if (noAnim) tween(0) else tween(barMotionSpec.progressFillMs, easing = FastOutSlowInEasing),
-                            label = "todayProgressBar"
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            val wellShape = remember { RoundedCornerShape(14.dp) }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(wellShape)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.76f else 0.78f),
-                                                tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.46f else 0.46f)
-                                            )
-                                        )
+                            if (isGymWithMoves) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CockpitCompactKpiPill(
+                                        label = lang.t("SET", "SETS"),
+                                        value = "${summary.completedSets}/${summary.totalSets}",
+                                        valueColor = if (summary.progressPct == 100) tokens.successColor else tokens.palette.onSurface,
+                                        tokens = tokens,
+                                        modifier = Modifier.weight(0.85f)
                                     )
-                                    .border(
-                                        width = 1.dp,
-                                        color = tokens.subtleBorderColor.copy(alpha = 0.68f),
-                                        shape = wellShape
+                                    val showTimed = summary.totalTimedSeconds > 0 && summary.totalVolumeKg == 0
+                                    CockpitCompactKpiPill(
+                                        label = if (showTimed) lang.t("DURASI", "TIMED") else lang.t("VOLUME", "VOLUME"),
+                                        value = if (showTimed) {
+                                            GymModelHelpers.formatCompactDuration(summary.totalTimedSeconds, lang)
+                                        } else {
+                                            "${numberFormat.format(summary.totalVolumeKg)} kg"
+                                        },
+                                        valueColor = if (showTimed) tokens.infoColor else tokens.palette.onSurface,
+                                        tokens = tokens,
+                                        modifier = Modifier.weight(1.15f)
                                     )
-                                    .padding(horizontal = 6.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TodayHeroKpiColumn(
-                                    label = lang.t("SET SELESAI", "SETS DONE"),
-                                    value = "${summary.completedSets}/${summary.totalSets}",
-                                    valueColor = tokens.palette.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(30.dp)
-                                        .background(tokens.dividerColor)
-                                )
-                                TodayHeroKpiColumn(
-                                    label = if (summary.totalTimedSeconds > 0 && summary.totalVolumeKg == 0) {
-                                        lang.t("DURASI", "TIMED")
+                                }
+                            } else {
+                                Text(
+                                    text = if (activeSchedule?.isGymDay == false) {
+                                        lang.t("Pemulihan aktif · hidrasi & tidur", "Active recovery · hydrate & rest")
                                     } else {
-                                        lang.t("VOLUME", "VOLUME")
+                                        lang.t("Tambah gerakan di tab Gerakan", "Add exercises in Exercises tab")
                                     },
-                                    value = if (summary.totalTimedSeconds > 0 && summary.totalVolumeKg == 0) {
-                                        GymModelHelpers.formatCompactDuration(summary.totalTimedSeconds, lang)
-                                    } else {
-                                        "${numberFormat.format(summary.totalVolumeKg)} kg"
-                                    },
-                                    valueColor = if (summary.totalTimedSeconds > 0 && summary.totalVolumeKg == 0) {
-                                        tokens.infoColor
-                                    } else {
-                                        tokens.palette.onSurface
-                                    },
-                                    modifier = Modifier.weight(1.05f)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(30.dp)
-                                        .background(tokens.dividerColor)
-                                )
-                                TodayHeroKpiColumn(
-                                    label = lang.t("PROGRES", "PROGRESS"),
-                                    value = "${summary.progressPct}%",
-                                    valueColor = if (summary.progressPct == 100) tokens.successColor else tokens.accentTextColor,
-                                    modifier = Modifier.weight(0.9f)
+                                    fontFamily = tokens.fontPack.bodyFont,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    color = tokens.mutedTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
 
-                            val progressBase = if (summary.progressPct == 100) tokens.successColor else tokens.accentColor
-                            val progressTip = if (summary.progressPct == 100) {
-                                Color(0xFF86EFAC)
-                            } else {
-                                tokens.phaseTokens.accentBright
-                            }
+                        if (isGymWithMoves) {
+                            TodayCockpitRadialRing(
+                                progressPct = summary.progressPct,
+                                completedSets = summary.completedSets,
+                                totalSets = summary.totalSets,
+                                lang = lang,
+                                tokens = tokens,
+                                noAnim = noAnim
+                            )
+                        } else {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(9.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(
-                                        if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.13f)
-                                        else Color.White.copy(alpha = 0.08f)
-                                    )
-                                    .border(
-                                        width = 0.75.dp,
-                                        color = tokens.subtleBorderColor.copy(alpha = 0.5f),
-                                        shape = RoundedCornerShape(999.dp)
-                                    )
+                                    .size(74.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.wellBg.copy(alpha = 0.72f))
+                                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), CircleShape),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(9.dp)
-                                        .graphicsLayer {
-                                            scaleX = animatedBarState.value
-                                            transformOrigin = TransformOrigin(0f, 0.5f)
-                                        }
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(
-                                                    progressBase.copy(alpha = 0.88f),
-                                                    progressTip
-                                                )
-                                            )
-                                        )
+                                ThemedIcon(
+                                    icon = if (activeSchedule?.isGymDay == false) IronPulseIcon.TIMER else IronPulseIcon.EXERCISES,
+                                    contentDescription = null,
+                                    tint = if (activeSchedule?.isGymDay == false) tokens.infoColor else tokens.accentTextColor,
+                                    size = 28.dp
                                 )
-                                if (!tokens.performance.noAmbientGlow && animatedBarState.value > 0.02f) {
-                                    Canvas(modifier = Modifier.matchParentSize()) {
-                                        val tipX = (size.width * animatedBarState.value)
-                                            .coerceIn(size.height * 0.5f, size.width - size.height * 0.5f)
-                                        drawCircle(
-                                            color = progressTip.copy(alpha = 0.42f),
-                                            radius = size.height * 0.95f,
-                                            center = Offset(tipX, size.height * 0.5f)
-                                        )
-                                        drawCircle(
-                                            color = Color.White.copy(alpha = 0.88f),
-                                            radius = size.height * 0.28f,
-                                            center = Offset(tipX, size.height * 0.5f)
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -485,29 +541,7 @@ fun TodayScreen(
             }
         }
 
-        // 2. INTERACTIVE PULSE COMPANION CARD (Frame-0 layout so mascot return flight never waits)
-        item(key = "today_mascot_card", contentType = "mascot") {
-            TodayMascot(
-                mascot = state.mascot,
-                eyeStateFlow = mascotEyeFlow,
-                voiceEnabled = state.appPrefs.mascotVoiceEnabled,
-                isVoiceSpeaking = isMascotVoiceSpeaking,
-                orbVisibleAlpha = homeOrbAlphaProvider,
-                orbAnimActive = homeOrbAnimActive,
-                orbAnimActiveProvider = homeOrbAnimActiveProvider,
-                hideForTutorial = state.tutorialOpen,
-                homeOrbBoundsHolder = homeOrbBoundsHolder,
-                landingPulseTick = homeLandingTick,
-                landingPulseTickState = homeLandingTickState,
-                onSpeechRevealFinished = onMascotSpeechRevealFinished,
-                onTapMascot = onTapMascot,
-                onPetMascot = onPetMascot,
-                onReplayVoice = onReplayMascotVoice,
-                modifier = Modifier.testTag("today_mascot_card")
-            )
-        }
-
-        // 3. ELEVATED PRIMARY START WORKOUT CTA (Calm tonal & sheen OFF once all sets complete)
+        // 2. DOCKED START WORKOUT CTA DIRECTLY BENEATH FOCUS COCKPIT
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
                 val ctaRadius = (tokens.cardRadius * 0.85f).coerceAtLeast(12.dp)
@@ -530,7 +564,7 @@ fun TodayScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                        .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                 ) {
                     IronPulseTonalSurface(
                         onClick = { onOpenWorkout(null) },
@@ -590,7 +624,10 @@ fun TodayScreen(
                                     text = if (allExercisesDone) {
                                         lang.t("Semua set hari ini selesai", "All sets completed today")
                                     } else {
-                                        lang.t("Catat set, beban & repetisi", "Log sets, load & reps")
+                                        lang.t(
+                                            "${todayEntries.size} gerakan · ${summary.totalSets} set",
+                                            "${todayEntries.size} exercises · ${summary.totalSets} sets"
+                                        )
                                     },
                                     fontFamily = tokens.fontPack.bodyFont,
                                     fontSize = 12.sp,
@@ -626,6 +663,29 @@ fun TodayScreen(
                     }
                 }
             }
+        }
+
+        // 3. COMPACT PULSE GREETING STRIP (Frame-0 layout so mascot return flight never waits)
+        item(key = "today_mascot_card", contentType = "mascot") {
+            TodayMascot(
+                mascot = state.mascot,
+                eyeStateFlow = mascotEyeFlow,
+                voiceEnabled = state.appPrefs.mascotVoiceEnabled,
+                isVoiceSpeaking = isMascotVoiceSpeaking,
+                orbVisibleAlpha = homeOrbAlphaProvider,
+                orbAnimActive = homeOrbAnimActive,
+                orbAnimActiveProvider = homeOrbAnimActiveProvider,
+                hideForTutorial = state.tutorialOpen,
+                homeOrbBoundsHolder = homeOrbBoundsHolder,
+                landingPulseTick = homeLandingTick,
+                landingPulseTickState = homeLandingTickState,
+                onSpeechRevealFinished = onMascotSpeechRevealFinished,
+                onTapMascot = onTapMascot,
+                onPetMascot = onPetMascot,
+                onReplayVoice = onReplayMascotVoice,
+                compact = true,
+                modifier = Modifier.testTag("today_mascot_card")
+            )
         }
 
         // 4. COMPACT STANDALONE REST TIMER CARD
@@ -678,11 +738,11 @@ fun TodayScreen(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
                                 text = if (bodyCheckInSummary.totalEntries == 0) {
-                                    lang.t("Catat Berat Badan Awal", "Log Initial Body Weight")
+                                    lang.t("Catat Berat Badan", "Log Body Weight")
                                 } else {
                                     lang.t(
-                                        "Cek Berkala Berat Tubuh (${bodyCheckInSummary.daysSinceLastLog} hari lalu)",
-                                        "Body Weight Check-In (${bodyCheckInSummary.daysSinceLastLog}d ago)"
+                                        "Cek Berat (${bodyCheckInSummary.daysSinceLastLog}h lalu)",
+                                        "Weight Check-In (${bodyCheckInSummary.daysSinceLastLog}d)"
                                     )
                                 },
                                 fontSize = 12.5.sp,
@@ -692,10 +752,7 @@ fun TodayScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = lang.t(
-                                    "Pantau tren berat, ukuran & BMI di Statistik -> Tubuh",
-                                    "Track weight trends, circumferences & BMI in Stats -> Body"
-                                ),
+                                text = lang.t("Statistik · Tubuh", "Stats · Body"),
                                 fontSize = 11.sp,
                                 color = tokens.mutedTextColor,
                                 maxLines = 1,
@@ -718,16 +775,13 @@ fun TodayScreen(
             item(key = "rest_day_card", contentType = "rest_day") {
                 PolishedEmptyStateCard(
                     icon = IronPulseIcon.TIMER,
-                    title = lang.t(
-                        "$dayLabel Dijadwalkan Sebagai Hari Istirahat",
-                        "$dayLabel is Scheduled as a Rest Day"
-                    ),
+                    title = lang.t("Hari Istirahat · $dayLabel", "$dayLabel Rest Day"),
                     description = lang.t(
-                        "Pemulihan otot sama pentingnya dengan latihan beban. Jika ingin berlatih hari ini, aktifkan hari $dayLabel di tab Jadwal.",
-                        "Muscle recovery matters just as much as lifting. If you want to train today, enable $dayLabel in the Schedule tab."
+                        "Aktifkan di Jadwal jika ingin latihan hari ini.",
+                        "Enable in Schedule if you want to train today."
                     ),
                     accentTint = tokens.infoColor,
-                    actionLabel = lang.t("Buka Tab Jadwal", "Open Schedule Tab"),
+                    actionLabel = lang.t("Buka Jadwal", "Open Schedule"),
                     actionIcon = IronPulseIcon.SCHEDULE,
                     actionTestTag = "today_rest_open_schedule_button",
                     onAction = onOpenSchedule,
@@ -740,13 +794,13 @@ fun TodayScreen(
             item(key = "empty_exercises_card", contentType = "empty") {
                 PolishedEmptyStateCard(
                     icon = IronPulseIcon.EXERCISES,
-                    title = lang.t("Belum Ada Gerakan untuk $dayLabel", "No Exercises Yet for $dayLabel"),
+                    title = lang.t("Belum Ada Gerakan", "No Exercises Yet"),
                     description = lang.t(
-                        "Tambahkan gerakan untuk hari ini dari tab Gerakan.",
-                        "Add movements for today from the Exercises tab."
+                        "Tambah gerakan dari tab Gerakan.",
+                        "Add exercises from the Exercises tab."
                     ),
                     accentTint = tokens.accentTextColor,
-                    actionLabel = lang.t("+ Tambah Gerakan Sekarang", "+ Add Exercise Now"),
+                    actionLabel = lang.t("Tambah Gerakan", "Add Exercises"),
                     actionIcon = IronPulseIcon.ADD,
                     actionTestTag = "today_empty_add_exercise_button",
                     onAction = { onOpenExercisesForDay(state.todayDayKey) },
@@ -765,35 +819,41 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = lang.t("RENCANA SESI", "SESSION PLAN"),
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.0.sp,
-                            color = tokens.accentTextColor
-                        )
-                        Text(
-                            text = lang.t("Ringkasan Gerakan Hari Ini", "Today's Exercise Overview"),
-                            fontFamily = tokens.fontPack.displayFont,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = tokens.palette.onSurface
-                        )
-                    }
+                    Text(
+                        text = lang.t("Daftar Gerakan", "Today's Exercises"),
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.palette.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    val doneExercisesCount = todayEntries.count { e -> e.sets.isNotEmpty() && e.sets.all { it.completed } }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(tokens.subtleChipBg)
+                            .background(
+                                if (doneExercisesCount == todayEntries.size && todayEntries.isNotEmpty()) {
+                                    tokens.successColor.copy(alpha = 0.14f)
+                                } else {
+                                    tokens.subtleChipBg
+                                }
+                            )
                             .padding(horizontal = 11.dp, vertical = 5.dp)
                     ) {
                         Text(
-                            text = "${todayEntries.size} ${lang.t("Gerakan", "Moves")}",
+                            text = if (doneExercisesCount > 0) {
+                                "$doneExercisesCount/${todayEntries.size} ${lang.t("Selesai", "Done")}"
+                            } else {
+                                "${todayEntries.size} ${lang.t("Gerakan", "Moves")}"
+                            },
                             fontFamily = tokens.fontPack.monoFont,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = tokens.palette.onSurfaceVariant
+                            color = if (doneExercisesCount == todayEntries.size && todayEntries.isNotEmpty()) {
+                                tokens.successColor
+                            } else {
+                                tokens.palette.onSurfaceVariant
+                            }
                         )
                     }
                 }
@@ -814,7 +874,9 @@ fun TodayScreen(
                             spec?.targetReps
                         )
                         val doneCount = entry.sets.count { it.completed }
+                        val totalCount = entry.sets.size.coerceAtLeast(1)
                         val allDone = entry.sets.isNotEmpty() && doneCount == entry.sets.size
+                        val rowProgress = (doneCount.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f)
                         val targetBadge = if (spec != null) {
                             if (mode == ExerciseTrackingMode.TIMER) {
                                 "${spec.targetSets}×${GymModelHelpers.formatCompactDuration(targetDur, lang)}"
@@ -835,82 +897,116 @@ fun TodayScreen(
                         }
                         val doneGreen = tokens.successColor
 
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
                                 .clickable { onOpenWorkout(entry.exerciseId) }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = itemOrderLabel,
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (allDone) doneGreen else tokens.accentTextColor,
-                                modifier = Modifier.width(24.dp)
-                            )
-
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Text(
-                                    text = entry.name,
-                                    fontFamily = tokens.fontPack.displayFont,
-                                    fontSize = 15.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = itemSubtitle,
-                                    fontFamily = tokens.fontPack.bodyFont,
-                                    fontSize = 12.sp,
-                                    color = tokens.mutedTextColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(
-                                            if (allDone) doneGreen.copy(alpha = 0.14f)
-                                            else tokens.wellBg.copy(alpha = 0.85f)
-                                        )
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = "$doneCount/${entry.sets.size}",
-                                        fontFamily = tokens.fontPack.monoFont,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (allDone) doneGreen else tokens.palette.onSurfaceVariant
-                                    )
-                                }
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(
-                                            if (allDone) doneGreen.copy(alpha = 0.18f) else tokens.subtleChipBg
+                                            if (allDone) doneGreen.copy(alpha = 0.14f)
+                                            else tokens.wellBg.copy(alpha = 0.85f)
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    ThemedIcon(
-                                        icon = if (allDone) IronPulseIcon.CHECK else IronPulseIcon.FORWARD,
-                                        contentDescription = null,
-                                        tint = if (allDone) doneGreen else tokens.mutedTextColor,
-                                        size = 14.dp
+                                    Text(
+                                        text = itemOrderLabel,
+                                        fontFamily = tokens.fontPack.monoFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (allDone) doneGreen else tokens.accentTextColor
+                                    )
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = entry.name,
+                                        fontFamily = tokens.fontPack.displayFont,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.palette.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = itemSubtitle,
+                                        fontFamily = tokens.fontPack.bodyFont,
+                                        fontSize = 11.5.sp,
+                                        color = tokens.mutedTextColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(
+                                                if (allDone) doneGreen.copy(alpha = 0.14f)
+                                                else tokens.wellBg.copy(alpha = 0.85f)
+                                            )
+                                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "$doneCount/${entry.sets.size}",
+                                            fontFamily = tokens.fontPack.monoFont,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (allDone) doneGreen else tokens.palette.onSurfaceVariant
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (allDone) doneGreen.copy(alpha = 0.18f) else tokens.subtleChipBg
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        ThemedIcon(
+                                            icon = if (allDone) IronPulseIcon.CHECK else IronPulseIcon.FORWARD,
+                                            contentDescription = null,
+                                            tint = if (allDone) doneGreen else tokens.mutedTextColor,
+                                            size = 14.dp
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (doneCount > 0 && !allDone) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 40.dp)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(tokens.wellBg)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(rowProgress)
+                                            .height(3.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(tokens.accentColor)
                                     )
                                 }
                             }
@@ -918,7 +1014,7 @@ fun TodayScreen(
 
                         if (idx < todayEntries.lastIndex) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 52.dp, end = 16.dp),
+                                modifier = Modifier.padding(start = 56.dp, end = 16.dp),
                                 color = tokens.dividerColor
                             )
                         }
@@ -931,38 +1027,341 @@ fun TodayScreen(
 }
 
 @Composable
-private fun TodayHeroKpiColumn(
+private fun CockpitCompactKpiPill(
     label: String,
     value: String,
     valueColor: Color,
+    tokens: IronPulseThemeTokens,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalIronPulseTokens.current
+    val pillShape = remember { RoundedCornerShape(12.dp) }
     Column(
-        modifier = modifier.padding(horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        modifier = modifier
+            .clip(pillShape)
+            .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.78f else 0.72f))
+            .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.52f), pillShape)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        AnimatedMetricText(
-            text = value,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = valueColor
-        )
         Text(
             text = label,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 9.sp,
+            fontSize = 8.5.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.7.sp,
             color = tokens.mutedTextColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        AnimatedMetricText(
+            text = value,
+            fontSize = 14.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = valueColor
+        )
     }
 }
 
-// TodayHeroKpiColumn defined above near TodayScreen session plan sheet.
+@Composable
+private fun TodayCockpitRadialRing(
+    progressPct: Int,
+    completedSets: Int,
+    totalSets: Int,
+    lang: AppLanguage,
+    tokens: IronPulseThemeTokens,
+    noAnim: Boolean
+) {
+    val barMotionSpec = LocalThemeMotionSpec.current
+    val animatedProgress by animateFloatAsState(
+        targetValue = (progressPct / 100f).coerceIn(0f, 1f),
+        animationSpec = if (noAnim) tween(0) else tween(barMotionSpec.progressFillMs, easing = FastOutSlowInEasing),
+        label = "cockpitRadialRing"
+    )
+    val isComplete = progressPct >= 100 && totalSets > 0
+    val ringStartColor = if (isComplete) tokens.successColor else tokens.accentColor
+    val ringTipColor = if (isComplete) Color(0xFF86EFAC) else tokens.phaseTokens.accentBright
+    val ringTrackColor = if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.09f)
+
+    Box(
+        modifier = Modifier
+            .size(92.dp)
+            .testTag("today_cockpit_progress_ring"),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = 7.5.dp.toPx()
+            val inset = strokePx * 0.5f
+            val arcSize = Size(size.width - strokePx, size.height - strokePx)
+            val arcTopLeft = Offset(inset, inset)
+            drawArc(
+                color = ringTrackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = arcTopLeft,
+                size = arcSize,
+                style = Stroke(strokePx)
+            )
+            if (animatedProgress > 0.005f) {
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        0.0f to ringStartColor,
+                        0.5f to ringTipColor,
+                        1.0f to ringStartColor
+                    ),
+                    startAngle = -90f,
+                    sweepAngle = 360f * animatedProgress,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(strokePx, cap = StrokeCap.Round)
+                )
+            }
+            if (!tokens.performance.noAmbientGlow && animatedProgress > 0.02f) {
+                val angleRad = Math.toRadians((-90f + 360f * animatedProgress).toDouble())
+                val radius = arcSize.minDimension * 0.5f
+                val cx = size.width * 0.5f + (kotlin.math.cos(angleRad) * radius).toFloat()
+                val cy = size.height * 0.5f + (kotlin.math.sin(angleRad) * radius).toFloat()
+                drawCircle(
+                    color = ringTipColor.copy(alpha = 0.42f),
+                    radius = strokePx * 0.92f,
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.92f),
+                    radius = strokePx * 0.30f,
+                    center = Offset(cx, cy)
+                )
+            }
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            AnimatedMetricText(
+                text = "$progressPct%",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isComplete) tokens.successColor else tokens.palette.onSurface
+            )
+            Text(
+                text = lang.t("PROGRES", "PROGRESS"),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp,
+                color = tokens.mutedTextColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodayWeeklyCalendarStrip(
+    days: List<WeekStripDayItem>,
+    completedSessions: Int,
+    scheduledGymSessions: Int,
+    lang: AppLanguage,
+    tokens: IronPulseThemeTokens,
+    onSelectDay: (WeekStripDayItem) -> Unit
+) {
+    val containerShape = remember { RoundedCornerShape(14.dp) }
+    val dayPillShape = remember { RoundedCornerShape(11.dp) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(containerShape)
+            .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.72f else 0.68f))
+            .border(0.9.dp, tokens.subtleBorderColor.copy(alpha = 0.56f), containerShape)
+            .padding(horizontal = 8.dp, vertical = 9.dp)
+            .testTag("today_week_strip"),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = lang.t("MINGGU INI", "THIS WEEK"),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.85.sp,
+                color = tokens.mutedTextColor
+            )
+            Text(
+                text = "$completedSessions/${scheduledGymSessions.coerceAtLeast(1)} ${lang.t("Sesi", "Sessions")}",
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (completedSessions > 0) tokens.successColor else tokens.palette.onSurfaceVariant
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            days.forEach { dayItem ->
+                val pillBg = when {
+                    dayItem.isToday -> tokens.accentColor.copy(alpha = 0.16f)
+                    dayItem.isCompleted -> tokens.successColor.copy(alpha = 0.10f)
+                    else -> Color.Transparent
+                }
+                val pillBorder = when {
+                    dayItem.isToday -> tokens.accentColor.copy(alpha = 0.58f)
+                    dayItem.isCompleted -> tokens.successColor.copy(alpha = 0.32f)
+                    else -> Color.Transparent
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 50.dp)
+                        .clip(dayPillShape)
+                        .background(pillBg)
+                        .then(
+                            if (pillBorder.alpha > 0.01f) {
+                                Modifier.border(1.dp, pillBorder, dayPillShape)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .clickable { onSelectDay(dayItem) }
+                        .padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = dayItem.dayKey.shortLabel(lang),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 8.5.sp,
+                        fontWeight = if (dayItem.isToday) FontWeight.ExtraBold else FontWeight.Bold,
+                        color = when {
+                            dayItem.isToday -> tokens.accentTextColor
+                            dayItem.isCompleted -> tokens.successColor
+                            dayItem.isGymDay -> tokens.palette.onSurfaceVariant
+                            else -> tokens.mutedTextColor.copy(alpha = 0.7f)
+                        },
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(23.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    dayItem.isCompleted -> tokens.successColor.copy(alpha = 0.18f)
+                                    dayItem.isToday -> tokens.accentColor
+                                    dayItem.isGymDay -> tokens.controlBg.copy(alpha = 0.9f)
+                                    else -> tokens.wellBg.copy(alpha = 0.45f)
+                                }
+                            )
+                            .then(
+                                if (dayItem.isGymDay && !dayItem.isToday && !dayItem.isCompleted) {
+                                    Modifier.border(0.8.dp, tokens.accentColor.copy(alpha = 0.34f), CircleShape)
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (dayItem.isCompleted) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.CHECK,
+                                contentDescription = null,
+                                tint = tokens.successColor,
+                                size = 12.dp
+                            )
+                        } else {
+                            Text(
+                                text = dayItem.dayNum,
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 10.sp,
+                                fontWeight = if (dayItem.isToday || dayItem.isGymDay) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = when {
+                                    dayItem.isToday -> tokens.onAccentColor
+                                    dayItem.isGymDay -> tokens.palette.onSurface
+                                    else -> tokens.mutedTextColor.copy(alpha = 0.65f)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class WeekStripDayItem(
+    val dayKey: DayKey,
+    val dateKey: String,
+    val dayNum: String,
+    val isToday: Boolean,
+    val isPast: Boolean,
+    val isGymDay: Boolean,
+    val isCompleted: Boolean,
+    val isInProgressToday: Boolean
+)
+
+private fun buildCurrentWeekStripDays(
+    todayDateKey: String,
+    todayDayKey: DayKey,
+    schedules: Map<DayKey, DaySchedule>,
+    workoutHistory: List<WorkoutLog>,
+    todayLog: WorkoutLog?,
+    todayAllDone: Boolean,
+    todayHasPartial: Boolean
+): List<WeekStripDayItem> {
+    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val anchorDate = runCatching { sdf.parse(todayDateKey) }.getOrNull() ?: Date()
+    val cal = Calendar.getInstance().apply {
+        time = anchorDate
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        val dow = get(Calendar.DAY_OF_WEEK)
+        val diffFromMonday = if (dow == Calendar.SUNDAY) -6 else Calendar.MONDAY - dow
+        add(Calendar.DAY_OF_YEAR, diffFromMonday)
+    }
+    val completedDates = buildSet {
+        for (log in workoutHistory) {
+            if (log.completed || log.entries.any { e -> e.sets.any { s -> s.completed } }) {
+                add(log.dateKey)
+            }
+        }
+        if (todayLog != null && (todayLog.completed || todayLog.entries.any { e -> e.sets.any { s -> s.completed } })) {
+            add(todayLog.dateKey)
+        }
+    }
+    return DayKey.entries.map { dayKey ->
+        val dateKey = sdf.format(cal.time)
+        val dayNum = cal.get(Calendar.DAY_OF_MONTH).toString()
+        val isToday = dayKey == todayDayKey
+        val isPast = dateKey < todayDateKey
+        val isGymDay = schedules[dayKey]?.isGymDay == true
+        val isCompleted = if (isToday) {
+            todayAllDone || (todayLog?.completed == true)
+        } else {
+            dateKey in completedDates
+        }
+        val item = WeekStripDayItem(
+            dayKey = dayKey,
+            dateKey = dateKey,
+            dayNum = dayNum,
+            isToday = isToday,
+            isPast = isPast,
+            isGymDay = isGymDay,
+            isCompleted = isCompleted,
+            isInProgressToday = isToday && todayHasPartial && !isCompleted
+        )
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        item
+    }
+}
 
 @Composable
 private fun TodayLongDateLabel(
@@ -1042,7 +1441,7 @@ private fun NextAlarmStatusBar(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = lang.t("Alarm Berikutnya:", "Next Alarm:"),
+                    text = lang.t("Alarm:", "Alarm:"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = tokens.mutedTextColor
@@ -1072,10 +1471,7 @@ private fun NextAlarmStatusBar(
             }
         } else {
             Text(
-                text = lang.t(
-                    "Belum ada alarm aktif. Aktifkan di tab Jadwal.",
-                    "No active alarms yet. Enable one in the Schedule tab."
-                ),
+                text = lang.t("Belum ada alarm aktif", "No active alarms"),
                 fontSize = 11.5.sp,
                 color = tokens.mutedTextColor
             )
@@ -1103,6 +1499,12 @@ private fun RestTimerHeroCard(
     val restRemaining = rest.remainingSeconds
     val restTotal = rest.totalSeconds.coerceAtLeast(1)
     val restLabel = rest.exerciseName
+    var manualExpanded by remember { mutableStateOf(false) }
+
+    val isPausedMidway = !restRunning && restRemaining in 1 until restTotal
+    val isFinished = restRemaining == 0
+    val isExpanded = restRunning || isPausedMidway || isFinished || manualExpanded
+
     val targetProgress = (restRemaining.toFloat() / restTotal.toFloat()).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
@@ -1112,7 +1514,7 @@ private fun RestTimerHeroCard(
 
     val targetRestBorder = when {
         restRunning -> tokens.accentColor.copy(alpha = 0.56f)
-        restRemaining == 0 -> tokens.successColor.copy(alpha = 0.52f)
+        isFinished -> tokens.successColor.copy(alpha = 0.52f)
         else -> Color.Transparent
     }
     val animatedRestBorder by animateColorAsState(
@@ -1123,8 +1525,9 @@ private fun RestTimerHeroCard(
     val restBorder = if (animatedRestBorder.alpha > 0.01f) animatedRestBorder else null
 
     val targetStatusColor = when {
-        restRemaining == 0 -> tokens.successColor
+        isFinished -> tokens.successColor
         restRunning -> tokens.accentTextColor
+        isPausedMidway -> tokens.warningColor
         else -> tokens.palette.onSurfaceVariant
     }
     val statusColor by animateColorAsState(
@@ -1133,12 +1536,13 @@ private fun RestTimerHeroCard(
         label = "restStatusColor"
     )
     val statusBadgeLabel = when {
-        restRemaining == 0 -> lang.t("SELESAI", "COMPLETE")
+        isFinished -> lang.t("SELESAI", "COMPLETE")
         restRunning -> lang.t("BERJALAN", "RUNNING")
+        isPausedMidway -> lang.t("JEDA", "PAUSED")
         else -> lang.t("SIAP", "READY")
     }
     val ringColor by animateColorAsState(
-        targetValue = if (restRemaining == 0) tokens.successColor else tokens.accentColor,
+        targetValue = if (isFinished) tokens.successColor else tokens.accentColor,
         animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
         label = "restRingColor"
     )
@@ -1157,330 +1561,501 @@ private fun RestTimerHeroCard(
                 elevated = restRunning,
                 ambientGlowColor = when {
                     restRunning -> tokens.accentColor
-                    restRemaining == 0 -> tokens.successColor
+                    isFinished -> tokens.successColor
                     else -> null
                 }
             )
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(if (isExpanded) 18.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isExpanded) 14.dp else 10.dp)
     ) {
-        // Header row: REST TIMER eyebrow + live status pill
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = lang.t("TIMER ISTIRAHAT", "REST TIMER"),
-                fontFamily = tokens.fontPack.monoFont,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.0.sp,
-                color = tokens.accentTextColor
-            )
+        if (!isExpanded) {
+            // COMPACT QUICK REST BAR (Idle state)
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(statusColor.copy(alpha = 0.14f))
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(statusColor)
-                )
-                AnimatedContent(
-                    targetState = statusBadgeLabel,
-                    transitionSpec = {
-                        if (noAnim) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            (slideInVertically(tween(IronPulseMotion.DURATION_FAST_MS)) { it / 2 } +
-                                fadeIn(tween(IronPulseMotion.DURATION_FAST_MS)))
-                                .togetherWith(
-                                    slideOutVertically(tween(IronPulseMotion.DURATION_FAST_MS)) { -it / 2 } +
-                                        fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2))
-                                )
-                        }
-                    },
-                    label = "restStatusBadge"
-                ) { label ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = lang.t("TIMER ISTIRAHAT", "REST TIMER"),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp,
+                            color = tokens.accentTextColor
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(statusColor)
+                        )
+                    }
                     Text(
-                        text = label,
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                        color = statusColor
-                    )
-                }
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .graphicsLayer { },
-                contentAlignment = Alignment.Center
-            ) {
-                val ringTrack = if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.08f)
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val stroke = 6.dp.toPx()
-                    val inset = stroke * 0.5f
-                    val arcSize = Size(size.width - stroke, size.height - stroke)
-                    val arcTopLeft = Offset(inset, inset)
-                    drawArc(
-                        color = ringTrack,
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(stroke)
-                    )
-                    drawArc(
-                        color = ringColor,
-                        startAngle = -90f,
-                        sweepAngle = 360f * animatedProgress,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(stroke, cap = StrokeCap.Round)
-                    )
-                }
-                Text(
-                    text = GymModelHelpers.formatRestDuration(restRemaining),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 19.5.sp,
-                    color = tokens.palette.onSurface,
-                    modifier = Modifier.testTag("today_rest_time_text")
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = restLabel.ifBlank {
-                        lang.t("Pemulihan Antar Set", "Between-Set Recovery")
-                    },
-                    fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 16.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val statusMessage = when {
-                    restRemaining == 0 -> lang.t(
-                        "Istirahat selesai — lanjutkan set berikutnya",
-                        "Rest complete — start next set"
-                    )
-                    restRunning -> lang.t("Hitung mundur pemulihan aktif", "Active recovery countdown")
-                    else -> lang.t("Pilih durasi lalu tekan Mulai", "Pick a duration, then press Start")
-                }
-                AnimatedContent(
-                    targetState = statusMessage,
-                    transitionSpec = {
-                        if (noAnim) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            fadeIn(tween(IronPulseMotion.DURATION_FAST_MS))
-                                .togetherWith(fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2)))
-                        }
-                    },
-                    label = "restStatusMessage"
-                ) { msg ->
-                    Text(
-                        text = msg,
+                        text = restLabel.ifBlank {
+                            lang.t("Pilih durasi cepat", "Pick quick duration")
+                        },
                         fontFamily = tokens.fontPack.bodyFont,
                         fontSize = 12.sp,
-                        lineHeight = 16.5.sp,
+                        fontWeight = FontWeight.Medium,
                         color = tokens.mutedTextColor,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-        }
 
-        // 4 Preset Chips (45s / 60s / 90s / 120s)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(45, 60, 90, 120).forEach { sec ->
-                val activePreset = restTotal == sec
-                val chipBg by animateColorAsState(
-                    targetValue = if (activePreset) tokens.accentColor.copy(alpha = 0.20f) else tokens.wellBg.copy(alpha = 0.72f),
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
-                    label = "restPresetBg_$sec"
-                )
-                val chipBorderColor by animateColorAsState(
-                    targetValue = if (activePreset) tokens.accentColor else Color.Transparent,
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
-                    label = "restPresetBorder_$sec"
-                )
-                val chipTextColor by animateColorAsState(
-                    targetValue = if (activePreset) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
-                    label = "restPresetText_$sec"
-                )
-                IronPulseTonalSurface(
-                    onClick = { onSelectRestPreset(sec, restLabel.ifBlank { null }) },
-                    shape = presetChipShape,
-                    baseColor = chipBg,
-                    isAccent = activePreset,
-                    pressedScale = 0.94f,
-                    border = if (chipBorderColor.alpha > 0.01f) BorderStroke(1.dp, chipBorderColor) else null,
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .testTag("today_rest_preset_$sec"),
-                    visualModifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "$sec$secUnit",
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            color = chipTextColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.testTag("today_rest_preset_text_$sec")
-                        )
-                    }
-                }
-            }
-        }
-
-        // Controls Row: -15s | Start/Pause | +15s | Reset
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IronPulseTonalSurface(
-                onClick = { onAdjustRest(-15) },
-                shape = buttonShape,
-                baseColor = tokens.controlBg,
-                border = null,
-                visualModifier = Modifier.height(48.dp)
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 10.dp),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(tokens.wellBg.copy(alpha = 0.85f))
+                        .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "-15$secUnit",
+                        text = GymModelHelpers.formatRestDuration(restRemaining),
                         fontFamily = tokens.fontPack.monoFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
                         color = tokens.palette.onSurface,
-                        maxLines = 1,
-                        softWrap = false
+                        modifier = Modifier.testTag("today_rest_time_text")
                     )
                 }
-            }
 
-            IronPulseButton(
-                onClick = onToggleRestPauseOrStart,
-                shape = buttonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = tokens.accentColor,
-                    contentColor = tokens.onAccentColor
-                ),
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .testTag("today_rest_toggle_button")
-            ) {
-                ThemedIcon(
-                    icon = if (restRunning) IronPulseIcon.PAUSE else IronPulseIcon.PLAY,
-                    contentDescription = null,
-                    tint = tokens.onAccentColor,
-                    size = 18.dp
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = when {
-                        restRunning -> lang.t("Jeda", "Pause")
-                        restRemaining > 0 -> lang.t("Mulai", "Start")
-                        else -> lang.t("Ulangi", "Restart")
-                    },
-                    fontFamily = tokens.fontPack.displayFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            IronPulseTonalSurface(
-                onClick = { onAdjustRest(15) },
-                shape = buttonShape,
-                baseColor = tokens.controlBg,
-                border = null,
-                visualModifier = Modifier.height(48.dp)
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center
+                IronPulseButton(
+                    onClick = onToggleRestPauseOrStart,
+                    shape = buttonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accentColor,
+                        contentColor = tokens.onAccentColor
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .height(42.dp)
+                        .testTag("today_rest_toggle_button")
                 ) {
-                    Text(
-                        "+15$secUnit",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = tokens.palette.onSurface,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-
-            IronPulseTonalSurface(
-                onClick = onResetRest,
-                shape = buttonShape,
-                baseColor = tokens.controlBg,
-                border = null,
-                visualModifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
                     ThemedIcon(
-                        icon = IronPulseIcon.REFRESH,
-                        contentDescription = lang.t("Reset timer", "Reset timer"),
+                        icon = IronPulseIcon.PLAY,
+                        contentDescription = null,
+                        tint = tokens.onAccentColor,
+                        size = 15.dp
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = lang.t("Mulai", "Start"),
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                IconButton(
+                    onClick = { manualExpanded = true },
+                    modifier = Modifier
+                        .size(44.dp)
+                        .minimumInteractiveComponentSize()
+                        .testTag("today_rest_expand_button")
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.EXPAND_MORE,
+                        contentDescription = lang.t("Perluas kontrol timer", "Expand timer controls"),
                         tint = tokens.mutedTextColor,
                         size = 18.dp
                     )
                 }
             }
+
+            RestTimerPresetStrip(
+                restTotal = restTotal,
+                restLabel = restLabel,
+                secUnit = secUnit,
+                chipShape = presetChipShape,
+                chipHeight = 40.dp,
+                tokens = tokens,
+                noAnim = noAnim,
+                onSelectRestPreset = onSelectRestPreset
+            )
+
+            NextAlarmStatusBar(
+                schedules = schedules,
+                clockSecondsFlow = clockSecondsFlow,
+                clockFormat = tokens.clockFormat,
+                lang = lang
+            )
+        } else {
+            // EXPANDED ACTIVE RECOVERY CARD
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = lang.t("TIMER ISTIRAHAT", "REST TIMER"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp,
+                    color = tokens.accentTextColor
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(statusColor.copy(alpha = 0.14f))
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(statusColor)
+                        )
+                        AnimatedContent(
+                            targetState = statusBadgeLabel,
+                            transitionSpec = {
+                                if (noAnim) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    (slideInVertically(tween(IronPulseMotion.DURATION_FAST_MS)) { it / 2 } +
+                                        fadeIn(tween(IronPulseMotion.DURATION_FAST_MS)))
+                                        .togetherWith(
+                                            slideOutVertically(tween(IronPulseMotion.DURATION_FAST_MS)) { -it / 2 } +
+                                                fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2))
+                                        )
+                                }
+                            },
+                            label = "restStatusBadge"
+                        ) { label ->
+                            Text(
+                                text = label,
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                color = statusColor
+                            )
+                        }
+                    }
+
+                    if (!restRunning && !isPausedMidway && !isFinished) {
+                        IconButton(
+                            onClick = { manualExpanded = false },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag("today_rest_collapse_button")
+                        ) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.EXPAND_LESS,
+                                contentDescription = lang.t("Ringkas timer", "Collapse timer"),
+                                tint = tokens.mutedTextColor,
+                                size = 18.dp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(84.dp)
+                        .graphicsLayer { },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val ringTrack = if (tokens.isLightTheme) Color(0xFF0077B6).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.08f)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val stroke = 6.dp.toPx()
+                        val inset = stroke * 0.5f
+                        val arcSize = Size(size.width - stroke, size.height - stroke)
+                        val arcTopLeft = Offset(inset, inset)
+                        drawArc(
+                            color = ringTrack,
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(stroke)
+                        )
+                        drawArc(
+                            color = ringColor,
+                            startAngle = -90f,
+                            sweepAngle = 360f * animatedProgress,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Round)
+                        )
+                    }
+                    Text(
+                        text = GymModelHelpers.formatRestDuration(restRemaining),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 19.5.sp,
+                        color = tokens.palette.onSurface,
+                        modifier = Modifier.testTag("today_rest_time_text")
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = restLabel.ifBlank {
+                            lang.t("Pemulihan Antar Set", "Between-Set Recovery")
+                        },
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val statusMessage = when {
+                        isFinished -> lang.t("Istirahat selesai", "Rest complete")
+                        restRunning -> lang.t("Berjalan", "Active")
+                        isPausedMidway -> lang.t("Dijeda", "Paused")
+                        else -> lang.t("Pilih durasi", "Pick duration")
+                    }
+                    AnimatedContent(
+                        targetState = statusMessage,
+                        transitionSpec = {
+                            if (noAnim) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                fadeIn(tween(IronPulseMotion.DURATION_FAST_MS))
+                                    .togetherWith(fadeOut(tween(IronPulseMotion.DURATION_FAST_MS / 2)))
+                            }
+                        },
+                        label = "restStatusMessage"
+                    ) { msg ->
+                        Text(
+                            text = msg,
+                            fontFamily = tokens.fontPack.bodyFont,
+                            fontSize = 12.sp,
+                            lineHeight = 16.5.sp,
+                            color = tokens.mutedTextColor,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            RestTimerPresetStrip(
+                restTotal = restTotal,
+                restLabel = restLabel,
+                secUnit = secUnit,
+                chipShape = presetChipShape,
+                chipHeight = 44.dp,
+                tokens = tokens,
+                noAnim = noAnim,
+                onSelectRestPreset = onSelectRestPreset
+            )
+
+            // Controls Row: -15s | Start/Pause | +15s | Reset
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IronPulseTonalSurface(
+                    onClick = { onAdjustRest(-15) },
+                    shape = buttonShape,
+                    baseColor = tokens.controlBg,
+                    border = null,
+                    visualModifier = Modifier.height(48.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "-15$secUnit",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = tokens.palette.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                IronPulseButton(
+                    onClick = onToggleRestPauseOrStart,
+                    shape = buttonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accentColor,
+                        contentColor = tokens.onAccentColor
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("today_rest_toggle_button")
+                ) {
+                    ThemedIcon(
+                        icon = if (restRunning) IronPulseIcon.PAUSE else IronPulseIcon.PLAY,
+                        contentDescription = null,
+                        tint = tokens.onAccentColor,
+                        size = 18.dp
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = when {
+                            restRunning -> lang.t("Jeda", "Pause")
+                            restRemaining > 0 -> lang.t("Mulai", "Start")
+                            else -> lang.t("Ulangi", "Restart")
+                        },
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                IronPulseTonalSurface(
+                    onClick = { onAdjustRest(15) },
+                    shape = buttonShape,
+                    baseColor = tokens.controlBg,
+                    border = null,
+                    visualModifier = Modifier.height(48.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "+15$secUnit",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = tokens.palette.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                IronPulseTonalSurface(
+                    onClick = {
+                        manualExpanded = false
+                        onResetRest()
+                    },
+                    shape = buttonShape,
+                    baseColor = tokens.controlBg,
+                    border = null,
+                    visualModifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.REFRESH,
+                            contentDescription = lang.t("Reset timer", "Reset timer"),
+                            tint = tokens.mutedTextColor,
+                            size = 18.dp
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = tokens.dividerColor)
+
+            NextAlarmStatusBar(
+                schedules = schedules,
+                clockSecondsFlow = clockSecondsFlow,
+                clockFormat = tokens.clockFormat,
+                lang = lang
+            )
         }
+    }
+}
 
-        HorizontalDivider(color = tokens.dividerColor)
-
-        NextAlarmStatusBar(
-            schedules = schedules,
-            clockSecondsFlow = clockSecondsFlow,
-            clockFormat = tokens.clockFormat,
-            lang = lang
-        )
+@Composable
+private fun RestTimerPresetStrip(
+    restTotal: Int,
+    restLabel: String,
+    secUnit: String,
+    chipShape: RoundedCornerShape,
+    chipHeight: androidx.compose.ui.unit.Dp,
+    tokens: IronPulseThemeTokens,
+    noAnim: Boolean,
+    onSelectRestPreset: (Int, String?) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        listOf(45, 60, 90, 120).forEach { sec ->
+            val activePreset = restTotal == sec
+            val chipBg by animateColorAsState(
+                targetValue = if (activePreset) tokens.accentColor.copy(alpha = 0.20f) else tokens.wellBg.copy(alpha = 0.72f),
+                animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                label = "restPresetBg_$sec"
+            )
+            val chipBorderColor by animateColorAsState(
+                targetValue = if (activePreset) tokens.accentColor else Color.Transparent,
+                animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                label = "restPresetBorder_$sec"
+            )
+            val chipTextColor by animateColorAsState(
+                targetValue = if (activePreset) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
+                animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                label = "restPresetText_$sec"
+            )
+            IronPulseTonalSurface(
+                onClick = { onSelectRestPreset(sec, restLabel.ifBlank { null }) },
+                shape = chipShape,
+                baseColor = chipBg,
+                isAccent = activePreset,
+                pressedScale = 0.94f,
+                border = if (chipBorderColor.alpha > 0.01f) BorderStroke(1.dp, chipBorderColor) else null,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("today_rest_preset_$sec"),
+                visualModifier = Modifier
+                    .fillMaxWidth()
+                    .height(chipHeight)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$sec$secUnit",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = chipTextColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.testTag("today_rest_preset_text_$sec")
+                    )
+                }
+            }
+        }
     }
 }
 

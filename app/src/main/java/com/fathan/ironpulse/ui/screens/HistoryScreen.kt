@@ -627,18 +627,19 @@ fun HistoryScreen(
                         PolishedEmptyStateCard(
                             icon = if (isTodayDetail) IronPulseIcon.PLAY else IronPulseIcon.SCHEDULE,
                             title = if (isTodayDetail) {
-                                lang.t("Sesi Hari Ini Belum Dicatat", "No Sets Logged Today Yet")
+                                lang.t("Sesi Belum Dicatat", "Not Logged Yet")
                             } else {
-                                lang.t("Tidak Ada Catatan Latihan", "No Workout Recorded")
+                                lang.t("Belum Ada Latihan", "No Workout Logged")
                             },
-                            description = lang.t(
-                                "Tidak ada catatan latihan pada tanggal ini.",
-                                "No workout session recorded for this date."
-                            ),
+                            description = if (isTodayDetail) {
+                                lang.t("Ketuk Mulai untuk mencatat sesi.", "Tap Start to log your workout.")
+                            } else {
+                                lang.t("Tidak ada catatan pada tanggal ini.", "No session on this date.")
+                            },
                             accentTint = if (isTodayDetail) tokens.accentTextColor else tokens.infoColor,
                             subtleSurface = true,
                             actionLabel = if (isTodayDetail) {
-                                lang.t("Mulai Catat Latihan Hari Ini", "Start Logging Today")
+                                lang.t("Mulai Latihan", "Start Workout")
                             } else {
                                 null
                             },
@@ -712,8 +713,8 @@ fun HistoryScreen(
                                 if (selectedVerif.fastTappedSets > 0) {
                                     Text(
                                         text = lang.t(
-                                            "${selectedVerif.fastTappedSets} set terlalu cepat (<20 dtk / lewat batas bypass) tidak dihitung ke medali.",
-                                            "${selectedVerif.fastTappedSets} fast-tapped sets (<20s / over bypass limit) excluded from medal."
+                                            "${selectedVerif.fastTappedSets} set <20 dtk tidak dihitung ke medali",
+                                            "${selectedVerif.fastTappedSets} fast sets (<20s) excluded"
                                         ),
                                         fontSize = 10.5.sp,
                                         color = tokens.palette.onSurfaceVariant

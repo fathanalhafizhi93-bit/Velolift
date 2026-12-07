@@ -149,8 +149,22 @@ fun IronPulseRoot(
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     var tabBeforeSettings by remember { mutableStateOf(AppTab.TODAY) }
+    var tabBeforeWorkout by remember { mutableStateOf(AppTab.TODAY) }
+    var lastObservedTab by remember { mutableStateOf(state.activeTab) }
     var activeSettingsCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     var splashHoldActive by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(state.activeTab) {
+        val prev = lastObservedTab
+        if (prev != state.activeTab) {
+            if (state.activeTab == AppTab.WORKOUT && prev != AppTab.WORKOUT && prev != AppTab.SETTINGS) {
+                tabBeforeWorkout = prev
+            } else if (state.activeTab == AppTab.SETTINGS && prev != AppTab.SETTINGS) {
+                tabBeforeSettings = prev
+            }
+            lastObservedTab = state.activeTab
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (splashHoldActive) {
@@ -183,9 +197,26 @@ fun IronPulseRoot(
                     activeSettingsCategory = null
                 }
                 viewModel.selectTab(AppTab.SETTINGS)
+            } else if (target == AppTab.WORKOUT) {
+                if (state.activeTab != AppTab.WORKOUT && state.activeTab != AppTab.SETTINGS) {
+                    tabBeforeWorkout = state.activeTab
+                }
+                viewModel.selectTab(AppTab.WORKOUT)
             } else {
                 viewModel.selectTab(target)
             }
+        }
+    }
+
+    val exitWorkout: () -> Unit = remember(viewModel) {
+        {
+            val origin = tabBeforeWorkout
+            val fallback = if (origin == AppTab.WORKOUT || origin == AppTab.SETTINGS) {
+                AppTab.TODAY
+            } else {
+                origin
+            }
+            viewModel.selectTab(fallback)
         }
     }
 
@@ -197,6 +228,8 @@ fun IronPulseRoot(
                 val fallback = if (tabBeforeSettings == AppTab.SETTINGS) AppTab.TODAY else tabBeforeSettings
                 viewModel.selectTab(fallback)
             }
+        } else if (state.activeTab == AppTab.WORKOUT) {
+            exitWorkout()
         } else {
             viewModel.selectTab(AppTab.TODAY)
         }
@@ -315,8 +348,8 @@ fun IronPulseRoot(
 
                     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    val isSettingsTab = state.activeTab == AppTab.SETTINGS
-                    val bottomBarContentHeight = if (isSettingsTab) 0.dp else 68.dp
+                    val hideBottomBar = state.activeTab == AppTab.SETTINGS || state.activeTab == AppTab.WORKOUT
+                    val bottomBarContentHeight = if (hideBottomBar) 0.dp else 68.dp
                     val innerPadding = remember(statusBarTop, navBarBottom, bottomBarContentHeight) {
                         PaddingValues(
                             top = statusBarTop + 60.dp,
@@ -386,7 +419,7 @@ fun IronPulseRoot(
                                             state = tabState,
                                             viewModel = viewModel,
                                             contentPadding = innerPadding,
-                                            onBackToToday = { viewModel.selectTab(AppTab.TODAY) },
+                                            onBackToToday = exitWorkout,
                                             onOpenSchedule = { navigateToTab(AppTab.SCHEDULE) },
                                             onOpenExercisesForDay = { day -> viewModel.openExercisesForDay(day) },
                                             onOpenHistory = { navigateToTab(AppTab.HISTORY) },
@@ -578,7 +611,9 @@ fun IronPulseRoot(
 
                         // LAYER 3: Bottom Navigation Bar
                         AnimatedVisibility(
-                            visible = state.activeTab != AppTab.SETTINGS && !showExerciseLibraryScreen,
+                            visible = state.activeTab != AppTab.SETTINGS &&
+                                state.activeTab != AppTab.WORKOUT &&
+                                !showExerciseLibraryScreen,
                             enter = if (noAnim) EnterTransition.None else slideInVertically(tween(150)) { it } + fadeIn(tween(120)),
                             exit = if (noAnim) ExitTransition.None else slideOutVertically(tween(120)) { it } + fadeOut(tween(100)),
                             modifier = Modifier

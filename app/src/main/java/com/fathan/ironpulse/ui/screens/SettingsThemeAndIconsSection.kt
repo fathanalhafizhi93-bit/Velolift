@@ -103,10 +103,7 @@ internal fun ThemesGridCard(
                     color = tokens.palette.onSurface
                 )
                 Text(
-                    text = lang.t(
-                        "Pilih gaya visual antarmuka yang paling cocok untukmu.",
-                        "Choose the visual style that fits your training space."
-                    ),
+                    text = lang.t("Pilih tema antarmuka", "Choose visual style"),
                     fontSize = 11.5.sp,
                     color = tokens.palette.onSurfaceVariant
                 )
@@ -236,8 +233,8 @@ internal fun AppIconPickerCard(
                 )
                 Text(
                     text = lang.t(
-                        "Siluet barbel Velolift yang sama, tampil serasi di ikon HP & header dalam aplikasi.",
-                        "Same signature Velolift dumbbell silhouette across your home screen & in-app header."
+                        "Ikon launcher & header aplikasi",
+                        "Home icon & in-app header"
                     ),
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp,
@@ -400,8 +397,8 @@ fun ColorPairTemplatesCard(
                 )
                 Text(
                     text = lang.t(
-                        "Kombinasi warna aksen & latar gelap/pastel serasi dalam sekali ketuk.",
-                        "Curated dark, pastel, and tonal color pairs in one tap."
+                        "Kombinasi warna satu ketuk",
+                        "One-tap color combinations"
                     ),
                     fontSize = 11.5.sp,
                     color = tokens.mutedTextColor
@@ -426,8 +423,8 @@ fun ColorPairTemplatesCard(
         if (tokens.accentLocked) {
             Text(
                 text = lang.t(
-                    "Ketuk template mana saja untuk langsung beralih ke Tonal Velvet & menerapkan warnanya.",
-                    "Tap any template to switch to Tonal Velvet and apply its colors immediately."
+                    "Ketuk untuk aktifkan dengan Tonal Velvet.",
+                    "Tap to switch to Tonal Velvet."
                 ),
                 fontSize = 11.sp,
                 lineHeight = 15.sp,

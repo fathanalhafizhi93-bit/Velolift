@@ -1917,13 +1917,13 @@ class StartupSmokeTest {
             composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
             val visibleKeys = listState.layoutInfo.visibleItemsInfo.map { it.key }
             assertEquals("hero_banner", visibleKeys.getOrNull(0))
-            assertEquals("today_mascot_card", visibleKeys.getOrNull(1))
-            assertEquals("start_workout_cta", visibleKeys.getOrNull(2))
-            val mascotItem = listState.layoutInfo.visibleItemsInfo[1]
-            val ctaItem = listState.layoutInfo.visibleItemsInfo[2]
+            assertEquals("start_workout_cta", visibleKeys.getOrNull(1))
+            assertEquals("today_mascot_card", visibleKeys.getOrNull(2))
+            val ctaItem = listState.layoutInfo.visibleItemsInfo[1]
+            val mascotItem = listState.layoutInfo.visibleItemsInfo[2]
             assertTrue(
-                "Expected TodayMascot offset (${mascotItem.offset}) right below Hero and above Start Workout CTA (${ctaItem.offset}) in $theme",
-                mascotItem.offset < ctaItem.offset
+                "Expected Start Workout CTA offset (${ctaItem.offset}) right below Hero and above TodayMascot (${mascotItem.offset}) in $theme",
+                ctaItem.offset < mascotItem.offset
             )
             val restItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "rest_timer_card" }
             if (restItem != null) {
@@ -5530,6 +5530,178 @@ class StartupSmokeTest {
         UiTheme.entries.forEach { uiTheme ->
             composeRule.runOnIdle { activeTheme = uiTheme }
             composeRule.waitForIdle()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun todayScreen_reimaginedCockpitWeekStripRadialRingAndExpandableRestTimer() {
+        val defaultSchedules = GymPresets.createDefaultSchedules("u_cockpit")
+        val monSched = defaultSchedules[DayKey.MON] ?: return
+        val entries = GymModelHelpers.buildEntriesFromSchedule(monSched.exercises)
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u_cockpit",
+            dataLoading = false,
+            historyLoading = false,
+            schedules = defaultSchedules,
+            todayDayKey = DayKey.MON,
+            todayDateKey = "2026-12-07",
+            weeklyStreak = 3,
+            effectiveTodayEntries = entries
+        )
+        val clockFlow = MutableStateFlow(1_733_560_000L)
+        val restFlow = MutableStateFlow(RestTimerDisplayState(totalSeconds = 60, remainingSeconds = 60, isActive = false))
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        val listState = androidx.compose.foundation.lazy.LazyListState()
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.AMOLED_STEALTH,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
+                    TodayScreen(
+                        state = uiState,
+                        listState = listState,
+                        contentPadding = PaddingValues(0.dp),
+                        clockSecondsFlow = clockFlow,
+                        restTimerFlow = restFlow,
+                        mascotEyeFlow = eyeFlow,
+                        onTapMascot = {},
+                        onReplayMascotVoice = {},
+                        onSelectRestPreset = { secs, name ->
+                            restFlow.value = restFlow.value.copy(
+                                totalSeconds = secs,
+                                remainingSeconds = secs,
+                                exerciseName = name ?: ""
+                            )
+                        },
+                        onToggleRestPauseOrStart = {
+                            restFlow.value = restFlow.value.copy(isActive = !restFlow.value.isActive)
+                        },
+                        onAdjustRest = {},
+                        onResetRest = {
+                            restFlow.value = restFlow.value.copy(
+                                isActive = false,
+                                remainingSeconds = restFlow.value.totalSeconds
+                            )
+                        },
+                        onOpenWorkout = {},
+                        onOpenSchedule = {},
+                        onOpenExercisesForDay = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("today_hero_clock", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("today_hero_seconds_badge", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("today_weekly_streak_badge").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_week_strip").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_cockpit_progress_ring").assertIsDisplayed()
+        composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_mascot_card").assertIsDisplayed()
+
+        // Scroll to compact Rest Timer bar
+        composeRule.onNodeWithTag("today_list")
+            .performScrollToNode(hasTestTag("today_rest_timer_card"))
+        composeRule.onNodeWithTag("today_rest_timer_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_rest_expand_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        // Expanded idle shows collapse button and full -15d/+15d controls
+        composeRule.onNodeWithTag("today_rest_collapse_button").assertIsDisplayed()
+        composeRule.onNodeWithText("-15d").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_rest_collapse_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("today_rest_expand_button").assertIsDisplayed()
+
+        // Starting timer auto-expands without manual expand button
+        composeRule.onNodeWithTag("today_rest_toggle_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("-15d").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun workoutFocusMode_hidesBottomNavAndTopLeftBackReturnsToPreviousTab() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.MATERIAL_YOU)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.chooseLocalStorageMode()
+
+            var latestTab: AppTab? = null
+            composeRule.mainClock.autoAdvance = false
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(
+                    authReady = true,
+                    storageMode = StorageMode.LOCAL,
+                    dataLoading = false,
+                    historyLoading = false,
+                    showNamePrompt = false,
+                    tutorialOpen = false
+                )
+                latestTab = renderedState.activeTab
+
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    IronPulseRoot(
+                        state = renderedState,
+                        viewModel = viewModel,
+                        onRequestGoogleSignIn = {},
+                        onRequestNotificationPermission = {},
+                        onOpenExactAlarmSettings = {},
+                        onPickCustomRingtone = {}
+                    )
+                }
+            }
+
+            // Dismiss launch splash hold (180ms when noAnimations = true)
+            composeRule.mainClock.advanceTimeBy(320L)
+            composeRule.waitForIdle()
+
+            // Start on Today with bottom bar visible
+            composeRule.onNodeWithTag("os_bottom_nav_${UiTheme.MATERIAL_YOU.wireValue}").assertIsDisplayed()
+
+            // Switch to History first so we also test returning to the originating tab
+            composeRule.runOnUiThread { viewModel.selectTab(AppTab.HISTORY) }
+            composeRule.mainClock.advanceTimeBy(120L)
+            composeRule.waitForIdle()
+            assertEquals(AppTab.HISTORY, latestTab)
+            composeRule.onNodeWithTag("os_bottom_nav_${UiTheme.MATERIAL_YOU.wireValue}").assertIsDisplayed()
+
+            // Enter Workout Focus Mode
+            composeRule.runOnUiThread { viewModel.openWorkout() }
+            composeRule.mainClock.advanceTimeBy(180L)
+            composeRule.waitForIdle()
+            assertEquals(AppTab.WORKOUT, latestTab)
+            composeRule.onNodeWithTag("os_bottom_nav_${UiTheme.MATERIAL_YOU.wireValue}").assertDoesNotExist()
+            composeRule.onNodeWithTag("workout_header").assertIsDisplayed()
+            composeRule.onNodeWithTag("workout_back_today").assertIsDisplayed().performClick()
+
+            // Top-left back restores previous tab (History) and brings back bottom navigation
+            composeRule.mainClock.advanceTimeBy(180L)
+            composeRule.waitForIdle()
+            assertEquals(AppTab.HISTORY, latestTab)
+            composeRule.onNodeWithTag("os_bottom_nav_${UiTheme.MATERIAL_YOU.wireValue}").assertIsDisplayed()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            vmStore.clear()
         }
     }
 }

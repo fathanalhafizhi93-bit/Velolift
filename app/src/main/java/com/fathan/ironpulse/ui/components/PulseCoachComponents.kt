@@ -184,20 +184,14 @@ fun PulseCoachCard(
                 )
             }
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = lang.t("Pelatih AI Pulse", "Pulse AI Coach"),
-                    fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = tokens.palette.onSurface
-                )
-                Text(
-                    text = lang.t("Analisis progres ringan on-device", "Fast on-device training coach"),
-                    fontSize = 11.5.sp,
-                    color = tokens.mutedTextColor
-                )
-            }
+            Text(
+                text = lang.t("Pelatih AI Pulse", "Pulse AI Coach"),
+                fontFamily = tokens.fontPack.displayFont,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = tokens.palette.onSurface,
+                modifier = Modifier.weight(1f)
+            )
 
             Box(
                 modifier = Modifier

@@ -194,14 +194,6 @@ fun ExercisesScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = lang.t("PROGRAM HARI", "ACTIVE SPLIT"),
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.9.sp,
-                                color = tokens.accentTextColor
-                            )
-                            Text(
                                 text = schedule?.focusTitle?.ifBlank { selectedDay.label(lang) } ?: selectedDay.label(lang),
                                 fontFamily = tokens.fontPack.displayFont,
                                 fontSize = 19.sp,
@@ -212,9 +204,9 @@ fun ExercisesScreen(
                             )
                             Text(
                                 text = if (schedule?.isGymDay == true) {
-                                    "${selectedDay.label(lang)} · ${lang.t("Hari Latihan", "Gym Day")}"
+                                    "${selectedDay.label(lang)} · Gym"
                                 } else {
-                                    "${selectedDay.label(lang)} · ${lang.t("Pemulihan", "Rest Day")}"
+                                    "${selectedDay.label(lang)} · ${lang.t("Istirahat", "Rest")}"
                                 },
                                 fontFamily = tokens.fontPack.bodyFont,
                                 fontSize = 12.sp,
@@ -373,15 +365,15 @@ fun ExercisesScreen(
                     PolishedEmptyStateCard(
                         icon = IronPulseIcon.EXERCISES,
                         title = lang.t(
-                            "Belum Ada Gerakan di ${selectedDay.label(lang)}",
+                            "Kosong di ${selectedDay.label(lang)}",
                             "No Movements on ${selectedDay.label(lang)}"
                         ),
                         description = lang.t(
-                            "Pilih dari ${GymPresets.EXERCISE_LIBRARY.size}+ gerakan lengkap dengan diagram otot atau buat kustom.",
-                            "Pick from ${GymPresets.EXERCISE_LIBRARY.size}+ movements with muscle maps or create your own."
+                            "Pilih dari ${GymPresets.EXERCISE_LIBRARY.size}+ gerakan atau buat kustom.",
+                            "Pick from ${GymPresets.EXERCISE_LIBRARY.size}+ movements or create custom."
                         ),
                         accentTint = tokens.accentTextColor,
-                        actionLabel = lang.t("Buka Pustaka Gerakan", "Open Exercise Library"),
+                        actionLabel = lang.t("Buka Pustaka", "Open Library"),
                         actionIcon = IronPulseIcon.LIBRARY_ADD,
                         actionTestTag = "exercises_open_library_button",
                         onAction = openLibrary,

@@ -108,7 +108,7 @@ fun ScheduleTopProgramStrip(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = lang.t("JADWAL TERSIMPAN & RESMI", "SAVED & OFFICIAL SCHEDULES"),
+                    text = lang.t("PROGRAM LATIHAN", "WORKOUT PROGRAMS"),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.3.sp,
@@ -116,8 +116,8 @@ fun ScheduleTopProgramStrip(
                 )
                 Text(
                     text = lang.t(
-                        "Ganti program atau kembali ke jadwal sebelumnya",
-                        "Switch programs or return to a previous schedule"
+                        "Pilih atau simpan jadwal",
+                        "Switch or save programs"
                     ),
                     fontSize = 12.sp,
                     color = tokens.palette.onSurfaceVariant,

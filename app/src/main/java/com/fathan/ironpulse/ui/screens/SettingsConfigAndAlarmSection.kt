@@ -99,8 +99,8 @@ internal fun MascotPersonalitySettingsCard(
             }
             Text(
                 text = lang.t(
-                    "Pilih karakter suara, ekspresi mata, dan gaya dialog pendamping latihanmu.",
-                    "Choose the voice, expressions, and dialogue style of your workout companion."
+                    "Karakter, ekspresi & suara maskot Pulse",
+                    "Pulse voice, mood & dialogue style"
                 ),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -345,21 +345,21 @@ internal fun PerformanceSettingsCard(
 
         PerformanceSwitchRow(
             title = lang.t("Tanpa Animasi Gerak", "Disable Animations"),
-            subtitle = lang.t("Transisi layar instan tanpa efek denyut.", "Instant screen transitions without pulse animations."),
+            subtitle = lang.t("Transisi layar instan", "Instant screen transitions"),
             checked = perf.noAnimations,
             onCheckedChange = { onUpdatePerf(it, null, null) },
             switchModifier = Modifier.testTag("settings_disable_animations_switch")
         )
         PerformanceSwitchRow(
             title = lang.t("Tanpa Cahaya Ambient", "Disable Ambient Glow"),
-            subtitle = lang.t("Latar belakang solid bersih tanpa sorot radial.", "Clean solid background without radial glows."),
+            subtitle = lang.t("Tanpa sorot radial", "Clean solid background"),
             checked = perf.noAmbientGlow,
             onCheckedChange = { onUpdatePerf(null, it, null) },
             switchModifier = Modifier.testTag("settings_disable_ambient_glow_switch")
         )
         PerformanceSwitchRow(
             title = lang.t("Maskot Statis", "Static Mascot"),
-            subtitle = lang.t("Hentikan gerakan mengambang & kedipan maskot Pulse.", "Pause Pulse mascot floating & blinking motion."),
+            subtitle = lang.t("Hentikan gerak maskot", "Pause mascot motion"),
             checked = perf.staticMascot,
             onCheckedChange = { onUpdatePerf(null, null, it) },
             switchModifier = Modifier.testTag("settings_static_mascot_switch")
@@ -488,7 +488,7 @@ internal fun AlarmAudioSettingsCard(
 
         PerformanceSwitchRow(
             title = lang.t("Timer Istirahat Otomatis", "Auto-Start Rest Timer"),
-            subtitle = lang.t("Mulai hitung istirahat otomatis tiap kali set dicentang.", "Start rest countdown automatically on set completion."),
+            subtitle = lang.t("Mulai otomatis tiap set selesai", "Auto-start on set completion"),
             checked = autoStartRest,
             onCheckedChange = { viewModel.updateProfile(autoStartRestTimer = it) }
         )
@@ -537,7 +537,7 @@ internal fun AlarmFeedbackSettingsCard(
                     color = tokens.palette.onSurface
                 )
                 Text(
-                    text = lang.t("Getaran saat set selesai & timer.", "Pulses on set check & timers."),
+                    text = lang.t("Getaran tombol & timer", "Set & timer pulses"),
                     fontSize = 11.5.sp,
                     color = tokens.palette.onSurfaceVariant
                 )
@@ -576,7 +576,7 @@ internal fun AlarmFeedbackSettingsCard(
 
         PerformanceSwitchRow(
             title = lang.t("Suara Maskot Pulse (TTS)", "Pulse Mascot Voice (TTS)"),
-            subtitle = lang.t("Bacakan dialog penyemangat secara otomatis.", "Speak motivational companion lines aloud."),
+            subtitle = lang.t("Bacakan dialog penyemangat", "Speak companion lines"),
             checked = state.appPrefs.mascotVoiceEnabled,
             onCheckedChange = { viewModel.setMascotVoiceEnabled(it) }
         )
@@ -617,7 +617,7 @@ internal fun AlarmDiagnosticsCard(
 
         PerformanceSwitchRow(
             title = lang.t("Aktifkan Alarm Terjadwal", "Enable Scheduled Alarms"),
-            subtitle = lang.t("Sinkronkan alarm harian ke Android AlarmManager.", "Sync weekly schedule to native Android AlarmManager."),
+            subtitle = lang.t("Sinkron ke alarm perangkat", "Sync to Android alarms"),
             checked = notificationsEnabled,
             onCheckedChange = { enabled ->
                 if (enabled && !state.hasNotificationPermission) {

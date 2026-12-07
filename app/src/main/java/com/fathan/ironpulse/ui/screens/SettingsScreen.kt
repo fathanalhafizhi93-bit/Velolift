@@ -726,7 +726,7 @@ private fun SettingsOverviewHeroCard(
                         lang.t("Penyimpanan Lokal Perangkat", "Local Device Storage")
                     } else {
                         profile?.email ?: state.userEmail
-                            ?: lang.t("Kelola profil & preferensi aplikasi", "Manage profile & app preferences")
+                            ?: lang.t("Kelola profil", "Manage profile")
                     },
                     fontFamily = tokens.fontPack.bodyFont,
                     fontSize = 11.5.sp,

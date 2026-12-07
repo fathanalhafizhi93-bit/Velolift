@@ -117,7 +117,7 @@ internal fun ProfileHeroCard(
                 )
                 Text(
                     text = if (state.isLocalMode) {
-                        lang.t("Tersimpan lokal di perangkat (tanpa Cloud)", "Stored locally on device (no Cloud)")
+                        lang.t("Penyimpanan lokal perangkat", "Stored on device")
                     } else {
                         profile?.email ?: state.userEmail ?: "-"
                     },
@@ -173,16 +173,16 @@ internal fun ProfileHeroCard(
         Text(
             text = when {
                 state.isLocalMode -> lang.t(
-                    "Mode Lokal — seluruh jadwal, log latihan, dan medali tersimpan privat di perangkatmu. Hubungkan ke Google kapan saja untuk sinkronisasi Cloud.",
-                    "Local Mode — all schedules, workout logs, and medals stay private on this device. Link Google anytime for Cloud sync."
+                    "Mode Lokal — data tersimpan privat di perangkat.",
+                    "Local Mode — data stays private on this device."
                 )
                 state.isOffline -> lang.t(
-                    "Mode Offline — perubahan otomatis disinkronkan saat koneksi kembali.",
-                    "Offline Mode — changes auto-sync once back online."
+                    "Mode Offline — sinkron otomatis saat online.",
+                    "Offline Mode — auto-syncs once online."
                 )
                 else -> lang.t(
-                    "Sinkronisasi Cloud Firestore Real-time aktif untuk seluruh perangkatmu.",
-                    "Real-time Cloud Firestore sync active across your devices."
+                    "Sinkronisasi Cloud Firestore aktif.",
+                    "Real-time Cloud sync active."
                 )
             },
             fontSize = 11.5.sp,
@@ -219,8 +219,8 @@ internal fun ProfileDisplayNameCard(
             )
             Text(
                 text = lang.t(
-                    "Maskot Pulse menyapamu dengan nama ini di halaman Hari Ini.",
-                    "The Pulse mascot greets you by this name on the Today screen."
+                    "Ditampilkan di halaman Hari Ini.",
+                    "Shown on the Today screen."
                 ),
                 fontSize = 12.sp,
                 color = tokens.mutedTextColor
@@ -573,8 +573,8 @@ internal fun SystemDisplayAndGuideCard(
         PerformanceSwitchRow(
             title = lang.t("Layar Tetap Menyala di Tab Latihan", "Keep Screen On in Workout"),
             subtitle = lang.t(
-                "Cegah layar meredup atau mati otomatis selama kamu berada di tab Latihan.",
-                "Prevent the screen from dimming or locking while you are in the Workout tab."
+                "Cegah layar mati selama latihan.",
+                "Prevent screen sleep while training."
             ),
             checked = keepScreenOnWorkout,
             onCheckedChange = onToggleKeepScreenOn,
@@ -587,8 +587,8 @@ internal fun SystemDisplayAndGuideCard(
             icon = IronPulseIcon.SPARKLE,
             title = lang.t("Kalkulator BB/TB & Jadwal Cerdas", "Body Calculator & Smart Plan"),
             subtitle = lang.t(
-                "Hitung ulang BB, TB, pengalaman gym & sesuaikan jadwal + beban rekomendasi.",
-                "Recalculate weight, height, gym level & customize your recommended plan."
+                "Atur BB, TB & rekomendasi beban.",
+                "Update weight, height & plan."
             ),
             onClick = onOpenBodyWizard,
             modifier = Modifier.testTag("settings_open_body_wizard_button")
@@ -598,8 +598,8 @@ internal fun SystemDisplayAndGuideCard(
             icon = IronPulseIcon.SCHOOL,
             title = lang.t("Tur Interaktif Bersama Pulse", "Interactive Tour with Pulse"),
             subtitle = lang.t(
-                "Pulse memandumu keliling 6 tab, statistik, template jadwal & alarm.",
-                "Let Pulse walk you through all 6 tabs, stats, templates & alarms."
+                "Panduan singkat fitur & tab.",
+                "Quick guide to tabs & tools."
             ),
             onClick = onOpenTutorial,
             modifier = Modifier.testTag("settings_open_tour_button")
@@ -740,11 +740,11 @@ internal fun BackupAndRestoreCard(
                 )
                 Text(
                     text = lang.t(
-                        "Simpan seluruh riwayat latihan, jadwal, dan profil ke file JSON atau gabung cadangan lama secara aman.",
-                        "Save all workout logs, schedules, and profile to JSON or safely merge an existing backup."
+                        "Ekspor atau gabung cadangan JSON.",
+                        "Export or merge JSON backup."
                     ),
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = 16.sp,
                     color = tokens.mutedTextColor
                 )
             }

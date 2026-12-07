@@ -87,6 +87,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -1837,6 +1838,7 @@ fun TodayMascot(
     onTapMascot: () -> Unit,
     onPetMascot: () -> Unit = {},
     onReplayVoice: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
@@ -1959,6 +1961,9 @@ fun TodayMascot(
 
     val mascotIsTalking = (isRevealingSpeech || (isVoiceSpeaking && orbVisibleAlpha() > 0.15f)) && !hideForTutorial
 
+    val orbSize = if (compact) 44.dp else 52.dp
+    val cardRadius = if (compact) (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp) else tokens.bubbleRadius
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1966,20 +1971,23 @@ fun TodayMascot(
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim || hideForTutorial)
             .ironGlassSurface(
                 tokens = tokens,
-                subtle = false,
-                elevated = true,
+                subtle = compact,
+                elevated = !compact,
                 ambientGlowColor = if (tokens.performance.noAmbientGlow) null else phaseColor,
-                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.44f else 0.38f),
-                radiusOverride = tokens.bubbleRadius
+                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.40f else 0.34f),
+                radiusOverride = cardRadius
             )
             .combinedClickable(
                 enabled = !hideForTutorial,
                 onClick = onTapMascot,
                 onLongClick = onPetMascot
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(
+                horizontal = if (compact) 12.dp else 14.dp,
+                vertical = if (compact) 9.dp else 12.dp
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
     ) {
         var orbCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         val tabSettled = LocalTabSettled.current
@@ -1994,7 +2002,7 @@ fun TodayMascot(
         }
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(orbSize)
                 .onGloballyPositioned { coords ->
                     orbCoords = coords
                     if (coords.isAttached) {
@@ -2027,7 +2035,7 @@ fun TodayMascot(
             MascotOrbFace(
                 mascot = mascot,
                 eyeStateFlow = eyeStateFlow,
-                size = 52.dp,
+                size = orbSize,
                 animActive = orbAnimActiveProvider?.invoke() ?: orbAnimActive,
                 isTalking = mascotIsTalking
             )
@@ -2049,13 +2057,13 @@ fun TodayMascot(
                         tokens.lang.t("PULSE · PENDAMPING", "PULSE · COMPANION")
                     },
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
+                    fontSize = if (compact) 9.sp else 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.85.sp,
                     color = phaseColor
                 )
             }
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(if (compact) 1.dp else 2.dp))
             val shownHeadline = buildPerLetterFadeText(
                 source = displayedLine.headline,
                 revealCursor = headlineRevealAnim.value,
@@ -2071,20 +2079,24 @@ fun TodayMascot(
             Text(
                 text = shownHeadline,
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = 14.5.sp,
+                fontSize = if (compact) 13.5.sp else 14.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.onSurface,
-                lineHeight = 19.sp,
+                lineHeight = if (compact) 17.5.sp else 19.sp,
+                maxLines = if (compact) 2 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("mascot_speech_headline")
             )
             if (displayedLine.subline.isNotEmpty() && (shownSubline.isNotEmpty() || !isRevealingSpeech)) {
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(if (compact) 2.dp else 3.dp))
                 Text(
                     text = shownSubline,
                     fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 12.sp,
+                    fontSize = if (compact) 11.5.sp else 12.sp,
                     color = tokens.mutedTextColor,
-                    lineHeight = 16.5.sp,
+                    lineHeight = if (compact) 15.sp else 16.5.sp,
+                    maxLines = if (compact) 2 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("mascot_speech_subline")
                 )
             }
@@ -2100,7 +2112,7 @@ fun TodayMascot(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(if (compact) 30.dp else 34.dp)
                         .clip(CircleShape)
                         .background(phaseColor.copy(alpha = 0.13f))
                         .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
@@ -2110,7 +2122,7 @@ fun TodayMascot(
                         icon = IronPulseIcon.VOLUME,
                         contentDescription = "Speak mascot line",
                         tint = phaseColor,
-                        size = 16.dp
+                        size = if (compact) 15.dp else 16.dp
                     )
                 }
             }

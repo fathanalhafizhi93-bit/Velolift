@@ -1413,13 +1413,15 @@ private fun BottomNavTodayLabel(
 @Composable
 fun PhaseLogoEmblem(
     timePhase: DayTimePhase,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 52.dp
 ) {
     val tokens = LocalIronPulseTokens.current
     ThemedPhaseLogoEmblem(
         timePhase = timePhase,
         theme = tokens.uiTheme,
-        modifier = modifier
+        modifier = modifier,
+        size = size
     )
 }
 
@@ -1432,7 +1434,8 @@ fun PhaseLogoEmblem(
 fun LiveFluidClockSlot(
     clockSecondsFlow: StateFlow<Long>,
     clockFormat: ClockFormat,
-    lang: AppLanguage
+    lang: AppLanguage,
+    heroShowcase: Boolean = false
 ) {
     val tabActive = LocalTabActive.current
     val clockSeconds = if (tabActive) {
@@ -1479,99 +1482,205 @@ fun LiveFluidClockSlot(
     val accentBright = tokens.phaseTokens.accentBright
     val clockMainColor = tokens.palette.onSurface
     val periodPillBg = remember(tokens.phaseTokens.accent) { tokens.phaseTokens.accent.copy(alpha = 0.16f) }
-    val periodPillBorder = remember(accentBright) { BorderStroke(1.dp, accentBright.copy(alpha = 0.35f)) }
+    val secondsBadgeBg = remember(tokens.phaseTokens.accent) { tokens.phaseTokens.accent.copy(alpha = 0.14f) }
+    val secondsBadgeBorder = remember(accentBright) { BorderStroke(1.dp, accentBright.copy(alpha = 0.34f)) }
     val colonMainColor = remember(clockMainColor) { clockMainColor.copy(alpha = 0.65f) }
     val colonSecColor = remember(accentBright) { accentBright.copy(alpha = 0.72f) }
     val periodPillShape = remember { RoundedCornerShape(999.dp) }
+    val secondsBadgeShape = remember { RoundedCornerShape(10.dp) }
 
     // Isolated GPU RenderNode for 1Hz digit transitions so parent hero card doesn't re-record
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { }
+            .testTag("today_hero_clock")
     ) {
-        // Uniform display scale for HH, MM, and SS so seconds match hours/minutes cleanly without wrapping
-        val clockFontSize = when {
-            maxWidth < 192.dp -> 28.sp
-            maxWidth < 222.dp -> 32.sp
-            maxWidth < 252.dp -> 35.sp
-            else -> 38.sp
-        }
-        val clockLineHeight = clockFontSize * 1.08f
-        val mainDigitStyle = remember(clockFontSize, clockMainColor, tokens.fontPack.monoFont) {
-            TextStyle(
-                fontFamily = tokens.fontPack.monoFont,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = clockFontSize,
-                lineHeight = clockLineHeight,
-                letterSpacing = (-0.8).sp,
-                fontFeatureSettings = "tnum",
-                color = clockMainColor
-            )
-        }
-        val secondsDigitStyle = remember(clockFontSize, accentBright, clockMainColor, tokens.fontPack.monoFont) {
-            mainDigitStyle.copy(color = accentBright)
-        }
+        if (heroShowcase) {
+            val heroFontSize = when {
+                maxWidth < 192.dp -> 40.sp
+                maxWidth < 236.dp -> 46.sp
+                else -> 52.sp
+            }
+            val heroLineHeight = heroFontSize * 1.02f
+            val heroDigitStyle = remember(heroFontSize, clockMainColor, tokens.fontPack.monoFont) {
+                TextStyle(
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = heroFontSize,
+                    lineHeight = heroLineHeight,
+                    letterSpacing = (-1.4).sp,
+                    fontFeatureSettings = "tnum",
+                    color = clockMainColor
+                )
+            }
+            val badgeSecStyle = remember(accentBright, tokens.fontPack.monoFont) {
+                TextStyle(
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    lineHeight = 17.sp,
+                    fontFeatureSettings = "tnum",
+                    color = accentBright
+                )
+            }
 
-        FlowRow(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                for (idx in hhmm.indices) {
-                    val ch = hhmm[idx]
-                    if (ch == ':') {
-                        Text(
-                            text = ":",
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = clockFontSize,
-                            lineHeight = clockLineHeight,
-                            color = colonMainColor,
-                            modifier = Modifier.padding(bottom = 2.dp)
-                        )
-                    } else {
-                        ClockDigitCell(
-                            digit = ch,
-                            noAnimations = noAnim,
-                            style = mainDigitStyle
-                        )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    for (idx in hhmm.indices) {
+                        val ch = hhmm[idx]
+                        if (ch == ':') {
+                            Text(
+                                text = ":",
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = heroFontSize,
+                                lineHeight = heroLineHeight,
+                                color = colonMainColor,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
+                        } else {
+                            ClockDigitCell(
+                                digit = ch,
+                                noAnimations = noAnim,
+                                style = heroDigitStyle
+                            )
+                        }
                     }
                 }
 
-                Text(
-                    text = ":",
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    IronPulseTonalSurface(
+                        shape = secondsBadgeShape,
+                        baseColor = secondsBadgeBg,
+                        border = secondsBadgeBorder,
+                        modifier = Modifier.testTag("today_hero_seconds_badge")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = ":",
+                                style = badgeSecStyle.copy(color = colonSecColor)
+                            )
+                            for (idx in ss.indices) {
+                                ClockDigitCell(
+                                    digit = ss[idx],
+                                    noAnimations = noAnim,
+                                    style = badgeSecStyle
+                                )
+                            }
+                        }
+                    }
+
+                    if (periodLabel.isNotEmpty()) {
+                        IronPulseTonalSurface(
+                            shape = periodPillShape,
+                            baseColor = periodPillBg,
+                            border = null
+                        ) {
+                            Text(
+                                text = periodLabel,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = accentBright,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            // Uniform display scale for HH, MM, and SS so seconds match hours/minutes cleanly without wrapping
+            val clockFontSize = when {
+                maxWidth < 192.dp -> 28.sp
+                maxWidth < 222.dp -> 32.sp
+                maxWidth < 252.dp -> 35.sp
+                else -> 38.sp
+            }
+            val clockLineHeight = clockFontSize * 1.08f
+            val mainDigitStyle = remember(clockFontSize, clockMainColor, tokens.fontPack.monoFont) {
+                TextStyle(
                     fontFamily = tokens.fontPack.monoFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = clockFontSize,
                     lineHeight = clockLineHeight,
-                    color = colonSecColor,
-                    modifier = Modifier.padding(bottom = 2.dp)
+                    letterSpacing = (-0.8).sp,
+                    fontFeatureSettings = "tnum",
+                    color = clockMainColor
                 )
-
-                for (idx in ss.indices) {
-                    ClockDigitCell(
-                        digit = ss[idx],
-                        noAnimations = noAnim,
-                        style = secondsDigitStyle
-                    )
-                }
+            }
+            val secondsDigitStyle = remember(clockFontSize, accentBright, clockMainColor, tokens.fontPack.monoFont) {
+                mainDigitStyle.copy(color = accentBright)
             }
 
-            if (periodLabel.isNotEmpty()) {
-                IronPulseTonalSurface(
-                    shape = periodPillShape,
-                    baseColor = periodPillBg,
-                    border = null,
-                    modifier = Modifier.align(Alignment.CenterVertically)
-                ) {
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    for (idx in hhmm.indices) {
+                        val ch = hhmm[idx]
+                        if (ch == ':') {
+                            Text(
+                                text = ":",
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = clockFontSize,
+                                lineHeight = clockLineHeight,
+                                color = colonMainColor,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        } else {
+                            ClockDigitCell(
+                                digit = ch,
+                                noAnimations = noAnim,
+                                style = mainDigitStyle
+                            )
+                        }
+                    }
+
                     Text(
-                        text = periodLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accentBright,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        text = ":",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = clockFontSize,
+                        lineHeight = clockLineHeight,
+                        color = colonSecColor,
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
+
+                    for (idx in ss.indices) {
+                        ClockDigitCell(
+                            digit = ss[idx],
+                            noAnimations = noAnim,
+                            style = secondsDigitStyle
+                        )
+                    }
+                }
+
+                if (periodLabel.isNotEmpty()) {
+                    IronPulseTonalSurface(
+                        shape = periodPillShape,
+                        baseColor = periodPillBg,
+                        border = null,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    ) {
+                        Text(
+                            text = periodLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accentBright,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
         }

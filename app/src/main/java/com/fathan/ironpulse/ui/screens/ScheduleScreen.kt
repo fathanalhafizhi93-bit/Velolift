@@ -181,15 +181,7 @@ fun ScheduleScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = lang.t("JADWAL MINGGUAN", "WEEKLY SPLIT"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.0.sp,
-                        color = tokens.accentTextColor
-                    )
-                    Text(
-                        text = lang.t("Jadwal & Alarm Mingguan", "Weekly Schedule & Alarms"),
+                        text = lang.t("Jadwal Mingguan", "Weekly Schedule"),
                         fontFamily = tokens.fontPack.displayFont,
                         fontSize = 21.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -515,9 +507,9 @@ private fun DayScheduleCard(
                 }
                 AnimatedContent(
                     targetState = if (sched.isGymDay) {
-                        "${sched.exercises.size} ${lang.t("gerakan terjadwal", "scheduled exercises")}"
+                        "${sched.exercises.size} ${lang.t("gerakan", "exercises")}"
                     } else {
-                        lang.t("Hari istirahat · alarm nonaktif", "Rest day · alarm off")
+                        lang.t("Istirahat · Alarm mati", "Rest · Alarm off")
                     },
                     transitionSpec = {
                         if (noAnim) {

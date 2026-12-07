@@ -154,7 +154,7 @@ fun WorkoutScreen(
             state = listState,
             contentPadding = PaddingValues(
                 top = contentPadding.calculateTopPadding() + 14.dp,
-                bottom = contentPadding.calculateBottomPadding() + 92.dp
+                bottom = contentPadding.calculateBottomPadding() + 28.dp
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
@@ -162,7 +162,7 @@ fun WorkoutScreen(
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
         ) {
-            // 1. MINIMALIST TONAL TOP HEADER (Back to Today · Session Focus · Progress Ring)
+            // 1. MINIMALIST TONAL TOP HEADER (Back · Session Focus · Progress Ring)
             item(key = "workout_header", contentType = "header") {
                 Row(
                     modifier = Modifier
@@ -178,21 +178,22 @@ fun WorkoutScreen(
                         shape = RoundedCornerShape(999.dp),
                         baseColor = tokens.controlBg,
                         border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f)),
-                        modifier = Modifier.testTag("workout_back_today")
+                        modifier = Modifier.testTag("workout_back_today"),
+                        visualModifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             ThemedIcon(
                                 icon = IronPulseIcon.BACK,
-                                contentDescription = lang.t("Kembali ke Hari Ini", "Back to Today"),
+                                contentDescription = lang.t("Kembali", "Back"),
                                 tint = tokens.palette.onSurface,
                                 size = 16.dp
                             )
                             Text(
-                                text = lang.t("Hari Ini", "Today"),
+                                text = lang.t("Kembali", "Back"),
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = tokens.palette.onSurface
@@ -302,24 +303,24 @@ fun WorkoutScreen(
                     PolishedEmptyStateCard(
                         icon = if (isRestDay) IronPulseIcon.TIMER else IronPulseIcon.EXERCISES,
                         title = if (isRestDay) {
-                            lang.t("Hari Ini Dijadwalkan Rest Day", "Today is a Rest Day")
+                            lang.t("Hari Ini Rest Day", "Today is a Rest Day")
                         } else {
-                            lang.t("Belum Ada Gerakan Hari Ini", "No Exercises Scheduled Today")
+                            lang.t("Belum Ada Gerakan", "No Exercises Today")
                         },
                         description = if (isRestDay) {
                             lang.t(
-                                "Pemulihan optimal membantu progres angkatan berikutnya. Aktifkan latihan di Jadwal jika ingin mulai sesi.",
-                                "Optimal recovery fuels your next session. Enable training in Schedule if you want to lift today."
+                                "Aktifkan latihan di Jadwal untuk mulai sesi.",
+                                "Enable training in Schedule to start."
                             )
                         } else {
                             lang.t(
-                                "Tambahkan gerakan untuk hari ini dari pustaka gerakan atau buat gerakan kustom.",
-                                "Add movements for today from the exercise library or create your own."
+                                "Tambahkan gerakan untuk memulai sesi.",
+                                "Add exercises to start your session."
                             )
                         },
                         accentTint = if (isRestDay) tokens.infoColor else tokens.accentTextColor,
                         actionLabel = if (isRestDay) {
-                            lang.t("Buka Tab Jadwal", "Open Schedule Tab")
+                            lang.t("Buka Jadwal", "Open Schedule")
                         } else {
                             lang.t("Tambah Gerakan", "Add Exercises")
                         },
