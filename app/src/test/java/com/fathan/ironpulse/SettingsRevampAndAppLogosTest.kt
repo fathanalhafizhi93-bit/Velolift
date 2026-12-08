@@ -25,7 +25,9 @@ import com.fathan.ironpulse.data.VeloliftBackupCodec
 import com.fathan.ironpulse.data.VeloliftBackupPayload
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.ClockAnimation
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.PerformancePreferences
@@ -33,6 +35,7 @@ import com.fathan.ironpulse.model.ScheduleLibraryState
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
+import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.screens.SettingsCategory
@@ -264,6 +267,162 @@ class SettingsRevampAndAppLogosTest {
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag("settings_overview_hero"))
             composeRule.onNodeWithTag("settings_overview_hero").assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun clockStyle_persistenceBackupRoundTripAndLiveRenderingAcrossAllSixStyles() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        assertEquals(6, ClockStyle.entries.size)
+        assertEquals(6, ClockStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(ClockStyle.MODERN, ClockStyle.entries.first())
+        assertEquals(ClockStyle.MODERN, AppPreferences().clockStyle)
+        assertEquals(5, ClockAnimation.entries.size)
+        assertEquals(5, ClockAnimation.entries.map { it.wireValue }.toSet().size)
+
+        // Wire value mapping and legacy compatibility
+        assertEquals(ClockStyle.MODERN, ClockStyle.fromWire("modern"))
+        assertEquals(ClockStyle.MODERN, ClockStyle.fromWire("unknown_wire"))
+        assertEquals(ClockStyle.DIGITAL_LED, ClockStyle.fromWire("digital_led"))
+        assertEquals(ClockStyle.FLIP_3D, ClockStyle.fromWire("flip"))
+        assertEquals(ClockStyle.SERIF_EDITORIAL, ClockStyle.fromWire("minimal"))
+        assertEquals(ClockStyle.CYBER_NEON, ClockStyle.fromWire("neon"))
+        assertEquals(ClockStyle.SPORTY_STACKED, ClockStyle.fromWire("sporty"))
+
+        val prefsStore = PreferencesStore(ctx)
+        ClockStyle.entries.forEach { style ->
+            prefsStore.setClockStyle(style)
+            assertEquals(style, prefsStore.state.value.clockStyle)
+            val reloaded = PreferencesStore(ctx)
+            assertEquals(style, reloaded.state.value.clockStyle)
+        }
+        ClockAnimation.entries.forEach { anim ->
+            prefsStore.setClockAnimation(anim)
+            assertEquals(anim, prefsStore.state.value.clockAnimation)
+            val reloaded = PreferencesStore(ctx)
+            assertEquals(anim, reloaded.state.value.clockAnimation)
+        }
+
+        val payload = VeloliftBackupPayload(
+            exportedAtMs = 1_700_000_000_000L,
+            profile = UserProfile(userId = "u_clock_test", email = "raka@velolift.app", displayName = "Raka"),
+            preferences = AppPreferences(
+                clockStyle = ClockStyle.SPORTY_STACKED,
+                clockAnimation = ClockAnimation.BOUNCE_POP
+            ),
+            schedules = emptyMap(),
+            workoutHistory = emptyList()
+        )
+        val encoded = VeloliftBackupCodec.encodeBackup(payload)
+        assertTrue(encoded.contains("\"clockStyle\"") && encoded.contains("\"sporty_stacked\""))
+        assertTrue(encoded.contains("\"clockAnimation\"") && encoded.contains("\"bounce_pop\""))
+        val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_clock_test")
+        assertEquals(ClockStyle.SPORTY_STACKED, decoded.preferences?.clockStyle)
+        assertEquals(ClockAnimation.BOUNCE_POP, decoded.preferences?.clockAnimation)
+
+        val clockFlow = kotlinx.coroutines.flow.MutableStateFlow(1_733_644_800L)
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    performance = PerformancePreferences(noAnimations = false, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.MORNING
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    Column {
+                        ClockStyle.entries.forEachIndexed { idx, style ->
+                            LiveFluidClockSlot(
+                                clockSecondsFlow = clockFlow,
+                                clockFormat = ClockFormat.H24,
+                                lang = AppLanguage.ID,
+                                heroShowcase = true,
+                                clockStyleOverride = style,
+                                clockAnimationOverride = ClockAnimation.entries[idx % ClockAnimation.entries.size]
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { clockFlow.value = 1_733_644_801L }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun settingsTheme_clockStylePickerCardSwitchesAllSixStylesEndToEnd() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+
+            composeRule.setContent {
+                val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        performance = uiState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = uiState.timePhase
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        SettingsScreen(
+                            state = uiState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBack = {},
+                            onRequestNotificationPermission = {},
+                            onOpenExactAlarmSettings = {},
+                            onPickCustomRingtone = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.runOnUiThread {
+                viewModel.chooseLocalStorageMode()
+                viewModel.setLang(AppLanguage.ID)
+            }
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
+            composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("clock_style_picker_card"))
+            composeRule.onNodeWithTag("clock_style_picker_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("clock_style_live_preview").assertIsDisplayed()
+
+            ClockStyle.entries.forEach { style ->
+                composeRule.onNodeWithTag("clock_style_card_${style.wireValue}")
+                    .performScrollTo()
+                    .assertIsDisplayed()
+                    .performClick()
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                composeRule.waitForIdle()
+                assertEquals(style, viewModel.uiState.value.appPrefs.clockStyle)
+            }
+
+            composeRule.onNodeWithTag("clock_animation_selector_row").performScrollTo()
+            ClockAnimation.entries.forEach { anim ->
+                composeRule.onNodeWithTag("clock_anim_chip_${anim.wireValue}")
+                    .performScrollTo()
+                    .assertIsDisplayed()
+                    .performClick()
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                composeRule.waitForIdle()
+                assertEquals(anim, viewModel.uiState.value.appPrefs.clockAnimation)
+            }
         } finally {
             vmStore.clear()
         }

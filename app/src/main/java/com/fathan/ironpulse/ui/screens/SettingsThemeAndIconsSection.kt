@@ -45,13 +45,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.ClockAnimation
+import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.ui.components.DigitalLedColon
+import com.fathan.ironpulse.ui.components.DigitalLedDigitCanvas
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
+import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
@@ -64,7 +70,9 @@ import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import com.fathan.ironpulse.ui.theme.ThemeMaterialShaderCache
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
+import com.fathan.ironpulse.ui.theme.resolveClockFontFamily
 import com.fathan.ironpulse.ui.theme.resolveThemeFontPack
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
 @Composable
@@ -190,6 +198,501 @@ internal fun ThemesGridCard(
                     onSelect = { onSelectTheme(theme) },
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ClockStylePickerCard(
+    selectedStyle: ClockStyle,
+    selectedAnimation: ClockAnimation,
+    clockSecondsFlow: StateFlow<Long>,
+    clockFormat: ClockFormat,
+    onSelectStyle: (ClockStyle) -> Unit,
+    onSelectAnimation: (ClockAnimation) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+    val previewShape = remember { RoundedCornerShape(14.dp) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("clock_style_picker_card")
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = lang.t("Gaya & Animasi Jam", "Clock Style & Motion"),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "6 bentuk jam kontras & 5 animasi terpisah",
+                        "6 distinct clock designs & 5 independent digit animations"
+                    ),
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = tokens.palette.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            IronPulseTonalSurface(
+                shape = tokens.buttonShape,
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
+            ) {
+                Text(
+                    text = "${selectedStyle.badgeLabel} · ${selectedAnimation.shortTag}",
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accentTextColor,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        // Live ticking preview box showing combined Style + decoupled Animation
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(previewShape)
+                .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.78f else 0.85f))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.58f), previewShape)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .testTag("clock_style_live_preview"),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = lang.t(
+                    "PRATINJAU LANGSUNG · ${lang.t(selectedStyle.titleId, selectedStyle.titleEn).uppercase()} · ${lang.t(selectedAnimation.titleId, selectedAnimation.titleEn).uppercase()}",
+                    "LIVE PREVIEW · ${lang.t(selectedStyle.titleId, selectedStyle.titleEn).uppercase()} · ${lang.t(selectedAnimation.titleId, selectedAnimation.titleEn).uppercase()}"
+                ),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.7.sp,
+                color = tokens.accentTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            LiveFluidClockSlot(
+                clockSecondsFlow = clockSecondsFlow,
+                clockFormat = clockFormat,
+                lang = lang,
+                heroShowcase = true,
+                clockStyleOverride = selectedStyle,
+                clockAnimationOverride = selectedAnimation
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ClockStyle.entries.forEach { style ->
+                val selected = selectedStyle == style
+                val styleFont = remember(style) { resolveClockFontFamily(style) }
+                val rowBg by animateColorAsState(
+                    targetValue = if (selected) {
+                        lerp(tokens.wellBg, tokens.accentColor, if (tokens.isLightTheme) 0.16f else 0.18f)
+                    } else {
+                        tokens.wellBg
+                    },
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "clockStyleBg_${style.wireValue}"
+                )
+                val rowBorder by animateColorAsState(
+                    targetValue = if (selected) tokens.accentColor else tokens.subtleBorderColor,
+                    animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "clockStyleBorder_${style.wireValue}"
+                )
+
+                IronPulseTonalSurface(
+                    onClick = { onSelectStyle(style) },
+                    shape = tokens.subtleCardShape,
+                    baseColor = rowBg,
+                    isAccent = false,
+                    pressedScale = 0.97f,
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = rowBorder
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("clock_style_card_${style.wireValue}"),
+                    visualModifier = Modifier.defaultMinSize(minHeight = 64.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ClockStyleMiniSwatch(
+                            style = style,
+                            styleFont = styleFont,
+                            tokens = tokens
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = lang.t(style.titleId, style.titleEn),
+                                    fontFamily = tokens.fontPack.displayFont,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) tokens.accentTextColor else tokens.palette.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                IronPulseTonalSurface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                                    border = BorderStroke(0.8.dp, tokens.accentColor.copy(alpha = 0.30f))
+                                ) {
+                                    Text(
+                                        text = style.badgeLabel,
+                                        fontFamily = tokens.fontPack.monoFont,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = tokens.accentTextColor,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = lang.t(style.subtitleId, style.subtitleEn),
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
+                                color = tokens.mutedTextColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (selected) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.CHECK_CIRCLE,
+                                contentDescription = lang.t("Aktif", "Active"),
+                                tint = tokens.accentTextColor,
+                                size = 20.dp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider(color = tokens.subtleBorderColor.copy(alpha = 0.72f))
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = lang.t("ANIMASI ANGKA JAM (5 EFEK)", "DIGIT ANIMATION (5 EFFECTS)"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                    color = tokens.mutedTextColor
+                )
+                Text(
+                    text = selectedAnimation.shortTag,
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = tokens.accentTextColor
+                )
+            }
+
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("clock_animation_selector_row"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ClockAnimation.entries.forEach { anim ->
+                    val animSelected = selectedAnimation == anim
+                    val chipBg by animateColorAsState(
+                        targetValue = if (animSelected) tokens.accentColor else tokens.wellBg,
+                        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                        label = "clockAnimBg_${anim.wireValue}"
+                    )
+                    val chipBorder by animateColorAsState(
+                        targetValue = if (animSelected) tokens.accentColor else tokens.subtleBorderColor,
+                        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                        label = "clockAnimBorder_${anim.wireValue}"
+                    )
+                    IronPulseTonalSurface(
+                        onClick = { onSelectAnimation(anim) },
+                        shape = tokens.buttonShape,
+                        baseColor = chipBg,
+                        isAccent = animSelected,
+                        contentColor = if (animSelected) tokens.onAccentColor else tokens.palette.onSurface,
+                        border = BorderStroke(if (animSelected) 1.4.dp else 1.dp, chipBorder),
+                        modifier = Modifier.testTag("clock_anim_chip_${anim.wireValue}"),
+                        visualModifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = anim.shortTag,
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (animSelected) tokens.onAccentColor.copy(alpha = 0.88f) else tokens.accentTextColor
+                            )
+                            Text(
+                                text = lang.t(anim.titleId, anim.titleEn),
+                                fontFamily = tokens.fontPack.displayFont,
+                                fontSize = 12.sp,
+                                fontWeight = if (animSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (animSelected) tokens.onAccentColor else tokens.palette.onSurface,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClockStyleMiniSwatch(
+    style: ClockStyle,
+    styleFont: androidx.compose.ui.text.font.FontFamily,
+    tokens: com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
+) {
+    val swatchShape = remember { RoundedCornerShape(10.dp) }
+    val swatchMod = when (style) {
+        ClockStyle.CYBER_NEON -> {
+            val bracket = tokens.accentTextColor.copy(alpha = 0.85f)
+            Modifier
+                .clip(swatchShape)
+                .background(tokens.accentColor.copy(alpha = 0.14f))
+                .drawWithCache {
+                    val s = 1.5.dp.toPx()
+                    val arm = 8.dp.toPx()
+                    onDrawBehind {
+                        drawLine(bracket, Offset(3f, 3f), Offset(3f + arm, 3f), s)
+                        drawLine(bracket, Offset(3f, 3f), Offset(3f, 3f + arm), s)
+                        drawLine(bracket, Offset(size.width - 3f - arm, 3f), Offset(size.width - 3f, 3f), s)
+                        drawLine(bracket, Offset(size.width - 3f, 3f), Offset(size.width - 3f, 3f + arm), s)
+                        drawLine(bracket, Offset(3f, size.height - 3f), Offset(3f + arm, size.height - 3f), s)
+                        drawLine(bracket, Offset(3f, size.height - 3f - arm), Offset(3f, size.height - 3f), s)
+                        drawLine(bracket, Offset(size.width - 3f - arm, size.height - 3f), Offset(size.width - 3f, size.height - 3f), s)
+                        drawLine(bracket, Offset(size.width - 3f, size.height - 3f - arm), Offset(size.width - 3f, size.height - 3f), s)
+                    }
+                }
+        }
+        ClockStyle.SERIF_EDITORIAL -> {
+            Modifier
+                .clip(swatchShape)
+                .background(Color.Transparent)
+                .border(0.7.dp, tokens.subtleBorderColor.copy(alpha = 0.35f), swatchShape)
+        }
+        ClockStyle.DIGITAL_LED -> {
+            Modifier
+                .clip(swatchShape)
+                .background(tokens.controlBg)
+                .border(0.9.dp, tokens.accentTextColor.copy(alpha = 0.34f), swatchShape)
+        }
+        else -> {
+            Modifier
+                .clip(swatchShape)
+                .background(tokens.controlBg.copy(alpha = 0.88f))
+                .border(0.9.dp, tokens.subtleBorderColor.copy(alpha = 0.62f), swatchShape)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .width(78.dp)
+            .height(44.dp)
+            .then(swatchMod),
+        contentAlignment = Alignment.Center
+    ) {
+        when (style) {
+            ClockStyle.MODERN -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "09:45",
+                        fontFamily = styleFont,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(tokens.accentColor.copy(alpha = 0.16f))
+                            .border(0.7.dp, tokens.accentTextColor.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = ":30",
+                            fontFamily = styleFont,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.accentTextColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            ClockStyle.DIGITAL_LED -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+                ) {
+                    val lit = tokens.accentTextColor
+                    val unlit = lit.copy(alpha = 0.14f)
+                    DigitalLedDigitCanvas('0', lit, unlit, 10.dp, 18.dp)
+                    DigitalLedDigitCanvas('9', lit, unlit, 10.dp, 18.dp)
+                    DigitalLedColon(lit, 3.5.dp, 18.dp)
+                    DigitalLedDigitCanvas('4', lit, unlit, 10.dp, 18.dp)
+                    DigitalLedDigitCanvas('5', lit, unlit, 10.dp, 18.dp)
+                }
+            }
+            ClockStyle.FLIP_3D -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    listOf("09", "45").forEachIndexed { idx, pair ->
+                        if (idx == 1) {
+                            Text(
+                                text = ":",
+                                fontFamily = styleFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.mutedTextColor
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(tokens.wellBg)
+                                .border(0.7.dp, tokens.subtleBorderColor, RoundedCornerShape(5.dp))
+                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = pair,
+                                fontFamily = styleFont,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.palette.onSurface
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(22.dp)
+                                    .height(1.dp)
+                                    .background(Color.Black.copy(alpha = if (tokens.isLightTheme) 0.18f else 0.48f))
+                            )
+                        }
+                    }
+                }
+            }
+            ClockStyle.SERIF_EDITORIAL -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "09:45",
+                        fontFamily = styleFont,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(34.dp)
+                            .height(1.dp)
+                            .background(tokens.accentTextColor.copy(alpha = 0.45f))
+                    )
+                }
+            }
+            ClockStyle.CYBER_NEON -> {
+                Text(
+                    text = "09:45",
+                    fontFamily = styleFont,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    color = tokens.accentTextColor,
+                    maxLines = 1
+                )
+            }
+            ClockStyle.SPORTY_STACKED -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(tokens.accentTextColor)
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy((-5).dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "09",
+                            fontFamily = styleFont,
+                            fontSize = 17.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurface
+                        )
+                        Text(
+                            text = "45",
+                            fontFamily = styleFont,
+                            fontSize = 17.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.accentTextColor
+                        )
+                    }
+                }
             }
         }
     }

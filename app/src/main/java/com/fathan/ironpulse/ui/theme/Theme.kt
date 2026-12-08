@@ -69,7 +69,9 @@ import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.data.AppPreferences
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
+import com.fathan.ironpulse.model.ClockAnimation
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.ThemeAnimationStyle
@@ -219,6 +221,8 @@ data class IronPulseThemeTokens(
     val performance: PerformancePreferences,
     val lang: AppLanguage,
     val clockFormat: ClockFormat,
+    val clockStyle: ClockStyle = ClockStyle.MODERN,
+    val clockAnimation: ClockAnimation = ClockAnimation.SLIDE_VERTICAL,
     val animationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
     val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN
 )
@@ -1220,6 +1224,8 @@ fun IronPulseTheme(
             performance = prefs.performance,
             lang = prefs.lang,
             clockFormat = prefs.clockFormat,
+            clockStyle = prefs.clockStyle,
+            clockAnimation = prefs.clockAnimation,
             animationStyle = prefs.themeAnimationStyle,
             appIconStyle = prefs.appIconStyle
         )

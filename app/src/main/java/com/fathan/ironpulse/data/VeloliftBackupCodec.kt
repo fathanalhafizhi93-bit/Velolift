@@ -8,7 +8,9 @@ import com.fathan.ironpulse.model.BarbellToolPreferences
 import com.fathan.ironpulse.model.BodyMetricEntry
 import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.BodyTrainingProfile
+import com.fathan.ironpulse.model.ClockAnimation
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DaySchedule
 import com.fathan.ironpulse.model.DayTimeMode
@@ -644,6 +646,8 @@ object VeloliftBackupCodec {
     private fun encodePreferences(p: AppPreferences): JSONObject = JSONObject().apply {
         put("lang", p.lang.wireValue)
         put("clockFormat", p.clockFormat.wireValue)
+        put("clockStyle", p.clockStyle.wireValue)
+        put("clockAnimation", p.clockAnimation.wireValue)
         put("todayThemeMode", p.todayThemeMode.wireValue)
         put("uiTheme", p.uiTheme.wireValue)
         put("appIconStyle", p.appIconStyle.wireValue)
@@ -680,6 +684,10 @@ object VeloliftBackupCodec {
         return AppPreferences(
             lang = AppLanguage.fromWire(o.optString("lang", "id")),
             clockFormat = ClockFormat.fromWire(o.optString("clockFormat", "24h")),
+            clockStyle = ClockStyle.fromWire(o.optString("clockStyle", ClockStyle.MODERN.wireValue)),
+            clockAnimation = ClockAnimation.fromWire(
+                o.optString("clockAnimation", ClockAnimation.SLIDE_VERTICAL.wireValue)
+            ),
             todayThemeMode = DayTimeMode.fromWire(o.optString("todayThemeMode", "auto")),
             uiTheme = UiTheme.fromWire(o.optString("uiTheme", UiTheme.AMOLED_STEALTH.wireValue)),
             appIconStyle = AppIconStyle.fromWire(

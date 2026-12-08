@@ -1913,25 +1913,30 @@ class StartupSmokeTest {
         UiTheme.entries.forEach { theme ->
             composeRule.runOnUiThread { themeSetter?.invoke(theme) }
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("today_mascot_card").assertIsDisplayed()
             composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
             val visibleKeys = listState.layoutInfo.visibleItemsInfo.map { it.key }
             assertEquals("hero_banner", visibleKeys.getOrNull(0))
-            assertEquals("start_workout_cta", visibleKeys.getOrNull(1))
-            assertEquals("today_mascot_card", visibleKeys.getOrNull(2))
-            val ctaItem = listState.layoutInfo.visibleItemsInfo[1]
-            val mascotItem = listState.layoutInfo.visibleItemsInfo[2]
+            assertEquals("bento_focus_row", visibleKeys.getOrNull(1))
+            assertEquals("start_workout_cta", visibleKeys.getOrNull(2))
+            val heroItem = listState.layoutInfo.visibleItemsInfo[0]
+            val focusItem = listState.layoutInfo.visibleItemsInfo[1]
+            val ctaItem = listState.layoutInfo.visibleItemsInfo[2]
             assertTrue(
-                "Expected Start Workout CTA offset (${ctaItem.offset}) right below Hero and above TodayMascot (${mascotItem.offset}) in $theme",
-                ctaItem.offset < mascotItem.offset
+                "Expected Hero (${heroItem.offset}) above Bento Focus (${focusItem.offset}) in $theme",
+                heroItem.offset < focusItem.offset
             )
-            val restItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "rest_timer_card" }
-            if (restItem != null) {
-                assertTrue(
-                    "Expected Start Workout CTA offset (${ctaItem.offset}) above Rest Timer (${restItem.offset}) in $theme",
-                    ctaItem.offset < restItem.offset
-                )
-            }
+            assertTrue(
+                "Expected Bento Focus (${focusItem.offset}) above Start Workout CTA (${ctaItem.offset}) in $theme",
+                focusItem.offset < ctaItem.offset
+            )
+            composeRule.onNodeWithTag("today_list")
+                .performScrollToNode(hasTestTag("today_mascot_card"))
+            composeRule.onNodeWithTag("today_mascot_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("today_list")
+                .performScrollToNode(hasTestTag("today_rest_timer_card"))
+            composeRule.onNodeWithTag("today_rest_timer_card").assertIsDisplayed()
+            composeRule.runOnUiThread { listState.requestScrollToItem(0) }
+            composeRule.waitForIdle()
         }
 
         composeRule.onNodeWithTag("start_workout_cta").performClick()
@@ -5599,24 +5604,35 @@ class StartupSmokeTest {
         }
 
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero_atmosphere_layer", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("today_hero_clock", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("today_hero_seconds_badge", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("today_weekly_streak_badge").assertIsDisplayed()
-        composeRule.onNodeWithTag("today_week_strip").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_week_strip").assertDoesNotExist()
         composeRule.onNodeWithTag("today_cockpit_progress_ring").assertIsDisplayed()
         composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
-        composeRule.onNodeWithTag("today_mascot_card").assertIsDisplayed()
 
-        // Scroll to compact Rest Timer bar
+        // Scroll to full-width stacked Mascot (above) and Compact Rest Timer (below)
+        composeRule.onNodeWithTag("today_list")
+            .performScrollToNode(hasTestTag("today_mascot_card"))
+        composeRule.onNodeWithTag("today_mascot_card").assertIsDisplayed()
+        val mascotBounds = composeRule.onNodeWithTag("today_mascot_card").fetchSemanticsNode().boundsInRoot
         composeRule.onNodeWithTag("today_list")
             .performScrollToNode(hasTestTag("today_rest_timer_card"))
         composeRule.onNodeWithTag("today_rest_timer_card").assertIsDisplayed()
+        val restBounds = composeRule.onNodeWithTag("today_rest_timer_card").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Expected Rest Timer (${restBounds.top}) stacked below Mascot (${mascotBounds.bottom})",
+            restBounds.top >= mascotBounds.bottom - 4f
+        )
+
         composeRule.onNodeWithTag("today_rest_expand_button").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
 
-        // Expanded idle shows collapse button and full -15d/+15d controls
+        // Expanded idle keeps full-width Rest Timer with collapse button and -15d/+15d controls
         composeRule.onNodeWithTag("today_rest_collapse_button").assertIsDisplayed()
         composeRule.onNodeWithText("-15d").assertIsDisplayed()
+
         composeRule.onNodeWithTag("today_rest_collapse_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("today_rest_expand_button").assertIsDisplayed()
@@ -5671,9 +5687,12 @@ class StartupSmokeTest {
                 }
             }
 
-            // Dismiss launch splash hold (180ms when noAnimations = true)
-            composeRule.mainClock.advanceTimeBy(320L)
+            // Dismiss launch splash hold (captures start frame first, then advances past max 950ms hold)
+            composeRule.mainClock.advanceTimeByFrame()
             composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(1100L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("velolift_splash_screen").assertDoesNotExist()
 
             // Start on Today with bottom bar visible
             composeRule.onNodeWithTag("os_bottom_nav_${UiTheme.MATERIAL_YOU.wireValue}").assertIsDisplayed()

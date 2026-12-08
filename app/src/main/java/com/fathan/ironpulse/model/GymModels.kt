@@ -26,6 +26,119 @@ enum class ClockFormat(val wireValue: String) {
     }
 }
 
+enum class ClockStyle(
+    val wireValue: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val badgeLabel: String
+) {
+    MODERN(
+        wireValue = "modern",
+        titleId = "Modern",
+        titleEn = "Modern",
+        subtitleId = "Plus Jakarta · Sans-serif geometris bersih & lencana detik pil",
+        subtitleEn = "Plus Jakarta · Crisp geometric sans-serif with pill seconds",
+        badgeLabel = "MOD"
+    ),
+    DIGITAL_LED(
+        wireValue = "digital_led",
+        titleId = "Digital LED",
+        titleEn = "Digital LED",
+        subtitleId = "7-segmen menyala presisi + bayangan matriks",
+        subtitleEn = "Crisp 7-segment display with dimmed matrix",
+        badgeLabel = "LED"
+    ),
+    FLIP_3D(
+        wireValue = "flip_3d",
+        titleId = "Flip 3D",
+        titleEn = "Flip 3D",
+        subtitleId = "Oswald · Ubin kartu mekanik berengsel tengah",
+        subtitleEn = "Oswald · Split mechanical flap tiles",
+        badgeLabel = "FLIP"
+    ),
+    SERIF_EDITORIAL(
+        wireValue = "serif_editorial",
+        titleId = "Serif Editorial",
+        titleEn = "Serif Editorial",
+        subtitleId = "Playfair · Tipografi klasik kontras & elegan",
+        subtitleEn = "Playfair · High-contrast editorial serif",
+        badgeLabel = "SERIF"
+    ),
+    CYBER_NEON(
+        wireValue = "cyber_neon",
+        titleId = "Cyber Neon",
+        titleEn = "Cyber Neon",
+        subtitleId = "Orbitron · Siku sudut HUD futuristik berpendar",
+        subtitleEn = "Orbitron · Futuristic HUD bracket frame",
+        badgeLabel = "HUD"
+    ),
+    SPORTY_STACKED(
+        wireValue = "sporty_stacked",
+        titleId = "Sporty Susun",
+        titleEn = "Sporty Stacked",
+        subtitleId = "Teko · Papan skor vertikal 2 baris atletik",
+        subtitleEn = "Teko · Bold 2-line stacked scoreboard",
+        badgeLabel = "2-ROW"
+    );
+
+    companion object {
+        fun fromWire(raw: String?): ClockStyle = when (raw) {
+            "modern" -> MODERN
+            "digital_led" -> DIGITAL_LED
+            "flip_3d", "flip" -> FLIP_3D
+            "serif_editorial", "minimal" -> SERIF_EDITORIAL
+            "cyber_neon", "neon" -> CYBER_NEON
+            "sporty_stacked", "sporty" -> SPORTY_STACKED
+            else -> entries.firstOrNull { it.wireValue == raw } ?: MODERN
+        }
+    }
+}
+
+enum class ClockAnimation(
+    val wireValue: String,
+    val titleId: String,
+    val titleEn: String,
+    val shortTag: String
+) {
+    SLIDE_VERTICAL(
+        wireValue = "slide_vertical",
+        titleId = "Gulir Vertikal",
+        titleEn = "Vertical Slide",
+        shortTag = "SLIDE"
+    ),
+    FLIP_3D(
+        wireValue = "flip_3d",
+        titleId = "Lipat 3D",
+        titleEn = "3D Flip",
+        shortTag = "3D"
+    ),
+    GLIDE_HORIZONTAL(
+        wireValue = "glide_horizontal",
+        titleId = "Geser Samping",
+        titleEn = "Side Glide",
+        shortTag = "GLIDE"
+    ),
+    BOUNCE_POP(
+        wireValue = "bounce_pop",
+        titleId = "Pantul Pegas",
+        titleEn = "Spring Pop",
+        shortTag = "POP"
+    ),
+    SOFT_FADE(
+        wireValue = "soft_fade",
+        titleId = "Pudar Tenang",
+        titleEn = "Soft Fade",
+        shortTag = "FADE"
+    );
+
+    companion object {
+        fun fromWire(raw: String?): ClockAnimation =
+            entries.firstOrNull { it.wireValue == raw } ?: SLIDE_VERTICAL
+    }
+}
+
 enum class DayTimeMode(val wireValue: String) {
     AUTO("auto"),
     MORNING("morning"),

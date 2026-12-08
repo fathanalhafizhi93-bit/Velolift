@@ -1839,6 +1839,7 @@ fun TodayMascot(
     onPetMascot: () -> Unit = {},
     onReplayVoice: () -> Unit,
     compact: Boolean = false,
+    bentoTile: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
@@ -1961,45 +1962,26 @@ fun TodayMascot(
 
     val mascotIsTalking = (isRevealingSpeech || (isVoiceSpeaking && orbVisibleAlpha() > 0.15f)) && !hideForTutorial
 
-    val orbSize = if (compact) 44.dp else 52.dp
-    val cardRadius = if (compact) (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp) else tokens.bubbleRadius
+    val orbSize = when {
+        bentoTile -> 38.dp
+        compact -> 44.dp
+        else -> 52.dp
+    }
+    val cardRadius = if (compact || bentoTile) (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp) else tokens.bubbleRadius
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = if (hideForTutorial) 0f else 1f }
-            .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim || hideForTutorial)
-            .ironGlassSurface(
-                tokens = tokens,
-                subtle = compact,
-                elevated = !compact,
-                ambientGlowColor = if (tokens.performance.noAmbientGlow) null else phaseColor,
-                borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.40f else 0.34f),
-                radiusOverride = cardRadius
-            )
-            .combinedClickable(
-                enabled = !hideForTutorial,
-                onClick = onTapMascot,
-                onLongClick = onPetMascot
-            )
-            .padding(
-                horizontal = if (compact) 12.dp else 14.dp,
-                vertical = if (compact) 9.dp else 12.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
-    ) {
-        var orbCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-        val tabSettled = LocalTabSettled.current
-        LaunchedEffect(tabSettled) {
-            val coords = orbCoords
-            if (tabSettled && coords != null && coords.isAttached) {
-                val rect = coords.boundsInRoot()
-                if (rect.width > 10f) {
-                    homeOrbBoundsHolder?.rect = rect
-                }
+    var orbCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val tabSettled = LocalTabSettled.current
+    LaunchedEffect(tabSettled) {
+        val coords = orbCoords
+        if (tabSettled && coords != null && coords.isAttached) {
+            val rect = coords.boundsInRoot()
+            if (rect.width > 10f) {
+                homeOrbBoundsHolder?.rect = rect
             }
         }
+    }
+
+    val orbContent: @Composable () -> Unit = {
         Box(
             modifier = Modifier
                 .size(orbSize)
@@ -2040,90 +2022,215 @@ fun TodayMascot(
                 isTalking = mascotIsTalking
             )
         }
+    }
 
+    val shownHeadline = buildPerLetterFadeText(
+        source = displayedLine.headline,
+        revealCursor = headlineRevealAnim.value,
+        baseColor = tokens.palette.onSurface,
+        featherWidth = featherChars
+    )
+    val shownSubline = buildPerLetterFadeText(
+        source = displayedLine.subline,
+        revealCursor = sublineRevealAnim.value,
+        baseColor = tokens.mutedTextColor,
+        featherWidth = featherChars
+    )
+
+    val containerModifier = modifier
+        .fillMaxWidth()
+        .graphicsLayer { alpha = if (hideForTutorial) 0f else 1f }
+        .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim || hideForTutorial)
+        .ironGlassSurface(
+            tokens = tokens,
+            subtle = compact || bentoTile,
+            elevated = !compact && !bentoTile,
+            ambientGlowColor = if (tokens.performance.noAmbientGlow) null else phaseColor,
+            borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.40f else 0.34f),
+            radiusOverride = cardRadius
+        )
+        .combinedClickable(
+            enabled = !hideForTutorial,
+            onClick = onTapMascot,
+            onLongClick = onPetMascot
+        )
+
+    if (bentoTile) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { alpha = textAlphaAnim.value }
+            modifier = containerModifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                orbContent()
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = if (mascot.personality == MascotPersonality.COACH) "COACH" else "PULSE",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.85.sp,
+                        color = phaseColor,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = if (mascot.personality == MascotPersonality.COACH) {
+                            tokens.lang.t("FOKUS", "FOCUS")
+                        } else {
+                            tokens.lang.t("AKTIF", "READY")
+                        },
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = tokens.mutedTextColor,
+                        maxLines = 1
+                    )
+                }
+                if (voiceEnabled) {
+                    IconButton(
+                        onClick = { onReplayVoice() },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .tactilePress(disabledByPerf = tokens.performance.noAnimations)
+                            .testTag("mascot_replay_voice_button")
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(phaseColor.copy(alpha = 0.13f))
+                                .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.VOLUME,
+                                contentDescription = "Speak mascot line",
+                                tint = phaseColor,
+                                size = 14.dp
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .graphicsLayer { alpha = textAlphaAnim.value },
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = if (mascot.personality == MascotPersonality.COACH) {
-                        tokens.lang.t("COACH · FOKUS", "COACH · FOCUS")
-                    } else {
-                        tokens.lang.t("PULSE · PENDAMPING", "PULSE · COMPANION")
-                    },
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = if (compact) 9.sp else 9.5.sp,
+                    text = shownHeadline,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.85.sp,
-                    color = phaseColor
-                )
-            }
-            Spacer(modifier = Modifier.height(if (compact) 1.dp else 2.dp))
-            val shownHeadline = buildPerLetterFadeText(
-                source = displayedLine.headline,
-                revealCursor = headlineRevealAnim.value,
-                baseColor = tokens.palette.onSurface,
-                featherWidth = featherChars
-            )
-            val shownSubline = buildPerLetterFadeText(
-                source = displayedLine.subline,
-                revealCursor = sublineRevealAnim.value,
-                baseColor = tokens.mutedTextColor,
-                featherWidth = featherChars
-            )
-            Text(
-                text = shownHeadline,
-                fontFamily = tokens.fontPack.displayFont,
-                fontSize = if (compact) 13.5.sp else 14.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface,
-                lineHeight = if (compact) 17.5.sp else 19.sp,
-                maxLines = if (compact) 2 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("mascot_speech_headline")
-            )
-            if (displayedLine.subline.isNotEmpty() && (shownSubline.isNotEmpty() || !isRevealingSpeech)) {
-                Spacer(modifier = Modifier.height(if (compact) 2.dp else 3.dp))
-                Text(
-                    text = shownSubline,
-                    fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = if (compact) 11.5.sp else 12.sp,
-                    color = tokens.mutedTextColor,
-                    lineHeight = if (compact) 15.sp else 16.5.sp,
-                    maxLines = if (compact) 2 else Int.MAX_VALUE,
+                    color = tokens.palette.onSurface,
+                    lineHeight = 16.5.sp,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("mascot_speech_subline")
+                    modifier = Modifier.testTag("mascot_speech_headline")
                 )
+                if (displayedLine.subline.isNotEmpty() && (shownSubline.isNotEmpty() || !isRevealingSpeech)) {
+                    Text(
+                        text = shownSubline,
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = 11.sp,
+                        color = tokens.mutedTextColor,
+                        lineHeight = 14.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("mascot_speech_subline")
+                    )
+                }
             }
         }
+    } else {
+        Row(
+            modifier = containerModifier.padding(
+                horizontal = if (compact) 12.dp else 14.dp,
+                vertical = if (compact) 9.dp else 12.dp
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
+        ) {
+            orbContent()
 
-        if (voiceEnabled) {
-            IconButton(
-                onClick = { onReplayVoice() },
+            Column(
                 modifier = Modifier
-                    .size(48.dp)
-                    .tactilePress(disabledByPerf = tokens.performance.noAnimations)
-                    .testTag("mascot_replay_voice_button")
+                    .weight(1f)
+                    .graphicsLayer { alpha = textAlphaAnim.value }
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(if (compact) 30.dp else 34.dp)
-                        .clip(CircleShape)
-                        .background(phaseColor.copy(alpha = 0.13f))
-                        .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.VOLUME,
-                        contentDescription = "Speak mascot line",
-                        tint = phaseColor,
-                        size = if (compact) 15.dp else 16.dp
+                    Text(
+                        text = if (mascot.personality == MascotPersonality.COACH) {
+                            tokens.lang.t("COACH · FOKUS", "COACH · FOCUS")
+                        } else {
+                            tokens.lang.t("PULSE · PENDAMPING", "PULSE · COMPANION")
+                        },
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = if (compact) 9.sp else 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.85.sp,
+                        color = phaseColor
                     )
+                }
+                Spacer(modifier = Modifier.height(if (compact) 1.dp else 2.dp))
+                Text(
+                    text = shownHeadline,
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = if (compact) 13.5.sp else 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface,
+                    lineHeight = if (compact) 17.5.sp else 19.sp,
+                    maxLines = if (compact) 2 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("mascot_speech_headline")
+                )
+                if (displayedLine.subline.isNotEmpty() && (shownSubline.isNotEmpty() || !isRevealingSpeech)) {
+                    Spacer(modifier = Modifier.height(if (compact) 2.dp else 3.dp))
+                    Text(
+                        text = shownSubline,
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = if (compact) 11.5.sp else 12.sp,
+                        color = tokens.mutedTextColor,
+                        lineHeight = if (compact) 15.sp else 16.5.sp,
+                        maxLines = if (compact) 2 else Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("mascot_speech_subline")
+                    )
+                }
+            }
+
+            if (voiceEnabled) {
+                IconButton(
+                    onClick = { onReplayVoice() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .tactilePress(disabledByPerf = tokens.performance.noAnimations)
+                        .testTag("mascot_replay_voice_button")
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (compact) 30.dp else 34.dp)
+                            .clip(CircleShape)
+                            .background(phaseColor.copy(alpha = 0.13f))
+                            .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.VOLUME,
+                            contentDescription = "Speak mascot line",
+                            tint = phaseColor,
+                            size = if (compact) 15.dp else 16.dp
+                        )
+                    }
                 }
             }
         }

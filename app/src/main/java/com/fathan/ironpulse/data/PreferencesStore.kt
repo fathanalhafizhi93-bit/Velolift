@@ -8,7 +8,9 @@ import com.fathan.ironpulse.model.AthleteGender
 import com.fathan.ironpulse.model.BarbellPlateCalculator
 import com.fathan.ironpulse.model.BarbellToolPreferences
 import com.fathan.ironpulse.model.BodyTrainingProfile
+import com.fathan.ironpulse.model.ClockAnimation
 import com.fathan.ironpulse.model.ClockFormat
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.DayKey
 import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.EquipmentAccessProfile
@@ -33,6 +35,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class AppPreferences(
     val lang: AppLanguage = AppLanguage.ID,
     val clockFormat: ClockFormat = ClockFormat.H24,
+    val clockStyle: ClockStyle = ClockStyle.MODERN,
+    val clockAnimation: ClockAnimation = ClockAnimation.SLIDE_VERTICAL,
     val todayThemeMode: DayTimeMode = DayTimeMode.AUTO,
     val uiTheme: UiTheme = UiTheme.AMOLED_STEALTH,
     val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN,
@@ -63,6 +67,10 @@ class PreferencesStore(context: Context) {
         return AppPreferences(
             lang = AppLanguage.fromWire(prefs.getString(KEY_LANG, "id")),
             clockFormat = ClockFormat.fromWire(prefs.getString(KEY_CLOCK_FORMAT, "24h")),
+            clockStyle = ClockStyle.fromWire(prefs.getString(KEY_CLOCK_STYLE, ClockStyle.MODERN.wireValue)),
+            clockAnimation = ClockAnimation.fromWire(
+                prefs.getString(KEY_CLOCK_ANIMATION, ClockAnimation.SLIDE_VERTICAL.wireValue)
+            ),
             todayThemeMode = DayTimeMode.fromWire(prefs.getString(KEY_TODAY_THEME_MODE, "auto")),
             uiTheme = UiTheme.fromWire(prefs.getString(KEY_UI_THEME, UiTheme.AMOLED_STEALTH.wireValue)),
             appIconStyle = AppIconStyle.fromWire(
@@ -120,6 +128,20 @@ class PreferencesStore(context: Context) {
     fun setClockFormat(format: ClockFormat) {
         prefs.edit().putString(KEY_CLOCK_FORMAT, format.wireValue).apply()
         _state.value = _state.value.copy(clockFormat = format)
+    }
+
+    fun setClockStyle(style: ClockStyle) {
+        val current = _state.value
+        if (style == current.clockStyle) return
+        prefs.edit().putString(KEY_CLOCK_STYLE, style.wireValue).apply()
+        _state.value = current.copy(clockStyle = style)
+    }
+
+    fun setClockAnimation(animation: ClockAnimation) {
+        val current = _state.value
+        if (animation == current.clockAnimation) return
+        prefs.edit().putString(KEY_CLOCK_ANIMATION, animation.wireValue).apply()
+        _state.value = current.copy(clockAnimation = animation)
     }
 
     fun setTodayThemeMode(mode: DayTimeMode) {
@@ -307,6 +329,8 @@ class PreferencesStore(context: Context) {
         val editor = prefs.edit()
             .putString(KEY_LANG, imported.lang.wireValue)
             .putString(KEY_CLOCK_FORMAT, imported.clockFormat.wireValue)
+            .putString(KEY_CLOCK_STYLE, imported.clockStyle.wireValue)
+            .putString(KEY_CLOCK_ANIMATION, imported.clockAnimation.wireValue)
             .putString(KEY_TODAY_THEME_MODE, imported.todayThemeMode.wireValue)
             .putString(KEY_UI_THEME, imported.uiTheme.wireValue)
             .putString(KEY_APP_ICON_STYLE, imported.appIconStyle.wireValue)
@@ -502,6 +526,8 @@ class PreferencesStore(context: Context) {
         private const val PREFS_NAME = "ironpulse_ui_prefs_v1"
         private const val KEY_LANG = "lang"
         private const val KEY_CLOCK_FORMAT = "clock_format"
+        private const val KEY_CLOCK_STYLE = "clock_style"
+        private const val KEY_CLOCK_ANIMATION = "clock_animation"
         private const val KEY_TODAY_THEME_MODE = "today_theme_mode"
         private const val KEY_UI_THEME = "ui_theme"
         private const val KEY_APP_ICON_STYLE = "app_icon_style"

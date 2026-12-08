@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.R
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.UiTheme
 
 val PlusJakartaSansFamily = FontFamily(
@@ -65,6 +66,47 @@ val OutfitFamily = FontFamily(
     Font(R.font.outfit, FontWeight.Bold),
     Font(R.font.outfit, FontWeight.ExtraBold)
 )
+
+val ChakraPetchFamily = FontFamily(
+    Font(R.font.chakra_petch, FontWeight.Normal),
+    Font(R.font.chakra_petch, FontWeight.Medium),
+    Font(R.font.chakra_petch, FontWeight.SemiBold),
+    Font(R.font.chakra_petch, FontWeight.Bold),
+    Font(R.font.chakra_petch, FontWeight.ExtraBold)
+)
+
+val TekoFamily = FontFamily(
+    Font(R.font.teko, FontWeight.Normal),
+    Font(R.font.teko, FontWeight.Medium),
+    Font(R.font.teko, FontWeight.SemiBold),
+    Font(R.font.teko, FontWeight.Bold),
+    Font(R.font.teko, FontWeight.ExtraBold)
+)
+
+val PlayfairDisplayFamily = FontFamily(
+    Font(R.font.playfair_display, FontWeight.Normal),
+    Font(R.font.playfair_display, FontWeight.Medium),
+    Font(R.font.playfair_display, FontWeight.SemiBold),
+    Font(R.font.playfair_display, FontWeight.Bold),
+    Font(R.font.playfair_display, FontWeight.ExtraBold)
+)
+
+val OrbitronFamily = FontFamily(
+    Font(R.font.orbitron, FontWeight.Normal),
+    Font(R.font.orbitron, FontWeight.Medium),
+    Font(R.font.orbitron, FontWeight.SemiBold),
+    Font(R.font.orbitron, FontWeight.Bold),
+    Font(R.font.orbitron, FontWeight.ExtraBold)
+)
+
+fun resolveClockFontFamily(style: ClockStyle): FontFamily = when (style) {
+    ClockStyle.MODERN -> PlusJakartaSansFamily
+    ClockStyle.DIGITAL_LED -> JetBrainsMonoFamily
+    ClockStyle.FLIP_3D -> OswaldFamily
+    ClockStyle.SERIF_EDITORIAL -> PlayfairDisplayFamily
+    ClockStyle.CYBER_NEON -> OrbitronFamily
+    ClockStyle.SPORTY_STACKED -> TekoFamily
+}
 
 @Immutable
 data class ThemeFontPack(

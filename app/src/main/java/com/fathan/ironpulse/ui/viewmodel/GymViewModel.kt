@@ -43,10 +43,12 @@ import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.BarbellToolPreferences
 import com.fathan.ironpulse.model.BodyMetricEntry
+import com.fathan.ironpulse.model.ClockStyle
 import com.fathan.ironpulse.model.BodyMetricsEvaluator
 import com.fathan.ironpulse.model.BodyTrainingProfile
 import com.fathan.ironpulse.model.BondStage
 import com.fathan.ironpulse.model.CalculatedProgramPlan
+import com.fathan.ironpulse.model.ClockAnimation
 import com.fathan.ironpulse.model.ClockFormat
 import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.CustomRingtone
@@ -1612,6 +1614,16 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun setClockFormat(format: ClockFormat) {
         haptics.toggle()
         prefsStore.setClockFormat(format)
+    }
+
+    fun setClockStyle(style: ClockStyle) {
+        haptics.toggle()
+        prefsStore.setClockStyle(style)
+    }
+
+    fun setClockAnimation(animation: ClockAnimation) {
+        haptics.toggle()
+        prefsStore.setClockAnimation(animation)
     }
 
     fun setTodayThemeMode(mode: DayTimeMode) {

@@ -293,12 +293,25 @@ fun SettingsScreen(
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
+                        item(key = "clock_style_picker", contentType = "clock_style_picker") {
+                            ClockStylePickerCard(
+                                selectedStyle = state.appPrefs.clockStyle,
+                                selectedAnimation = state.appPrefs.clockAnimation,
+                                clockSecondsFlow = viewModel.clockSecondsFlow,
+                                clockFormat = state.appPrefs.clockFormat,
+                                onSelectStyle = { viewModel.setClockStyle(it) },
+                                onSelectAnimation = { viewModel.setClockAnimation(it) },
+                                modifier = Modifier
+                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                            )
+                        }
                         item(key = "app_icon_picker", contentType = "app_icon_picker") {
                             AppIconPickerCard(
                                 selectedStyle = state.appPrefs.appIconStyle,
                                 onSelectStyle = { viewModel.setAppIconStyle(it) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -308,7 +321,7 @@ fun SettingsScreen(
                                 materialTintColorHex = state.appPrefs.materialTintColorHex,
                                 onSelectTemplate = { viewModel.applyColorTemplate(it) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -323,7 +336,7 @@ fun SettingsScreen(
                                 selectedDayTimeMode = state.appPrefs.todayThemeMode,
                                 onSelectDayTimeMode = { viewModel.setTodayThemeMode(it) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
@@ -332,7 +345,7 @@ fun SettingsScreen(
                                 selectedMode = state.appPrefs.todayThemeMode,
                                 onSelectMode = { viewModel.setTodayThemeMode(it) },
                                 modifier = Modifier
-                                    .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+                                    .staggeredCardEntrance(5, active = tabActive, disabledByPerf = noAnim)
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
