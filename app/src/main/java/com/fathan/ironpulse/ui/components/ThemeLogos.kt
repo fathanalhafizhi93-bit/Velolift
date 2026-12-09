@@ -226,6 +226,64 @@ private fun paletteForAppIcon(style: AppIconStyle): AppLogoPalette = when (style
         innerPlateSheen = Color(0x88ECFCCB),
         corePulse = Color(0xFFC8FF2E)
     )
+    AppIconStyle.TITANIUM_SILVER -> AppLogoPalette(
+        bgStart = Color(0xFF475569),
+        bgMid = Color(0xFF1E293B),
+        bgEnd = Color(0xFF0B0F17),
+        borderStart = Color(0xFFF1F5F9),
+        borderEnd = Color(0xFF93C5FD),
+        halo = Color(0x3093C5FD),
+        contour = Color(0xFF090D16),
+        bar = Color(0xFF94A3B8),
+        barSheen = Color(0xFFF8FAFC),
+        collar = Color(0xFFCBD5E1),
+        outerCap = Color(0xFF94A3B8),
+        outerCapSheen = Color(0xFFF8FAFC),
+        midPlate = Color(0xFFE2E8F0),
+        midPlateSheen = Color(0xDDFFFFFF),
+        innerPlate = Color(0xFFCBD5E1),
+        innerPlateSheen = Color(0xAAE0F2FE),
+        corePulse = Color(0xFF93C5FD),
+        glossTopDome = true
+    )
+    AppIconStyle.CRIMSON_VOLT -> AppLogoPalette(
+        bgStart = Color(0xFF450A0A),
+        bgMid = Color(0xFF1C0507),
+        bgEnd = Color(0xFF050507),
+        borderStart = Color(0xFFF87171),
+        borderEnd = Color(0xFFDC2626),
+        halo = Color(0x3AEF4444),
+        contour = Color(0xFF0B0405),
+        bar = Color(0xFFCBD5E1),
+        barSheen = Color(0xFFF8FAFC),
+        collar = Color(0xFF94A3B8),
+        outerCap = Color(0xFFDC2626),
+        outerCapSheen = Color(0xFFFCA5A5),
+        midPlate = Color(0xFFEF4444),
+        midPlateSheen = Color(0xBBFFFFFF),
+        innerPlate = Color(0xFFFB7185),
+        innerPlateSheen = Color(0x99FFE4E6),
+        corePulse = Color(0xFFF87171)
+    )
+    AppIconStyle.EMERALD_CARBON -> AppLogoPalette(
+        bgStart = Color(0xFF064E3B),
+        bgMid = Color(0xFF05231B),
+        bgEnd = Color(0xFF040706),
+        borderStart = Color(0xFF34D399),
+        borderEnd = Color(0xFF059669),
+        halo = Color(0x3610B981),
+        contour = Color(0xFF030D0A),
+        bar = Color(0xFFCBD5E1),
+        barSheen = Color(0xFFF8FAFC),
+        collar = Color(0xFF6EE7B7),
+        outerCap = Color(0xFF059669),
+        outerCapSheen = Color(0xFFA7F3D0),
+        midPlate = Color(0xFF10B981),
+        midPlateSheen = Color(0xBBFFFFFF),
+        innerPlate = Color(0xFF34D399),
+        innerPlateSheen = Color(0x99D1FAE5),
+        corePulse = Color(0xFF6EE7B7)
+    )
 }
 
 fun DrawScope.drawUnifiedAppLogo(style: AppIconStyle) {

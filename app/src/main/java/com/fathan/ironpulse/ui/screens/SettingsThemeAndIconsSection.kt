@@ -35,10 +35,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,8 @@ import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.components.DigitalLedColon
 import com.fathan.ironpulse.ui.components.DigitalLedDigitCanvas
+import com.fathan.ironpulse.ui.components.DotMatrixColon
+import com.fathan.ironpulse.ui.components.DotMatrixDigitCanvas
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
@@ -74,6 +79,82 @@ import com.fathan.ironpulse.ui.theme.resolveClockFontFamily
 import com.fathan.ironpulse.ui.theme.resolveThemeFontPack
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
+
+@Composable
+internal fun ThemeSettingsSubTabBar(
+    selectedTab: ThemeSettingsSubTab,
+    onSelectTab: (ThemeSettingsSubTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+
+    IronPulseTonalSurface(
+        shape = tokens.cardShape,
+        baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.88f else 0.92f),
+        border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.7f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("theme_settings_tab_bar")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ThemeSettingsSubTab.entries.forEach { tab ->
+                val isSelected = selectedTab == tab
+                val pillBg by animateColorAsState(
+                    targetValue = if (isSelected) tokens.accentColor else Color.Transparent,
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "themeSubTabBg_${tab.name}"
+                )
+                val pillTextColor by animateColorAsState(
+                    targetValue = if (isSelected) tokens.onAccentColor else tokens.mutedTextColor,
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "themeSubTabFg_${tab.name}"
+                )
+                IronPulseTonalSurface(
+                    onClick = { onSelectTab(tab) },
+                    shape = tokens.buttonShape,
+                    baseColor = pillBg,
+                    isAccent = isSelected,
+                    contentColor = pillTextColor,
+                    border = if (isSelected) {
+                        BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.65f))
+                    } else {
+                        null
+                    },
+                    pressedScale = 0.96f,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(tab.testTag),
+                    visualModifier = Modifier.defaultMinSize(minHeight = 42.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = lang.t(tab.labelId, tab.labelEn),
+                            fontFamily = tokens.fontPack.displayFont,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = pillTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun ThemesGridCard(
@@ -244,8 +325,8 @@ internal fun ClockStylePickerCard(
                 )
                 Text(
                     text = lang.t(
-                        "6 bentuk jam kontras & 5 animasi terpisah",
-                        "6 distinct clock designs & 5 independent digit animations"
+                        "${ClockStyle.entries.size} bentuk jam kontras & ${ClockAnimation.entries.size} animasi terpisah",
+                        "${ClockStyle.entries.size} distinct clock designs & ${ClockAnimation.entries.size} independent digit animations"
                     ),
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp,
@@ -414,7 +495,10 @@ internal fun ClockStylePickerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = lang.t("ANIMASI ANGKA JAM (5 EFEK)", "DIGIT ANIMATION (5 EFFECTS)"),
+                    text = lang.t(
+                        "ANIMASI ANGKA JAM (${ClockAnimation.entries.size} EFEK)",
+                        "DIGIT ANIMATION (${ClockAnimation.entries.size} EFFECTS)"
+                    ),
                     fontFamily = tokens.fontPack.monoFont,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -694,6 +778,83 @@ private fun ClockStyleMiniSwatch(
                     }
                 }
             }
+            ClockStyle.DOT_MATRIX -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+                ) {
+                    val lit = tokens.accentTextColor
+                    val unlit = lit.copy(alpha = 0.16f)
+                    DotMatrixDigitCanvas('0', lit, unlit, 10.dp, 15.dp)
+                    DotMatrixDigitCanvas('9', lit, unlit, 10.dp, 15.dp)
+                    DotMatrixColon(lit, 3.dp, 15.dp)
+                    DotMatrixDigitCanvas('4', lit, unlit, 10.dp, 15.dp)
+                    DotMatrixDigitCanvas('5', lit, unlit, 10.dp, 15.dp)
+                }
+            }
+            ClockStyle.OUTLINE_STENCIL -> {
+                Text(
+                    text = "09:45",
+                    style = TextStyle(
+                        fontFamily = styleFont,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.8.sp,
+                        color = tokens.accentTextColor,
+                        drawStyle = Stroke(width = 2.4f, join = StrokeJoin.Round, cap = StrokeCap.Round)
+                    ),
+                    maxLines = 1
+                )
+            }
+            ClockStyle.CHRONO_DUAL -> {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "09",
+                            fontFamily = styleFont,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.palette.onSurface,
+                            maxLines = 1
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.6.dp)
+                                .height(13.dp)
+                                .background(tokens.accentTextColor)
+                        )
+                        Text(
+                            text = "45",
+                            fontFamily = styleFont,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.accentTextColor,
+                            maxLines = 1
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .height(2.5.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(tokens.subtleBorderColor.copy(alpha = 0.45f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(28.dp)
+                                .height(2.5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(tokens.accentTextColor)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -727,8 +888,8 @@ internal fun AppIconPickerCard(
             ) {
                 Text(
                     text = lang.t(
-                        "Logo Aplikasi (5 Variasi Tema)",
-                        "App Logo (5 Theme Variations)"
+                        "Logo Aplikasi (${AppIconStyle.entries.size} Variasi Tema)",
+                        "App Logo (${AppIconStyle.entries.size} Theme Variations)"
                     ),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,

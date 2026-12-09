@@ -285,7 +285,8 @@ fun TodayScreen(
                             clockSecondsFlow = clockSecondsFlow,
                             clockFormat = tokens.clockFormat,
                             lang = lang,
-                            heroShowcase = true
+                            heroShowcase = true,
+                            heroScale = 1.14f
                         )
                     }
 

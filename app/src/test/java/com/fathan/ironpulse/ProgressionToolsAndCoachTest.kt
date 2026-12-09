@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -311,6 +312,8 @@ class ProgressionToolsAndCoachTest {
         }
 
         composeRule.onNodeWithTag("pulse_coach_card").assertIsDisplayed()
+        composeRule.onNodeWithText("Panduan Performa").assertIsDisplayed()
+        composeRule.onNodeWithText("Pelatih AI Pulse").assertDoesNotExist()
         composeRule.onNodeWithTag("pulse_coach_momentum_badge").assertIsDisplayed()
         composeRule.onNodeWithTag("coach_prompt_progress_30d").assertDoesNotExist()
         composeRule.onNodeWithTag("coach_answer_panel").assertDoesNotExist()

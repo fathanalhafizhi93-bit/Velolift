@@ -81,6 +81,30 @@ enum class ClockStyle(
         subtitleId = "Teko · Papan skor vertikal 2 baris atletik",
         subtitleEn = "Teko · Bold 2-line stacked scoreboard",
         badgeLabel = "2-ROW"
+    ),
+    DOT_MATRIX(
+        wireValue = "dot_matrix",
+        titleId = "Matriks LED",
+        titleEn = "Dot Matrix",
+        subtitleId = "Kisi titik LED 5x7 presisi ala jam dinding gym",
+        subtitleEn = "Crisp 5x7 circular LED dot matrix grid",
+        badgeLabel = "DOT"
+    ),
+    OUTLINE_STENCIL(
+        wireValue = "outline_stencil",
+        titleId = "Garis Stencil",
+        titleEn = "Outline Stencil",
+        subtitleId = "Chakra Petch · Angka garis luar berongga tegas",
+        subtitleEn = "Chakra Petch · Crisp hollow outline numerals",
+        badgeLabel = "STROKE"
+    ),
+    CHRONO_DUAL(
+        wireValue = "chrono_dual",
+        titleId = "Kronograf Dual",
+        titleEn = "Chrono Dual",
+        subtitleId = "Space Grotesk · Pemisah tajam & rel progres detik",
+        subtitleEn = "Space Grotesk · Dual split tone with live second rail",
+        badgeLabel = "SPLIT"
     );
 
     companion object {
@@ -91,6 +115,9 @@ enum class ClockStyle(
             "serif_editorial", "minimal" -> SERIF_EDITORIAL
             "cyber_neon", "neon" -> CYBER_NEON
             "sporty_stacked", "sporty" -> SPORTY_STACKED
+            "dot_matrix" -> DOT_MATRIX
+            "outline_stencil" -> OUTLINE_STENCIL
+            "chrono_dual" -> CHRONO_DUAL
             else -> entries.firstOrNull { it.wireValue == raw } ?: MODERN
         }
     }
@@ -131,6 +158,24 @@ enum class ClockAnimation(
         titleId = "Pudar Tenang",
         titleEn = "Soft Fade",
         shortTag = "FADE"
+    ),
+    ZOOM_BURST(
+        wireValue = "zoom_burst",
+        titleId = "Ledak Zoom",
+        titleEn = "Zoom Burst",
+        shortTag = "ZOOM"
+    ),
+    DROP_GRAVITY(
+        wireValue = "drop_gravity",
+        titleId = "Jatuh Gravitasi",
+        titleEn = "Gravity Drop",
+        shortTag = "DROP"
+    ),
+    SHUTTER_WIPE(
+        wireValue = "shutter_wipe",
+        titleId = "Tirai Geser",
+        titleEn = "Shutter Wipe",
+        shortTag = "WIPE"
     );
 
     companion object {
@@ -285,6 +330,33 @@ enum class AppIconStyle(
         subtitleId = "Arang khas Velolift dengan aksen volt cerah",
         subtitleEn = "Signature Velolift charcoal with crisp volt lime",
         badgeLabel = "CORE"
+    ),
+    TITANIUM_SILVER(
+        wireValue = "titanium-silver",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasTitaniumSilver",
+        titleId = "Titanium Silver",
+        titleEn = "Titanium Silver",
+        subtitleId = "Pelat metalik baja perak satin dengan kilau biru es",
+        subtitleEn = "Brushed steel-silver metallic plate with cool ice glint",
+        badgeLabel = "METAL"
+    ),
+    CRIMSON_VOLT(
+        wireValue = "crimson-volt",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasCrimsonVolt",
+        titleId = "Crimson Volt",
+        titleEn = "Crimson Volt",
+        subtitleId = "Merah energi intens di atas dasar arang gelap",
+        subtitleEn = "High-energy crimson scarlet on deep obsidian charcoal",
+        badgeLabel = "HEAT"
+    ),
+    EMERALD_CARBON(
+        wireValue = "emerald-carbon",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasEmeraldCarbon",
+        titleId = "Emerald Carbon",
+        titleEn = "Emerald Carbon",
+        subtitleId = "Karbon hijau zamrud presisi dengan kilau mint tajam",
+        subtitleEn = "Deep carbon pine-emerald plate with crisp mint edge",
+        badgeLabel = "CARBON"
     );
 
     companion object {

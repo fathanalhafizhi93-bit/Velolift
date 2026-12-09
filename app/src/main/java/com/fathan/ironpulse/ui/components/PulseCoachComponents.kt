@@ -185,7 +185,7 @@ fun PulseCoachCard(
             }
 
             Text(
-                text = lang.t("Pelatih AI Pulse", "Pulse AI Coach"),
+                text = lang.t("Panduan Performa", "Performance Coach"),
                 fontFamily = tokens.fontPack.displayFont,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.ExtraBold,

@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +94,17 @@ enum class SettingsCategory(val testTag: String) {
     ABOUT("settings_menu_about")
 }
 
+enum class ThemeSettingsSubTab(
+    val testTag: String,
+    val labelId: String,
+    val labelEn: String
+) {
+    THEME("theme_subtab_theme", "Tema", "Theme"),
+    COLOR("theme_subtab_color", "Warna", "Color"),
+    CLOCK("theme_subtab_clock", "Jam", "Clock"),
+    APP_ICON("theme_subtab_icon", "Ikon", "Icon")
+}
+
 @Composable
 fun SettingsScreen(
     state: IronPulseUiState,
@@ -130,12 +142,16 @@ fun SettingsScreen(
     }
 
     var confirmSignOut by remember { mutableStateOf(false) }
+    var selectedThemeTab by rememberSaveable { mutableStateOf(ThemeSettingsSubTab.THEME) }
     var activeColorPickerMode by remember { mutableStateOf<VisualColorPickerMode?>(null) }
     var pendingDeleteTone by remember { mutableStateOf<CustomRingtone?>(null) }
     val pendingBackupImport by viewModel.pendingBackupImportFlow.collectAsStateWithLifecycle()
     val backupBusy by viewModel.backupBusyFlow.collectAsStateWithLifecycle()
 
     val fallbackListState = rememberLazyListState()
+    val themeSubTabListStates = remember {
+        ThemeSettingsSubTab.entries.associateWith { LazyListState() }
+    }
     var headerHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val headerHeightDp = with(density) { headerHeightPx.toDp() }
@@ -162,7 +178,11 @@ fun SettingsScreen(
                 .fillMaxSize(),
             label = "settingsCategoryTransition"
         ) { category ->
-            val listState = subTabListStates[category?.name ?: "HUB"] ?: fallbackListState
+            val listState = if (category == SettingsCategory.THEME) {
+                themeSubTabListStates[selectedThemeTab] ?: fallbackListState
+            } else {
+                subTabListStates[category?.name ?: "HUB"] ?: fallbackListState
+            }
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(
@@ -283,71 +303,81 @@ fun SettingsScreen(
                     }
 
                     SettingsCategory.THEME -> {
-                        item(key = "themes_grid", contentType = "themes_grid") {
-                            ThemesGridCard(
-                                selectedTheme = state.appPrefs.uiTheme,
-                                onSelectTheme = { viewModel.setUiTheme(it) },
-                                onResetTheme = { viewModel.resetThemeCustomization() },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
-                        item(key = "clock_style_picker", contentType = "clock_style_picker") {
-                            ClockStylePickerCard(
-                                selectedStyle = state.appPrefs.clockStyle,
-                                selectedAnimation = state.appPrefs.clockAnimation,
-                                clockSecondsFlow = viewModel.clockSecondsFlow,
-                                clockFormat = state.appPrefs.clockFormat,
-                                onSelectStyle = { viewModel.setClockStyle(it) },
-                                onSelectAnimation = { viewModel.setClockAnimation(it) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
-                        item(key = "app_icon_picker", contentType = "app_icon_picker") {
-                            AppIconPickerCard(
-                                selectedStyle = state.appPrefs.appIconStyle,
-                                onSelectStyle = { viewModel.setAppIconStyle(it) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
-                        item(key = "color_pair_templates", contentType = "color_pair_templates") {
-                            ColorPairTemplatesCard(
-                                accentColorHex = state.appPrefs.accentColorHex,
-                                materialTintColorHex = state.appPrefs.materialTintColorHex,
-                                onSelectTemplate = { viewModel.applyColorTemplate(it) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
-                        item(key = "accent_tint", contentType = "accent_tint") {
-                            AccentAndTintSettingsCard(
-                                accentColorHex = state.appPrefs.accentColorHex,
-                                materialTintColorHex = state.appPrefs.materialTintColorHex,
-                                onSelectAccent = { viewModel.setAccentColor(it) },
-                                onOpenAccentPicker = { activeColorPickerMode = VisualColorPickerMode.ACCENT },
-                                onOpenTintPicker = { activeColorPickerMode = VisualColorPickerMode.SURFACE_TINT },
-                                onSelectMaterialTint = { viewModel.setMaterialTintColor(it) },
-                                selectedDayTimeMode = state.appPrefs.todayThemeMode,
-                                onSelectDayTimeMode = { viewModel.setTodayThemeMode(it) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
-                        }
-                        item(key = "day_phase_mood", contentType = "day_phase_mood") {
-                            TodayPhaseMoodCard(
-                                selectedMode = state.appPrefs.todayThemeMode,
-                                onSelectMode = { viewModel.setTodayThemeMode(it) },
-                                modifier = Modifier
-                                    .staggeredCardEntrance(5, active = tabActive, disabledByPerf = noAnim)
-                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
-                            )
+                        when (selectedThemeTab) {
+                            ThemeSettingsSubTab.THEME -> {
+                                item(key = "themes_grid", contentType = "themes_grid") {
+                                    ThemesGridCard(
+                                        selectedTheme = state.appPrefs.uiTheme,
+                                        onSelectTheme = { viewModel.setUiTheme(it) },
+                                        onResetTheme = { viewModel.resetThemeCustomization() },
+                                        modifier = Modifier
+                                            .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                            .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                                    )
+                                }
+                            }
+                            ThemeSettingsSubTab.COLOR -> {
+                                item(key = "color_pair_templates", contentType = "color_pair_templates") {
+                                    ColorPairTemplatesCard(
+                                        accentColorHex = state.appPrefs.accentColorHex,
+                                        materialTintColorHex = state.appPrefs.materialTintColorHex,
+                                        onSelectTemplate = { viewModel.applyColorTemplate(it) },
+                                        modifier = Modifier
+                                            .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                            .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                                    )
+                                }
+                                item(key = "accent_tint", contentType = "accent_tint") {
+                                    AccentAndTintSettingsCard(
+                                        accentColorHex = state.appPrefs.accentColorHex,
+                                        materialTintColorHex = state.appPrefs.materialTintColorHex,
+                                        onSelectAccent = { viewModel.setAccentColor(it) },
+                                        onOpenAccentPicker = { activeColorPickerMode = VisualColorPickerMode.ACCENT },
+                                        onOpenTintPicker = { activeColorPickerMode = VisualColorPickerMode.SURFACE_TINT },
+                                        onSelectMaterialTint = { viewModel.setMaterialTintColor(it) },
+                                        selectedDayTimeMode = state.appPrefs.todayThemeMode,
+                                        onSelectDayTimeMode = { viewModel.setTodayThemeMode(it) },
+                                        modifier = Modifier
+                                            .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                                            .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                                    )
+                                }
+                                item(key = "day_phase_mood", contentType = "day_phase_mood") {
+                                    TodayPhaseMoodCard(
+                                        selectedMode = state.appPrefs.todayThemeMode,
+                                        onSelectMode = { viewModel.setTodayThemeMode(it) },
+                                        modifier = Modifier
+                                            .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                                            .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                                    )
+                                }
+                            }
+                            ThemeSettingsSubTab.CLOCK -> {
+                                item(key = "clock_style_picker", contentType = "clock_style_picker") {
+                                    ClockStylePickerCard(
+                                        selectedStyle = state.appPrefs.clockStyle,
+                                        selectedAnimation = state.appPrefs.clockAnimation,
+                                        clockSecondsFlow = viewModel.clockSecondsFlow,
+                                        clockFormat = state.appPrefs.clockFormat,
+                                        onSelectStyle = { viewModel.setClockStyle(it) },
+                                        onSelectAnimation = { viewModel.setClockAnimation(it) },
+                                        modifier = Modifier
+                                            .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                            .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                                    )
+                                }
+                            }
+                            ThemeSettingsSubTab.APP_ICON -> {
+                                item(key = "app_icon_picker", contentType = "app_icon_picker") {
+                                    AppIconPickerCard(
+                                        selectedStyle = state.appPrefs.appIconStyle,
+                                        onSelectStyle = { viewModel.setAppIconStyle(it) },
+                                        modifier = Modifier
+                                            .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                                            .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -537,15 +567,7 @@ fun SettingsScreen(
             }
         }
 
-        SettingsPinnedHeader(
-            activeCategory = currentCategory,
-            onBack = {
-                if (currentCategory != null) {
-                    selectCategory(null)
-                } else {
-                    onBack()
-                }
-            },
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 640.dp)
@@ -554,9 +576,29 @@ fun SettingsScreen(
                     end = 16.dp,
                     top = contentPadding.calculateTopPadding() + 12.dp
                 )
-                .tutorialSpotlightTarget(TutorialSpotlightTarget.SETTINGS_HEADER)
-                .onSizeChanged { headerHeightPx = it.height }
-        )
+                .onSizeChanged { headerHeightPx = it.height },
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SettingsPinnedHeader(
+                activeCategory = currentCategory,
+                onBack = {
+                    if (currentCategory != null) {
+                        selectCategory(null)
+                    } else {
+                        onBack()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tutorialSpotlightTarget(TutorialSpotlightTarget.SETTINGS_HEADER)
+            )
+            if (currentCategory == SettingsCategory.THEME) {
+                ThemeSettingsSubTabBar(
+                    selectedTab = selectedThemeTab,
+                    onSelectTab = { selectedThemeTab = it }
+                )
+            }
+        }
     }
 
     val pickerMode = activeColorPickerMode

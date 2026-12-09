@@ -3,8 +3,12 @@ package com.fathan.ironpulse
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -40,6 +44,7 @@ import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
+import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
@@ -61,13 +66,13 @@ class SettingsRevampAndAppLogosTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun appIconStyle_fiveUnifiedAliasesRegisteredAndSwitchCleanly() {
+    fun appIconStyle_eightUnifiedAliasesRegisteredAndSwitchCleanly() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val pm = ctx.packageManager
 
-        assertEquals(5, AppIconStyle.entries.size)
-        assertEquals(5, AppIconStyle.entries.map { it.wireValue }.toSet().size)
-        assertEquals(5, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
+        assertEquals(8, AppIconStyle.entries.size)
+        assertEquals(8, AppIconStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(8, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
 
         // Every launcher alias must resolve in the manifest
         AppIconStyle.entries.forEach { style ->
@@ -79,7 +84,7 @@ class SettingsRevampAndAppLogosTest {
             }
         }
 
-        // Switching across all 5 styles enables only the target alias
+        // Switching across all 8 styles enables only the target alias
         AppIconStyle.entries.forEach { target ->
             assertTrue(LauncherIconManager.applyLauncherIcon(ctx, target))
             assertEquals(target, LauncherIconManager.resolveEnabledStyle(ctx))
@@ -133,14 +138,20 @@ class SettingsRevampAndAppLogosTest {
                 timePhase = DayTimePhase.NIGHT
             ) {
                 AmbientPhaseBackdrop()
-                Column {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     AppIconStyle.entries.forEach { style ->
-                        UnifiedAppLogoCanvas(style = style, size = 40.dp)
-                        ThemeBrandEmblem(
-                            theme = UiTheme.GTA_VI,
-                            size = 28.dp,
-                            iconStyleOverride = style
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            UnifiedAppLogoCanvas(style = style, size = 40.dp)
+                            ThemeBrandEmblem(
+                                theme = UiTheme.GTA_VI,
+                                size = 28.dp,
+                                iconStyleOverride = style
+                            )
+                        }
                     }
                 }
             }
@@ -201,12 +212,17 @@ class SettingsRevampAndAppLogosTest {
             composeRule.onNodeWithTag("settings_quick_controls_card").assertDoesNotExist()
             composeRule.onNodeWithTag("settings_section_account_appearance").assertIsDisplayed()
 
-            // Open Theme sub-menu, select Dusk Pastel (GTA_VI), verify 5-logo AppIconPickerCard + Dusk Pastel Palette Locked banner
+            // Open Theme sub-menu, verify 4 Theme tabs, select Dusk Pastel (GTA_VI), verify AppIcon tab + Color locked banner
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
             composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("theme_settings_tab_bar").assertIsDisplayed()
+            ThemeSettingsSubTab.entries.forEach { subTab ->
+                composeRule.onNodeWithTag(subTab.testTag).assertIsDisplayed()
+            }
 
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag("theme_card_${UiTheme.GTA_VI.wireValue}"))
@@ -214,6 +230,11 @@ class SettingsRevampAndAppLogosTest {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
             assertEquals(UiTheme.GTA_VI, viewModel.uiState.value.appPrefs.uiTheme)
+
+            // Switch to Ikon Aplikasi tab and test all 8 icons
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.APP_ICON.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag("app_icon_picker_card"))
@@ -225,15 +246,19 @@ class SettingsRevampAndAppLogosTest {
                     .assertIsDisplayed()
             }
 
-            composeRule.onNodeWithTag("app_icon_card_${AppIconStyle.AERO_GLASS.wireValue}")
+            composeRule.onNodeWithTag("app_icon_card_${AppIconStyle.CRIMSON_VOLT.wireValue}")
                 .performScrollTo()
                 .performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
-            assertEquals(AppIconStyle.AERO_GLASS, viewModel.uiState.value.appPrefs.appIconStyle)
-            assertEquals(AppIconStyle.AERO_GLASS, LauncherIconManager.resolveEnabledStyle(ctx))
+            assertEquals(AppIconStyle.CRIMSON_VOLT, viewModel.uiState.value.appPrefs.appIconStyle)
+            assertEquals(AppIconStyle.CRIMSON_VOLT, LauncherIconManager.resolveEnabledStyle(ctx))
 
-            // Verify renamed Dusk Pastel locked banner wording
+            // Switch to Warna tab and verify Dusk Pastel locked banner
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag("accent_locked_banner"))
             composeRule.onNodeWithText("Palet Dusk Pastel Terkunci")
@@ -273,14 +298,14 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun clockStyle_persistenceBackupRoundTripAndLiveRenderingAcrossAllSixStyles() {
+    fun clockStyle_persistenceBackupRoundTripAndLiveRenderingAcrossAllNineStyles() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
-        assertEquals(6, ClockStyle.entries.size)
-        assertEquals(6, ClockStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(9, ClockStyle.entries.size)
+        assertEquals(9, ClockStyle.entries.map { it.wireValue }.toSet().size)
         assertEquals(ClockStyle.MODERN, ClockStyle.entries.first())
         assertEquals(ClockStyle.MODERN, AppPreferences().clockStyle)
-        assertEquals(5, ClockAnimation.entries.size)
-        assertEquals(5, ClockAnimation.entries.map { it.wireValue }.toSet().size)
+        assertEquals(8, ClockAnimation.entries.size)
+        assertEquals(8, ClockAnimation.entries.map { it.wireValue }.toSet().size)
 
         // Wire value mapping and legacy compatibility
         assertEquals(ClockStyle.MODERN, ClockStyle.fromWire("modern"))
@@ -290,6 +315,9 @@ class SettingsRevampAndAppLogosTest {
         assertEquals(ClockStyle.SERIF_EDITORIAL, ClockStyle.fromWire("minimal"))
         assertEquals(ClockStyle.CYBER_NEON, ClockStyle.fromWire("neon"))
         assertEquals(ClockStyle.SPORTY_STACKED, ClockStyle.fromWire("sporty"))
+        assertEquals(ClockStyle.DOT_MATRIX, ClockStyle.fromWire("dot_matrix"))
+        assertEquals(ClockStyle.OUTLINE_STENCIL, ClockStyle.fromWire("outline_stencil"))
+        assertEquals(ClockStyle.CHRONO_DUAL, ClockStyle.fromWire("chrono_dual"))
 
         val prefsStore = PreferencesStore(ctx)
         ClockStyle.entries.forEach { style ->
@@ -309,18 +337,18 @@ class SettingsRevampAndAppLogosTest {
             exportedAtMs = 1_700_000_000_000L,
             profile = UserProfile(userId = "u_clock_test", email = "raka@velolift.app", displayName = "Raka"),
             preferences = AppPreferences(
-                clockStyle = ClockStyle.SPORTY_STACKED,
-                clockAnimation = ClockAnimation.BOUNCE_POP
+                clockStyle = ClockStyle.CHRONO_DUAL,
+                clockAnimation = ClockAnimation.ZOOM_BURST
             ),
             schedules = emptyMap(),
             workoutHistory = emptyList()
         )
         val encoded = VeloliftBackupCodec.encodeBackup(payload)
-        assertTrue(encoded.contains("\"clockStyle\"") && encoded.contains("\"sporty_stacked\""))
-        assertTrue(encoded.contains("\"clockAnimation\"") && encoded.contains("\"bounce_pop\""))
+        assertTrue(encoded.contains("\"clockStyle\"") && encoded.contains("\"chrono_dual\""))
+        assertTrue(encoded.contains("\"clockAnimation\"") && encoded.contains("\"zoom_burst\""))
         val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_clock_test")
-        assertEquals(ClockStyle.SPORTY_STACKED, decoded.preferences?.clockStyle)
-        assertEquals(ClockAnimation.BOUNCE_POP, decoded.preferences?.clockAnimation)
+        assertEquals(ClockStyle.CHRONO_DUAL, decoded.preferences?.clockStyle)
+        assertEquals(ClockAnimation.ZOOM_BURST, decoded.preferences?.clockAnimation)
 
         val clockFlow = kotlinx.coroutines.flow.MutableStateFlow(1_733_644_800L)
         composeRule.setContent {
@@ -338,6 +366,7 @@ class SettingsRevampAndAppLogosTest {
                                 clockFormat = ClockFormat.H24,
                                 lang = AppLanguage.ID,
                                 heroShowcase = true,
+                                heroScale = if (idx == 0) 1.14f else 1f,
                                 clockStyleOverride = style,
                                 clockAnimationOverride = ClockAnimation.entries[idx % ClockAnimation.entries.size]
                             )
@@ -352,7 +381,7 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun settingsTheme_clockStylePickerCardSwitchesAllSixStylesEndToEnd() {
+    fun settingsTheme_clockStylePickerCardSwitchesAllNineStylesEndToEnd() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(ctx).isEmpty()) {
             FirebaseApp.initializeApp(ctx)
@@ -395,6 +424,10 @@ class SettingsRevampAndAppLogosTest {
             composeRule.onNodeWithTag("settings_list")
                 .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
             composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.CLOCK.testTag).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
 

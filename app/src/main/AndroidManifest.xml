@@ -98,6 +98,48 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasTitaniumSilver"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_titanium_silver"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_titanium_silver_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasCrimsonVolt"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crimson_volt"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_crimson_volt_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasEmeraldCarbon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_emerald_carbon"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_emerald_carbon_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".alarm.AlarmRingActivity"
             android:exported="false"

@@ -106,6 +106,9 @@ fun resolveClockFontFamily(style: ClockStyle): FontFamily = when (style) {
     ClockStyle.SERIF_EDITORIAL -> PlayfairDisplayFamily
     ClockStyle.CYBER_NEON -> OrbitronFamily
     ClockStyle.SPORTY_STACKED -> TekoFamily
+    ClockStyle.DOT_MATRIX -> JetBrainsMonoFamily
+    ClockStyle.OUTLINE_STENCIL -> ChakraPetchFamily
+    ClockStyle.CHRONO_DUAL -> SpaceGroteskFamily
 }
 
 @Immutable

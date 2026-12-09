@@ -15,10 +15,12 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -90,6 +92,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1444,6 +1447,7 @@ fun LiveFluidClockSlot(
     clockFormat: ClockFormat,
     lang: AppLanguage,
     heroShowcase: Boolean = false,
+    heroScale: Float = 1f,
     clockStyleOverride: ClockStyle? = null,
     clockAnimationOverride: ClockAnimation? = null
 ) {
@@ -1494,23 +1498,28 @@ fun LiveFluidClockSlot(
 
     val accentBright = tokens.phaseTokens.accentBright
     val clockMainColor = when (activeStyle) {
-        ClockStyle.DIGITAL_LED -> lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.22f else 0.28f)
-        ClockStyle.CYBER_NEON -> lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.18f else 0.24f)
+        ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX ->
+            lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.22f else 0.28f)
+        ClockStyle.CYBER_NEON, ClockStyle.OUTLINE_STENCIL ->
+            lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.20f else 0.28f)
         else -> tokens.palette.onSurface
     }
     val ledUnlitColor = clockMainColor.copy(alpha = if (tokens.isLightTheme) 0.11f else 0.09f)
     val periodPillBg = remember(tokens.phaseTokens.accent) { tokens.phaseTokens.accent.copy(alpha = 0.16f) }
     val secondsBadgeBg = when (activeStyle) {
         ClockStyle.MODERN -> tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f)
-        ClockStyle.DIGITAL_LED -> tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.90f else 0.94f)
+        ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX ->
+            tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.90f else 0.94f)
         ClockStyle.FLIP_3D -> tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.90f else 0.95f)
         ClockStyle.SERIF_EDITORIAL -> Color.Transparent
         ClockStyle.CYBER_NEON -> tokens.phaseTokens.accent.copy(alpha = if (tokens.performance.noAmbientGlow) 0.14f else 0.22f)
         ClockStyle.SPORTY_STACKED -> tokens.phaseTokens.accent.copy(alpha = 0.22f)
+        ClockStyle.OUTLINE_STENCIL -> Color.Transparent
+        ClockStyle.CHRONO_DUAL -> tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.18f)
     }
     val secondsBadgeBorder = when (activeStyle) {
         ClockStyle.MODERN -> BorderStroke(1.dp, accentBright.copy(alpha = 0.34f))
-        ClockStyle.DIGITAL_LED -> BorderStroke(1.dp, accentBright.copy(alpha = 0.36f))
+        ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> BorderStroke(1.dp, accentBright.copy(alpha = 0.36f))
         ClockStyle.FLIP_3D -> BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.72f))
         ClockStyle.SERIF_EDITORIAL -> null
         ClockStyle.CYBER_NEON -> BorderStroke(
@@ -1518,15 +1527,22 @@ fun LiveFluidClockSlot(
             color = accentBright.copy(alpha = if (tokens.performance.noAmbientGlow) 0.35f else 0.72f)
         )
         ClockStyle.SPORTY_STACKED -> BorderStroke(1.dp, accentBright.copy(alpha = 0.48f))
+        ClockStyle.OUTLINE_STENCIL -> BorderStroke(1.2.dp, accentBright.copy(alpha = 0.62f))
+        ClockStyle.CHRONO_DUAL -> BorderStroke(1.dp, accentBright.copy(alpha = 0.36f))
     }
     val colonAlpha = when {
-        activeStyle == ClockStyle.CYBER_NEON && !noAnim -> if (clockSeconds % 2L == 0L) 0.95f else 0.32f
-        activeStyle == ClockStyle.DIGITAL_LED && !noAnim -> if (clockSeconds % 2L == 0L) 0.95f else 0.42f
+        (activeStyle == ClockStyle.CYBER_NEON || activeStyle == ClockStyle.DIGITAL_LED || activeStyle == ClockStyle.DOT_MATRIX) && !noAnim ->
+            if (clockSeconds % 2L == 0L) 0.95f else 0.34f
         activeStyle == ClockStyle.SERIF_EDITORIAL -> 0.54f
         activeStyle == ClockStyle.MODERN -> 0.62f
         else -> 0.68f
     }
-    val colonMainColor = if (activeStyle == ClockStyle.CYBER_NEON || activeStyle == ClockStyle.DIGITAL_LED) {
+    val colonMainColor = if (
+        activeStyle == ClockStyle.CYBER_NEON ||
+        activeStyle == ClockStyle.DIGITAL_LED ||
+        activeStyle == ClockStyle.DOT_MATRIX ||
+        activeStyle == ClockStyle.OUTLINE_STENCIL
+    ) {
         accentBright.copy(alpha = colonAlpha)
     } else {
         clockMainColor.copy(alpha = colonAlpha)
@@ -1535,12 +1551,11 @@ fun LiveFluidClockSlot(
     val periodPillShape = remember { RoundedCornerShape(999.dp) }
     val secondsBadgeShape = remember(activeStyle) {
         when (activeStyle) {
-            ClockStyle.MODERN -> RoundedCornerShape(999.dp)
-            ClockStyle.DIGITAL_LED -> RoundedCornerShape(7.dp)
-            ClockStyle.FLIP_3D -> RoundedCornerShape(7.dp)
-            ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
+            ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
+            ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX -> RoundedCornerShape(7.dp)
             ClockStyle.CYBER_NEON -> RoundedCornerShape(4.dp)
-            ClockStyle.SPORTY_STACKED -> RoundedCornerShape(6.dp)
+            ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL -> RoundedCornerShape(6.dp)
+            ClockStyle.OUTLINE_STENCIL -> RoundedCornerShape(5.dp)
         }
     }
     val flipTileBg = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.92f else 0.96f)
@@ -1549,6 +1564,10 @@ fun LiveFluidClockSlot(
         Color.Black.copy(alpha = 0.16f)
     } else {
         Color.Black.copy(alpha = 0.48f)
+    }
+    val outlineStrokePx = with(LocalDensity.current) { (1.85f * heroScale.coerceIn(1f, 1.15f)).dp.toPx() }
+    val outlineStroke = remember(outlineStrokePx) {
+        Stroke(width = outlineStrokePx, join = StrokeJoin.Round, cap = StrokeCap.Round)
     }
 
     // Isolated GPU RenderNode for 1Hz digit transitions so parent hero card doesn't re-record
@@ -1559,23 +1578,30 @@ fun LiveFluidClockSlot(
             .testTag(if (clockStyleOverride == null) "today_hero_clock" else "settings_clock_preview_live")
     ) {
         if (heroShowcase) {
-            val baseHeroSize = when {
-                maxWidth < 192.dp -> 38.sp
-                maxWidth < 236.dp -> 44.sp
-                else -> 52.sp
-            }
-            val ledDigitW = when {
-                maxWidth < 192.dp -> 19.dp
-                maxWidth < 236.dp -> 22.dp
-                else -> 26.dp
-            }
+            val baseHeroSize = (when {
+                maxWidth < 192.dp -> 38f
+                maxWidth < 236.dp -> 44f
+                else -> 52f
+            } * heroScale).sp
+            val ledDigitW = (when {
+                maxWidth < 192.dp -> 19f
+                maxWidth < 236.dp -> 22f
+                else -> 26f
+            } * heroScale).dp
+            val dotMatrixW = (when {
+                maxWidth < 192.dp -> 20f
+                maxWidth < 236.dp -> 23f
+                else -> 26.5f
+            } * heroScale).dp
             val heroFontSize = when (activeStyle) {
                 ClockStyle.MODERN -> (baseHeroSize.value + 1f).sp
                 ClockStyle.SPORTY_STACKED -> (baseHeroSize.value - 2f).sp
                 ClockStyle.FLIP_3D -> (baseHeroSize.value + 1f).sp
                 ClockStyle.SERIF_EDITORIAL -> (baseHeroSize.value - 2f).sp
                 ClockStyle.CYBER_NEON -> (baseHeroSize.value - 9f).sp
-                ClockStyle.DIGITAL_LED -> baseHeroSize
+                ClockStyle.OUTLINE_STENCIL -> (baseHeroSize.value - 2f).sp
+                ClockStyle.CHRONO_DUAL -> (baseHeroSize.value - 3f).sp
+                ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> baseHeroSize
             }
             val heroLineHeight = when (activeStyle) {
                 ClockStyle.SPORTY_STACKED -> heroFontSize * 0.80f
@@ -1584,9 +1610,15 @@ fun LiveFluidClockSlot(
                 else -> heroFontSize * 1.02f
             }
             val heroWeight = when (activeStyle) {
-                ClockStyle.SERIF_EDITORIAL -> FontWeight.Bold
-                ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON, ClockStyle.SPORTY_STACKED -> FontWeight.Bold
-                ClockStyle.MODERN, ClockStyle.DIGITAL_LED -> FontWeight.ExtraBold
+                ClockStyle.SERIF_EDITORIAL,
+                ClockStyle.FLIP_3D,
+                ClockStyle.CYBER_NEON,
+                ClockStyle.SPORTY_STACKED -> FontWeight.Bold
+                ClockStyle.MODERN,
+                ClockStyle.DIGITAL_LED,
+                ClockStyle.DOT_MATRIX,
+                ClockStyle.OUTLINE_STENCIL,
+                ClockStyle.CHRONO_DUAL -> FontWeight.ExtraBold
             }
             val heroLetterSpacing = when (activeStyle) {
                 ClockStyle.MODERN -> (-0.8).sp
@@ -1594,7 +1626,9 @@ fun LiveFluidClockSlot(
                 ClockStyle.CYBER_NEON -> 1.2.sp
                 ClockStyle.SPORTY_STACKED -> 0.8.sp
                 ClockStyle.SERIF_EDITORIAL -> (-0.5).sp
-                ClockStyle.DIGITAL_LED -> 0.sp
+                ClockStyle.OUTLINE_STENCIL -> 1.0.sp
+                ClockStyle.CHRONO_DUAL -> (-0.6).sp
+                ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> 0.sp
             }
             val heroDigitStyle = remember(
                 heroFontSize,
@@ -1602,7 +1636,9 @@ fun LiveFluidClockSlot(
                 heroWeight,
                 heroLetterSpacing,
                 clockMainColor,
-                clockFontFamily
+                clockFontFamily,
+                activeStyle,
+                outlineStroke
             ) {
                 TextStyle(
                     fontFamily = clockFontFamily,
@@ -1611,14 +1647,15 @@ fun LiveFluidClockSlot(
                     lineHeight = heroLineHeight,
                     letterSpacing = heroLetterSpacing,
                     fontFeatureSettings = "tnum",
-                    color = clockMainColor
+                    color = clockMainColor,
+                    drawStyle = if (activeStyle == ClockStyle.OUTLINE_STENCIL) outlineStroke else null
                 )
             }
             val badgeSecSize = when (activeStyle) {
-                ClockStyle.SPORTY_STACKED -> 18.sp
-                ClockStyle.SERIF_EDITORIAL -> 14.sp
-                ClockStyle.CYBER_NEON -> 13.sp
-                else -> 15.sp
+                ClockStyle.SPORTY_STACKED -> (18f * heroScale).sp
+                ClockStyle.SERIF_EDITORIAL -> (14f * heroScale).sp
+                ClockStyle.CYBER_NEON -> (13f * heroScale).sp
+                else -> (15f * heroScale).sp
             }
             val badgeSecStyle = remember(accentBright, clockFontFamily, badgeSecSize, activeStyle) {
                 TextStyle(
@@ -1730,6 +1767,129 @@ fun LiveFluidClockSlot(
                         }
                     }
                 }
+            } else if (activeStyle == ClockStyle.CHRONO_DUAL) {
+                // STYLE 9: CHRONO DUAL — Heavy hours | vertical divider | accent minutes + live 60s rail
+                val hoursPart = hhmm.substringBefore(':')
+                val minsPart = hhmm.substringAfter(':', "00")
+                val secProgress = ((clockSeconds % 60L).toFloat() + 1f) / 60f
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                for (ch in hoursPart) {
+                                    ClockDigitCell(
+                                        digit = ch,
+                                        clockAnimation = activeAnimation,
+                                        noAnimations = noAnim,
+                                        style = heroDigitStyle
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(2.5.dp)
+                                    .height((heroFontSize.value * 0.70f).dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(accentBright.copy(alpha = 0.72f))
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                for (ch in minsPart) {
+                                    ClockDigitCell(
+                                        digit = ch,
+                                        clockAnimation = activeAnimation,
+                                        noAnimations = noAnim,
+                                        style = heroDigitStyle.copy(color = accentBright)
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            IronPulseTonalSurface(
+                                shape = secondsBadgeShape,
+                                baseColor = secondsBadgeBg,
+                                border = secondsBadgeBorder,
+                                modifier = Modifier.testTag(
+                                    if (clockStyleOverride == null) "today_hero_seconds_badge"
+                                    else "settings_clock_preview_seconds"
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = ":",
+                                        style = badgeSecStyle.copy(color = colonSecColor)
+                                    )
+                                    for (idx in ss.indices) {
+                                        ClockDigitCell(
+                                            digit = ss[idx],
+                                            clockAnimation = activeAnimation,
+                                            noAnimations = noAnim,
+                                            style = badgeSecStyle
+                                        )
+                                    }
+                                }
+                            }
+                            if (periodLabel.isNotEmpty()) {
+                                IronPulseTonalSurface(
+                                    shape = periodPillShape,
+                                    baseColor = periodPillBg,
+                                    border = null
+                                ) {
+                                    Text(
+                                        text = periodLabel,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accentBright,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Live 60-second chronograph progress rail
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 128.dp, max = 210.dp)
+                            .fillMaxWidth(0.76f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(tokens.subtleBorderColor.copy(alpha = 0.42f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(secProgress.coerceIn(0.03f, 1f))
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(tokens.phaseTokens.accent, accentBright)
+                                    )
+                                )
+                        )
+                    }
+                }
             } else {
                 val frameModifier = if (activeStyle == ClockStyle.CYBER_NEON) {
                     val bracketColor = accentBright.copy(alpha = if (tokens.performance.noAmbientGlow) 0.55f else 0.88f)
@@ -1770,7 +1930,7 @@ fun LiveFluidClockSlot(
                     horizontalArrangement = Arrangement.spacedBy(
                         when (activeStyle) {
                             ClockStyle.FLIP_3D -> 8.dp
-                            ClockStyle.DIGITAL_LED -> 9.dp
+                            ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> 9.dp
                             else -> 10.dp
                         }
                     )
@@ -1798,6 +1958,33 @@ fun LiveFluidClockSlot(
                                         unlitColor = ledUnlitColor,
                                         width = ledDigitW,
                                         height = ledDigitH
+                                    )
+                                }
+                            }
+                        }
+                    } else if (activeStyle == ClockStyle.DOT_MATRIX) {
+                        val dotH = dotMatrixW * 1.46f
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.5.dp)
+                        ) {
+                            for (idx in hhmm.indices) {
+                                val ch = hhmm[idx]
+                                if (ch == ':') {
+                                    DotMatrixColon(
+                                        dotColor = colonMainColor,
+                                        width = 7.dp,
+                                        height = dotH
+                                    )
+                                } else {
+                                    ClockDotMatrixDigitCell(
+                                        digit = ch,
+                                        clockAnimation = activeAnimation,
+                                        noAnimations = noAnim,
+                                        litColor = clockMainColor,
+                                        unlitColor = ledUnlitColor,
+                                        width = dotMatrixW,
+                                        height = dotH
                                     )
                                 }
                             }
@@ -1914,6 +2101,40 @@ fun LiveFluidClockSlot(
                                     }
                                 }
                             }
+                            ClockStyle.DOT_MATRIX -> {
+                                IronPulseTonalSurface(
+                                    shape = secondsBadgeShape,
+                                    baseColor = secondsBadgeBg,
+                                    border = secondsBadgeBorder,
+                                    modifier = Modifier.testTag(
+                                        if (clockStyleOverride == null) "today_hero_seconds_badge"
+                                        else "settings_clock_preview_seconds"
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        DotMatrixColon(
+                                            dotColor = colonSecColor,
+                                            width = 3.5.dp,
+                                            height = 16.dp
+                                        )
+                                        for (idx in ss.indices) {
+                                            ClockDotMatrixDigitCell(
+                                                digit = ss[idx],
+                                                clockAnimation = activeAnimation,
+                                                noAnimations = noAnim,
+                                                litColor = accentBright,
+                                                unlitColor = accentBright.copy(alpha = 0.16f),
+                                                width = 11.dp,
+                                                height = 16.dp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             else -> {
                                 Box(
                                     modifier = if (activeStyle == ClockStyle.CYBER_NEON && !tokens.performance.noAmbientGlow) {
@@ -2008,25 +2229,26 @@ fun LiveFluidClockSlot(
             val clockLineHeight = if (activeStyle == ClockStyle.SPORTY_STACKED) clockFontSize * 0.90f else clockFontSize * 1.08f
             val mainWeight = when (activeStyle) {
                 ClockStyle.SERIF_EDITORIAL, ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON, ClockStyle.SPORTY_STACKED -> FontWeight.Bold
-                ClockStyle.MODERN, ClockStyle.DIGITAL_LED -> FontWeight.ExtraBold
+                ClockStyle.MODERN, ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX, ClockStyle.OUTLINE_STENCIL, ClockStyle.CHRONO_DUAL -> FontWeight.ExtraBold
             }
-            val mainDigitStyle = remember(clockFontSize, clockLineHeight, mainWeight, clockMainColor, clockFontFamily, activeStyle) {
+            val mainDigitStyle = remember(clockFontSize, clockLineHeight, mainWeight, clockMainColor, clockFontFamily, activeStyle, outlineStroke) {
                 TextStyle(
                     fontFamily = clockFontFamily,
                     fontWeight = mainWeight,
                     fontSize = clockFontSize,
                     lineHeight = clockLineHeight,
                     letterSpacing = when (activeStyle) {
-                        ClockStyle.MODERN -> (-0.6).sp
-                        ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON -> 0.5.sp
+                        ClockStyle.MODERN, ClockStyle.CHRONO_DUAL -> (-0.6).sp
+                        ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON, ClockStyle.OUTLINE_STENCIL -> 0.5.sp
                         else -> (-0.4).sp
                     },
                     fontFeatureSettings = "tnum",
-                    color = clockMainColor
+                    color = clockMainColor,
+                    drawStyle = if (activeStyle == ClockStyle.OUTLINE_STENCIL) outlineStroke else null
                 )
             }
             val secondsDigitStyle = remember(mainDigitStyle, accentBright) {
-                mainDigitStyle.copy(color = accentBright)
+                mainDigitStyle.copy(color = accentBright, drawStyle = null)
             }
 
             FlowRow(
@@ -2063,6 +2285,39 @@ fun LiveFluidClockSlot(
                                 unlitColor = accentBright.copy(alpha = 0.14f),
                                 width = 17.dp,
                                 height = 30.dp
+                            )
+                        }
+                    }
+                } else if (activeStyle == ClockStyle.DOT_MATRIX) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        for (ch in hhmm) {
+                            if (ch == ':') {
+                                DotMatrixColon(dotColor = colonMainColor, width = 5.dp, height = 28.dp)
+                            } else {
+                                ClockDotMatrixDigitCell(
+                                    digit = ch,
+                                    clockAnimation = activeAnimation,
+                                    noAnimations = noAnim,
+                                    litColor = clockMainColor,
+                                    unlitColor = ledUnlitColor,
+                                    width = 19.dp,
+                                    height = 28.dp
+                                )
+                            }
+                        }
+                        DotMatrixColon(dotColor = colonSecColor, width = 5.dp, height = 28.dp)
+                        for (ch in ss) {
+                            ClockDotMatrixDigitCell(
+                                digit = ch,
+                                clockAnimation = activeAnimation,
+                                noAnimations = noAnim,
+                                litColor = accentBright,
+                                unlitColor = accentBright.copy(alpha = 0.16f),
+                                width = 19.dp,
+                                height = 28.dp
                             )
                         }
                     }
@@ -2334,6 +2589,91 @@ private fun ClockLedDigitCell(
 }
 
 @Composable
+internal fun DotMatrixColon(
+    dotColor: Color,
+    width: Dp,
+    height: Dp
+) {
+    Canvas(modifier = Modifier.size(width = width, height = height)) {
+        val r = (size.width * 0.34f).coerceAtLeast(1.3f)
+        val cx = size.width * 0.5f
+        drawCircle(color = dotColor, radius = r, center = Offset(cx, size.height * 0.32f))
+        drawCircle(color = dotColor, radius = r, center = Offset(cx, size.height * 0.68f))
+    }
+}
+
+@Composable
+internal fun DotMatrixDigitCanvas(
+    digit: Char,
+    litColor: Color,
+    unlitColor: Color,
+    width: Dp,
+    height: Dp
+) {
+    // 5x7 dot matrix font rows (5 bits per row, MSB left)
+    val rows: IntArray = remember(digit) {
+        when (digit) {
+            '0' -> intArrayOf(0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110)
+            '1' -> intArrayOf(0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110)
+            '2' -> intArrayOf(0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111)
+            '3' -> intArrayOf(0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110)
+            '4' -> intArrayOf(0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010)
+            '5' -> intArrayOf(0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110)
+            '6' -> intArrayOf(0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110)
+            '7' -> intArrayOf(0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000)
+            '8' -> intArrayOf(0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110)
+            '9' -> intArrayOf(0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100)
+            else -> intArrayOf(0, 0, 0, 0, 0, 0, 0)
+        }
+    }
+    Canvas(modifier = Modifier.size(width = width, height = height)) {
+        val cols = 5
+        val rowCount = 7
+        val cellW = size.width / cols
+        val cellH = size.height / rowCount
+        val radius = (minOf(cellW, cellH) * 0.36f).coerceAtLeast(1f)
+        for (r in 0 until rowCount) {
+            val rowBits = rows[r]
+            val cy = (r + 0.5f) * cellH
+            for (c in 0 until cols) {
+                val bit = (rowBits shr (cols - 1 - c)) and 1
+                val cx = (c + 0.5f) * cellW
+                drawCircle(
+                    color = if (bit == 1) litColor else unlitColor,
+                    radius = radius,
+                    center = Offset(cx, cy)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClockDotMatrixDigitCell(
+    digit: Char,
+    clockAnimation: ClockAnimation,
+    noAnimations: Boolean,
+    litColor: Color,
+    unlitColor: Color,
+    width: Dp,
+    height: Dp
+) {
+    AnimatedDigitContainer(
+        digit = digit,
+        clockAnimation = clockAnimation,
+        noAnimations = noAnimations
+    ) { ch ->
+        DotMatrixDigitCanvas(
+            digit = ch,
+            litColor = litColor,
+            unlitColor = unlitColor,
+            width = width,
+            height = height
+        )
+    }
+}
+
+@Composable
 private fun ClockDigitCell(
     digit: Char,
     clockAnimation: ClockAnimation,
@@ -2413,6 +2753,29 @@ private fun AnimatedDigitContainer(
                     ClockAnimation.SOFT_FADE -> {
                         fadeIn(tween(260, easing = FastOutSlowInEasing)) togetherWith
                             fadeOut(tween(220))
+                    }
+                    ClockAnimation.ZOOM_BURST -> {
+                        (scaleIn(
+                            initialScale = 0.50f,
+                            animationSpec = tween(175, easing = FastOutSlowInEasing)
+                        ) + fadeIn(tween(130))) togetherWith
+                            (scaleOut(targetScale = 1.24f, animationSpec = tween(120)) + fadeOut(tween(95)))
+                    }
+                    ClockAnimation.DROP_GRAVITY -> {
+                        (slideInVertically(
+                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 460f)
+                        ) { -it } + fadeIn(tween(120))) togetherWith
+                            (slideOutVertically(tween(140)) { it } + fadeOut(tween(100)))
+                    }
+                    ClockAnimation.SHUTTER_WIPE -> {
+                        (expandVertically(
+                            expandFrom = Alignment.Top,
+                            animationSpec = tween(180, easing = FastOutSlowInEasing)
+                        ) + fadeIn(tween(130))) togetherWith
+                            (shrinkVertically(
+                                shrinkTowards = Alignment.Bottom,
+                                animationSpec = tween(130)
+                            ) + fadeOut(tween(100)))
                     }
                     ClockAnimation.FLIP_3D -> EnterTransition.None togetherWith ExitTransition.None
                 }
