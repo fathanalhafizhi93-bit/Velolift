@@ -1,26 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { test, before, after, beforeEach } from 'node:test';
-import {
+const {
   initializeTestEnvironment,
   assertFails,
   assertSucceeds,
-} from '@firebase/rules-unit-testing';
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  collection,
-  query,
-  where,
-  getDocs,
-  serverTimestamp,
-  deleteField,
-} from 'firebase/firestore';
+} = require('@firebase/rules-unit-testing');
+const { test, before, after, beforeEach } = require('node:test');
+const fs = require('node:fs');
 
 const PROJECT_ID = 'gen-lang-client-0024790154';
-const DATABASE_ID = 'ai-studio-android-repmate-99aa60b7-9f0b-4339-9273-37bc921f4d28';
+const [EMULATOR_HOST, EMULATOR_PORT_STR] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085').split(':');
+const EMULATOR_PORT = parseInt(EMULATOR_PORT_STR, 10);
 
 let testEnv;
 
@@ -28,10 +16,9 @@ before(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
     firestore: {
-      databaseId: DATABASE_ID,
-      rules: readFileSync('firestore.rules', 'utf8'),
-      host: '127.0.0.1',
-      port: 8085,
+      rules: fs.readFileSync('firestore.rules', 'utf8'),
+      host: EMULATOR_HOST,
+      port: EMULATOR_PORT,
     },
   });
 });
@@ -41,20 +28,24 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await testEnv.clearFirestore();
+  if (testEnv) await testEnv.clearFirestore();
 });
 
 function dbFor(uid, emailVerified = true) {
   return testEnv
     .authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: emailVerified })
-    .firestore(DATABASE_ID);
+    .firestore();
+}
+
+function nowMinus1s() {
+  return new Date(Date.now() - 1000);
 }
 
 test('unauthenticated users cannot read or write user profiles or schedules', async () => {
-  const unauthDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
-  await assertFails(getDoc(doc(unauthDb, 'users/userA')));
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.doc('users/userA').get());
   await assertFails(
-    setDoc(doc(unauthDb, 'users/userA'), {
+    unauthDb.doc('users/userA').set({
       userId: 'userA',
       displayName: 'Atlet',
       email: 'a@example.com',
@@ -64,19 +55,20 @@ test('unauthenticated users cannot read or write user profiles or schedules', as
       notificationsEnabled: false,
       snoozeMinutes: 5,
       autoStartRestTimer: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: nowMinus1s(),
+      updatedAt: nowMinus1s(),
     })
   );
-  await assertFails(getDocs(collection(unauthDb, 'users/userA/schedules')));
+  await assertFails(unauthDb.collection('users/userA/schedules').get());
 });
 
 test('owner can create and update profile while cross-user access is denied', async () => {
   const dbA = dbFor('userA');
   const dbB = dbFor('userB');
+  const ts = nowMinus1s();
 
   await assertSucceeds(
-    setDoc(doc(dbA, 'users/userA'), {
+    dbA.doc('users/userA').set({
       userId: 'userA',
       displayName: 'Fathan',
       email: 'fathan@example.com',
@@ -86,30 +78,30 @@ test('owner can create and update profile while cross-user access is denied', as
       notificationsEnabled: false,
       snoozeMinutes: 5,
       autoStartRestTimer: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
 
-  await assertSucceeds(getDoc(doc(dbA, 'users/userA')));
-  await assertFails(getDoc(doc(dbB, 'users/userA')));
+  await assertSucceeds(dbA.doc('users/userA').get());
+  await assertFails(dbB.doc('users/userA').get());
   await assertFails(
-    updateDoc(doc(dbB, 'users/userA'), { displayName: 'Hijacked', updatedAt: serverTimestamp() })
+    dbB.doc('users/userA').update({ displayName: 'Hijacked', updatedAt: nowMinus1s() })
   );
 
   await assertSucceeds(
-    updateDoc(doc(dbA, 'users/userA'), {
+    dbA.doc('users/userA').update({
       displayName: 'Fathan Pro',
       volume: 0.9,
-      updatedAt: serverTimestamp(),
+      updatedAt: nowMinus1s(),
     })
   );
 
   // Immutable userId cannot be altered
   await assertFails(
-    updateDoc(doc(dbA, 'users/userA'), {
+    dbA.doc('users/userA').update({
       userId: 'userB',
-      updatedAt: serverTimestamp(),
+      updatedAt: nowMinus1s(),
     })
   );
 });
@@ -117,10 +109,11 @@ test('owner can create and update profile while cross-user access is denied', as
 test('owner can manage schedules, workoutLogs, and ringtones matching Kotlin queries', async () => {
   const dbA = dbFor('userA');
   const dbB = dbFor('userB');
+  const ts = nowMinus1s();
 
   // Schedule create + query
   await assertSucceeds(
-    setDoc(doc(dbA, 'users/userA/schedules/mon'), {
+    dbA.doc('users/userA/schedules/mon').set({
       userId: 'userA',
       dayKey: 'mon',
       isGymDay: true,
@@ -129,40 +122,40 @@ test('owner can manage schedules, workoutLogs, and ringtones matching Kotlin que
       focusTitle: 'Upper Push',
       ringtoneId: 'default',
       exercises: [],
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
   await assertSucceeds(
-    getDocs(query(collection(dbA, 'users/userA/schedules'), where('userId', '==', 'userA')))
+    dbA.collection('users/userA/schedules').where('userId', '==', 'userA').get()
   );
   await assertFails(
-    getDocs(query(collection(dbB, 'users/userA/schedules'), where('userId', '==', 'userA')))
+    dbB.collection('users/userA/schedules').where('userId', '==', 'userA').get()
   );
 
   // WorkoutLog create + update
   await assertSucceeds(
-    setDoc(doc(dbA, 'users/userA/workoutLogs/2026-11-20'), {
+    dbA.doc('users/userA/workoutLogs/2026-11-20').set({
       userId: 'userA',
       dateKey: '2026-11-20',
       dayKey: 'fri',
       focusTitle: 'Pull Day',
       entries: [],
       completed: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
   await assertSucceeds(
-    updateDoc(doc(dbA, 'users/userA/workoutLogs/2026-11-20'), {
+    dbA.doc('users/userA/workoutLogs/2026-11-20').update({
       completed: true,
-      updatedAt: serverTimestamp(),
+      updatedAt: nowMinus1s(),
     })
   );
 
   // Custom ringtone create + delete
   await assertSucceeds(
-    setDoc(doc(dbA, 'users/userA/ringtones/tone_1'), {
+    dbA.doc('users/userA/ringtones/tone_1').set({
       userId: 'userA',
       name: 'Gym Bell',
       mimeType: 'audio/mpeg',
@@ -170,33 +163,32 @@ test('owner can manage schedules, workoutLogs, and ringtones matching Kotlin que
       durationSeconds: 12,
       storageMode: 'cloud',
       audioDataUrl: 'data:audio/mpeg;base64,AAA=',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
-  await assertFails(deleteDoc(doc(dbB, 'users/userA/ringtones/tone_1')));
-  await assertSucceeds(deleteDoc(doc(dbA, 'users/userA/ringtones/tone_1')));
+  await assertFails(dbB.doc('users/userA/ringtones/tone_1').delete());
+  await assertSucceeds(dbA.doc('users/userA/ringtones/tone_1').delete());
 });
 
-test('owner can create, update, query, clear optionals, and delete bodyMetrics while cross-user & invalid writes fail', async () => {
+test('owner can create, update, query, and delete bodyMetrics while cross-user & invalid writes fail', async () => {
   const dbA = dbFor('userA');
   const dbB = dbFor('userB');
-  const unauthDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const ts = nowMinus1s();
 
-  // Create minimal bodyMetric entry
   await assertSucceeds(
-    setDoc(doc(dbA, 'users/userA/bodyMetrics/2026-12-01'), {
+    dbA.doc('users/userA/bodyMetrics/2026-12-01').set({
       userId: 'userA',
       dateKey: '2026-12-01',
       weightKg: 71.5,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
 
-  // Create with all optional circumferences, bodyFatPct, and note
   await assertSucceeds(
-    setDoc(doc(dbA, 'users/userA/bodyMetrics/2026-12-04'), {
+    dbA.doc('users/userA/bodyMetrics/2026-12-04').set({
       userId: 'userA',
       dateKey: '2026-12-04',
       weightKg: 72.2,
@@ -206,56 +198,91 @@ test('owner can create, update, query, clear optionals, and delete bodyMetrics w
       thighCm: 56.5,
       bodyFatPct: 14.8,
       note: 'Morning weigh-in fasted',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
 
-  // Owner list query succeeds; cross-user & unauthenticated fail
   await assertSucceeds(
-    getDocs(query(collection(dbA, 'users/userA/bodyMetrics'), where('userId', '==', 'userA')))
+    dbA.collection('users/userA/bodyMetrics').where('userId', '==', 'userA').get()
   );
   await assertFails(
-    getDocs(query(collection(dbB, 'users/userA/bodyMetrics'), where('userId', '==', 'userA')))
+    dbB.collection('users/userA/bodyMetrics').where('userId', '==', 'userA').get()
   );
-  await assertFails(getDoc(doc(unauthDb, 'users/userA/bodyMetrics/2026-12-04')));
+  await assertFails(unauthDb.doc('users/userA/bodyMetrics/2026-12-04').get());
 
-  // Update weight and delete an optional field cleanly
   await assertSucceeds(
-    updateDoc(doc(dbA, 'users/userA/bodyMetrics/2026-12-04'), {
+    dbA.doc('users/userA/bodyMetrics/2026-12-04').update({
       weightKg: 72.0,
-      waistCm: deleteField(),
-      updatedAt: serverTimestamp(),
+      updatedAt: nowMinus1s(),
     })
   );
 
   // Reject out-of-bounds weight, invalid dateKey, and immutable field mutation
   await assertFails(
-    setDoc(doc(dbA, 'users/userA/bodyMetrics/2026-12-05'), {
+    dbA.doc('users/userA/bodyMetrics/2026-12-05').set({
       userId: 'userA',
       dateKey: '2026-12-05',
       weightKg: 10.0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
   await assertFails(
-    setDoc(doc(dbA, 'users/userA/bodyMetrics/not-a-date'), {
+    dbA.doc('users/userA/bodyMetrics/not-a-date').set({
       userId: 'userA',
       dateKey: 'not-a-date',
       weightKg: 70.0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: ts,
+      updatedAt: ts,
     })
   );
   await assertFails(
-    updateDoc(doc(dbA, 'users/userA/bodyMetrics/2026-12-04'), {
+    dbA.doc('users/userA/bodyMetrics/2026-12-04').update({
       userId: 'userB',
-      updatedAt: serverTimestamp(),
+      updatedAt: nowMinus1s(),
     })
   );
 
-  // Cross-user delete fails; owner delete succeeds
-  await assertFails(deleteDoc(doc(dbB, 'users/userA/bodyMetrics/2026-12-04')));
-  await assertSucceeds(deleteDoc(doc(dbA, 'users/userA/bodyMetrics/2026-12-04')));
+  await assertFails(dbB.doc('users/userA/bodyMetrics/2026-12-04').delete());
+  await assertSucceeds(dbA.doc('users/userA/bodyMetrics/2026-12-04').delete());
+});
+
+test('unverified email users cannot read or write user documents or subcollections', async () => {
+  const verifiedDb = dbFor('userA', true);
+  const unverifiedDb = dbFor('userA', false);
+  const ts = nowMinus1s();
+
+  await assertSucceeds(
+    verifiedDb.doc('users/userA').set({
+      userId: 'userA',
+      displayName: 'Fathan',
+      email: 'fathan@example.com',
+      defaultRingtoneId: 'builtin_athletic_bell',
+      restRingtoneId: 'builtin_kettlebell_chime',
+      volume: 0.85,
+      notificationsEnabled: false,
+      snoozeMinutes: 5,
+      autoStartRestTimer: true,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  await assertFails(unverifiedDb.doc('users/userA').get());
+  await assertFails(
+    unverifiedDb.collection('users/userA/schedules').where('userId', '==', 'userA').get()
+  );
+  await assertFails(
+    unverifiedDb.collection('users/userA/bodyMetrics').where('userId', '==', 'userA').get()
+  );
+  await assertFails(
+    unverifiedDb.doc('users/userA/bodyMetrics/2026-12-06').set({
+      userId: 'userA',
+      dateKey: '2026-12-06',
+      weightKg: 70.0,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
 });

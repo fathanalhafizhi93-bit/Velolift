@@ -263,6 +263,22 @@ enum class UiTheme(
         subtitleId = "Senja pastel coral dan seafoam lembut dengan siluet palm tenang",
         subtitleEn = "Soft coral and seafoam dusk pastel tones with calm horizon silhouettes",
         isExclusive = true
+    ),
+    CHRISTMAS_PINE(
+        wireValue = "christmas-pine",
+        titleId = "Winter Pine · Natal",
+        titleEn = "Winter Pine · Christmas",
+        subtitleId = "Hijau pinus gelap, emas hangat, salju lembut & maskot topi musim dingin",
+        subtitleEn = "Dark evergreen pine, warm gold, drifting snow & festive winter mascot",
+        isExclusive = true
+    ),
+    MATCHDAY_PITCH(
+        wireValue = "matchday-pitch",
+        titleId = "Matchday FC · Sepak Bola",
+        titleEn = "Matchday FC · Football",
+        subtitleId = "Stadion malam gelap, hijau neon lapangan, cyan elektrik & sorot lampu",
+        subtitleEn = "Dark night stadium, pitch neon green, tactical cyan & floodlight beams",
+        isExclusive = true
     );
 
     companion object {
@@ -270,6 +286,8 @@ enum class UiTheme(
             MATERIAL_YOU.wireValue -> MATERIAL_YOU
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
             GTA_VI.wireValue -> GTA_VI
+            CHRISTMAS_PINE.wireValue -> CHRISTMAS_PINE
+            MATCHDAY_PITCH.wireValue -> MATCHDAY_PITCH
             AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
             // Default and retired themes route seamlessly to Obsidian OLED
             else -> AMOLED_STEALTH
@@ -368,6 +386,7 @@ enum class AppIconStyle(
             UiTheme.MATERIAL_YOU -> MATERIAL_VELVET
             UiTheme.FRUTIGER_AERO -> AERO_GLASS
             UiTheme.GTA_VI -> VICE_PASTEL
+            UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH -> EMERALD_CARBON
         }
     }
 }

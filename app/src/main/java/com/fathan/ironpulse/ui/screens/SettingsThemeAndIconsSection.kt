@@ -1326,31 +1326,47 @@ fun AccentAndTintSettingsCard(
         }
 
         if (tokens.accentLocked) {
-            val isGtaVi = tokens.uiTheme == UiTheme.GTA_VI
-            val lockBadgeShape = if (isGtaVi) RoundedCornerShape(11.dp) else CircleShape
-            val lockBadgeBrush = if (isGtaVi) {
-                Brush.linearGradient(
+            val lockBadgeShape = when (tokens.uiTheme) {
+                UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(11.dp)
+                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(8.dp)
+                else -> CircleShape
+            }
+            val lockBadgeBrush = when (tokens.uiTheme) {
+                UiTheme.GTA_VI -> Brush.linearGradient(
                     listOf(Color(0xFFE58FA9), Color(0xFF86CBD6), Color(0xFFE8B590))
                 )
-            } else {
-                Brush.verticalGradient(
+                UiTheme.CHRISTMAS_PINE -> Brush.linearGradient(
+                    listOf(Color(0xFFF4C452), Color(0xFF1F6A47), Color(0xFFE05A66))
+                )
+                UiTheme.MATCHDAY_PITCH -> Brush.linearGradient(
+                    listOf(Color(0xFF22FF7A), Color(0xFF00E5FF), Color(0xFF0D2824))
+                )
+                else -> Brush.verticalGradient(
                     0.0f to Color(0xFF66DAFF),
                     0.5f to Color(0xFF0099E5),
                     1.0f to Color(0xFF006FB8)
                 )
             }
-            val lockedTitle = if (isGtaVi) {
-                lang.t("Palet Dusk Pastel Terkunci", "Dusk Pastel Palette Locked")
-            } else {
-                lang.t("Palet Sky Glass Terkunci", "Sky Glass Palette Locked")
+            val lockedTitle = when (tokens.uiTheme) {
+                UiTheme.GTA_VI -> lang.t("Palet Dusk Pastel Terkunci", "Dusk Pastel Palette Locked")
+                UiTheme.CHRISTMAS_PINE -> lang.t("Palet Winter Pine Terkunci", "Winter Pine Palette Locked")
+                UiTheme.MATCHDAY_PITCH -> lang.t("Palet Matchday FC Terkunci", "Matchday FC Palette Locked")
+                else -> lang.t("Palet Sky Glass Terkunci", "Sky Glass Palette Locked")
             }
-            val lockedDesc = if (isGtaVi) {
-                lang.t(
+            val lockedDesc = when (tokens.uiTheme) {
+                UiTheme.GTA_VI -> lang.t(
                     "Tema Dusk Pastel mengunci palet dusty coral-rose, seafoam mist, dan dusk peach agar atmosfer senja tetap tenang dan menyatu. Warna kustommu tetap tersimpan untuk tema lain.",
                     "Dusk Pastel locks its cohesive coral-rose, seafoam mist, and dusk peach palette so the soft twilight look stays harmonious. Your custom colors remain saved for other themes."
                 )
-            } else {
-                lang.t(
+                UiTheme.CHRISTMAS_PINE -> lang.t(
+                    "Tema Winter Pine mengunci palet emas hangat, hijau pinus gelap, dan putih salju agar atmosfer malam Natal tetap serasi. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "Winter Pine locks its warm gold, dark evergreen pine, and soft snow palette so the festive Christmas night stays cohesive. Your custom colors remain saved for other themes."
+                )
+                UiTheme.MATCHDAY_PITCH -> lang.t(
+                    "Tema Matchday FC mengunci palet hijau neon stadion dan cyan taktis agar nuansa siaran malam tetap tajam dan serasi. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "Matchday FC locks its neon stadium green and tactical cyan palette so the night broadcast look stays crisp and cohesive. Your custom colors remain saved for other themes."
+                )
+                else -> lang.t(
                     "Tema Sky Glass mengunci warna aksen biru langit agar nuansa kaca bening tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
                     "Sky Glass locks its signature sky-blue accent to keep the glossy glass look cohesive. Your custom color stays saved for other themes."
                 )
@@ -1760,6 +1776,8 @@ private fun ThemePreviewCard(
     val fontPack = remember(theme) { resolveThemeFontPack(theme) }
     val isAeroPreview = theme == UiTheme.FRUTIGER_AERO
     val isGtaPreview = theme == UiTheme.GTA_VI
+    val isChristmasPreview = theme == UiTheme.CHRISTMAS_PINE
+    val isMatchdayPreview = theme == UiTheme.MATCHDAY_PITCH
     val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
 
     val cardShape = when (theme) {
@@ -1767,6 +1785,8 @@ private fun ThemePreviewCard(
         UiTheme.FRUTIGER_AERO -> RoundedCornerShape(18.dp)
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
         UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
+        UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(16.dp)
+        UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(10.dp)
     }
 
     val outerBaseColor by animateColorAsState(
@@ -1825,6 +1845,8 @@ private fun ThemePreviewCard(
                 UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
                 UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
                 UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
+                UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(12.dp)
+                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(8.dp)
             }
             Column(
                 modifier = Modifier
@@ -1838,10 +1860,16 @@ private fun ThemePreviewCard(
                             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
                             UiTheme.GTA_VI -> Color(0xFF101220)
+                            UiTheme.CHRISTMAS_PINE -> Color(0xFF071511)
+                            UiTheme.MATCHDAY_PITCH -> Color(0xFF060D13)
                         }
                         val shaderBrush = when (theme) {
                             UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
-                            UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI -> null
+                            UiTheme.MATERIAL_YOU,
+                            UiTheme.FRUTIGER_AERO,
+                            UiTheme.GTA_VI,
+                            UiTheme.CHRISTMAS_PINE,
+                            UiTheme.MATCHDAY_PITCH -> null
                         }
                         val finishBrush = when (theme) {
                             UiTheme.MATERIAL_YOU -> Brush.radialGradient(
@@ -1876,6 +1904,18 @@ private fun ThemePreviewCard(
                                 0.78f to Color(0xFF483452),
                                 1.0f to Color(0xFF151729)
                             )
+                            UiTheme.CHRISTMAS_PINE -> Brush.verticalGradient(
+                                0.0f to Color(0xFF06120F),
+                                0.54f to Color(0xFF0E291F),
+                                1.0f to Color(0xFF163D2E)
+                            )
+                            UiTheme.MATCHDAY_PITCH -> Brush.linearGradient(
+                                0.0f to Color(0xFF07141D),
+                                0.55f to Color(0xFF0A2422),
+                                1.0f to Color(0xFF0D2E21),
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height)
+                            )
                         }
                         val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
                         val aeroFlareBrush = if (isAeroPreview) {
@@ -1902,6 +1942,32 @@ private fun ThemePreviewCard(
                                 close()
                             }
                         } else null
+                        val christmasGlowBrush = if (isChristmasPreview) {
+                            Brush.radialGradient(
+                                colors = listOf(Color(0x52F4C452), Color.Transparent),
+                                center = Offset(size.width * 0.78f, size.height * 0.34f),
+                                radius = size.width * 0.38f
+                            )
+                        } else null
+                        val christmasPinePath = if (isChristmasPreview) {
+                            Path().apply {
+                                moveTo(size.width * 0.66f, size.height)
+                                lineTo(size.width * 0.74f, size.height * 0.64f)
+                                lineTo(size.width * 0.80f, size.height * 0.64f)
+                                lineTo(size.width * 0.85f, size.height * 0.42f)
+                                lineTo(size.width * 0.90f, size.height * 0.64f)
+                                lineTo(size.width * 0.95f, size.height * 0.54f)
+                                lineTo(size.width * 1.03f, size.height)
+                                close()
+                            }
+                        } else null
+                        val matchdayBeamBrush = if (isMatchdayPreview) {
+                            Brush.linearGradient(
+                                colors = listOf(Color(0x3C00E5FF), Color(0x1C22FF7A), Color.Transparent),
+                                start = Offset(size.width * 0.14f, 0f),
+                                end = Offset(size.width * 0.88f, size.height)
+                            )
+                        } else null
                         onDrawBehind {
                             drawRect(baseBg)
                             if (shaderBrush != null) {
@@ -1917,6 +1983,42 @@ private fun ThemePreviewCard(
                                     crownHalfWidthPx = 1.dp.toPx(),
                                     frondScalePx = size.width * 0.16f,
                                     color = Color(0xFF101322)
+                                )
+                            }
+                            if (isChristmasPreview) {
+                                if (christmasGlowBrush != null) {
+                                    drawRect(christmasGlowBrush)
+                                }
+                                if (christmasPinePath != null) {
+                                    drawPath(christmasPinePath, color = Color(0xFF05110C))
+                                }
+                                drawCircle(Color(0xFFF4C452).copy(alpha = 0.92f), radius = 1.6.dp.toPx(), center = Offset(size.width * 0.85f, size.height * 0.39f))
+                                drawCircle(Color(0xFFE05A66).copy(alpha = 0.86f), radius = 1.2.dp.toPx(), center = Offset(size.width * 0.82f, size.height * 0.72f))
+                                drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.72f), radius = 1.1.dp.toPx(), center = Offset(size.width * 0.24f, size.height * 0.38f))
+                                drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.56f), radius = 0.9.dp.toPx(), center = Offset(size.width * 0.62f, size.height * 0.48f))
+                            }
+                            if (isMatchdayPreview) {
+                                if (matchdayBeamBrush != null) {
+                                    drawRect(matchdayBeamBrush)
+                                }
+                                val chalk = Color(0xFFD9FFF0).copy(alpha = 0.24f)
+                                val chalkSw = 0.85.dp.toPx()
+                                drawLine(
+                                    color = chalk,
+                                    start = Offset(size.width * 0.68f, size.height * 0.22f),
+                                    end = Offset(size.width * 0.68f, size.height),
+                                    strokeWidth = chalkSw
+                                )
+                                drawCircle(
+                                    color = chalk,
+                                    radius = size.height * 0.24f,
+                                    center = Offset(size.width * 0.68f, size.height * 0.64f),
+                                    style = Stroke(width = chalkSw)
+                                )
+                                drawCircle(
+                                    color = Color(0xFF22FF7A).copy(alpha = 0.68f),
+                                    radius = 1.5.dp.toPx(),
+                                    center = Offset(size.width * 0.68f, size.height * 0.64f)
                                 )
                             }
                             if (aeroFlareBrush != null) {
@@ -1977,6 +2079,8 @@ private fun ThemePreviewCard(
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
                             UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
                             UiTheme.GTA_VI -> Color(0xAAE58FA9)
+                            UiTheme.CHRISTMAS_PINE -> Color(0xAAF4C452)
+                            UiTheme.MATCHDAY_PITCH -> Color(0xAA22FF7A)
                         },
                         previewShape
                     )
@@ -1991,6 +2095,8 @@ private fun ThemePreviewCard(
                                 UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
                                 UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
                                 UiTheme.GTA_VI -> Color(0xD8151729)
+                                UiTheme.CHRISTMAS_PINE -> Color(0xDC0B1F17)
+                                UiTheme.MATCHDAY_PITCH -> Color(0xDC09151E)
                             }
                         )
                         .padding(horizontal = 6.dp),
@@ -2007,6 +2113,8 @@ private fun ThemePreviewCard(
                                     isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
                                     isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
                                     isGtaPreview -> Color(0xFFE58FA9).copy(alpha = 0.88f)
+                                    isChristmasPreview -> Color(0xFFF4C452).copy(alpha = 0.88f)
+                                    isMatchdayPreview -> Color(0xFF22FF7A).copy(alpha = 0.90f)
                                     else -> previewAccent.copy(alpha = 0.85f)
                                 }
                             )
@@ -2022,6 +2130,14 @@ private fun ThemePreviewCard(
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE58FA9)))
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF86CBD6)))
                         }
+                        UiTheme.CHRISTMAS_PINE -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFF4C452)))
+                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE05A66)))
+                        }
+                        UiTheme.MATCHDAY_PITCH -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                            Box(Modifier.size(4.dp).background(Color(0xFF22FF7A)))
+                            Box(Modifier.size(4.dp).background(Color(0xFF00E5FF)))
+                        }
                     }
                 }
                 HorizontalDivider(
@@ -2030,6 +2146,8 @@ private fun ThemePreviewCard(
                         isAeroNightPreview -> Color(0x667DD3FC)
                         isAeroPreview -> Color(0x550082C8)
                         isGtaPreview -> Color(0x6686CBD6)
+                        isChristmasPreview -> Color(0x66F4C452)
+                        isMatchdayPreview -> Color(0x6600E5FF)
                         else -> Color.White.copy(alpha = 0.10f)
                     }
                 )
@@ -2061,6 +2179,8 @@ private fun ThemePreviewCard(
                                         isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
                                         isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
                                         isGtaPreview -> Color(0xFF86CBD6).copy(alpha = 0.85f)
+                                        isChristmasPreview -> Color(0xFFD7F3EC).copy(alpha = 0.85f)
+                                        isMatchdayPreview -> Color(0xFF00E5FF).copy(alpha = 0.85f)
                                         else -> Color.White.copy(alpha = 0.75f)
                                     }
                                 )
@@ -2073,6 +2193,8 @@ private fun ThemePreviewCard(
                                 isAeroNightPreview -> Color(0xFF38BDF8)
                                 isAeroPreview -> Color(0xFF005F9E)
                                 isGtaPreview -> Color(0xFFE58FA9)
+                                isChristmasPreview -> Color(0xFFF4C452)
+                                isMatchdayPreview -> Color(0xFF22FF7A)
                                 else -> previewAccent
                             }
                             ThemedIcon(

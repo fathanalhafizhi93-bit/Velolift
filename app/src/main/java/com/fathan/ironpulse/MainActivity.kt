@@ -42,6 +42,7 @@ import com.fathan.ironpulse.ui.IronPulseRoot
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.viewmodel.AppTab
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
+import com.fathan.ironpulse.util.GoogleSignInNonceHelper
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -194,13 +195,22 @@ class MainActivity : ComponentActivity() {
             viewModel.setAuthLoading(true)
             viewModel.setAuthError(null)
             try {
-                val response = requestGoogleCredential(credentialManager, serverClientId)
+                val hashedNonce = GoogleSignInNonceHelper.generateHashedNonce()
+                val response = requestGoogleCredential(credentialManager, serverClientId, hashedNonce)
                 val cred = response.credential
                 if (cred is CustomCredential &&
                     cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
                 ) {
                     val googleCred = GoogleIdTokenCredential.createFrom(cred.data)
-                    viewModel.signInWithGoogleToken(googleCred.idToken)
+                    if (!GoogleSignInNonceHelper.verifyIdTokenNonce(googleCred.idToken, hashedNonce)) {
+                        Log.w(TAG, "Google ID token nonce mismatch or missing")
+                        viewModel.setAuthLoading(false)
+                        viewModel.setAuthError(
+                            "Verifikasi sesi login Google gagal. Silakan coba masuk lagi."
+                        )
+                    } else {
+                        viewModel.signInWithGoogleToken(googleCred.idToken)
+                    }
                 } else {
                     Log.e(TAG, "Unexpected credential type: ${cred.type}")
                     viewModel.setAuthLoading(false)
@@ -278,9 +288,12 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun requestGoogleCredential(
         credentialManager: CredentialManager,
-        serverClientId: String
+        serverClientId: String,
+        hashedNonce: String
     ): GetCredentialResponse {
-        val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId).build()
+        val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
+            .setNonce(hashedNonce)
+            .build()
         val primaryRequest = GetCredentialRequest.Builder()
             .addCredentialOption(signInWithGoogleOption)
             .build()
@@ -291,6 +304,7 @@ class MainActivity : ComponentActivity() {
                 .setFilterByAuthorizedAccounts(false)
                 .setServerClientId(serverClientId)
                 .setAutoSelectEnabled(false)
+                .setNonce(hashedNonce)
                 .build()
             val fallbackRequest = GetCredentialRequest.Builder()
                 .addCredentialOption(fallbackOption)

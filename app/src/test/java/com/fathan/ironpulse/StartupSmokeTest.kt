@@ -436,12 +436,14 @@ class StartupSmokeTest {
 
     @Test
     fun uiTheme_hasThreeCuratedThemesWithAmoledDefaultAndLegacyFallback() {
-        assertEquals(4, UiTheme.entries.size)
+        assertEquals(6, UiTheme.entries.size)
         assertEquals(UiTheme.AMOLED_STEALTH, AppPreferences().uiTheme)
         assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("material-you"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("amoled-stealth"))
         assertEquals(UiTheme.FRUTIGER_AERO, UiTheme.fromWire("frutiger-aero"))
         assertEquals(UiTheme.GTA_VI, UiTheme.fromWire("gta-vi"))
+        assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
+        assertEquals(UiTheme.MATCHDAY_PITCH, UiTheme.fromWire("matchday-pitch"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("unknown-theme"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("carbon-forge"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("ubuntu-yaru"))
@@ -1481,20 +1483,20 @@ class StartupSmokeTest {
     @Test
     fun allSixOsThemes_provideUniqueBundledFontPacksAndBadges() {
         val packs = UiTheme.entries.map { resolveThemeFontPack(it) }
-        assertEquals(4, packs.size)
+        assertEquals(6, packs.size)
         assertEquals(
             "Every theme must have a unique bundled display/body font pair",
-            4,
+            6,
             packs.map { it.displayFont to it.bodyFont }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique font display name",
-            4,
+            6,
             packs.map { it.fontDisplayName }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique OS badge label",
-            4,
+            6,
             packs.map { it.osBadgeLabel }.distinct().size
         )
     }
@@ -2435,7 +2437,7 @@ class StartupSmokeTest {
             standard
         )
         assertEquals(
-            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI),
+            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH),
             exclusive
         )
 

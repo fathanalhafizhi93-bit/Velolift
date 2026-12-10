@@ -1671,7 +1671,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun applyColorTemplate(template: ColorPairTemplate) {
         haptics.buttonTap()
         val currentTheme = prefsStore.state.value.uiTheme
-        if (currentTheme == UiTheme.FRUTIGER_AERO || currentTheme == UiTheme.GTA_VI) {
+        if (currentTheme.isExclusive) {
             prefsStore.setUiTheme(UiTheme.MATERIAL_YOU)
         }
         prefsStore.setAccentColor(template.accentHex)

@@ -771,27 +771,24 @@ class FirestoreGymRepository(
         path: String
     ) {
         val currentUser = auth.currentUser
-        val providers = JSONArray()
-        currentUser?.providerData?.forEach { info ->
-            providers.put(
-                JSONObject().apply {
-                    put("providerId", info.providerId)
-                    put("displayName", info.displayName ?: JSONObject.NULL)
-                    put("email", info.email ?: JSONObject.NULL)
-                }
-            )
+        val safePath = currentUser?.uid?.takeIf { it.isNotEmpty() }?.let { uid ->
+            path.replace(uid, "<redacted_uid>")
+        } ?: path
+        val providerIds = JSONArray().apply {
+            currentUser?.providerData?.forEach { info ->
+                put(info.providerId)
+            }
         }
         val payload = JSONObject().apply {
-            put("error", error.message ?: error.toString())
+            put("error", error.message ?: error.javaClass.simpleName)
             put("operationType", operationType)
-            put("path", path)
+            put("path", safePath)
             put(
                 "authInfo",
                 JSONObject().apply {
-                    put("userId", currentUser?.uid ?: JSONObject.NULL)
-                    put("email", currentUser?.email ?: JSONObject.NULL)
+                    put("isSignedIn", currentUser != null)
                     put("emailVerified", currentUser?.isEmailVerified ?: false)
-                    put("providerInfo", providers)
+                    put("providerIds", providerIds)
                 }
             )
         }

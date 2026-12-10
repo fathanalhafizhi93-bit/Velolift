@@ -37,8 +37,8 @@ class ScheduleProfileStore(private val context: Context) {
                 val file = storeFile(uid)
                 if (!file.exists() || !file.isFile) return@runCatching ScheduleLibraryState()
                 val raw = file.readText(Charsets.UTF_8)
-                if (raw.isBlank()) return@runCatching ScheduleLibraryState()
-                decodeLibrary(JSONObject(raw), uid)
+                val decrypted = AppDataCipher.decryptOrMigrateLegacy(raw) ?: return@runCatching ScheduleLibraryState()
+                decodeLibrary(JSONObject(decrypted), uid)
             }.getOrDefault(ScheduleLibraryState())
         }
     }
@@ -52,9 +52,10 @@ class ScheduleProfileStore(private val context: Context) {
                 if (parent != null && !parent.exists()) parent.mkdirs()
                 val tmp = File(parent, "${target.name}.tmp")
                 val json = encodeLibrary(state).toString()
-                tmp.writeText(json, Charsets.UTF_8)
+                val encrypted = AppDataCipher.encrypt(json)
+                tmp.writeText(encrypted, Charsets.UTF_8)
                 if (!tmp.renameTo(target)) {
-                    target.writeText(json, Charsets.UTF_8)
+                    target.writeText(encrypted, Charsets.UTF_8)
                     tmp.delete()
                 }
             }

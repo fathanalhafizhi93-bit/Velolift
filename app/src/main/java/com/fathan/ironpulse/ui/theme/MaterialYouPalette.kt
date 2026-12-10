@@ -67,12 +67,19 @@ object MaterialYouColorEngine {
     const val VICE_MAGENTA_ACCENT = "#E58FA9"
     const val VICE_CYAN_ACCENT = "#86CBD6"
     const val VICE_GOLD_ACCENT = "#E8B590"
+    const val CHRISTMAS_GOLD_ACCENT = "#F4C452"
+    const val CHRISTMAS_BERRY_ACCENT = "#E05A66"
+    const val CHRISTMAS_FROST_ACCENT = "#D7F3EC"
+    const val MATCHDAY_NEON_GREEN_ACCENT = "#22FF7A"
+    const val MATCHDAY_CYAN_ACCENT = "#00E5FF"
 
     fun defaultTintForTheme(theme: UiTheme): String = when (theme) {
         UiTheme.MATERIAL_YOU -> "#1C1B22"
         UiTheme.AMOLED_STEALTH -> "#070A0F"
         UiTheme.FRUTIGER_AERO -> "#DDF5FF"
         UiTheme.GTA_VI -> "#16182A"
+        UiTheme.CHRISTMAS_PINE -> "#0A2218"
+        UiTheme.MATCHDAY_PITCH -> "#0B1922"
     }
 
     fun normalizeHexColor(hex: String?, fallback: String = DEFAULT_ACCENT_COLOR): String {
@@ -259,8 +266,16 @@ object MaterialYouColorEngine {
         surfaceTintOverrideHex: String? = null,
         isLight: Boolean = false,
         isAeroNight: Boolean = false,
-        isGtaVice: Boolean = false
+        isGtaVice: Boolean = false,
+        isChristmas: Boolean = false,
+        isMatchday: Boolean = false
     ): MaterialYouPalette {
+        if (isChristmas) {
+            return buildChristmasPinePalette(normalizeHexColor(seedHex, CHRISTMAS_GOLD_ACCENT))
+        }
+        if (isMatchday) {
+            return buildMatchdayPitchPalette(normalizeHexColor(seedHex, MATCHDAY_NEON_GREEN_ACCENT))
+        }
         if (isGtaVice) {
             return buildGtaViViceNeonPalette(normalizeHexColor(seedHex, VICE_MAGENTA_ACCENT))
         }
@@ -575,6 +590,162 @@ object MaterialYouColorEngine {
         val onSurfaceVariantHex = "#C4BEDA"
         val outlineHex = "#7D749E"
         val outlineVariantHex = "#3C3859"
+
+        return MaterialYouPalette(
+            seed = primaryHex,
+            primaryHex = primaryHex,
+            onPrimaryHex = onPrimaryHex,
+            primaryContainerHex = primaryContainerHex,
+            onPrimaryContainerHex = onPrimaryContainerHex,
+            secondaryHex = secondaryHex,
+            onSecondaryHex = onSecondaryHex,
+            secondaryContainerHex = secondaryContainerHex,
+            onSecondaryContainerHex = onSecondaryContainerHex,
+            tertiaryHex = tertiaryHex,
+            onTertiaryHex = onTertiaryHex,
+            tertiaryContainerHex = tertiaryContainerHex,
+            onTertiaryContainerHex = onTertiaryContainerHex,
+            surfaceHex = surfaceHex,
+            surfaceContainerLowestHex = surfaceContainerLowestHex,
+            surfaceContainerLowHex = surfaceContainerLowHex,
+            surfaceContainerHex = surfaceContainerHex,
+            surfaceContainerHighHex = surfaceContainerHighHex,
+            surfaceContainerHighestHex = surfaceContainerHighestHex,
+            onSurfaceHex = onSurfaceHex,
+            onSurfaceVariantHex = onSurfaceVariantHex,
+            outlineHex = outlineHex,
+            outlineVariantHex = outlineVariantHex,
+            primary = parseColor(primaryHex),
+            onPrimary = parseColor(onPrimaryHex),
+            primaryContainer = parseColor(primaryContainerHex),
+            onPrimaryContainer = parseColor(onPrimaryContainerHex),
+            secondary = parseColor(secondaryHex),
+            onSecondary = parseColor(onSecondaryHex),
+            secondaryContainer = parseColor(secondaryContainerHex),
+            onSecondaryContainer = parseColor(onSecondaryContainerHex),
+            tertiary = parseColor(tertiaryHex),
+            onTertiary = parseColor(onTertiaryHex),
+            tertiaryContainer = parseColor(tertiaryContainerHex),
+            onTertiaryContainer = parseColor(onTertiaryContainerHex),
+            surface = parseColor(surfaceHex),
+            surfaceContainerLowest = parseColor(surfaceContainerLowestHex),
+            surfaceContainerLow = parseColor(surfaceContainerLowHex),
+            surfaceContainer = parseColor(surfaceContainerHex),
+            surfaceContainerHigh = parseColor(surfaceContainerHighHex),
+            surfaceContainerHighest = parseColor(surfaceContainerHighestHex),
+            onSurface = parseColor(onSurfaceHex),
+            onSurfaceVariant = parseColor(onSurfaceVariantHex),
+            outline = parseColor(outlineHex),
+            outlineVariant = parseColor(outlineVariantHex)
+        )
+    }
+
+    /**
+     * Winter Pine ("Christmas Evergreen") palette:
+     * dark evergreen pine forest surfaces, warm holiday gold primary, crisp snow mint-white secondary,
+     * and subtle holly cranberry tertiary accents.
+     */
+    private fun buildChristmasPinePalette(primaryHex: String): MaterialYouPalette {
+        val onPrimaryHex = "#241803"
+        val primaryContainerHex = "#382B0E"
+        val onPrimaryContainerHex = "#FFEBB8"
+        val secondaryHex = "#DDF3EA"
+        val onSecondaryHex = "#0C261B"
+        val secondaryContainerHex = "#163C2B"
+        val onSecondaryContainerHex = "#E6F8F0"
+        val tertiaryHex = "#E05A66"
+        val onTertiaryHex = "#2C080D"
+        val tertiaryContainerHex = "#421A20"
+        val onTertiaryContainerHex = "#FFD9DD"
+
+        val surfaceHex = "#061710"
+        val surfaceContainerLowestHex = "#04100B"
+        val surfaceContainerLowHex = "#0A2218"
+        val surfaceContainerHex = "#0E2B1F"
+        val surfaceContainerHighHex = "#143627"
+        val surfaceContainerHighestHex = "#1B4432"
+        val onSurfaceHex = "#F7FAF8"
+        val onSurfaceVariantHex = "#B6CFC2"
+        val outlineHex = "#5F8A73"
+        val outlineVariantHex = "#234937"
+
+        return MaterialYouPalette(
+            seed = primaryHex,
+            primaryHex = primaryHex,
+            onPrimaryHex = onPrimaryHex,
+            primaryContainerHex = primaryContainerHex,
+            onPrimaryContainerHex = onPrimaryContainerHex,
+            secondaryHex = secondaryHex,
+            onSecondaryHex = onSecondaryHex,
+            secondaryContainerHex = secondaryContainerHex,
+            onSecondaryContainerHex = onSecondaryContainerHex,
+            tertiaryHex = tertiaryHex,
+            onTertiaryHex = onTertiaryHex,
+            tertiaryContainerHex = tertiaryContainerHex,
+            onTertiaryContainerHex = onTertiaryContainerHex,
+            surfaceHex = surfaceHex,
+            surfaceContainerLowestHex = surfaceContainerLowestHex,
+            surfaceContainerLowHex = surfaceContainerLowHex,
+            surfaceContainerHex = surfaceContainerHex,
+            surfaceContainerHighHex = surfaceContainerHighHex,
+            surfaceContainerHighestHex = surfaceContainerHighestHex,
+            onSurfaceHex = onSurfaceHex,
+            onSurfaceVariantHex = onSurfaceVariantHex,
+            outlineHex = outlineHex,
+            outlineVariantHex = outlineVariantHex,
+            primary = parseColor(primaryHex),
+            onPrimary = parseColor(onPrimaryHex),
+            primaryContainer = parseColor(primaryContainerHex),
+            onPrimaryContainer = parseColor(onPrimaryContainerHex),
+            secondary = parseColor(secondaryHex),
+            onSecondary = parseColor(onSecondaryHex),
+            secondaryContainer = parseColor(secondaryContainerHex),
+            onSecondaryContainer = parseColor(onSecondaryContainerHex),
+            tertiary = parseColor(tertiaryHex),
+            onTertiary = parseColor(onTertiaryHex),
+            tertiaryContainer = parseColor(tertiaryContainerHex),
+            onTertiaryContainer = parseColor(onTertiaryContainerHex),
+            surface = parseColor(surfaceHex),
+            surfaceContainerLowest = parseColor(surfaceContainerLowestHex),
+            surfaceContainerLow = parseColor(surfaceContainerLowHex),
+            surfaceContainer = parseColor(surfaceContainerHex),
+            surfaceContainerHigh = parseColor(surfaceContainerHighHex),
+            surfaceContainerHighest = parseColor(surfaceContainerHighestHex),
+            onSurface = parseColor(onSurfaceHex),
+            onSurfaceVariant = parseColor(onSurfaceVariantHex),
+            outline = parseColor(outlineHex),
+            outlineVariant = parseColor(outlineVariantHex)
+        )
+    }
+
+    /**
+     * Matchday FC ("Football Night Stadium") palette:
+     * deep floodlit night-stadium slate surfaces, electric pitch neon-green primary,
+     * tactical broadcast cyan secondary, and cool stadium floodlight ice tertiary.
+     */
+    private fun buildMatchdayPitchPalette(primaryHex: String): MaterialYouPalette {
+        val onPrimaryHex = "#022410"
+        val primaryContainerHex = "#0B3A24"
+        val onPrimaryContainerHex = "#B9FFD3"
+        val secondaryHex = "#00E5FF"
+        val onSecondaryHex = "#00232B"
+        val secondaryContainerHex = "#0C3542"
+        val onSecondaryContainerHex = "#C8F7FF"
+        val tertiaryHex = "#BAE6FD"
+        val onTertiaryHex = "#0A2333"
+        val tertiaryContainerHex = "#153447"
+        val onTertiaryContainerHex = "#E4F4FF"
+
+        val surfaceHex = "#060D13"
+        val surfaceContainerLowestHex = "#04090D"
+        val surfaceContainerLowHex = "#0A151D"
+        val surfaceContainerHex = "#0F1E28"
+        val surfaceContainerHighHex = "#152834"
+        val surfaceContainerHighestHex = "#1D3542"
+        val onSurfaceHex = "#F4FAFF"
+        val onSurfaceVariantHex = "#9DC3D1"
+        val outlineHex = "#48798E"
+        val outlineVariantHex = "#1F404F"
 
         return MaterialYouPalette(
             seed = primaryHex,

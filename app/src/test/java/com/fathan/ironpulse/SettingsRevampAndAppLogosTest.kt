@@ -4,12 +4,16 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -40,6 +44,7 @@ import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
+import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.screens.SettingsCategory
@@ -48,6 +53,7 @@ import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
+import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import com.fathan.ironpulse.util.LauncherIconManager
 import com.google.firebase.FirebaseApp
 import org.junit.Assert.assertEquals
@@ -456,6 +462,168 @@ class SettingsRevampAndAppLogosTest {
                 composeRule.waitForIdle()
                 assertEquals(anim, viewModel.uiState.value.appPrefs.clockAnimation)
             }
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun exclusiveChristmasAndMatchdayThemes_persistenceBackdropAndCostumedMascotRenderCleanly() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+
+        // 1. Metadata, wire mapping, and exclusive icon syncing
+        assertEquals(6, UiTheme.entries.size)
+        assertTrue(UiTheme.CHRISTMAS_PINE.isExclusive)
+        assertTrue(UiTheme.MATCHDAY_PITCH.isExclusive)
+        assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
+        assertEquals(UiTheme.MATCHDAY_PITCH, UiTheme.fromWire("matchday-pitch"))
+        assertEquals(AppIconStyle.EMERALD_CARBON, AppIconStyle.forTheme(UiTheme.CHRISTMAS_PINE))
+        assertEquals(AppIconStyle.EMERALD_CARBON, AppIconStyle.forTheme(UiTheme.MATCHDAY_PITCH))
+
+        // 2. PreferencesStore & backup codec round-trip for both exclusive themes
+        val prefsStore = PreferencesStore(ctx)
+        listOf(UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH).forEach { theme ->
+            prefsStore.setUiTheme(theme)
+            assertEquals(theme, prefsStore.state.value.uiTheme)
+            val reloaded = PreferencesStore(ctx)
+            assertEquals(theme, reloaded.state.value.uiTheme)
+
+            val payload = VeloliftBackupPayload(
+                exportedAtMs = 1_700_000_000_000L,
+                profile = UserProfile(userId = "u_theme_test", email = "raka@velolift.app", displayName = "Raka"),
+                preferences = AppPreferences(uiTheme = theme),
+                schedules = emptyMap(),
+                workoutHistory = emptyList()
+            )
+            val encoded = VeloliftBackupCodec.encodeBackup(payload)
+            assertTrue(encoded.contains("\"${theme.wireValue}\""))
+            val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_theme_test")
+            assertEquals(theme, decoded.preferences?.uiTheme)
+        }
+
+        // 3. Render animated backdrops, brand emblems, and costumed MascotOrbFace across both exclusive themes
+        composeRule.setContent {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                listOf(UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH).forEach { theme ->
+                    IronPulseTheme(
+                        prefs = AppPreferences(
+                            uiTheme = theme,
+                            performance = PerformancePreferences(noAnimations = false, staticMascot = false)
+                        ),
+                        timePhase = DayTimePhase.NIGHT
+                    ) {
+                        CompositionLocalProvider(LocalTabActive provides true) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp)
+                            ) {
+                                AmbientPhaseBackdrop()
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ThemeBrandEmblem(theme = theme, size = 32.dp)
+                                    MascotOrbFace(mascot = MascotUiState(), size = 64.dp, animActive = false)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("os_backdrop_${UiTheme.CHRISTMAS_PINE.wireValue}").assertIsDisplayed()
+        composeRule.onNodeWithTag("os_backdrop_${UiTheme.MATCHDAY_PITCH.wireValue}").assertIsDisplayed()
+    }
+
+    @Test
+    fun exclusiveChristmasAndMatchdayThemes_settingsThemePickerAndLockedPaletteEndToEnd() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+
+            composeRule.setContent {
+                val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        performance = uiState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = uiState.timePhase
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        SettingsScreen(
+                            state = uiState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBack = {},
+                            onRequestNotificationPermission = {},
+                            onOpenExactAlarmSettings = {},
+                            onPickCustomRingtone = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.runOnUiThread {
+                viewModel.chooseLocalStorageMode()
+                viewModel.setLang(AppLanguage.ID)
+                viewModel.setUiTheme(UiTheme.AMOLED_STEALTH)
+            }
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
+            composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            // Select Winter Pine (Christmas)
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("theme_card_${UiTheme.CHRISTMAS_PINE.wireValue}"))
+            composeRule.onNodeWithTag("theme_card_${UiTheme.CHRISTMAS_PINE.wireValue}")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(UiTheme.CHRISTMAS_PINE, viewModel.uiState.value.appPrefs.uiTheme)
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("accent_locked_banner"))
+            composeRule.onNodeWithText("Palet Winter Pine Terkunci")
+                .performScrollTo()
+                .assertIsDisplayed()
+
+            // Select Matchday FC (Football)
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("theme_card_${UiTheme.MATCHDAY_PITCH.wireValue}"))
+            composeRule.onNodeWithTag("theme_card_${UiTheme.MATCHDAY_PITCH.wireValue}")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(UiTheme.MATCHDAY_PITCH, viewModel.uiState.value.appPrefs.uiTheme)
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("accent_locked_banner"))
+            composeRule.onNodeWithText("Palet Matchday FC Terkunci")
+                .performScrollTo()
+                .assertIsDisplayed()
         } finally {
             vmStore.clear()
         }

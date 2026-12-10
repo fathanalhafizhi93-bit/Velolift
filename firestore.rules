@@ -140,7 +140,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
       allow list: if false;
       allow create: if isValidId(userId)
         && isVerifiedOwner(userId)
@@ -160,8 +160,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /schedules/{dayKey} {
-        allow get: if isValidId(userId) && isValidDayKey(dayKey) && isSignedIn() && request.auth.uid == userId;
-        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.userId == request.auth.uid;
+        allow get: if isValidId(userId) && isValidDayKey(dayKey) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
         allow create: if isValidId(userId) && isValidDayKey(dayKey)
           && isVerifiedOwner(userId)
           && isValidDaySchedule(incoming(), userId, dayKey)
@@ -182,8 +182,8 @@ service cloud.firestore {
       }
 
       match /workoutLogs/{dateKey} {
-        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isSignedIn() && request.auth.uid == userId;
-        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.userId == request.auth.uid;
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
         allow create: if isValidId(userId) && isValidDateKey(dateKey)
           && isVerifiedOwner(userId)
           && isValidWorkoutLog(incoming(), userId, dateKey)
@@ -204,8 +204,8 @@ service cloud.firestore {
       }
 
       match /ringtones/{ringtoneId} {
-        allow get: if isValidId(userId) && isValidId(ringtoneId) && isSignedIn() && request.auth.uid == userId;
-        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.userId == request.auth.uid;
+        allow get: if isValidId(userId) && isValidId(ringtoneId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
         allow create: if isValidId(userId) && isValidId(ringtoneId)
           && isVerifiedOwner(userId)
           && isValidCustomRingtone(incoming(), userId)
@@ -222,8 +222,8 @@ service cloud.firestore {
       }
 
       match /bodyMetrics/{dateKey} {
-        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isSignedIn() && request.auth.uid == userId;
-        allow list: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
         allow create: if isValidId(userId) && isValidDateKey(dateKey)
           && isVerifiedOwner(userId)
           && isValidBodyMetric(incoming(), userId, dateKey)
