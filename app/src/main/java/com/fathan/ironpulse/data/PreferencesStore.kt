@@ -53,7 +53,11 @@ data class AppPreferences(
     val workoutFocusHudEnabled: Boolean = true,
     val keepScreenOnWorkout: Boolean = true,
     val storageMode: StorageMode = StorageMode.UNSELECTED,
-    val barbellPrefs: BarbellToolPreferences = BarbellToolPreferences()
+    val barbellPrefs: BarbellToolPreferences = BarbellToolPreferences(),
+    val updateRepoSlug: String = "",
+    val autoCheckUpdates: Boolean = true,
+    val lastUpdateCheckAtMs: Long = 0L,
+    val skippedUpdateTag: String? = null
 )
 
 class PreferencesStore(context: Context) {
@@ -116,7 +120,11 @@ class PreferencesStore(context: Context) {
                 enabledPlatesKg = BarbellPlateCalculator.decodePlatesCsv(
                     prefs.getString(KEY_BARBELL_PLATES_CSV, null)
                 )
-            )
+            ),
+            updateRepoSlug = prefs.getString(KEY_UPDATE_REPO_SLUG, "").orEmpty().trim(),
+            autoCheckUpdates = prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true),
+            lastUpdateCheckAtMs = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L).coerceAtLeast(0L),
+            skippedUpdateTag = prefs.getString(KEY_SKIPPED_UPDATE_TAG, null)?.takeIf { it.isNotBlank() }
         )
     }
 
@@ -317,6 +325,33 @@ class PreferencesStore(context: Context) {
         _state.value = _state.value.copy(barbellPrefs = normalized)
     }
 
+    fun setUpdateRepoSlug(slug: String) {
+        val cleaned = slug.trim()
+        prefs.edit().putString(KEY_UPDATE_REPO_SLUG, cleaned).apply()
+        _state.value = _state.value.copy(updateRepoSlug = cleaned)
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, enabled).apply()
+        _state.value = _state.value.copy(autoCheckUpdates = enabled)
+    }
+
+    fun setLastUpdateCheckAtMs(timestampMs: Long) {
+        val safe = timestampMs.coerceAtLeast(0L)
+        prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_MS, safe).apply()
+        _state.value = _state.value.copy(lastUpdateCheckAtMs = safe)
+    }
+
+    fun setSkippedUpdateTag(tag: String?) {
+        val cleaned = tag?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleaned == null) {
+            prefs.edit().remove(KEY_SKIPPED_UPDATE_TAG).apply()
+        } else {
+            prefs.edit().putString(KEY_SKIPPED_UPDATE_TAG, cleaned).apply()
+        }
+        _state.value = _state.value.copy(skippedUpdateTag = cleaned)
+    }
+
     fun applyBackupPreferences(imported: AppPreferences) {
         val current = _state.value
         val normalizedAccent = MaterialYouColorEngine.normalizeHexColor(
@@ -362,7 +397,11 @@ class PreferencesStore(context: Context) {
             materialTintColorHex = normalizedTint,
             floatingOrbSideRight = current.floatingOrbSideRight,
             floatingOrbYRatio = current.floatingOrbYRatio,
-            storageMode = current.storageMode
+            storageMode = current.storageMode,
+            updateRepoSlug = current.updateRepoSlug,
+            autoCheckUpdates = current.autoCheckUpdates,
+            lastUpdateCheckAtMs = current.lastUpdateCheckAtMs,
+            skippedUpdateTag = current.skippedUpdateTag
         )
     }
 
@@ -548,5 +587,9 @@ class PreferencesStore(context: Context) {
         private const val KEY_STORAGE_MODE = "storage_mode"
         private const val KEY_BARBELL_BAR_KG = "barbell_bar_kg"
         private const val KEY_BARBELL_PLATES_CSV = "barbell_plates_csv"
+        private const val KEY_UPDATE_REPO_SLUG = "update_repo_slug"
+        private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
+        private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+        private const val KEY_SKIPPED_UPDATE_TAG = "skipped_update_tag"
     }
 }

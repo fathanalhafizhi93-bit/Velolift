@@ -99,6 +99,7 @@ import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.viewmodel.ActiveTestAlarmState
 import com.fathan.ironpulse.ui.viewmodel.AppTab
+import com.fathan.ironpulse.ui.viewmodel.AppUpdateState
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import kotlinx.coroutines.coroutineScope
@@ -830,7 +831,9 @@ fun AboutDialog(onDismiss: () -> Unit) {
 fun AboutContentCards(
     modifier: Modifier = Modifier,
     wrapHeaderInCard: Boolean = true,
-    headerTrailing: (@Composable () -> Unit)? = null
+    headerTrailing: (@Composable () -> Unit)? = null,
+    updateState: AppUpdateState = AppUpdateState.Idle,
+    onCheckOrOpenUpdate: (() -> Unit)? = null
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -899,6 +902,74 @@ fun AboutContentCards(
                 }
             }
             headerTrailing?.invoke()
+        }
+
+        if (onCheckOrOpenUpdate != null) {
+            val statusLabel = when (updateState) {
+                is AppUpdateState.Checking -> lang.t("Memeriksa Pembaruan...", "Checking for Updates...")
+                is AppUpdateState.Available -> lang.t(
+                    "Update v${updateState.release.versionName} Tersedia",
+                    "Update v${updateState.release.versionName} Available"
+                )
+                is AppUpdateState.Downloading -> lang.t("Mengunduh Update...", "Downloading Update...")
+                is AppUpdateState.ReadyToInstall -> lang.t(
+                    "Siap Pasang v${updateState.release.versionName}",
+                    "Ready to Install v${updateState.release.versionName}"
+                )
+                is AppUpdateState.NeedsInstallPermission -> lang.t(
+                    "Izinkan & Pasang Update",
+                    "Allow & Install Update"
+                )
+                is AppUpdateState.UpToDate -> lang.t("Versi Sudah Terbaru", "Up to Date")
+                else -> lang.t("Cek Pembaruan Aplikasi", "Check for App Updates")
+            }
+            val highlightUpdate = updateState is AppUpdateState.Available ||
+                updateState is AppUpdateState.ReadyToInstall ||
+                updateState is AppUpdateState.NeedsInstallPermission
+            IronPulseTonalSurface(
+                onClick = onCheckOrOpenUpdate,
+                shape = tokens.buttonShape,
+                baseColor = if (highlightUpdate) tokens.accentColor.copy(alpha = 0.18f) else tokens.wellBg,
+                border = BorderStroke(
+                    1.dp,
+                    if (highlightUpdate) tokens.accentColor else tokens.subtleBorderColor
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("about_check_update_button")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.UPDATE_DOWNLOAD,
+                            contentDescription = null,
+                            tint = if (highlightUpdate) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
+                            size = 18.dp
+                        )
+                        Text(
+                            text = statusLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (highlightUpdate) tokens.accentTextColor else tokens.palette.onSurface
+                        )
+                    }
+                    ThemedIcon(
+                        icon = IronPulseIcon.CHEVRON_RIGHT,
+                        contentDescription = null,
+                        tint = tokens.mutedTextColor,
+                        size = 18.dp
+                    )
+                }
+            }
         }
 
         // Credits Hero Box

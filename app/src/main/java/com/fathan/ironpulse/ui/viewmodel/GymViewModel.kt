@@ -92,6 +92,11 @@ import com.fathan.ironpulse.timer.RestTimerService
 import com.fathan.ironpulse.timer.RestTimerState
 import androidx.annotation.VisibleForTesting
 import com.fathan.ironpulse.ui.theme.resolvePhaseThemeTokens
+import com.fathan.ironpulse.update.AppUpdateInstaller
+import com.fathan.ironpulse.update.AppUpdateReleaseInfo
+import com.fathan.ironpulse.update.GitHubAppUpdater
+import com.fathan.ironpulse.update.ReleaseFetchOutcome
+import com.fathan.ironpulse.update.UpdateErrorKind
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -114,6 +119,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Calendar
 import java.util.Date
 import java.util.UUID
@@ -185,6 +191,25 @@ data class PendingBackupImport(
     val payload: VeloliftBackupPayload,
     val summary: BackupPreviewSummary
 )
+
+sealed interface AppUpdateState {
+    data object Idle : AppUpdateState
+    data class Checking(val isManual: Boolean) : AppUpdateState
+    data class UpToDate(val currentVersion: String, val checkedAtMs: Long) : AppUpdateState
+    data class Available(val release: AppUpdateReleaseInfo, val currentVersion: String) : AppUpdateState
+    data class Downloading(
+        val release: AppUpdateReleaseInfo,
+        val bytesDownloaded: Long,
+        val totalBytes: Long
+    ) : AppUpdateState
+    data class ReadyToInstall(val release: AppUpdateReleaseInfo, val apkFilePath: String) : AppUpdateState
+    data class NeedsInstallPermission(val release: AppUpdateReleaseInfo, val apkFilePath: String) : AppUpdateState
+    data class Error(
+        val kind: UpdateErrorKind,
+        val detailMessage: String?,
+        val isManual: Boolean
+    ) : AppUpdateState
+}
 
 enum class MascotReaction {
     NONE,
@@ -384,7 +409,21 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private val _workoutCelebration = MutableStateFlow<WorkoutCelebrationEvent?>(null)
     private val _pendingBackupImport = MutableStateFlow<PendingBackupImport?>(null)
     private val _backupBusy = MutableStateFlow(false)
+    private val _appUpdateState = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
+    private val _updateDialogVisible = MutableStateFlow(false)
+    private val _installApkEvents = MutableSharedFlow<File>(extraBufferCapacity = 2)
     private val celebrationSeq = AtomicLong(0L)
+
+    private var updateCheckJob: Job? = null
+    private var updateDownloadJob: Job? = null
+    private var autoUpdateCheckedThisLaunch = false
+    private var lastCandidateRelease: AppUpdateReleaseInfo? = null
+
+    @VisibleForTesting
+    internal var releaseFetcherOverride: (suspend (repoSlug: String, currentVersion: String) -> ReleaseFetchOutcome)? = null
+
+    @VisibleForTesting
+    internal var currentTimeMsProvider: () -> Long = { System.currentTimeMillis() }
 
     private var sessionGuardDateKey: String = ""
     private var sessionFirstSetElapsedMs: Long = 0L
@@ -401,6 +440,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     val workoutCelebrationFlow: StateFlow<WorkoutCelebrationEvent?> = _workoutCelebration.asStateFlow()
     val pendingBackupImportFlow: StateFlow<PendingBackupImport?> = _pendingBackupImport.asStateFlow()
     val backupBusyFlow: StateFlow<Boolean> = _backupBusy.asStateFlow()
+    val appUpdateStateFlow: StateFlow<AppUpdateState> = _appUpdateState.asStateFlow()
+    val updateDialogVisibleFlow: StateFlow<Boolean> = _updateDialogVisible.asStateFlow()
+    val installApkEvents: SharedFlow<File> = _installApkEvents.asSharedFlow()
 
     val themeUiFlow: StateFlow<ThemeUiSpec> = combine(prefsStore.state, _timePhase) { prefs, phase ->
         ThemeUiSpec(prefs = prefs, timePhase = phase)
@@ -961,6 +1003,9 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         observeRestCompletionHaptics()
         startClockAndExerciseLoop()
         startMascotLifeLoops()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { GitHubAppUpdater.cleanupOldUpdateFiles(getApplication()) }
+        }
     }
 
     private fun observeConnectivity() {
@@ -1755,6 +1800,335 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun setBarbellToolPreferences(barbellPrefs: BarbellToolPreferences) {
         haptics.toggle()
         prefsStore.setBarbellPreferences(barbellPrefs)
+    }
+
+    // --- In-App Updates (GitHub Releases) ---
+
+    fun currentAppVersionName(): String {
+        val ctx = getApplication<Application>()
+        return runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+        }.getOrNull().orEmpty().ifBlank { "1.0.0" }
+    }
+
+    fun setUpdateRepoSlug(rawInput: String): Boolean {
+        haptics.buttonTap()
+        val lang = prefsStore.state.value.lang
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty()) {
+            prefsStore.setUpdateRepoSlug("")
+            prefsStore.setSkippedUpdateTag(null)
+            lastCandidateRelease = null
+            _updateDialogVisible.value = false
+            _appUpdateState.value = AppUpdateState.Idle
+            return true
+        }
+        val normalized = GitHubAppUpdater.normalizeGitHubRepoSlug(trimmed)
+        if (normalized == null) {
+            _snackbarEvents.tryEmit(
+                lang.t(
+                    "Format repo tidak valid. Gunakan format pemilik/nama-repo.",
+                    "Invalid repo format. Use owner/repo."
+                )
+            )
+            return false
+        }
+        prefsStore.setUpdateRepoSlug(normalized)
+        prefsStore.setSkippedUpdateTag(null)
+        lastCandidateRelease = null
+        _appUpdateState.value = AppUpdateState.Idle
+        _snackbarEvents.tryEmit(
+            lang.t(
+                "Repositori update disimpan: $normalized",
+                "Update repository saved: $normalized"
+            )
+        )
+        return true
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        haptics.toggle()
+        prefsStore.setAutoCheckUpdates(enabled)
+    }
+
+    fun maybeAutoCheckUpdatesAtLaunch() {
+        if (autoUpdateCheckedThisLaunch) return
+        val prefs = prefsStore.state.value
+        if (!prefs.autoCheckUpdates) return
+        if (GitHubAppUpdater.normalizeGitHubRepoSlug(prefs.updateRepoSlug) == null) return
+        if (_isOffline.value) return
+        val now = currentTimeMsProvider()
+        if (prefs.lastUpdateCheckAtMs > 0L && now - prefs.lastUpdateCheckAtMs < AUTO_UPDATE_CHECK_COOLDOWN_MS) {
+            return
+        }
+        autoUpdateCheckedThisLaunch = true
+        checkForAppUpdates(manual = false)
+    }
+
+    fun checkForAppUpdates(manual: Boolean = true) {
+        val current = _appUpdateState.value
+        if (current is AppUpdateState.Checking || current is AppUpdateState.Downloading) {
+            if (manual && current is AppUpdateState.Downloading) {
+                _updateDialogVisible.value = true
+            }
+            return
+        }
+        val prefs = prefsStore.state.value
+        val lang = prefs.lang
+        val normalizedSlug = GitHubAppUpdater.normalizeGitHubRepoSlug(prefs.updateRepoSlug)
+        if (normalizedSlug == null) {
+            if (manual) {
+                haptics.buttonTap()
+                _appUpdateState.value = AppUpdateState.Error(
+                    kind = UpdateErrorKind.REPO_NOT_CONFIGURED,
+                    detailMessage = null,
+                    isManual = true
+                )
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Atur repositori GitHub (owner/repo) terlebih dahulu.",
+                        "Set your GitHub repository (owner/repo) first."
+                    )
+                )
+            }
+            return
+        }
+        if (_isOffline.value) {
+            if (manual) {
+                haptics.buttonTap()
+                _appUpdateState.value = AppUpdateState.Error(
+                    kind = UpdateErrorKind.NETWORK_ERROR,
+                    detailMessage = null,
+                    isManual = true
+                )
+            }
+            return
+        }
+
+        if (manual) haptics.buttonTap()
+        val installedVer = currentAppVersionName()
+        updateCheckJob?.cancel()
+        updateCheckJob = viewModelScope.launch {
+            _appUpdateState.value = AppUpdateState.Checking(isManual = manual)
+            val outcome = try {
+                releaseFetcherOverride?.invoke(normalizedSlug, installedVer)
+                    ?: GitHubAppUpdater.fetchLatestRelease(normalizedSlug, installedVer)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                ReleaseFetchOutcome.Failure(UpdateErrorKind.NETWORK_ERROR, t.localizedMessage)
+            }
+
+            val now = currentTimeMsProvider()
+            when (outcome) {
+                is ReleaseFetchOutcome.Success -> {
+                    prefsStore.setLastUpdateCheckAtMs(now)
+                    val release = outcome.release
+                    if (GitHubAppUpdater.isNewerVersion(release.tagName, installedVer)) {
+                        lastCandidateRelease = release
+                        _appUpdateState.value = AppUpdateState.Available(release, installedVer)
+                        val isSkipped = release.tagName.equals(
+                            prefsStore.state.value.skippedUpdateTag,
+                            ignoreCase = true
+                        )
+                        if (manual || !isSkipped) {
+                            _updateDialogVisible.value = true
+                        }
+                    } else {
+                        lastCandidateRelease = null
+                        _appUpdateState.value = AppUpdateState.UpToDate(installedVer, now)
+                        if (manual) {
+                            _snackbarEvents.tryEmit(
+                                lang.t(
+                                    "Velolift sudah versi terbaru (v$installedVer).",
+                                    "Velolift is up to date (v$installedVer)."
+                                )
+                            )
+                        }
+                    }
+                }
+                is ReleaseFetchOutcome.Failure -> {
+                    if (manual) {
+                        _appUpdateState.value = AppUpdateState.Error(
+                            kind = outcome.kind,
+                            detailMessage = outcome.detail,
+                            isManual = true
+                        )
+                        if (outcome.kind != UpdateErrorKind.REPO_NOT_CONFIGURED) {
+                            _updateDialogVisible.value = true
+                        }
+                    } else {
+                        _appUpdateState.value = AppUpdateState.Idle
+                    }
+                }
+            }
+        }
+    }
+
+    fun startAppUpdateDownload() {
+        val current = _appUpdateState.value
+        val release = when (current) {
+            is AppUpdateState.Available -> current.release
+            is AppUpdateState.Error -> lastCandidateRelease
+            is AppUpdateState.ReadyToInstall -> {
+                triggerOrRetryApkInstall()
+                return
+            }
+            is AppUpdateState.NeedsInstallPermission -> {
+                triggerOrRetryApkInstall()
+                return
+            }
+            is AppUpdateState.Downloading -> {
+                _updateDialogVisible.value = true
+                return
+            }
+            else -> lastCandidateRelease
+        }
+        if (release == null) {
+            checkForAppUpdates(manual = true)
+            return
+        }
+        haptics.buttonTap()
+        val installedVer = currentAppVersionName()
+        lastCandidateRelease = release
+        _updateDialogVisible.value = true
+        updateDownloadJob?.cancel()
+        updateDownloadJob = viewModelScope.launch {
+            val app = getApplication<Application>()
+            val totalInit = release.assetSizeBytes.coerceAtLeast(0L)
+            _appUpdateState.value = AppUpdateState.Downloading(release, 0L, totalInit)
+            try {
+                val apkFile = GitHubAppUpdater.downloadReleaseApk(
+                    context = app,
+                    release = release,
+                    currentVersion = installedVer
+                ) { downloaded, total ->
+                    _appUpdateState.value = AppUpdateState.Downloading(
+                        release = release,
+                        bytesDownloaded = downloaded,
+                        totalBytes = total
+                    )
+                }
+                if (AppUpdateInstaller.canRequestPackageInstalls(app)) {
+                    _appUpdateState.value = AppUpdateState.ReadyToInstall(release, apkFile.absolutePath)
+                    _installApkEvents.tryEmit(apkFile)
+                } else {
+                    _appUpdateState.value = AppUpdateState.NeedsInstallPermission(release, apkFile.absolutePath)
+                }
+            } catch (ce: CancellationException) {
+                val cur = _appUpdateState.value
+                if (cur is AppUpdateState.Downloading) {
+                    _appUpdateState.value = AppUpdateState.Available(release, installedVer)
+                }
+                throw ce
+            } catch (t: Throwable) {
+                _appUpdateState.value = AppUpdateState.Error(
+                    kind = UpdateErrorKind.DOWNLOAD_FAILED,
+                    detailMessage = t.localizedMessage,
+                    isManual = true
+                )
+            }
+        }
+    }
+
+    fun cancelAppUpdateDownload() {
+        haptics.buttonTap()
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+        val release = lastCandidateRelease
+        if (release != null) {
+            _appUpdateState.value = AppUpdateState.Available(release, currentAppVersionName())
+        } else {
+            _appUpdateState.value = AppUpdateState.Idle
+        }
+    }
+
+    fun skipAvailableUpdateVersion() {
+        haptics.buttonTap()
+        val release = when (val cur = _appUpdateState.value) {
+            is AppUpdateState.Available -> cur.release
+            is AppUpdateState.ReadyToInstall -> cur.release
+            is AppUpdateState.NeedsInstallPermission -> cur.release
+            else -> lastCandidateRelease
+        }
+        if (release != null) {
+            prefsStore.setSkippedUpdateTag(release.tagName)
+        }
+        _updateDialogVisible.value = false
+        _appUpdateState.value = AppUpdateState.Idle
+    }
+
+    fun openUpdateDialog() {
+        haptics.buttonTap()
+        _updateDialogVisible.value = true
+    }
+
+    fun dismissUpdateDialog() {
+        _updateDialogVisible.value = false
+        if (_appUpdateState.value is AppUpdateState.Error) {
+            _appUpdateState.value = lastCandidateRelease?.let {
+                AppUpdateState.Available(it, currentAppVersionName())
+            } ?: AppUpdateState.Idle
+        }
+    }
+
+    fun triggerOrRetryApkInstall() {
+        val app = getApplication<Application>()
+        val (release, path) = when (val cur = _appUpdateState.value) {
+            is AppUpdateState.ReadyToInstall -> cur.release to cur.apkFilePath
+            is AppUpdateState.NeedsInstallPermission -> cur.release to cur.apkFilePath
+            else -> return
+        }
+        val apkFile = File(path)
+        if (!apkFile.exists() || apkFile.length() <= 0L) {
+            _appUpdateState.value = AppUpdateState.Available(release, currentAppVersionName())
+            startAppUpdateDownload()
+            return
+        }
+        if (AppUpdateInstaller.canRequestPackageInstalls(app)) {
+            _appUpdateState.value = AppUpdateState.ReadyToInstall(release, apkFile.absolutePath)
+            _installApkEvents.tryEmit(apkFile)
+        } else {
+            _appUpdateState.value = AppUpdateState.NeedsInstallPermission(release, apkFile.absolutePath)
+            _updateDialogVisible.value = true
+        }
+    }
+
+    fun onInstallPermissionReturned() {
+        val cur = _appUpdateState.value
+        if (cur !is AppUpdateState.NeedsInstallPermission) return
+        val app = getApplication<Application>()
+        if (AppUpdateInstaller.canRequestPackageInstalls(app)) {
+            val apkFile = File(cur.apkFilePath)
+            if (apkFile.exists() && apkFile.length() > 0L) {
+                _appUpdateState.value = AppUpdateState.ReadyToInstall(cur.release, apkFile.absolutePath)
+                _installApkEvents.tryEmit(apkFile)
+            } else {
+                _appUpdateState.value = AppUpdateState.Available(cur.release, currentAppVersionName())
+                startAppUpdateDownload()
+            }
+        }
+    }
+
+    fun reportInstallLaunchFailure(detail: String?) {
+        _appUpdateState.value = AppUpdateState.Error(
+            kind = UpdateErrorKind.INSTALL_FAILED,
+            detailMessage = detail,
+            isManual = true
+        )
+        _updateDialogVisible.value = true
+    }
+
+    @VisibleForTesting
+    internal fun seedAppUpdateStateForTesting(state: AppUpdateState, showDialog: Boolean = true) {
+        if (state is AppUpdateState.Available) lastCandidateRelease = state.release
+        _appUpdateState.value = state
+        _updateDialogVisible.value = showDialog
+    }
+
+    @VisibleForTesting
+    internal fun setOfflineForTesting(offline: Boolean) {
+        _isOffline.value = offline
     }
 
     // --- Auth & Storage Mode (Local vs Cloud) ---
@@ -4726,12 +5100,15 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        updateCheckJob?.cancel()
+        updateDownloadJob?.cancel()
         audioEngine.stop()
         ttsSpeaker.shutdown()
         super.onCleared()
     }
 
     companion object {
+        const val AUTO_UPDATE_CHECK_COOLDOWN_MS = 6L * 60L * 60L * 1000L
         const val MASCOT_SPEECH_COOLDOWN_MS = 2000L
         private val MORNING_POSES = listOf(
             TimePhasePose.TEA,

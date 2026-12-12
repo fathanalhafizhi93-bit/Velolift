@@ -88,6 +88,7 @@ import com.fathan.ironpulse.model.StatsViewMode
 import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.ui.components.ActiveAlarmOverlay
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
+import com.fathan.ironpulse.ui.components.AppUpdateDialog
 import com.fathan.ironpulse.ui.components.CooldownAlertModal
 import com.fathan.ironpulse.ui.components.FloatingMascotDock
 import com.fathan.ironpulse.ui.components.IronPulseBottomNav
@@ -141,6 +142,7 @@ fun IronPulseRoot(
     onPickCustomRingtone: () -> Unit,
     onExportBackup: () -> Unit = {},
     onImportBackup: () -> Unit = {},
+    onOpenInstallPermissionSettings: () -> Unit = {},
     onSplashVisibleChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalIronPulseTokens.current
@@ -186,6 +188,18 @@ fun IronPulseRoot(
     LaunchedEffect(viewModel) {
         viewModel.snackbarEvents.collect { msg ->
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    LaunchedEffect(
+        state.isSignedIn,
+        showBrandedSplash,
+        state.showNamePrompt,
+        state.tutorialOpen
+    ) {
+        if (state.isSignedIn && !showBrandedSplash && !state.showNamePrompt && !state.tutorialOpen) {
+            delay(650L)
+            viewModel.maybeAutoCheckUpdatesAtLaunch()
         }
     }
 
@@ -786,6 +800,40 @@ fun IronPulseRoot(
                                 onDismissPreview = if (unlockEvent.isPreview) {
                                     { viewModel.dismissMedalUnlockPreview() }
                                 } else null
+                            )
+                        }
+
+                        // In-App Update Modal (GitHub Releases)
+                        val appUpdateState by viewModel.appUpdateStateFlow.collectAsStateWithLifecycle()
+                        val updateDialogVisible by viewModel.updateDialogVisibleFlow.collectAsStateWithLifecycle()
+                        val safeToPresentUpdateModal = state.activeTestAlarm == null &&
+                            state.cooldownAlertTarget == null &&
+                            state.pendingMedalUnlock == null
+                        if (updateDialogVisible && safeToPresentUpdateModal) {
+                            AppUpdateDialog(
+                                updateState = appUpdateState,
+                                installedVersion = viewModel.currentAppVersionName(),
+                                onStartDownload = { viewModel.startAppUpdateDownload() },
+                                onCancelDownload = { viewModel.cancelAppUpdateDownload() },
+                                onRetryCheckOrDownload = {
+                                    when (appUpdateState) {
+                                        is com.fathan.ironpulse.ui.viewmodel.AppUpdateState.Error -> {
+                                            val err = appUpdateState as com.fathan.ironpulse.ui.viewmodel.AppUpdateState.Error
+                                            if (err.kind == com.fathan.ironpulse.update.UpdateErrorKind.DOWNLOAD_FAILED) {
+                                                viewModel.startAppUpdateDownload()
+                                            } else if (err.kind == com.fathan.ironpulse.update.UpdateErrorKind.INSTALL_FAILED) {
+                                                viewModel.triggerOrRetryApkInstall()
+                                            } else {
+                                                viewModel.checkForAppUpdates(manual = true)
+                                            }
+                                        }
+                                        else -> viewModel.checkForAppUpdates(manual = true)
+                                    }
+                                },
+                                onInstallNow = { viewModel.triggerOrRetryApkInstall() },
+                                onOpenInstallPermissionSettings = onOpenInstallPermissionSettings,
+                                onSkipVersion = { viewModel.skipAvailableUpdateVersion() },
+                                onDismiss = { viewModel.dismissUpdateDialog() }
                             )
                         }
                     }

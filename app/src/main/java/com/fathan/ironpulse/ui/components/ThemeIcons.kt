@@ -75,7 +75,8 @@ enum class IronPulseIcon {
     SPARKLE,
     SCHOOL,
     SNOOZE,
-    MORE_VERT
+    MORE_VERT,
+    UPDATE_DOWNLOAD
 }
 
 /**
@@ -996,6 +997,24 @@ private fun DrawScope.drawSemanticGlyph(
             drawCircle(style.primary, r, Offset(cx, h * 0.24f))
             drawCircle(style.primary, r, Offset(cx, cy))
             drawCircle(style.primary, r, Offset(cx, h * 0.76f))
+        }
+
+        IronPulseIcon.UPDATE_DOWNLOAD -> {
+            // Arrow pointing down into a crisp tray
+            drawLine(style.primary, Offset(cx, h * 0.16f), Offset(cx, h * 0.62f), style.strokeWidth, cap = style.cap)
+            val head = Path().apply {
+                moveTo(w * 0.30f, h * 0.44f)
+                lineTo(cx, h * 0.64f)
+                lineTo(w * 0.70f, h * 0.44f)
+            }
+            drawPath(head, style.primary, style = stroke)
+            val tray = Path().apply {
+                moveTo(w * 0.18f, h * 0.68f)
+                lineTo(w * 0.18f, h * 0.84f)
+                lineTo(w * 0.82f, h * 0.84f)
+                lineTo(w * 0.82f, h * 0.68f)
+            }
+            drawPath(tray, style.primary, style = stroke)
         }
     }
 }

@@ -54,8 +54,15 @@ import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.theme.ironTonalControl
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.fathan.ironpulse.ui.components.localizedUpdateErrorMessage
+import com.fathan.ironpulse.ui.viewmodel.AppUpdateState
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
 import com.fathan.ironpulse.ui.viewmodel.PendingBackupImport
+import com.fathan.ironpulse.update.GitHubAppUpdater
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -1078,3 +1085,475 @@ internal fun BackupImportPreviewDialog(
         }
     }
 }
+
+@Composable
+internal fun AppUpdateSettingsCard(
+    installedVersion: String,
+    configuredRepoSlug: String,
+    autoCheckEnabled: Boolean,
+    lastCheckAtMs: Long,
+    updateState: AppUpdateState,
+    onSaveRepoSlug: (String) -> Boolean,
+    onToggleAutoCheck: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onOpenUpdateDialog: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstallOrRequestPermission: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+
+    var repoDraft by remember(configuredRepoSlug) { mutableStateOf(configuredRepoSlug) }
+    var repoFormatError by remember(configuredRepoSlug) { mutableStateOf(false) }
+
+    val cleanInstalled = remember(installedVersion) {
+        "v${GitHubAppUpdater.normalizeVersionLabel(installedVersion).ifBlank { "1.0.0" }}"
+    }
+    val hasValidRepo = remember(configuredRepoSlug) {
+        GitHubAppUpdater.normalizeGitHubRepoSlug(configuredRepoSlug) != null
+    }
+    val repoDirty = remember(repoDraft, configuredRepoSlug) {
+        repoDraft.trim() != configuredRepoSlug.trim()
+    }
+    val lastCheckedLabel = remember(lastCheckAtMs, lang) {
+        if (lastCheckAtMs <= 0L) {
+            lang.t("Belum pernah dicek", "Never checked")
+        } else {
+            val locale = if (lang == AppLanguage.EN) Locale.US else Locale.forLanguageTag("id-ID")
+            SimpleDateFormat("dd MMM · HH:mm", locale).format(Date(lastCheckAtMs))
+        }
+    }
+
+    val (badgeLabel, badgeTint) = when (updateState) {
+        is AppUpdateState.Checking -> lang.t("Mengecek...", "Checking...") to tokens.accentTextColor
+        is AppUpdateState.Available -> "v${updateState.release.versionName}" to tokens.accentTextColor
+        is AppUpdateState.Downloading -> {
+            val pct = if (updateState.totalBytes > 0L) {
+                ((updateState.bytesDownloaded * 100L) / updateState.totalBytes).toInt().coerceIn(0, 100)
+            } else 0
+            "$pct%" to tokens.accentTextColor
+        }
+        is AppUpdateState.ReadyToInstall -> lang.t("Siap Pasang", "Ready") to tokens.successColor
+        is AppUpdateState.NeedsInstallPermission -> lang.t("Perlu Izin", "Permission") to tokens.warningColor
+        is AppUpdateState.UpToDate -> lang.t("Terbaru", "Up to Date") to tokens.successColor
+        is AppUpdateState.Error -> lang.t("Perhatian", "Notice") to tokens.dangerColor
+        AppUpdateState.Idle -> cleanInstalled to tokens.mutedTextColor
+    }
+
+    val commitRepoSave = {
+        val raw = repoDraft.trim()
+        if (raw.isEmpty()) {
+            repoFormatError = false
+            onSaveRepoSlug("")
+        } else {
+            val ok = onSaveRepoSlug(raw)
+            repoFormatError = !ok
+            if (ok) {
+                repoDraft = GitHubAppUpdater.normalizeGitHubRepoSlug(raw) ?: raw
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("settings_app_update_card")
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .ironTonalControl(
+                        tokens = tokens,
+                        shape = tokens.buttonShape,
+                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
+                        isAccent = false
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                ThemedIcon(
+                    icon = IronPulseIcon.UPDATE_DOWNLOAD,
+                    contentDescription = null,
+                    tint = tokens.accentTextColor,
+                    size = 18.dp
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = lang.t("Pembaruan Aplikasi", "App Updates"),
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = "$cleanInstalled · GitHub Releases",
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 11.5.sp,
+                    color = tokens.mutedTextColor
+                )
+            }
+            IronPulseTonalSurface(
+                shape = tokens.buttonShape,
+                baseColor = badgeTint.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.36f))
+            ) {
+                Text(
+                    text = badgeLabel,
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeTint,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = lang.t("Repositori Publik GitHub", "Public GitHub Repository"),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.palette.onSurface
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = repoDraft,
+                    onValueChange = {
+                        repoDraft = it.take(120)
+                        repoFormatError = false
+                    },
+                    placeholder = {
+                        Text(
+                            text = "owner/repo",
+                            fontSize = 12.5.sp,
+                            color = tokens.mutedTextColor.copy(alpha = 0.7f)
+                        )
+                    },
+                    singleLine = true,
+                    isError = repoFormatError,
+                    shape = tokens.inputShape,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { commitRepoSave() }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = tokens.accentColor,
+                        unfocusedBorderColor = tokens.surfaceBorderColor,
+                        focusedTextColor = tokens.palette.onSurface,
+                        unfocusedTextColor = tokens.palette.onSurface,
+                        errorBorderColor = tokens.dangerColor
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("settings_update_repo_input")
+                )
+                IronPulseOutlinedButton(
+                    onClick = { commitRepoSave() },
+                    enabled = repoDirty || repoFormatError,
+                    shape = tokens.buttonShape,
+                    border = BorderStroke(
+                        1.dp,
+                        if (repoDirty) tokens.accentColor else tokens.surfaceBorderColor
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("settings_update_save_repo_button")
+                ) {
+                    Text(
+                        text = lang.t("Simpan", "Save"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (repoDirty) tokens.accentTextColor else tokens.mutedTextColor
+                    )
+                }
+            }
+            Text(
+                text = when {
+                    repoFormatError -> lang.t(
+                        "Masukkan format pemilik/nama-repo atau tautan github.com/pemilik/repo.",
+                        "Enter owner/repo or a github.com/owner/repo URL."
+                    )
+                    hasValidRepo -> lang.t(
+                        "Menarik APK rilis terbaru dari github.com/$configuredRepoSlug/releases.",
+                        "Pulls latest release APKs from github.com/$configuredRepoSlug/releases."
+                    )
+                    else -> lang.t(
+                        "Isi repo GitHub publik Anda untuk mengaktifkan cek & pasang update di aplikasi.",
+                        "Enter your public GitHub repo to enable direct in-app updates."
+                    )
+                },
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                color = if (repoFormatError) tokens.dangerColor else tokens.mutedTextColor
+            )
+        }
+
+        HorizontalDivider(color = tokens.dividerColor)
+
+        PerformanceSwitchRow(
+            title = lang.t("Cek Otomatis Saat Buka Aplikasi", "Auto-Check on Launch"),
+            subtitle = lang.t(
+                "Periksa rilis baru secara senyap saat app dibuka.",
+                "Quietly check for new releases when opening the app."
+            ),
+            checked = autoCheckEnabled,
+            onCheckedChange = onToggleAutoCheck,
+            switchModifier = Modifier.testTag("settings_update_auto_check_switch")
+        )
+
+        when (updateState) {
+            is AppUpdateState.Downloading -> {
+                val total = updateState.totalBytes
+                val downloaded = updateState.bytesDownloaded
+                val frac = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                val pct = (frac * 100f).toInt().coerceIn(0, 100)
+                val barShape = tokens.adaptiveShape(999.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(tokens.adaptiveShape(10.dp))
+                        .background(tokens.wellBg)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = lang.t(
+                                "Mengunduh v${updateState.release.versionName}",
+                                "Downloading v${updateState.release.versionName}"
+                            ),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurface
+                        )
+                        Text(
+                            text = if (total > 0L) "$pct%" else GitHubAppUpdater.formatSizeMb(downloaded),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.accentTextColor
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(barShape)
+                            .background(tokens.palette.surfaceContainerLow)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(8.dp)
+                                .fillMaxWidth(fraction = if (total > 0L) frac else 0.35f)
+                                .background(tokens.accentColor)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IronPulseOutlinedButton(
+                            onClick = onCancelDownload,
+                            shape = tokens.buttonShape,
+                            border = BorderStroke(1.dp, tokens.dangerColor.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("settings_update_cancel_download_button")
+                        ) {
+                            Text(
+                                text = lang.t("Batalkan", "Cancel"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.dangerColor
+                            )
+                        }
+                        IronPulseButton(
+                            onClick = onOpenUpdateDialog,
+                            shape = tokens.buttonShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = tokens.accentColor,
+                                contentColor = tokens.onAccentColor
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("settings_update_open_dialog_button")
+                        ) {
+                            Text(
+                                text = lang.t("Lihat Progres", "View Progress"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            is AppUpdateState.Available,
+            is AppUpdateState.ReadyToInstall,
+            is AppUpdateState.NeedsInstallPermission -> {
+                val releaseVer = when (updateState) {
+                    is AppUpdateState.Available -> updateState.release.versionName
+                    is AppUpdateState.ReadyToInstall -> updateState.release.versionName
+                    is AppUpdateState.NeedsInstallPermission -> updateState.release.versionName
+                    else -> ""
+                }
+                val actionLabel = when (updateState) {
+                    is AppUpdateState.ReadyToInstall -> lang.t("Pasang v$releaseVer", "Install v$releaseVer")
+                    is AppUpdateState.NeedsInstallPermission -> lang.t("Izinkan & Pasang", "Allow & Install")
+                    else -> lang.t("Lihat & Unduh v$releaseVer", "View & Download v$releaseVer")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    IronPulseButton(
+                        onClick = {
+                            if (updateState is AppUpdateState.ReadyToInstall ||
+                                updateState is AppUpdateState.NeedsInstallPermission
+                            ) {
+                                onInstallOrRequestPermission()
+                            } else {
+                                onOpenUpdateDialog()
+                            }
+                        },
+                        shape = tokens.buttonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = tokens.accentColor,
+                            contentColor = tokens.onAccentColor
+                        ),
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .tactilePress(pressedScale = 0.97f, disabledByPerf = noAnim)
+                            .testTag("settings_update_primary_action_button")
+                    ) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.UPDATE_DOWNLOAD,
+                            contentDescription = null,
+                            tint = tokens.onAccentColor,
+                            size = 16.dp
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = actionLabel,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IronPulseOutlinedButton(
+                        onClick = onCheckUpdates,
+                        shape = tokens.buttonShape,
+                        border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+                        modifier = Modifier
+                            .weight(0.75f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("settings_update_check_now_button")
+                    ) {
+                        ThemedIcon(
+                            icon = IronPulseIcon.REFRESH,
+                            contentDescription = lang.t("Cek Ulang", "Recheck"),
+                            tint = tokens.palette.onSurface,
+                            size = 16.dp
+                        )
+                    }
+                }
+            }
+
+            else -> {
+                if (updateState is AppUpdateState.Error) {
+                    Text(
+                        text = localizedUpdateErrorMessage(
+                            kind = updateState.kind,
+                            detail = updateState.detailMessage,
+                            lang = lang
+                        ),
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        color = tokens.dangerColor,
+                        modifier = Modifier.testTag("settings_update_error_text")
+                    )
+                }
+                val isChecking = updateState is AppUpdateState.Checking
+                IronPulseButton(
+                    onClick = {
+                        if (repoDirty) {
+                            val savedOk = onSaveRepoSlug(repoDraft.trim())
+                            if (!savedOk) {
+                                repoFormatError = true
+                                return@IronPulseButton
+                            }
+                        }
+                        onCheckUpdates()
+                    },
+                    enabled = !isChecking,
+                    shape = tokens.buttonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accentColor,
+                        contentColor = tokens.onAccentColor
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .tactilePress(enabled = !isChecking, pressedScale = 0.97f, disabledByPerf = noAnim)
+                        .testTag("settings_update_check_now_button")
+                ) {
+                    if (isChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = tokens.onAccentColor
+                        )
+                    } else {
+                        ThemedIcon(
+                            icon = IronPulseIcon.REFRESH,
+                            contentDescription = null,
+                            tint = tokens.onAccentColor,
+                            size = 16.dp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isChecking) {
+                            lang.t("Memeriksa Rilis...", "Checking Releases...")
+                        } else {
+                            lang.t("Cek Pembaruan Sekarang", "Check for Updates")
+                        },
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = lang.t("Terakhir dicek: $lastCheckedLabel", "Last checked: $lastCheckedLabel"),
+            fontFamily = tokens.fontPack.monoFont,
+            fontSize = 10.5.sp,
+            color = tokens.mutedTextColor
+        )
+    }
+}
+

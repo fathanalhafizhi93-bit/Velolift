@@ -42,6 +42,7 @@ import com.fathan.ironpulse.ui.IronPulseRoot
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.viewmodel.AppTab
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
+import com.fathan.ironpulse.update.AppUpdateInstaller
 import com.fathan.ironpulse.util.GoogleSignInNonceHelper
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -49,6 +50,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -97,11 +99,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val unknownSourcesLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.onInstallPermissionReturned()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIncomingIntent(intent)
+
+        lifecycleScope.launch {
+            viewModel.installApkEvents.collect { apkFile ->
+                launchApkInstaller(apkFile)
+            }
+        }
 
         setContent {
             val themeUi by viewModel.themeUiFlow.collectAsStateWithLifecycle()
@@ -140,6 +154,7 @@ class MainActivity : ComponentActivity() {
                     onPickCustomRingtone = ::launchAudioFilePicker,
                     onExportBackup = ::launchBackupExportPicker,
                     onImportBackup = ::launchBackupImportPicker,
+                    onOpenInstallPermissionSettings = ::openUnknownSourcesSettings,
                     onSplashVisibleChanged = { splashVisible = it }
                 )
             }
@@ -159,6 +174,7 @@ class MainActivity : ComponentActivity() {
             hasNotificationPermission = hasNotificationPermission(),
             canScheduleExactAlarms = AlarmScheduler.canScheduleExactAlarms(this)
         )
+        viewModel.onInstallPermissionReturned()
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
@@ -342,6 +358,28 @@ class MainActivity : ComponentActivity() {
             runCatching {
                 startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
             }
+        }
+    }
+
+    private fun openUnknownSourcesSettings() {
+        runCatching {
+            unknownSourcesLauncher.launch(AppUpdateInstaller.createManageUnknownSourcesIntent(this))
+        }.onFailure { err ->
+            viewModel.reportInstallLaunchFailure(err.localizedMessage)
+        }
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        if (!apkFile.exists()) {
+            viewModel.reportInstallLaunchFailure(null)
+            return
+        }
+        runCatching {
+            val intent = AppUpdateInstaller.createInstallApkIntent(this, apkFile)
+            startActivity(intent)
+        }.onFailure { err ->
+            Log.e(TAG, "Failed to launch APK installer", err)
+            viewModel.reportInstallLaunchFailure(err.localizedMessage)
         }
     }
 

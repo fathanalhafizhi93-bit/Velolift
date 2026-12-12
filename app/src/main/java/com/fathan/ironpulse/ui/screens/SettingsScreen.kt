@@ -82,6 +82,7 @@ import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.theme.ironTonalControl
+import com.fathan.ironpulse.ui.viewmodel.AppUpdateState
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
 
@@ -147,6 +148,7 @@ fun SettingsScreen(
     var pendingDeleteTone by remember { mutableStateOf<CustomRingtone?>(null) }
     val pendingBackupImport by viewModel.pendingBackupImportFlow.collectAsStateWithLifecycle()
     val backupBusy by viewModel.backupBusyFlow.collectAsStateWithLifecycle()
+    val appUpdateState by viewModel.appUpdateStateFlow.collectAsStateWithLifecycle()
 
     val fallbackListState = rememberLazyListState()
     val themeSubTabListStates = remember {
@@ -262,6 +264,11 @@ fun SettingsScreen(
                                             SettingsCategoryRow(
                                                 category = cat,
                                                 state = state,
+                                                hasPendingAppUpdate = cat == SettingsCategory.SYSTEM && (
+                                                    appUpdateState is AppUpdateState.Available ||
+                                                        appUpdateState is AppUpdateState.ReadyToInstall ||
+                                                        appUpdateState is AppUpdateState.NeedsInstallPermission
+                                                    ),
                                                 onClick = { selectCategory(cat) }
                                             )
                                         }
@@ -550,12 +557,45 @@ fun SettingsScreen(
                                     .then(if (noAnim) itemAnimMod else Modifier.animateItem())
                             )
                         }
+                        item(key = "system_app_update", contentType = "system_app_update") {
+                            AppUpdateSettingsCard(
+                                installedVersion = viewModel.currentAppVersionName(),
+                                configuredRepoSlug = state.appPrefs.updateRepoSlug,
+                                autoCheckEnabled = state.appPrefs.autoCheckUpdates,
+                                lastCheckAtMs = state.appPrefs.lastUpdateCheckAtMs,
+                                updateState = appUpdateState,
+                                onSaveRepoSlug = { viewModel.setUpdateRepoSlug(it) },
+                                onToggleAutoCheck = { viewModel.setAutoCheckUpdates(it) },
+                                onCheckUpdates = { viewModel.checkForAppUpdates(manual = true) },
+                                onOpenUpdateDialog = { viewModel.openUpdateDialog() },
+                                onCancelDownload = { viewModel.cancelAppUpdateDownload() },
+                                onInstallOrRequestPermission = { viewModel.triggerOrRetryApkInstall() },
+                                modifier = Modifier
+                                    .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                                    .then(if (noAnim) itemAnimMod else Modifier.animateItem())
+                            )
+                        }
                     }
 
                     SettingsCategory.ABOUT -> {
                         item(key = "about_full_page", contentType = "about_full_page") {
                             AboutContentCards(
                                 wrapHeaderInCard = true,
+                                updateState = appUpdateState,
+                                onCheckOrOpenUpdate = {
+                                    when (appUpdateState) {
+                                        is AppUpdateState.Available,
+                                        is AppUpdateState.Downloading,
+                                        is AppUpdateState.ReadyToInstall,
+                                        is AppUpdateState.NeedsInstallPermission -> viewModel.openUpdateDialog()
+                                        else -> {
+                                            if (state.appPrefs.updateRepoSlug.isBlank()) {
+                                                selectCategory(SettingsCategory.SYSTEM)
+                                            }
+                                            viewModel.checkForAppUpdates(manual = true)
+                                        }
+                                    }
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
@@ -1008,6 +1048,7 @@ private fun settingsCategoryIcon(category: SettingsCategory): IronPulseIcon =
 private fun SettingsCategoryRow(
     category: SettingsCategory,
     state: IronPulseUiState,
+    hasPendingAppUpdate: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1149,6 +1190,15 @@ private fun SettingsCategoryRow(
                         .size(8.dp)
                         .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(if (state.isOffline) tokens.warningColor else tokens.successColor)
+                )
+            }
+            SettingsCategory.SYSTEM -> if (hasPendingAppUpdate) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
+                        .background(tokens.accentColor)
+                        .testTag("settings_system_update_dot")
                 )
             }
             else -> Unit

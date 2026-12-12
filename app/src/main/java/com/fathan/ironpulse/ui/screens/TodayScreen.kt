@@ -295,7 +295,7 @@ fun TodayScreen(
                             Box(
                                 modifier = Modifier
                                     .size(88.dp)
-                                    .clip(CircleShape)
+                                    .clip(tokens.adaptiveCircleOrBoxShape())
                                     .background(
                                         Brush.radialGradient(
                                             listOf(
