@@ -158,6 +158,16 @@ private fun resolveThemeIconStyle(
         join = StrokeJoin.Round,
         cornerScale = 0.26f
     )
+    UiTheme.STUDIO_SLATE -> ThemeIconStyle(
+        primary = tint,
+        secondary = accent.copy(alpha = 0.90f),
+        fillWash = tint.copy(alpha = 0.08f),
+        highlight = Color.Transparent,
+        strokeWidth = widthPx * 0.082f,
+        cap = StrokeCap.Round,
+        join = StrokeJoin.Round,
+        cornerScale = 0.22f
+    )
     UiTheme.AMOLED_STEALTH -> ThemeIconStyle(
         primary = tint,
         secondary = accent,
@@ -263,6 +273,23 @@ private fun DrawScope.drawThemeIconUnderlay(
                     color = style.fillWash,
                     radius = w * 0.46f,
                     center = Offset(w * 0.5f, h * 0.5f)
+                )
+            }
+        }
+        UiTheme.STUDIO_SLATE -> {
+            if (filledBadge) {
+                drawRoundRect(
+                    color = style.fillWash,
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(w * 0.24f, w * 0.24f)
+                )
+                drawRoundRect(
+                    color = style.primary.copy(alpha = 0.22f),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(w * 0.24f, w * 0.24f),
+                    style = Stroke(w * 0.045f)
                 )
             }
         }
@@ -391,7 +418,7 @@ private fun DrawScope.drawThemeIconOverlay(
                 center = Offset(w * 0.84f, h * 0.16f)
             )
         }
-        UiTheme.MATERIAL_YOU -> Unit
+        UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE -> Unit
     }
 }
 

@@ -1570,76 +1570,78 @@ fun AccentAndTintSettingsCard(
                 )
             }
 
-            HorizontalDivider(color = tokens.subtleBorderColor)
+            if (tokens.uiTheme != UiTheme.STUDIO_SLATE) {
+                HorizontalDivider(color = tokens.subtleBorderColor)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = lang.t("Nuansa Permukaan (Material Tint)", "Material Surface Tint"),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface
-                    )
-                    if (activeTintName != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = activeTintName,
-                            fontSize = 11.sp,
-                            color = tokens.palette.onSurfaceVariant
+                            text = lang.t("Nuansa Permukaan (Material Tint)", "Material Surface Tint"),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurface
                         )
-                    }
-                }
-                TextButton(onClick = { onSelectMaterialTint(null) }) {
-                    Text(
-                        text = lang.t("Bawaan Tema", "Theme Default"),
-                        fontSize = 11.5.sp,
-                        color = if (materialTintColorHex == null) tokens.accentColor else tokens.palette.onSurfaceVariant
-                    )
-                }
-            }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                GymModelHelpers.MATERIAL_TINT_PRESETS.forEach { opt ->
-                    val color = MaterialYouColorEngine.parseColor(opt.hex)
-                    val active = materialTintColorHex.equals(opt.hex, ignoreCase = true)
-                    val tintSwatchShape = tokens.adaptiveShape(10.dp)
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .testTag("tint_preset_${opt.id}")
-                            .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
-                            .clip(tintSwatchShape)
-                            .background(color)
-                            .border(
-                                width = if (active) 2.5.dp else 1.dp,
-                                color = if (active) tokens.accentColor else Color.White.copy(alpha = 0.25f),
-                                shape = tintSwatchShape
-                            )
-                            .clickable { onSelectMaterialTint(opt.hex) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (active) {
-                            ThemedIcon(
-                                icon = IronPulseIcon.CHECK,
-                                contentDescription = lang.t(opt.labelId, opt.labelEn),
-                                tint = if (color.luminance() > 0.50f) Color(0xFF0A0B0E) else Color.White,
-                                size = 16.dp
+                        if (activeTintName != null) {
+                            Text(
+                                text = activeTintName,
+                                fontSize = 11.sp,
+                                color = tokens.palette.onSurfaceVariant
                             )
                         }
                     }
+                    TextButton(onClick = { onSelectMaterialTint(null) }) {
+                        Text(
+                            text = lang.t("Bawaan Tema", "Theme Default"),
+                            fontSize = 11.5.sp,
+                            color = if (materialTintColorHex == null) tokens.accentColor else tokens.palette.onSurfaceVariant
+                        )
+                    }
                 }
 
-                VisualPickColorPill(
-                    label = lang.t("Pilih Warna", "Pick Color"),
-                    onClick = onOpenTintPicker,
-                    modifier = Modifier.testTag("tint_pick_color_button")
-                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    GymModelHelpers.MATERIAL_TINT_PRESETS.forEach { opt ->
+                        val color = MaterialYouColorEngine.parseColor(opt.hex)
+                        val active = materialTintColorHex.equals(opt.hex, ignoreCase = true)
+                        val tintSwatchShape = tokens.adaptiveShape(10.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag("tint_preset_${opt.id}")
+                                .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
+                                .clip(tintSwatchShape)
+                                .background(color)
+                                .border(
+                                    width = if (active) 2.5.dp else 1.dp,
+                                    color = if (active) tokens.accentColor else Color.White.copy(alpha = 0.25f),
+                                    shape = tintSwatchShape
+                                )
+                                .clickable { onSelectMaterialTint(opt.hex) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (active) {
+                                ThemedIcon(
+                                    icon = IronPulseIcon.CHECK,
+                                    contentDescription = lang.t(opt.labelId, opt.labelEn),
+                                    tint = if (color.luminance() > 0.50f) Color(0xFF0A0B0E) else Color.White,
+                                    size = 16.dp
+                                )
+                            }
+                        }
+                    }
+
+                    VisualPickColorPill(
+                        label = lang.t("Pilih Warna", "Pick Color"),
+                        onClick = onOpenTintPicker,
+                        modifier = Modifier.testTag("tint_pick_color_button")
+                    )
+                }
             }
         }
 
@@ -1781,13 +1783,16 @@ private fun ThemePreviewCard(
     }
     val fontPack = remember(theme) { resolveThemeFontPack(theme) }
     val isAeroPreview = theme == UiTheme.FRUTIGER_AERO
+    val isStudioSlatePreview = theme == UiTheme.STUDIO_SLATE
     val isGtaPreview = theme == UiTheme.GTA_VI
     val isChristmasPreview = theme == UiTheme.CHRISTMAS_PINE
     val isMatchdayPreview = theme == UiTheme.MATCHDAY_PITCH
     val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
+    val isSlateLightPreview = isStudioSlatePreview && tokens.timePhase != DayTimePhase.NIGHT
 
     val cardShape = when (theme) {
         UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
+        UiTheme.STUDIO_SLATE -> RoundedCornerShape(16.dp)
         UiTheme.FRUTIGER_AERO -> RoundedCornerShape(18.dp)
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
         UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
@@ -1848,6 +1853,7 @@ private fun ThemePreviewCard(
         ) {
             val previewShape = when (theme) {
                 UiTheme.MATERIAL_YOU -> RoundedCornerShape(14.dp)
+                UiTheme.STUDIO_SLATE -> RoundedCornerShape(12.dp)
                 UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
                 UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
                 UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
@@ -1864,6 +1870,7 @@ private fun ThemePreviewCard(
                         val matchdayCarbonCellPx = (4.dp.toPx()).roundToInt().coerceIn(6, 12)
                         val baseBg = when (theme) {
                             UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
+                            UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFF8FAFC) else Color(0xFF131314)
                             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
                             UiTheme.GTA_VI -> Color(0xFF101220)
@@ -1874,6 +1881,7 @@ private fun ThemePreviewCard(
                             UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
                             UiTheme.MATCHDAY_PITCH -> ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = matchdayCarbonCellPx, subtle = false)
                             UiTheme.MATERIAL_YOU,
+                            UiTheme.STUDIO_SLATE,
                             UiTheme.FRUTIGER_AERO,
                             UiTheme.GTA_VI,
                             UiTheme.CHRISTMAS_PINE -> null
@@ -1883,6 +1891,10 @@ private fun ThemePreviewCard(
                                 colors = listOf(previewAccent.copy(alpha = 0.28f), Color.Transparent),
                                 center = Offset(size.width * 0.85f, size.height * 0.20f),
                                 radius = (size.width * 0.85f).coerceAtLeast(1f)
+                            )
+                            UiTheme.STUDIO_SLATE -> Brush.verticalGradient(
+                                0.0f to if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF1A1B1F),
+                                1.0f to if (isSlateLightPreview) Color(0xFFF1F5F9) else Color(0xFF131314)
                             )
                             UiTheme.AMOLED_STEALTH -> Brush.verticalGradient(
                                 0.0f to previewAccent.copy(alpha = 0.16f),
@@ -2078,6 +2090,7 @@ private fun ThemePreviewCard(
                         if (isMatchdayPreview) 1.25.dp else 1.dp,
                         when (theme) {
                             UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
+                            UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFCBD5E1) else Color(0xFF32353B)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
                             UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
                             UiTheme.GTA_VI -> Color(0xAAE58FA9)
@@ -2094,6 +2107,7 @@ private fun ThemePreviewCard(
                         .background(
                             when (theme) {
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
+                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
                                 UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
                                 UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
                                 UiTheme.GTA_VI -> Color(0xD8151729)
@@ -2127,7 +2141,7 @@ private fun ThemePreviewCard(
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22C55E)))
                         }
                         UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
-                        UiTheme.MATERIAL_YOU -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.75f)))
+                        UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.80f)))
                         UiTheme.GTA_VI -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE58FA9)))
                             Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF86CBD6)))
@@ -2147,6 +2161,8 @@ private fun ThemePreviewCard(
                     color = when {
                         isAeroNightPreview -> Color(0x667DD3FC)
                         isAeroPreview -> Color(0x550082C8)
+                        isSlateLightPreview -> Color(0xFFE2E8F0)
+                        isStudioSlatePreview -> Color(0xFF2E3035)
                         isGtaPreview -> Color(0x6686CBD6)
                         isChristmasPreview -> Color(0x66F4C452)
                         isMatchdayPreview -> Color(0x6600E5FF)
@@ -2180,6 +2196,8 @@ private fun ThemePreviewCard(
                                     when {
                                         isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
                                         isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
+                                        isSlateLightPreview -> Color(0xFF334155).copy(alpha = 0.70f)
+                                        isStudioSlatePreview -> Color(0xFFECEEF2).copy(alpha = 0.78f)
                                         isGtaPreview -> Color(0xFF86CBD6).copy(alpha = 0.85f)
                                         isChristmasPreview -> Color(0xFFD7F3EC).copy(alpha = 0.85f)
                                         isMatchdayPreview -> Color(0xFF00E5FF).copy(alpha = 0.85f)
@@ -2212,6 +2230,8 @@ private fun ThemePreviewCard(
                                 tint = when {
                                     isAeroNightPreview -> Color(0xFFF0F8FF).copy(alpha = 0.90f)
                                     isAeroPreview -> Color(0xFF073257)
+                                    isSlateLightPreview -> Color(0xFF334155)
+                                    isStudioSlatePreview -> Color(0xFFECEEF2)
                                     else -> Color.White.copy(alpha = 0.85f)
                                 },
                                 size = 12.dp,

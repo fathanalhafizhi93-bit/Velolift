@@ -214,10 +214,10 @@ class PreferencesStore(context: Context) {
 
     fun resetThemeCustomization() {
         val current = _state.value
-        val nextAccent = if (current.uiTheme == UiTheme.AMOLED_STEALTH) {
-            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
-        } else {
-            MaterialYouColorEngine.DEFAULT_ACCENT_COLOR
+        val nextAccent = when (current.uiTheme) {
+            UiTheme.AMOLED_STEALTH -> MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+            UiTheme.STUDIO_SLATE -> MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+            else -> MaterialYouColorEngine.DEFAULT_ACCENT_COLOR
         }
         prefs.edit()
             .remove(KEY_MATERIAL_TINT)

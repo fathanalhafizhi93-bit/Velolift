@@ -436,10 +436,11 @@ class StartupSmokeTest {
 
     @Test
     fun uiTheme_hasThreeCuratedThemesWithAmoledDefaultAndLegacyFallback() {
-        assertEquals(6, UiTheme.entries.size)
+        assertEquals(7, UiTheme.entries.size)
         assertEquals(UiTheme.AMOLED_STEALTH, AppPreferences().uiTheme)
         assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("material-you"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("amoled-stealth"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("studio-slate"))
         assertEquals(UiTheme.FRUTIGER_AERO, UiTheme.fromWire("frutiger-aero"))
         assertEquals(UiTheme.GTA_VI, UiTheme.fromWire("gta-vi"))
         assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
@@ -1483,20 +1484,21 @@ class StartupSmokeTest {
     @Test
     fun allSixOsThemes_provideUniqueBundledFontPacksAndBadges() {
         val packs = UiTheme.entries.map { resolveThemeFontPack(it) }
-        assertEquals(6, packs.size)
+        val expectedCount = UiTheme.entries.size
+        assertEquals(expectedCount, packs.size)
         assertEquals(
             "Every theme must have a unique bundled display/body font pair",
-            6,
+            expectedCount,
             packs.map { it.displayFont to it.bodyFont }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique font display name",
-            6,
+            expectedCount,
             packs.map { it.fontDisplayName }.distinct().size
         )
         assertEquals(
             "Every theme must have a unique OS badge label",
-            6,
+            expectedCount,
             packs.map { it.osBadgeLabel }.distinct().size
         )
     }
@@ -2433,7 +2435,7 @@ class StartupSmokeTest {
         val exclusive = UiTheme.entries.filter { it.isExclusive }
 
         assertEquals(
-            listOf(UiTheme.AMOLED_STEALTH, UiTheme.MATERIAL_YOU),
+            listOf(UiTheme.AMOLED_STEALTH, UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE),
             standard
         )
         assertEquals(

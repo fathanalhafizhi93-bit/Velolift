@@ -572,6 +572,7 @@ fun ScheduleProgramPreviewSheet(
     val sheetShape = when (tokens.uiTheme) {
         UiTheme.AMOLED_STEALTH -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
         UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)
+        UiTheme.STUDIO_SLATE -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
         UiTheme.FRUTIGER_AERO, UiTheme.MATERIAL_YOU, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE ->
             RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     }
@@ -582,6 +583,7 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.GTA_VI -> Color(0xFF181A2E)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF0B251B)
         UiTheme.MATCHDAY_PITCH -> Color(0xFF090D12)
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
     }
 
     ModalBottomSheet(

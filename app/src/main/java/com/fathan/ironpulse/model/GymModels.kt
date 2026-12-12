@@ -248,6 +248,14 @@ enum class UiTheme(
         subtitleEn = "Soft tonal layers with rounded pill controls",
         isExclusive = false
     ),
+    STUDIO_SLATE(
+        wireValue = "studio-slate",
+        titleId = "Studio Slate",
+        titleEn = "Studio Slate",
+        subtitleId = "Minimalis modern ala Gemini & ChatGPT, adaptif terang-gelap dengan border tipis",
+        subtitleEn = "Minimalist modern slate inspired by Gemini & ChatGPT, adaptive light-dark",
+        isExclusive = false
+    ),
     FRUTIGER_AERO(
         wireValue = "frutiger-aero",
         titleId = "Sky Glass",
@@ -284,6 +292,7 @@ enum class UiTheme(
     companion object {
         fun fromWire(raw: String?): UiTheme = when (raw) {
             MATERIAL_YOU.wireValue -> MATERIAL_YOU
+            STUDIO_SLATE.wireValue -> STUDIO_SLATE
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
             GTA_VI.wireValue -> GTA_VI
             CHRISTMAS_PINE.wireValue -> CHRISTMAS_PINE
@@ -384,6 +393,7 @@ enum class AppIconStyle(
         fun forTheme(theme: UiTheme): AppIconStyle = when (theme) {
             UiTheme.AMOLED_STEALTH -> STEALTH_OBSIDIAN
             UiTheme.MATERIAL_YOU -> MATERIAL_VELVET
+            UiTheme.STUDIO_SLATE -> TITANIUM_SILVER
             UiTheme.FRUTIGER_AERO -> AERO_GLASS
             UiTheme.GTA_VI -> VICE_PASTEL
             UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH -> EMERALD_CARBON

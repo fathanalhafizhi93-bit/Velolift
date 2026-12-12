@@ -128,6 +128,13 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         fontDisplayName = "Plus Jakarta Sans",
         osBadgeLabel = "TONAL"
     )
+    UiTheme.STUDIO_SLATE -> ThemeFontPack(
+        displayFont = OutfitFamily,
+        bodyFont = PlusJakartaSansFamily,
+        monoFont = JetBrainsMonoFamily,
+        fontDisplayName = "Outfit + Jakarta",
+        osBadgeLabel = "SLATE"
+    )
     UiTheme.AMOLED_STEALTH -> ThemeFontPack(
         displayFont = SoraFamily,
         bodyFont = SpaceGroteskFamily,
@@ -173,6 +180,7 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         UiTheme.AMOLED_STEALTH -> (-0.25).sp
         UiTheme.FRUTIGER_AERO -> (-0.25).sp
         UiTheme.MATERIAL_YOU -> (-0.15).sp
+        UiTheme.STUDIO_SLATE -> (-0.20).sp
         UiTheme.GTA_VI -> 0.45.sp
         UiTheme.CHRISTMAS_PINE -> 0.10.sp
         UiTheme.MATCHDAY_PITCH -> 0.30.sp
@@ -180,6 +188,7 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
     val labelTracking = when (theme) {
         UiTheme.AMOLED_STEALTH -> 0.2.sp
         UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO -> 0.2.sp
+        UiTheme.STUDIO_SLATE -> 0.15.sp
         UiTheme.GTA_VI -> 0.55.sp
         UiTheme.CHRISTMAS_PINE -> 0.25.sp
         UiTheme.MATCHDAY_PITCH -> 0.45.sp

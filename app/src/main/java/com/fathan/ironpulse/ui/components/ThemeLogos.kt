@@ -63,6 +63,29 @@ fun resolvePreviewAccentForTheme(
     } else {
         activeAccent
     }
+    UiTheme.STUDIO_SLATE -> {
+        val defaultSlateHex = if (timePhase != DayTimePhase.NIGHT) {
+            MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
+        } else {
+            MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+        }
+        val activeHex = MaterialYouColorEngine.colorToHex(activeAccent)
+        val builtInDefaults = setOf(
+            MaterialYouColorEngine.DEFAULT_ACCENT_COLOR,
+            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT,
+            MaterialYouColorEngine.AERO_SKY_ACCENT,
+            MaterialYouColorEngine.VICE_MAGENTA_ACCENT,
+            MaterialYouColorEngine.CHRISTMAS_GOLD_ACCENT,
+            MaterialYouColorEngine.MATCHDAY_NEON_GREEN_ACCENT,
+            MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT,
+            MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+        )
+        if (activeHex in builtInDefaults) {
+            MaterialYouColorEngine.parseColor(defaultSlateHex)
+        } else {
+            activeAccent
+        }
+    }
     UiTheme.MATERIAL_YOU -> activeAccent
 }
 
@@ -102,6 +125,10 @@ fun ThemeBrandEmblem(
         } else {
             when (theme) {
                 UiTheme.MATERIAL_YOU -> drawMaterialYouEmblem(accent)
+                UiTheme.STUDIO_SLATE -> drawStudioSlateEmblem(
+                    accent = accent,
+                    isLight = tokens.timePhase != DayTimePhase.NIGHT
+                )
                 UiTheme.AMOLED_STEALTH -> drawAmoledStealthEmblem(accent)
                 UiTheme.FRUTIGER_AERO -> drawFrutigerAeroEmblem()
                 UiTheme.GTA_VI -> drawGtaViEmblem()
@@ -488,6 +515,50 @@ private fun DrawScope.drawMaterialYouEmblem(accent: Color) {
     )
 }
 
+private fun DrawScope.drawStudioSlateEmblem(accent: Color, isLight: Boolean) {
+    val w = size.width
+    val h = size.height
+    val corner = w * 0.28f
+    val bgColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
+    val borderColor = if (isLight) Color(0xFFCBD5E1) else Color(0xFF383C46)
+    val inkColor = if (isLight) Color(0xFF0F172A) else Color(0xFFECEEF2)
+
+    drawRoundRect(
+        color = bgColor,
+        cornerRadius = CornerRadius(corner, corner)
+    )
+    drawRoundRect(
+        color = borderColor,
+        topLeft = Offset(w * 0.03f, h * 0.03f),
+        size = Size(w * 0.94f, h * 0.94f),
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = w * 0.052f)
+    )
+    // Minimalist modern V mark + subtle Gemini-inspired 4-point accent spark
+    val vMark = Path().apply {
+        moveTo(w * 0.26f, h * 0.35f)
+        lineTo(w * 0.48f, h * 0.71f)
+        lineTo(w * 0.67f, h * 0.38f)
+    }
+    drawPath(
+        path = vMark,
+        color = inkColor,
+        style = Stroke(width = w * 0.092f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+    val sx = w * 0.74f
+    val sy = h * 0.31f
+    val sr = w * 0.11f
+    val spark = Path().apply {
+        moveTo(sx, sy - sr)
+        quadraticTo(sx, sy, sx + sr, sy)
+        quadraticTo(sx, sy, sx, sy + sr)
+        quadraticTo(sx, sy, sx - sr, sy)
+        quadraticTo(sx, sy, sx, sy - sr)
+        close()
+    }
+    drawPath(spark, color = accent)
+}
+
 private fun DrawScope.drawAmoledStealthEmblem(accent: Color) {
     val w = size.width
     val h = size.height
@@ -855,6 +926,28 @@ fun ThemeBrandWordmark(
                 append("lift")
             }
         }
+        UiTheme.STUDIO_SLATE -> buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    color = if (tokens.isLightTheme) Color(0xFF0F172A) else Color(0xFFECEEF2),
+                    fontFamily = fontPack.displayFont,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp
+                )
+            ) {
+                append("Velo")
+            }
+            withStyle(
+                SpanStyle(
+                    color = tokens.accentTextColor,
+                    fontFamily = fontPack.displayFont,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.2).sp
+                )
+            ) {
+                append("lift")
+            }
+        }
         UiTheme.AMOLED_STEALTH -> buildAnnotatedString {
             withStyle(
                 SpanStyle(
@@ -983,7 +1076,7 @@ fun ThemeBrandWordmark(
         UiTheme.AMOLED_STEALTH -> (fontSize.value * 0.84f).sp
         UiTheme.GTA_VI -> (fontSize.value * 0.94f).sp
         UiTheme.MATCHDAY_PITCH -> (fontSize.value * 0.90f).sp
-        UiTheme.MATERIAL_YOU, UiTheme.FRUTIGER_AERO, UiTheme.CHRISTMAS_PINE -> fontSize
+        UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE, UiTheme.FRUTIGER_AERO, UiTheme.CHRISTMAS_PINE -> fontSize
     }
 
     Text(
@@ -1051,6 +1144,7 @@ fun ThemedPhaseLogoEmblem(
     val containerShape = remember(theme, size) {
         when (theme) {
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(size * 0.346f)
+            UiTheme.STUDIO_SLATE -> RoundedCornerShape(size * 0.26f)
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(size * 0.192f)
             UiTheme.FRUTIGER_AERO -> CircleShape
             UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(size * 0.308f)
@@ -1060,6 +1154,7 @@ fun ThemedPhaseLogoEmblem(
 
     val containerBg = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.16f)
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
         UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
         UiTheme.FRUTIGER_AERO -> Color.Transparent
         UiTheme.GTA_VI -> Color(0xFF181A2E)
@@ -1068,6 +1163,7 @@ fun ThemedPhaseLogoEmblem(
     }
     val containerBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.25f)
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFCBD5E1) else Color(0xFF32353B)
         UiTheme.AMOLED_STEALTH -> accent.copy(alpha = 0.72f)
         UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = 0.90f)
         UiTheme.GTA_VI -> Color(0xFF86CBD6).copy(alpha = 0.68f)
@@ -1081,19 +1177,76 @@ fun ThemedPhaseLogoEmblem(
             .size(size)
             .clip(containerShape)
             .background(containerBg, containerShape)
-            .border(1.2.dp, containerBorder, containerShape)
+            .border(1.dp, containerBorder, containerShape)
             .testTag("phase_emblem_${theme.wireValue}_${timePhase.name.lowercase()}"),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(canvasSize)) {
             when (theme) {
                 UiTheme.MATERIAL_YOU -> drawMaterialYouPhase(timePhase, accent, softAccent)
+                UiTheme.STUDIO_SLATE -> drawStudioSlatePhase(timePhase, tokens.accentTextColor, tokens.isLightTheme)
                 UiTheme.AMOLED_STEALTH -> drawAmoledStealthPhase(timePhase, accent)
                 UiTheme.FRUTIGER_AERO -> drawFrutigerAeroPhase(timePhase)
                 UiTheme.GTA_VI -> drawGtaViPhase(timePhase)
                 UiTheme.CHRISTMAS_PINE -> drawChristmasPinePhase(timePhase)
                 UiTheme.MATCHDAY_PITCH -> drawMatchdayPitchPhase(timePhase)
             }
+        }
+    }
+}
+
+private fun DrawScope.drawStudioSlatePhase(phase: DayTimePhase, accent: Color, isLight: Boolean) {
+    val w = size.width
+    val h = size.height
+    val cx = w * 0.5f
+    val cy = h * 0.5f
+    val ink = if (isLight) Color(0xFF334155) else Color(0xFFE2E8F0)
+    when (phase) {
+        DayTimePhase.MORNING -> {
+            drawArc(
+                color = accent,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(w * 0.22f, h * 0.34f),
+                size = Size(w * 0.56f, h * 0.56f),
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawLine(
+                color = ink,
+                start = Offset(w * 0.14f, h * 0.68f),
+                end = Offset(w * 0.86f, h * 0.68f),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        DayTimePhase.AFTERNOON -> {
+            drawCircle(
+                color = accent,
+                radius = w * 0.23f,
+                center = Offset(cx, cy),
+                style = Stroke(width = 2.1.dp.toPx())
+            )
+            drawCircle(
+                color = accent.copy(alpha = 0.24f),
+                radius = w * 0.16f,
+                center = Offset(cx, cy)
+            )
+        }
+        DayTimePhase.NIGHT -> {
+            drawCrescentPath(accent)
+            val sx = w * 0.74f
+            val sy = h * 0.27f
+            val sr = w * 0.10f
+            val spark = Path().apply {
+                moveTo(sx, sy - sr)
+                quadraticTo(sx, sy, sx + sr, sy)
+                quadraticTo(sx, sy, sx, sy + sr)
+                quadraticTo(sx, sy, sx - sr, sy)
+                quadraticTo(sx, sy, sx, sy - sr)
+                close()
+            }
+            drawPath(spark, color = ink)
         }
     }
 }

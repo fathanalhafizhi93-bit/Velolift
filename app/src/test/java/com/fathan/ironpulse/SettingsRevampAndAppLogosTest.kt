@@ -472,7 +472,8 @@ class SettingsRevampAndAppLogosTest {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
 
         // 1. Metadata, wire mapping, and exclusive icon syncing
-        assertEquals(6, UiTheme.entries.size)
+        assertEquals(7, UiTheme.entries.size)
+        assertTrue(!UiTheme.STUDIO_SLATE.isExclusive)
         assertTrue(UiTheme.CHRISTMAS_PINE.isExclusive)
         assertTrue(UiTheme.MATCHDAY_PITCH.isExclusive)
         assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
@@ -624,6 +625,26 @@ class SettingsRevampAndAppLogosTest {
             composeRule.onNodeWithText("Palet Matchday FC Terkunci")
                 .performScrollTo()
                 .assertIsDisplayed()
+
+            // Select Studio Slate (Modern Gemini/ChatGPT Neutral Theme, customizable accent)
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("theme_card_${UiTheme.STUDIO_SLATE.wireValue}"))
+            composeRule.onNodeWithTag("theme_card_${UiTheme.STUDIO_SLATE.wireValue}")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(UiTheme.STUDIO_SLATE, viewModel.uiState.value.appPrefs.uiTheme)
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("accent_locked_banner").assertDoesNotExist()
+            composeRule.onNodeWithTag("accent_pick_color_button").performScrollTo().assertIsDisplayed()
         } finally {
             vmStore.clear()
         }

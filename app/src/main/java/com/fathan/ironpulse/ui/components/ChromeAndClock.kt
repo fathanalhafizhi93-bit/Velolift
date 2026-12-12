@@ -193,6 +193,10 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             0.45f to tokens.palette.surface,
                             1.0f to tokens.palette.surfaceContainerLowest
                         )
+                        UiTheme.STUDIO_SLATE -> Brush.verticalGradient(
+                            0.0f to tokens.canvasBg,
+                            1.0f to tokens.canvasBg
+                        )
                         UiTheme.AMOLED_STEALTH -> null
                         UiTheme.GTA_VI -> Brush.verticalGradient(
                             0.0f to Color(0xFF101220),
@@ -216,6 +220,14 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                     }
                     val topGlow = when {
                         suppressGlow -> null
+                        tokens.uiTheme == UiTheme.STUDIO_SLATE -> Brush.radialGradient(
+                            colors = listOf(
+                                tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.035f else 0.045f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.50f, 0f),
+                            radius = size.width.coerceAtLeast(480f) * 0.80f
+                        )
                         tokens.uiTheme == UiTheme.AMOLED_STEALTH -> Brush.radialGradient(
                             colors = listOf(tokens.accentColor.copy(alpha = 0.06f), Color.Transparent),
                             center = Offset(size.width * 0.5f, 0f),
@@ -360,7 +372,7 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                 suppressGlow = suppressGlow,
                 cadenceScale = motionSpec.backdropCadenceScale
             )
-        } else if (!suppressGlow && runAnim && motionSpec.backdropBreathAlpha > 0.005f) {
+        } else if (tokens.uiTheme != UiTheme.STUDIO_SLATE && !suppressGlow && runAnim && motionSpec.backdropBreathAlpha > 0.005f) {
             // Pure GPU-alpha ambient veil (Canvas drawn once via drawWithCache, zero redraws per frame)
             val breathInf = rememberInfiniteTransition(label = "backdropBreathInfinite")
             val breathAlpha = breathInf.animateFloat(
@@ -1036,12 +1048,14 @@ fun IronPulseTopBar(
     val lang = tokens.lang
     val theme = tokens.uiTheme
     val isAero = theme == UiTheme.FRUTIGER_AERO
+    val isStudioSlate = theme == UiTheme.STUDIO_SLATE
     val isStealth = theme == UiTheme.AMOLED_STEALTH
     val isMatchday = theme == UiTheme.MATCHDAY_PITCH
 
     val iconShape = remember(theme) {
         when (theme) {
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(999.dp)
+            UiTheme.STUDIO_SLATE -> RoundedCornerShape(12.dp)
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(12.dp)
             UiTheme.FRUTIGER_AERO -> CircleShape
             UiTheme.GTA_VI -> RoundedCornerShape(14.dp)
@@ -1114,6 +1128,7 @@ fun IronPulseTopBar(
                     when {
                         isStealth -> tokens.accentColor.copy(alpha = 0.48f)
                         isMatchday -> Color(0xFF22FF7A)
+                        isStudioSlate -> tokens.accentColor.copy(alpha = 0.30f)
                         else -> Color.White.copy(alpha = 0.28f)
                     }
                 )
@@ -1166,6 +1181,7 @@ private fun TopBarIconButton(
 ) {
     val tokens = LocalIronPulseTokens.current
     val isMaterialYou = tokens.uiTheme == UiTheme.MATERIAL_YOU
+    val isStudioSlate = tokens.uiTheme == UiTheme.STUDIO_SLATE
     val isAero = tokens.uiTheme == UiTheme.FRUTIGER_AERO
     val isAeroNight = tokens.isAeroNight
     val isStealth = tokens.uiTheme == UiTheme.AMOLED_STEALTH
@@ -1174,6 +1190,7 @@ private fun TopBarIconButton(
     val isMatchday = tokens.uiTheme == UiTheme.MATCHDAY_PITCH
     val containerColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
+        active && isStudioSlate -> tokens.palette.primaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
         active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
         active && isGtaVi -> Color(0x30E58FA9)
@@ -1181,6 +1198,7 @@ private fun TopBarIconButton(
         active && isMatchday -> Color(0xFF0E1F18)
         active -> tokens.accentColor.copy(alpha = 0.22f)
         isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
+        isStudioSlate -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
         isStealth -> Color(0xFF141B26)
         isGtaVi -> Color(0xFF22233B)
         isChristmas -> Color(0xFF113022)
@@ -1190,11 +1208,13 @@ private fun TopBarIconButton(
     }
     val tint = when {
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
+        active && isStudioSlate -> tokens.palette.onPrimaryContainer
         active && isAero -> Color.White
         active && isGtaVi -> Color(0xFFF3B5C8)
         active && isChristmas -> Color(0xFFFAD77B)
         active && isMatchday -> Color(0xFF22FF7A)
         active -> tokens.accentColor
+        isStudioSlate -> if (tokens.isLightTheme) Color(0xFF334155) else Color(0xFFDADCE0)
         isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
         isGtaVi -> Color(0xFFDCD6EE)
         isChristmas -> Color(0xFFE6F4EC)
@@ -1206,6 +1226,8 @@ private fun TopBarIconButton(
         if (isMatchday) 1.2.dp else 1.dp,
         if (isMatchday) {
             if (active) Color(0xFF22FF7A) else Color(0x7A00E5FF)
+        } else if (isStudioSlate) {
+            if (active) tokens.accentColor.copy(alpha = 0.45f) else tokens.subtleBorderColor
         } else if (active) {
             tokens.accentColor.copy(alpha = 0.48f)
         } else {
@@ -1246,6 +1268,7 @@ fun IronPulseBottomNav(
     val lang = tokens.lang
     val theme = tokens.uiTheme
     val isMaterialYou = theme == UiTheme.MATERIAL_YOU
+    val isStudioSlate = theme == UiTheme.STUDIO_SLATE
     val isStealth = theme == UiTheme.AMOLED_STEALTH
     val isAero = theme == UiTheme.FRUTIGER_AERO
     val isGtaVi = theme == UiTheme.GTA_VI
@@ -1328,7 +1351,7 @@ fun IronPulseBottomNav(
                     }
                 }
 
-                val showNavGlow = !tokens.performance.noAmbientGlow
+                val showNavGlow = !tokens.performance.noAmbientGlow && !isStudioSlate
                 if (showNavGlow) {
                     val glowAccent = tokens.accentColor
                     val pulseGlowColor = if (isAero) Color(0xFF7DD3FC) else glowAccent
@@ -1574,6 +1597,26 @@ fun IronPulseBottomNav(
                                         .background(emitterBrush)
                                 )
                             }
+                        }
+                        isStudioSlate -> {
+                            val slatePillShape = remember { RoundedCornerShape(12.dp) }
+                            val slateFill = lerp(
+                                tokens.palette.primaryContainer,
+                                tokens.accentColor,
+                                if (tokens.isLightTheme) 0.04f else 0.08f
+                            )
+                            val slateBorder = tokens.accentColor.copy(
+                                alpha = if (tokens.isLightTheme) 0.28f else 0.34f
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 7.dp)
+                                    .width(56.dp)
+                                    .height(32.dp)
+                                    .clip(slatePillShape)
+                                    .background(slateFill)
+                                    .border(width = 1.dp, color = slateBorder, shape = slatePillShape)
+                            )
                         }
                         isMaterialYou -> {
                             val pillShape = remember { RoundedCornerShape(999.dp) }
@@ -1836,6 +1879,7 @@ fun IronPulseBottomNav(
                     val itemContentColor by animateColorAsState(
                         targetValue = when {
                             isActive && isMaterialYou -> tokens.palette.onSurface
+                            isActive && isStudioSlate -> tokens.accentTextColor
                             isActive && isAero -> if (tokens.isAeroNight) Color(0xFF7DD3FC) else Color(0xFF004B80)
                             isActive && isGtaVi -> Color(0xFFF3B5C8)
                             isActive && isChristmas -> Color(0xFFFAD77B)
@@ -1895,6 +1939,7 @@ fun IronPulseBottomNav(
                                     contentDescription = label,
                                     tint = when {
                                         isActive && isMaterialYou -> tokens.palette.onSecondaryContainer
+                                        isActive && isStudioSlate -> tokens.palette.onPrimaryContainer
                                         isActive && isAero -> Color.White
                                         else -> itemContentColor
                                     },

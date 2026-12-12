@@ -120,7 +120,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeUi by viewModel.themeUiFlow.collectAsStateWithLifecycle()
             var splashVisible by remember { mutableStateOf(true) }
-            val isLightTheme = themeUi.prefs.uiTheme == UiTheme.FRUTIGER_AERO &&
+            val isLightTheme = (themeUi.prefs.uiTheme == UiTheme.FRUTIGER_AERO ||
+                themeUi.prefs.uiTheme == UiTheme.STUDIO_SLATE) &&
                 themeUi.timePhase != DayTimePhase.NIGHT
             SideEffect {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)

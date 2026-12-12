@@ -396,6 +396,19 @@ fun Modifier.ironGlassSurface(
         } else {
             lerp(tokens.palette.surfaceContainerHigh, tokens.accentColor, 0.04f)
         }
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) {
+            when {
+                elevated -> Color(0xFFFFFFFF)
+                subtle -> Color(0xFFF8FAFC)
+                else -> Color(0xFFFFFFFF)
+            }
+        } else {
+            when {
+                elevated -> Color(0xFF25272B)
+                subtle -> Color(0xFF18191B)
+                else -> Color(0xFF1E1F22)
+            }
+        }
         UiTheme.AMOLED_STEALTH -> when {
             elevated -> Color(0xFF0B1018)
             subtle -> Color(0xFF040609)
@@ -438,6 +451,7 @@ fun Modifier.ironGlassSurface(
         } else {
             tokens.palette.surfaceContainerLow
         }
+        UiTheme.STUDIO_SLATE -> topBg
         UiTheme.AMOLED_STEALTH -> when {
             elevated -> Color(0xFF020408)
             subtle -> Color(0xFF000000)
@@ -474,6 +488,13 @@ fun Modifier.ironGlassSurface(
     }
 
     val resolvedBorder = borderOverride ?: when {
+        elevated && tokens.uiTheme == UiTheme.STUDIO_SLATE ->
+            tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.44f else 0.40f)
+        tokens.uiTheme == UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) {
+            if (subtle) Color(0xFFE2E8F0) else Color(0xFFCBD5E1)
+        } else {
+            if (subtle) Color(0xFF25272D) else Color(0xFF30333A)
+        }
         elevated && tokens.uiTheme == UiTheme.AMOLED_STEALTH -> glowTint.copy(alpha = 0.44f)
         tokens.uiTheme == UiTheme.AMOLED_STEALTH -> if (subtle) Color(0xFF141B26) else Color(0xFF1D2736)
         elevated && tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x887DD3FC) else Color(0x850088CC)
@@ -490,6 +511,7 @@ fun Modifier.ironGlassSurface(
     val borderWidth = when {
         tokens.uiTheme == UiTheme.MATCHDAY_PITCH && (borderOverride != null || elevated) -> 1.4.dp
         tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> 1.1.dp
+        tokens.uiTheme == UiTheme.STUDIO_SLATE -> 1.dp
         borderOverride != null || elevated -> 1.2.dp
         else -> 1.dp
     }
@@ -520,12 +542,13 @@ fun Modifier.ironGlassSurface(
                 )
             } else null
 
-            // Matte carbon Matchday FC cards skip radial glass glow for crisp tactical edges
-            val glowBrush = if (showGlow && tokens.uiTheme != UiTheme.MATCHDAY_PITCH) {
+            // Matte carbon Matchday FC & minimalist Studio Slate cards skip radial glass glow
+            val glowBrush = if (showGlow && tokens.uiTheme != UiTheme.MATCHDAY_PITCH && tokens.uiTheme != UiTheme.STUDIO_SLATE) {
                 val peakAlpha = when (tokens.uiTheme) {
                     UiTheme.AMOLED_STEALTH -> if (elevated) 0.14f else 0.06f
                     UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.16f else 0.11f
                     UiTheme.MATERIAL_YOU -> if (elevated) 0.12f else 0.05f
+                    UiTheme.STUDIO_SLATE -> 0f
                     UiTheme.GTA_VI -> if (elevated) 0.11f else 0.05f
                     UiTheme.CHRISTMAS_PINE -> if (elevated) 0.14f else 0.06f
                     UiTheme.MATCHDAY_PITCH -> 0f
@@ -549,6 +572,7 @@ fun Modifier.ironGlassSurface(
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.34f else 0.85f
                 UiTheme.AMOLED_STEALTH -> if (elevated) 0.46f else 0.20f
                 UiTheme.MATERIAL_YOU -> if (elevated) 0.22f else 0.10f
+                UiTheme.STUDIO_SLATE -> 0f
                 UiTheme.GTA_VI -> if (elevated) 0.34f else 0.18f
                 UiTheme.CHRISTMAS_PINE -> if (elevated) 0.42f else 0.20f
                 UiTheme.MATCHDAY_PITCH -> if (elevated) 0.75f else 0.38f
@@ -557,6 +581,7 @@ fun Modifier.ironGlassSurface(
                 UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = topGlossAlpha)
                 UiTheme.AMOLED_STEALTH -> (if (elevated) glowTint else Color(0xFF94A3B8)).copy(alpha = topGlossAlpha)
                 UiTheme.MATERIAL_YOU -> (if (elevated) tokens.accentColor else Color.White).copy(alpha = topGlossAlpha)
+                UiTheme.STUDIO_SLATE -> Color.Transparent
                 UiTheme.GTA_VI -> (if (elevated) Color(0xFFE8B590) else Color(0xFFE58FA9)).copy(alpha = topGlossAlpha)
                 UiTheme.CHRISTMAS_PINE -> (if (elevated) Color(0xFFF4C452) else Color(0xFFDDF3EA)).copy(alpha = topGlossAlpha)
                 UiTheme.MATCHDAY_PITCH -> (if (elevated) Color(0xFF22FF7A) else Color(0xFF00E5FF)).copy(alpha = topGlossAlpha)
@@ -600,7 +625,7 @@ fun Modifier.ironGlassSurface(
                             size = Size(fcStripeWidthPx, size.height)
                         )
                     }
-                } else if (size.width > insetX * 2f) {
+                } else if (tokens.uiTheme != UiTheme.STUDIO_SLATE && size.width > insetX * 2f) {
                     drawLine(
                         brush = rimBrush,
                         start = Offset(insetX, rimStrokePx * 0.65f),
@@ -630,6 +655,7 @@ fun Modifier.ironGlassBar(
             val strokePx = 1.dp.toPx()
             val topBg = when (tokens.uiTheme) {
                 UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh.copy(alpha = 0.96f)
+                UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFAFFFFFF) else Color(0xF818191B)
                 UiTheme.AMOLED_STEALTH -> Color(0xF005080D)
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xEC18335E) else Color(0xF4FFFFFF)
                 UiTheme.GTA_VI -> Color(0xEE181A2E)
@@ -638,6 +664,7 @@ fun Modifier.ironGlassBar(
             }
             val bottomBg = when (tokens.uiTheme) {
                 UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainer.copy(alpha = 0.98f)
+                UiTheme.STUDIO_SLATE -> topBg
                 UiTheme.AMOLED_STEALTH -> Color(0xF8000000)
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xF00D1E38) else Color(0xF0E6F6FF)
                 UiTheme.GTA_VI -> Color(0xF5101220)
@@ -648,7 +675,7 @@ fun Modifier.ironGlassBar(
             val matchdayCarbonBrush = if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
                 ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = 10, subtle = true)
             } else null
-            val accentEdgeBrush = if (showGlow) {
+            val accentEdgeBrush = if (showGlow && tokens.uiTheme != UiTheme.STUDIO_SLATE) {
                 Brush.horizontalGradient(
                     0.0f to Color.Transparent,
                     0.5f to tokens.accentColor.copy(
@@ -656,6 +683,7 @@ fun Modifier.ironGlassBar(
                             UiTheme.AMOLED_STEALTH -> 0.28f
                             UiTheme.FRUTIGER_AERO -> 0.30f
                             UiTheme.MATERIAL_YOU -> 0.18f
+                            UiTheme.STUDIO_SLATE -> 0f
                             UiTheme.GTA_VI -> 0.24f
                             UiTheme.CHRISTMAS_PINE -> 0.30f
                             UiTheme.MATCHDAY_PITCH -> 0.56f
@@ -845,6 +873,10 @@ fun Modifier.ironTonalControl(
                 )
                 this.clip(shape).background(gradient, shape)
             }
+        }
+
+        UiTheme.STUDIO_SLATE -> {
+            this.clip(shape).background(baseColor, shape)
         }
 
         UiTheme.FRUTIGER_AERO -> {
@@ -1228,12 +1260,15 @@ fun IronPulseTheme(
 ) {
     val uiTheme = prefs.uiTheme
     val isAero = uiTheme == UiTheme.FRUTIGER_AERO
+    val isStudioSlate = uiTheme == UiTheme.STUDIO_SLATE
     val isGtaVi = uiTheme == UiTheme.GTA_VI
     val isChristmas = uiTheme == UiTheme.CHRISTMAS_PINE
     val isMatchday = uiTheme == UiTheme.MATCHDAY_PITCH
     val isAeroNight = isAero && timePhase == DayTimePhase.NIGHT
     val isLightAero = isAero && !isAeroNight
-    val isLightTheme = isLightAero
+    val isSlateDark = isStudioSlate && timePhase == DayTimePhase.NIGHT
+    val isSlateLight = isStudioSlate && !isSlateDark
+    val isLightTheme = isLightAero || isSlateLight
     val isDefaultAccent = prefs.accentColorHex.equals(
         MaterialYouColorEngine.DEFAULT_ACCENT_COLOR,
         ignoreCase = true
@@ -1244,17 +1279,23 @@ fun IronPulseTheme(
         isGtaVi -> MaterialYouColorEngine.VICE_MAGENTA_ACCENT
         isChristmas -> MaterialYouColorEngine.CHRISTMAS_GOLD_ACCENT
         isMatchday -> MaterialYouColorEngine.MATCHDAY_NEON_GREEN_ACCENT
+        isStudioSlate && !prefs.hasExplicitAccent -> if (isSlateLight) {
+            MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
+        } else {
+            MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+        }
         uiTheme == UiTheme.AMOLED_STEALTH && !prefs.hasExplicitAccent && isDefaultAccent ->
             MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
         else -> prefs.accentColorHex
     }
 
     val effectiveTintOverride = when {
-        uiTheme.isExclusive -> null
+        uiTheme.isExclusive || isStudioSlate -> null
         else -> prefs.materialTintColorHex
     }
     val effectiveTintHex = effectiveTintOverride ?: when {
         isAeroNight -> "#162A52"
+        isSlateLight -> "#F8FAFC"
         else -> MaterialYouColorEngine.defaultTintForTheme(uiTheme)
     }
 
@@ -1266,21 +1307,51 @@ fun IronPulseTheme(
         isAeroNight,
         isGtaVi,
         isChristmas,
-        isMatchday
+        isMatchday,
+        isStudioSlate,
+        isSlateLight
     ) {
         MaterialYouColorEngine.generateMaterialYouPalette(
             seedHex = effectiveAccentHex,
             surfaceTintOverrideHex = effectiveTintOverride,
-            isLight = isLightAero,
+            isLight = isLightAero || isSlateLight,
             isAeroNight = isAeroNight,
             isGtaVice = isGtaVi,
             isChristmas = isChristmas,
-            isMatchday = isMatchday
+            isMatchday = isMatchday,
+            isStudioSlate = isStudioSlate
         )
     }
 
-    val phaseTokens = remember(timePhase, isLightAero, isAeroNight, isGtaVi, isChristmas, isMatchday) {
+    val phaseTokens = remember(timePhase, isLightAero, isAeroNight, isGtaVi, isChristmas, isMatchday, isStudioSlate, isSlateLight) {
         when {
+            isStudioSlate -> if (isSlateLight) PhaseThemeTokens(
+                phase = timePhase,
+                accentHex = "#3B5BDB",
+                accentBrightHex = "#4F6DF5",
+                accent = Color(0xFF3B5BDB),
+                accentBright = Color(0xFF4F6DF5),
+                heroStart = Color(0xFFFFFFFF),
+                heroMid = Color(0xFFF8FAFC),
+                heroEnd = Color(0xFFF1F5F9),
+                heroBorder = Color(0xFFCBD5E1),
+                headerBorder = Color(0xFFE2E8F0),
+                glowPrimary = Color(0x103B5BDB),
+                glowSecondary = Color(0x086366F1)
+            ) else PhaseThemeTokens(
+                phase = timePhase,
+                accentHex = "#8AB4F8",
+                accentBrightHex = "#A5B4FC",
+                accent = Color(0xFF8AB4F8),
+                accentBright = Color(0xFFA5B4FC),
+                heroStart = Color(0xFF1E1F22),
+                heroMid = Color(0xFF1B1C1F),
+                heroEnd = Color(0xFF18191B),
+                heroBorder = Color(0xFF30333A),
+                headerBorder = Color(0xFF2B2D33),
+                glowPrimary = Color(0x148AB4F8),
+                glowSecondary = Color(0x0C818CF8)
+            )
             isChristmas -> PhaseThemeTokens(
                 phase = timePhase,
                 accentHex = "#F4C452",
@@ -1352,6 +1423,8 @@ fun IronPulseTheme(
         phaseTokens,
         prefs,
         isAero,
+        isStudioSlate,
+        isSlateLight,
         isGtaVi,
         isChristmas,
         isMatchday,
@@ -1361,6 +1434,7 @@ fun IronPulseTheme(
     ) {
         val canvasBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surface
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFF8FAFC) else Color(0xFF131314)
             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF162A52) else Color(0xFF7FD9FF)
             UiTheme.GTA_VI -> Color(0xFF101220)
@@ -1369,6 +1443,7 @@ fun IronPulseTheme(
         }
         val canvasSecondaryBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerLowest
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFFFFFFF) else Color(0xFF18191B)
             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0F3D3E) else Color(0xFFDFFCE9)
             UiTheme.GTA_VI -> Color(0xFF1E1F36)
@@ -1377,6 +1452,7 @@ fun IronPulseTheme(
         }
         val borderColor = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.outlineVariant.copy(alpha = 0.56f)
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFCBD5E1) else Color(0xFF32353B)
             UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.34f)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x585BC6FA) else Color(0x580088CC)
             UiTheme.GTA_VI -> Color(0x46E58FA9)
@@ -1385,6 +1461,7 @@ fun IronPulseTheme(
         }
         val subtleBorder = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.outlineVariant.copy(alpha = 0.34f)
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFE2E8F0) else Color(0xFF26282E)
             UiTheme.AMOLED_STEALTH -> Color(0xFF151C26)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x345BC6FA) else Color(0x380088CC)
             UiTheme.GTA_VI -> Color(0x307D749E)
@@ -1393,6 +1470,7 @@ fun IronPulseTheme(
         }
         val cardRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 22.dp
+            UiTheme.STUDIO_SLATE -> 16.dp
             UiTheme.AMOLED_STEALTH -> 14.dp
             UiTheme.FRUTIGER_AERO -> 20.dp
             UiTheme.GTA_VI -> 18.dp
@@ -1401,6 +1479,7 @@ fun IronPulseTheme(
         }
         val buttonRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 999.dp
+            UiTheme.STUDIO_SLATE -> 12.dp
             UiTheme.AMOLED_STEALTH -> 12.dp
             UiTheme.FRUTIGER_AERO -> 999.dp
             UiTheme.GTA_VI -> 14.dp
@@ -1409,6 +1488,7 @@ fun IronPulseTheme(
         }
         val inputRadius = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> 12.dp
+            UiTheme.STUDIO_SLATE -> 12.dp
             UiTheme.MATERIAL_YOU -> 14.dp
             UiTheme.FRUTIGER_AERO -> 14.dp
             UiTheme.GTA_VI -> 12.dp
@@ -1417,6 +1497,7 @@ fun IronPulseTheme(
         }
         val bubbleRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 20.dp
+            UiTheme.STUDIO_SLATE -> 16.dp
             UiTheme.AMOLED_STEALTH -> 14.dp
             UiTheme.FRUTIGER_AERO -> 18.dp
             UiTheme.GTA_VI -> 16.dp
@@ -1430,6 +1511,7 @@ fun IronPulseTheme(
         val heroScrimAlpha = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> 0.88f
             UiTheme.MATERIAL_YOU -> 0.62f
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) 0.08f else 0.30f
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) 0.28f else 0.12f
             UiTheme.GTA_VI -> 0.30f
             UiTheme.CHRISTMAS_PINE -> 0.28f
@@ -1437,6 +1519,7 @@ fun IronPulseTheme(
         }
         val wellBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerLowest
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFF1F5F9) else Color(0xFF18191B)
             UiTheme.AMOLED_STEALTH -> Color(0xFF020408)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0E1D36) else Color(0xFFE7F5FF)
             UiTheme.GTA_VI -> Color(0xFF111322)
@@ -1445,6 +1528,7 @@ fun IronPulseTheme(
         }
         val controlBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerHigh
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
             UiTheme.AMOLED_STEALTH -> Color(0xFF0C111A)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFF6FBFF)
             UiTheme.GTA_VI -> Color(0xFF21223A)
@@ -1453,6 +1537,7 @@ fun IronPulseTheme(
         }
         val subtleChipBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerHigh.copy(alpha = 0.82f)
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFF1F5F9) else Color(0xFF25272C)
             UiTheme.AMOLED_STEALTH -> Color(0xFF0A0E16)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF183054) else Color(0xFFDFF2FF)
             UiTheme.GTA_VI -> Color(0xFF1A1C30)
@@ -1461,6 +1546,7 @@ fun IronPulseTheme(
         }
         val mutedTextColor = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> Color(0xFF94A3B8)
+            UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFF475569) else Color(0xFF9AA0A6)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFFB4D3EB) else Color(0xFF24496A)
             UiTheme.MATERIAL_YOU -> palette.onSurfaceVariant
             UiTheme.GTA_VI -> Color(0xFFC4BEDA)
@@ -1469,6 +1555,7 @@ fun IronPulseTheme(
         }
         val cardTopHighlight = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.44f)
+            UiTheme.STUDIO_SLATE -> Color.Transparent
             UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.07f)
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFFBAE6FD).copy(alpha = 0.44f) else Color.White.copy(alpha = 0.88f)
             UiTheme.GTA_VI -> Color(0xFFE58FA9).copy(alpha = 0.28f)
@@ -1477,6 +1564,8 @@ fun IronPulseTheme(
         }
         val accentTextColor = when {
             isLightAero -> Color(0xFF005F9E)
+            isSlateLight -> MaterialYouColorEngine.readableAccentOnLight(palette.primary)
+            isSlateDark -> palette.primary
             isAeroNight -> Color(0xFF7DD3FC)
             isGtaVi -> Color(0xFFF1ABC0)
             isChristmas -> Color(0xFFFFD873)
@@ -1485,6 +1574,8 @@ fun IronPulseTheme(
         }
         val dividerColor = when {
             isLightAero -> Color(0x1E0B4B75)
+            isSlateLight -> Color(0xFFE2E8F0)
+            isSlateDark -> Color(0xFF2A2C32)
             isAeroNight -> Color(0x287DD3FC)
             isGtaVi -> Color(0x26C4BEDA)
             isChristmas -> Color(0x2CF4C452)
