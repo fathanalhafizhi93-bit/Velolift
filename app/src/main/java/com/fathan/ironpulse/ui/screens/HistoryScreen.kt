@@ -256,7 +256,7 @@ fun HistoryScreen(
                                 .height(46.dp)
                                 .ironTonalControl(
                                     tokens = tokens,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = tokens.adaptiveShape(12.dp),
                                     baseColor = tokens.subtleChipBg,
                                     isAccent = false
                                 )
@@ -375,7 +375,7 @@ fun HistoryScreen(
                                         color = tokens.accentTextColor,
                                         modifier = Modifier
                                             .tactilePress(disabledByPerf = noAnim)
-                                            .clip(RoundedCornerShape(999.dp))
+                                            .clip(tokens.adaptiveShape(999.dp))
                                             .clickable {
                                                 viewYear = currentYear
                                                 viewMonth = currentMonth
@@ -488,13 +488,13 @@ fun HistoryScreen(
                                                     .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
                                                     .ironTonalControl(
                                                         tokens = tokens,
-                                                        shape = RoundedCornerShape(12.dp),
+                                                        shape = tokens.adaptiveShape(12.dp),
                                                         baseColor = animatedBg,
                                                         isAccent = isMedalVerified
                                                     )
                                                     .then(
                                                         if (animatedBorder.alpha > 0.01f) {
-                                                            Modifier.border(if (isSelected) 2.dp else 1.dp, animatedBorder, RoundedCornerShape(12.dp))
+                                                            Modifier.border(if (isSelected) 2.dp else 1.dp, animatedBorder, tokens.adaptiveShape(12.dp))
                                                         } else {
                                                             Modifier
                                                         }
@@ -519,7 +519,7 @@ fun HistoryScreen(
                                                         Box(
                                                             modifier = Modifier
                                                                 .size(5.dp)
-                                                                .clip(CircleShape)
+                                                                .clip(tokens.adaptiveCircleOrBoxShape())
                                                                 .background(if (isMedalVerified) tokens.accentColor else tokens.infoColor)
                                                         )
                                                     }
@@ -607,7 +607,7 @@ fun HistoryScreen(
                             val doneSets = detailLog.entries.sumOf { e -> e.sets.count { it.completed } }
                             val full = detailLog.completed || (totalSets > 0 && doneSets == totalSets)
                             IronPulseTonalSurface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = tokens.adaptiveShape(999.dp),
                                 baseColor = if (full) tokens.accentColor.copy(alpha = 0.16f) else tokens.infoColor.copy(alpha = 0.16f),
                                 border = null
                             ) {
@@ -685,7 +685,7 @@ fun HistoryScreen(
                                 .fillMaxWidth()
                                 .ironTonalControl(
                                     tokens = tokens,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = tokens.adaptiveShape(12.dp),
                                     baseColor = if (selectedVerif.isVerified) {
                                         tokens.accentColor.copy(alpha = 0.14f)
                                     } else {
@@ -726,7 +726,7 @@ fun HistoryScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(tokens.adaptiveShape(12.dp))
                                 .background(tokens.wellBg)
                                 .padding(horizontal = 8.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -767,7 +767,7 @@ fun HistoryScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(tokens.adaptiveShape(14.dp))
                                 .background(tokens.wellBg)
                         ) {
                             detailLog.entries.forEachIndexed { idx, entry ->
@@ -819,7 +819,7 @@ fun HistoryScreen(
                                             }
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clip(tokens.adaptiveShape(8.dp))
                                                     .background(
                                                         if (s.completed) tokens.accentColor.copy(alpha = 0.14f)
                                                         else tokens.subtleChipBg
@@ -899,7 +899,7 @@ private fun CalendarLegendItem(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(tokens.adaptiveCircleOrBoxShape())
                 .background(color)
         )
         Text(text = label, fontSize = 11.sp, color = tokens.palette.onSurfaceVariant)

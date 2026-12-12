@@ -331,7 +331,7 @@ fun TodayScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(tokens.phaseTokens.accent.copy(alpha = 0.15f))
                             .padding(horizontal = 9.dp, vertical = 3.dp)
                     ) {
@@ -345,11 +345,12 @@ fun TodayScreen(
                         )
                     }
 
+                    val alarmChipShape = tokens.adaptiveShape(999.dp)
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(alarmChipShape)
                             .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.65f else 0.55f))
-                            .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                            .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.45f), alarmChipShape)
                             .padding(horizontal = 9.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -486,12 +487,13 @@ fun TodayScreen(
                             ringSize = 84.dp
                         )
                     } else {
+                        val emptyIconShape = tokens.adaptiveCircleOrBoxShape()
                         Box(
                             modifier = Modifier
                                 .size(68.dp)
-                                .clip(CircleShape)
+                                .clip(emptyIconShape)
                                 .background(tokens.wellBg.copy(alpha = 0.72f))
-                                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), CircleShape),
+                                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), emptyIconShape),
                             contentAlignment = Alignment.Center
                         ) {
                             ThemedIcon(
@@ -507,9 +509,10 @@ fun TodayScreen(
 
                     val streakActive = state.weeklyStreak > 0
                     val streakPillColor = if (streakActive) tokens.warningColor else tokens.mutedTextColor
+                    val streakShape = tokens.adaptiveShape(999.dp)
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(streakShape)
                             .background(
                                 if (streakActive) tokens.warningColor.copy(alpha = 0.15f)
                                 else tokens.subtleChipBg
@@ -518,7 +521,7 @@ fun TodayScreen(
                                 width = 0.8.dp,
                                 color = if (streakActive) tokens.warningColor.copy(alpha = 0.38f)
                                 else tokens.subtleBorderColor.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(999.dp)
+                                shape = streakShape
                             )
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                             .testTag("today_weekly_streak_badge"),
@@ -551,8 +554,7 @@ fun TodayScreen(
         // 3. DOCKED START WORKOUT CTA DIRECTLY BENEATH FOCUS BENTO ROW
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
-                val ctaRadius = (tokens.cardRadius * 0.85f).coerceAtLeast(12.dp)
-                val ctaShape = RoundedCornerShape(ctaRadius)
+                val ctaShape = tokens.adaptiveShape((tokens.cardRadius * 0.85f).coerceAtLeast(12.dp))
                 val ctaMotionSpec = LocalThemeMotionSpec.current
                 val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
                 val ctaBg by animateColorAsState(
@@ -605,7 +607,7 @@ fun TodayScreen(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(RoundedCornerShape(11.dp))
+                                    .clip(tokens.adaptiveShape(11.dp))
                                     .background(
                                         if (allExercisesDone) tokens.successColor.copy(alpha = 0.14f)
                                         else Color.Black.copy(alpha = 0.14f)
@@ -648,7 +650,7 @@ fun TodayScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
+                                        .clip(tokens.adaptiveShape(999.dp))
                                         .background(ctaBadgeBg)
                                         .padding(horizontal = 9.dp, vertical = 4.dp)
                                 ) {
@@ -735,7 +737,7 @@ fun TodayScreen(
             item(key = "today_body_checkin_pill", contentType = "body_checkin") {
                 IronPulseTonalSurface(
                     onClick = onOpenBodyTracker,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = tokens.adaptiveShape(14.dp),
                     baseColor = tokens.controlBg,
                     border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f)),
                     modifier = Modifier
@@ -851,7 +853,7 @@ fun TodayScreen(
                     val doneExercisesCount = todayEntries.count { e -> e.sets.isNotEmpty() && e.sets.all { it.completed } }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(
                                 if (doneExercisesCount == todayEntries.size && todayEntries.isNotEmpty()) {
                                     tokens.successColor.copy(alpha = 0.14f)
@@ -934,7 +936,7 @@ fun TodayScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(tokens.adaptiveShape(8.dp))
                                         .background(
                                             if (allDone) doneGreen.copy(alpha = 0.14f)
                                             else tokens.wellBg.copy(alpha = 0.85f)
@@ -979,7 +981,7 @@ fun TodayScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(999.dp))
+                                            .clip(tokens.adaptiveShape(999.dp))
                                             .background(
                                                 if (allDone) doneGreen.copy(alpha = 0.14f)
                                                 else tokens.wellBg.copy(alpha = 0.85f)
@@ -997,7 +999,7 @@ fun TodayScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(28.dp)
-                                            .clip(CircleShape)
+                                            .clip(tokens.adaptiveCircleOrBoxShape())
                                             .background(
                                                 if (allDone) doneGreen.copy(alpha = 0.18f) else tokens.subtleChipBg
                                             ),
@@ -1014,19 +1016,20 @@ fun TodayScreen(
                             }
 
                             if (doneCount > 0 && !allDone) {
+                                val progressShape = tokens.adaptiveShape(999.dp)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(start = 40.dp)
                                         .height(3.dp)
-                                        .clip(RoundedCornerShape(999.dp))
+                                        .clip(progressShape)
                                         .background(tokens.wellBg)
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(rowProgress)
                                             .height(3.dp)
-                                            .clip(RoundedCornerShape(999.dp))
+                                            .clip(progressShape)
                                             .background(tokens.accentColor)
                                     )
                                 }
@@ -1055,7 +1058,7 @@ private fun CockpitCompactKpiPill(
     tokens: IronPulseThemeTokens,
     modifier: Modifier = Modifier
 ) {
-    val pillShape = remember { RoundedCornerShape(12.dp) }
+    val pillShape = tokens.adaptiveShape(12.dp)
     Column(
         modifier = modifier
             .clip(pillShape)
@@ -1233,7 +1236,7 @@ private fun NextAlarmStatusBar(
         nextAlarm?.let { formatNextCountdown(it.triggerAtMillis, halfMinuteBucket * 30_000L, lang) } ?: ""
     }
 
-    val stripShape = remember { RoundedCornerShape(12.dp) }
+    val stripShape = tokens.adaptiveShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1366,8 +1369,10 @@ private fun RestTimerHeroCard(
     )
 
     val buttonShape = tokens.buttonShape
-    val presetChipShape = remember { RoundedCornerShape(10.dp) }
-    val cardRadius = if (bentoTile && !isExpanded) (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp) else null
+    val presetChipShape = tokens.adaptiveShape(10.dp)
+    val cardRadius = if (bentoTile && !isExpanded) {
+        if (tokens.isBoxyTheme) 2.dp else (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp)
+    } else null
 
     Column(
         modifier = modifier
@@ -1419,7 +1424,7 @@ private fun RestTimerHeroCard(
                             Box(
                                 modifier = Modifier
                                     .size(5.dp)
-                                    .clip(CircleShape)
+                                    .clip(tokens.adaptiveCircleOrBoxShape())
                                     .background(statusColor)
                             )
                         }
@@ -1475,12 +1480,13 @@ private fun RestTimerHeroCard(
                             .minimumInteractiveComponentSize()
                             .testTag("today_rest_expand_button")
                     ) {
+                        val expandBtnShape = tokens.adaptiveCircleOrBoxShape()
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(CircleShape)
+                                .clip(expandBtnShape)
                                 .background(tokens.wellBg.copy(alpha = 0.78f))
-                                .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.45f), CircleShape),
+                                .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.45f), expandBtnShape),
                             contentAlignment = Alignment.Center
                         ) {
                             ThemedIcon(
@@ -1525,7 +1531,7 @@ private fun RestTimerHeroCard(
                 ) {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(statusColor.copy(alpha = 0.14f))
                             .padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1534,7 +1540,7 @@ private fun RestTimerHeroCard(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .clip(CircleShape)
+                                .clip(tokens.adaptiveCircleOrBoxShape())
                                 .background(statusColor)
                         )
                         AnimatedContent(
@@ -1808,7 +1814,7 @@ private fun RestTimerPresetStrip(
     restTotal: Int,
     restLabel: String,
     secUnit: String,
-    chipShape: RoundedCornerShape,
+    chipShape: androidx.compose.ui.graphics.Shape,
     chipHeight: Dp,
     tokens: IronPulseThemeTokens,
     noAnim: Boolean,
@@ -1841,7 +1847,7 @@ private fun RestTimerPresetChip(
     activePreset: Boolean,
     restLabel: String,
     secUnit: String,
-    chipShape: RoundedCornerShape,
+    chipShape: androidx.compose.ui.graphics.Shape,
     chipHeight: Dp,
     tokens: IronPulseThemeTokens,
     noAnim: Boolean,

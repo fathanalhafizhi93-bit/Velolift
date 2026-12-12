@@ -90,7 +90,7 @@ internal fun ProfileHeroCard(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(CircleShape)
+                    .clip(tokens.adaptiveCircleOrBoxShape())
                     .background(
                         Brush.linearGradient(
                             listOf(tokens.accentColor, tokens.palette.tertiary)
@@ -753,7 +753,7 @@ internal fun BackupAndRestoreCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(tokens.adaptiveShape(12.dp))
                 .background(tokens.wellBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -924,7 +924,7 @@ internal fun BackupImportPreviewDialog(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(tokens.accentColor.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1007,7 +1007,7 @@ internal fun BackupImportPreviewDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(tokens.adaptiveShape(12.dp))
                     .background(tokens.wellBg)
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1047,7 +1047,7 @@ internal fun BackupImportPreviewDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = tokens.adaptiveShape(12.dp),
                 color = tokens.successColor.copy(alpha = 0.12f),
                 border = BorderStroke(1.dp, tokens.successColor.copy(alpha = 0.30f)),
                 modifier = Modifier.fillMaxWidth()

@@ -192,7 +192,7 @@ fun ScheduleScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IronPulseTonalSurface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = tokens.adaptiveShape(999.dp),
                             baseColor = tokens.accentColor.copy(alpha = 0.14f),
                             border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.32f))
                         ) {
@@ -206,7 +206,7 @@ fun ScheduleScreen(
                         }
                         if (!state.activeScheduleProfileName.isNullOrBlank()) {
                             IronPulseTonalSurface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = tokens.adaptiveShape(999.dp),
                                 baseColor = tokens.wellBg,
                                 border = BorderStroke(1.dp, tokens.surfaceBorderColor)
                             ) {
@@ -489,7 +489,7 @@ private fun DayScheduleCard(
                     )
                     if (isToday) {
                         IronPulseTonalSurface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = tokens.adaptiveShape(999.dp),
                             baseColor = tokens.accentColor.copy(alpha = 0.14f),
                             border = BorderStroke(0.85.dp, tokens.accentColor.copy(alpha = 0.36f))
                         ) {
@@ -553,7 +553,7 @@ private fun DayScheduleCard(
                 )
                 IronPulseTonalSurface(
                     onClick = onToggleGymDay,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tokens.adaptiveShape(10.dp),
                     baseColor = gymPillBg,
                     isAccent = sched.isGymDay,
                     border = BorderStroke(0.75.dp, gymPillBorderColor),
@@ -608,7 +608,7 @@ private fun DayScheduleCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         IronPulseTonalSurface(
                             onClick = onOpenExercises,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = tokens.adaptiveShape(10.dp),
                             baseColor = tokens.controlBg,
                             border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
                             modifier = Modifier.testTag("schedule_open_exercises_${day.key}")

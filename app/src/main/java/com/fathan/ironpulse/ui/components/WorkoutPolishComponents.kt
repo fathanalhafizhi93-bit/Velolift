@@ -293,7 +293,7 @@ fun WorkoutCelebrationOverlay(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = tokens.adaptiveShape(18.dp),
                     color = bgColor,
                     border = BorderStroke(1.25.dp, accent.copy(alpha = 0.65f)),
                     shadowElevation = 10.dp,
@@ -317,9 +317,9 @@ fun WorkoutCelebrationOverlay(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(CircleShape)
+                                .clip(tokens.adaptiveCircleOrBoxShape())
                                 .background(accent.copy(alpha = 0.18f))
-                                .border(1.dp, accent.copy(alpha = 0.45f), CircleShape),
+                                .border(1.dp, accent.copy(alpha = 0.45f), tokens.adaptiveCircleOrBoxShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             ThemedIcon(
@@ -355,7 +355,7 @@ fun WorkoutCelebrationOverlay(
                         if (event.badgeText.isNotBlank()) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(tokens.adaptiveShape(999.dp))
                                     .background(accent.copy(alpha = 0.20f))
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
@@ -406,7 +406,7 @@ fun PolishedEmptyStateCard(
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(tokens.adaptiveShape(16.dp))
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
@@ -415,7 +415,7 @@ fun PolishedEmptyStateCard(
                         )
                     )
                 )
-                .border(1.dp, accentTint.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
+                .border(1.dp, accentTint.copy(alpha = 0.28f), tokens.adaptiveShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(

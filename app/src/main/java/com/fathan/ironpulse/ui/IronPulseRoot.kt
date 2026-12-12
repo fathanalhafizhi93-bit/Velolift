@@ -536,7 +536,7 @@ fun IronPulseRoot(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val bannerShape = RoundedCornerShape(12.dp)
+                                val bannerShape = tokens.adaptiveShape(12.dp)
                                 if (showOfflineBanner) {
                                     Surface(
                                         color = Color(0xE61F180A),

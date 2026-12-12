@@ -797,7 +797,7 @@ private fun SettingsOverviewHeroCard(
                 else -> tokens.successColor
             }
             IronPulseTonalSurface(
-                shape = RoundedCornerShape(999.dp),
+                shape = tokens.adaptiveShape(999.dp),
                 baseColor = heroBadgeTint.copy(alpha = 0.14f),
                 border = BorderStroke(1.dp, heroBadgeTint.copy(alpha = 0.35f))
             ) {
@@ -832,12 +832,14 @@ private fun SettingsOverviewHeroCard(
 
         HorizontalDivider(color = tokens.dividerColor)
 
+        val heroRowShape = tokens.adaptiveShape(14.dp)
+        val heroChipShape = tokens.adaptiveShape(10.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(heroRowShape)
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), heroRowShape)
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -845,7 +847,7 @@ private fun SettingsOverviewHeroCard(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 52.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(heroChipShape)
                     .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
                     .clickable { onSelectCategory(SettingsCategory.THEME) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -859,7 +861,7 @@ private fun SettingsOverviewHeroCard(
                     Box(
                         modifier = Modifier
                             .size(7.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .background(tokens.accentColor)
                     )
                     Text(
@@ -895,7 +897,7 @@ private fun SettingsOverviewHeroCard(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 52.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(heroChipShape)
                     .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
                     .clickable { onSelectCategory(SettingsCategory.SYSTEM) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -934,7 +936,7 @@ private fun SettingsOverviewHeroCard(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 52.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(heroChipShape)
                     .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
                     .clickable { onSelectCategory(SettingsCategory.ALARM) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -1136,7 +1138,7 @@ private fun SettingsCategoryRow(
                     Box(
                         modifier = Modifier
                             .size(11.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .background(tokens.accentColor)
                     )
                 }
@@ -1145,7 +1147,7 @@ private fun SettingsCategoryRow(
                 Box(
                     modifier = Modifier
                         .size(8.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(if (state.isOffline) tokens.warningColor else tokens.successColor)
                 )
             }

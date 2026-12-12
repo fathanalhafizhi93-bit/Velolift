@@ -184,7 +184,7 @@ internal fun MascotPersonalitySettingsCard(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .size(22.dp)
-                                        .clip(CircleShape)
+                                        .clip(tokens.adaptiveCircleOrBoxShape())
                                         .background(tokens.accentColor),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -802,7 +802,7 @@ internal fun CustomRingtoneItemCard(
         ) {
             IronPulseTonalSurface(
                 onClick = onPreview,
-                shape = CircleShape,
+                shape = tokens.adaptiveCircleOrBoxShape(),
                 baseColor = tokens.accentColor.copy(alpha = 0.18f),
                 isAccent = isPreviewing,
                 visualModifier = Modifier.size(36.dp)
@@ -892,7 +892,7 @@ internal fun BuiltinRingtoneItemCard(
         ) {
             IronPulseTonalSurface(
                 onClick = onPreview,
-                shape = CircleShape,
+                shape = tokens.adaptiveCircleOrBoxShape(),
                 baseColor = tokens.accentColor.copy(alpha = 0.18f),
                 isAccent = isPreviewing,
                 visualModifier = Modifier.size(36.dp)

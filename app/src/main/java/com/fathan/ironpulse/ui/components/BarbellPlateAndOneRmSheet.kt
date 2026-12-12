@@ -130,7 +130,7 @@ fun BarbellPlateAndOneRmSheet(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(tokens.accentColor.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -242,7 +242,7 @@ fun BarbellPlateAndOneRmSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(tokens.adaptiveShape(14.dp))
                     .background(tokens.wellBg)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -266,7 +266,7 @@ fun BarbellPlateAndOneRmSheet(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .clip(tokens.adaptiveShape(11.dp))
                             .background(bg)
                             .clickable(role = Role.Tab) { selectedTab = idx }
                             .testTag(if (idx == 0) "plate_calc_tab_plates" else "plate_calc_tab_onerm"),
@@ -289,9 +289,9 @@ fun BarbellPlateAndOneRmSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(tokens.adaptiveShape(14.dp))
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), tokens.adaptiveShape(14.dp))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -330,7 +330,7 @@ fun BarbellPlateAndOneRmSheet(
                             val next = ((targetWeightKg - 2.5) * 100.0).roundToInt() / 100.0
                             targetWeightKg = next.coerceAtLeast(barbellPrefs.barWeightKg)
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = tokens.controlBg,
                         border = null,
                         modifier = Modifier
@@ -353,9 +353,9 @@ fun BarbellPlateAndOneRmSheet(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(tokens.adaptiveShape(12.dp))
                             .background(tokens.palette.surface)
-                            .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(12.dp))
+                            .border(1.dp, tokens.subtleBorderColor, tokens.adaptiveShape(12.dp))
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -395,7 +395,7 @@ fun BarbellPlateAndOneRmSheet(
                             val next = ((targetWeightKg + 2.5) * 100.0).roundToInt() / 100.0
                             targetWeightKg = next.coerceAtMost(999.0)
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = tokens.accentColor.copy(alpha = 0.16f),
                         isAccent = false,
                         border = null,
@@ -457,9 +457,9 @@ private fun BarbellPlatesBreakdownPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(tokens.adaptiveShape(14.dp))
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f), tokens.adaptiveShape(14.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -512,9 +512,9 @@ private fun BarbellPlatesBreakdownPanel(
                         val chipColor = plateColorForWeight(alloc.plateKg)
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(tokens.adaptiveShape(10.dp))
                                 .background(chipColor.copy(alpha = 0.16f))
-                                .border(1.dp, chipColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                .border(1.dp, chipColor.copy(alpha = 0.45f), tokens.adaptiveShape(10.dp))
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -522,7 +522,7 @@ private fun BarbellPlatesBreakdownPanel(
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
-                                    .clip(CircleShape)
+                                    .clip(tokens.adaptiveCircleOrBoxShape())
                                     .background(chipColor)
                             )
                             Text(
@@ -612,16 +612,16 @@ private fun BarbellPlatesBreakdownPanel(
                             .tactilePress(disabledByPerf = noAnim)
                             .ironTonalControl(
                                 tokens = tokens,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = tokens.adaptiveShape(12.dp),
                                 baseColor = if (enabled) chipColor.copy(alpha = 0.18f) else tokens.wellBg,
                                 isAccent = enabled
                             )
                             .border(
                                 width = 1.dp,
                                 color = if (enabled) chipColor.copy(alpha = 0.55f) else tokens.subtleBorderColor.copy(alpha = 0.4f),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = tokens.adaptiveShape(12.dp)
                             )
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(tokens.adaptiveShape(12.dp))
                             .clickable(role = Role.Checkbox) {
                                 val next = barbellPrefs.enabledPlatesKg.toMutableSet()
                                 val existing = next.firstOrNull { abs(it - plateKg) < 0.01 }
@@ -666,9 +666,9 @@ private fun OneRmEstimatorPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(tokens.adaptiveShape(14.dp))
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f), tokens.adaptiveShape(14.dp))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -685,7 +685,7 @@ private fun OneRmEstimatorPanel(
             ) {
                 IronPulseTonalSurface(
                     onClick = { onChangeReps((reps - 1).coerceAtLeast(1)) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tokens.adaptiveShape(10.dp),
                     baseColor = tokens.controlBg,
                     border = null,
                     modifier = Modifier
@@ -712,7 +712,7 @@ private fun OneRmEstimatorPanel(
                 )
                 IronPulseTonalSurface(
                     onClick = { onChangeReps((reps + 1).coerceAtMost(30)) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tokens.adaptiveShape(10.dp),
                     baseColor = tokens.accentColor.copy(alpha = 0.16f),
                     border = null,
                     modifier = Modifier
@@ -735,9 +735,9 @@ private fun OneRmEstimatorPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(tokens.adaptiveShape(16.dp))
                 .background(tokens.accentColor.copy(alpha = 0.12f))
-                .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(16.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -784,9 +784,9 @@ private fun OneRmEstimatorPanel(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .tactilePress(disabledByPerf = noAnim)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(tokens.adaptiveShape(12.dp))
                             .background(tokens.wellBg)
-                            .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                            .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), tokens.adaptiveShape(12.dp))
                             .clickable {
                                 onPickZone(zone.nearestAchievableWeightKg, startRep)
                             }
@@ -797,7 +797,7 @@ private fun OneRmEstimatorPanel(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(tokens.adaptiveShape(8.dp))
                                 .background(tokens.accentColor.copy(alpha = 0.14f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {

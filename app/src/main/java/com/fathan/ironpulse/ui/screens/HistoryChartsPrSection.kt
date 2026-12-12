@@ -293,7 +293,7 @@ private fun VolumeTrendCard(
                 val formatted = (delta * 10.0).roundToInt() / 10.0
                 val sign = if (positive) "+" else ""
                 IronPulseTonalSurface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = tokens.adaptiveShape(999.dp),
                     baseColor = badgeColor.copy(alpha = 0.16f),
                     border = null
                 ) {
@@ -310,10 +310,11 @@ private fun VolumeTrendCard(
         }
 
         // Core Stats Summary: Sessions + Total Volume
+        val summaryCardShape = tokens.adaptiveShape(14.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(summaryCardShape)
                 .background(
                     Brush.verticalGradient(
                         listOf(
@@ -322,7 +323,7 @@ private fun VolumeTrendCard(
                         )
                     )
                 )
-                .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor, summaryCardShape)
                 .padding(vertical = 10.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -461,6 +462,7 @@ private fun VolumeTrendCard(
                             center = glowCenter
                         )
                     }
+                    val barCornerPx = if (tokens.isBoxyTheme) 1.dp.toPx() else 6.dp.toPx()
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
@@ -472,14 +474,15 @@ private fun VolumeTrendCard(
                         ),
                         topLeft = Offset(left, top),
                         size = Size(barW, barH),
-                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        cornerRadius = CornerRadius(barCornerPx, barCornerPx)
                     )
                     if (isSel) {
+                        val capCornerPx = if (tokens.isBoxyTheme) 0.5.dp.toPx() else 3.dp.toPx()
                         drawRoundRect(
                             color = Color.White.copy(alpha = 0.38f * barReveal),
                             topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
                             size = Size((barW - 2.dp.toPx()).coerceAtLeast(2f), 2.5.dp.toPx().coerceAtMost(barH)),
-                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                            cornerRadius = CornerRadius(capCornerPx, capCornerPx)
                         )
                     }
                 }
@@ -492,13 +495,14 @@ private fun VolumeTrendCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val readoutShape = tokens.adaptiveShape(10.dp)
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(readoutShape)
                         .background(tokens.wellBg)
-                        .border(1.dp, tokens.accentColor.copy(alpha = 0.24f), RoundedCornerShape(10.dp))
+                        .border(1.dp, tokens.accentColor.copy(alpha = 0.24f), readoutShape)
                         .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -538,7 +542,7 @@ private fun VolumeTrendCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(tokens.adaptiveShape(12.dp))
                         .background(tokens.wellBg)
                         .padding(12.dp)
                         .testTag("volume_detail_panel"),
@@ -759,13 +763,14 @@ private fun PersonalRecordsCard(
                 modifier = Modifier.padding(horizontal = 18.dp)
             )
         } else {
+            val prBoxShape = tokens.adaptiveShape(14.dp)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(prBoxShape)
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
+                    .border(1.dp, tokens.subtleBorderColor, prBoxShape)
             ) {
                 visibleRecords.forEachIndexed { idx, rec ->
                     if (idx > 0) {
@@ -881,7 +886,7 @@ private fun PersonalRecordRowCard(
             ) {
                 if (rec.isRecentPr) {
                     IronPulseTonalSurface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = tokens.accentColor.copy(alpha = 0.22f),
                         border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.62f))
                     ) {
@@ -907,7 +912,7 @@ private fun PersonalRecordRowCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(tokens.adaptiveShape(10.dp))
                     .background(tokens.subtleChipBg)
                     .padding(vertical = 8.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1145,6 +1150,7 @@ private fun ExerciseProgressCard(
                                 animationSpec = tween(if (noAnim) 0 else 180),
                                 label = "metricFg"
                             )
+                            val metricShape = tokens.adaptiveShape(10.dp)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -1152,11 +1158,11 @@ private fun ExerciseProgressCard(
                                     .tactilePress(disabledByPerf = noAnim)
                                     .ironTonalControl(
                                         tokens = tokens,
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = metricShape,
                                         baseColor = metricBg,
                                         isAccent = active
                                     )
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(metricShape)
                                     .clickable(role = Role.Tab) { metric = m }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
@@ -1351,17 +1357,18 @@ private fun ExerciseProgressCard(
                         else -> "${GymModelHelpers.formatWeight(pt.maxWeightKg)} kg × ${pt.maxReps}"
                     }
 
+                    val ptReadoutShape = tokens.adaptiveShape(12.dp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 18.dp)
                             .ironTonalControl(
                                 tokens = tokens,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = ptReadoutShape,
                                 baseColor = tokens.wellBg,
                                 isAccent = false
                             )
-                            .border(1.dp, tokens.infoColor.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+                            .border(1.dp, tokens.infoColor.copy(alpha = 0.28f), ptReadoutShape)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -1441,17 +1448,18 @@ internal fun StatsDetailTogglePill(
         label = "detailPillFg"
     )
 
+    val pillShape = tokens.adaptiveShape(999.dp)
     Row(
         modifier = modifier
             .heightIn(min = 38.dp)
             .tactilePress(disabledByPerf = noAnim)
             .ironTonalControl(
                 tokens = tokens,
-                shape = RoundedCornerShape(999.dp),
+                shape = pillShape,
                 baseColor = bg,
                 isAccent = expanded
             )
-            .clip(RoundedCornerShape(999.dp))
+            .clip(pillShape)
             .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1515,7 +1523,7 @@ internal fun EmptyAnalyticsNote(
             .fillMaxWidth()
             .ironTonalControl(
                 tokens = tokens,
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.adaptiveShape(14.dp),
                 baseColor = tokens.wellBg,
                 isAccent = false
             )

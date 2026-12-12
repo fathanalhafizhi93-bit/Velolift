@@ -85,9 +85,9 @@ internal fun WizardSchedulePlanStep(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(tokens.adaptiveShape(20.dp))
                 .background(Color(0xFF0E1627))
-                .border(1.4.dp, tokens.accentColor.copy(alpha = 0.58f), RoundedCornerShape(20.dp))
+                .border(1.4.dp, tokens.accentColor.copy(alpha = 0.58f), tokens.adaptiveShape(20.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -129,9 +129,9 @@ internal fun WizardSchedulePlanStep(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(tokens.adaptiveShape(12.dp))
                     .background(Color(0xFF141E34))
-                    .border(1.dp, Color(0xFF283654), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFF283654), tokens.adaptiveShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
@@ -183,7 +183,7 @@ internal fun WizardSchedulePlanStep(
                 val selected = day == selectedDay
                 IronPulseTonalSurface(
                     onClick = { onSelectDay(day) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = tokens.adaptiveShape(12.dp),
                     baseColor = when {
                         selected -> tokens.accentColor
                         isGym -> tokens.accentColor.copy(alpha = 0.16f)
@@ -222,9 +222,9 @@ internal fun WizardSchedulePlanStep(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(tokens.adaptiveShape(18.dp))
                     .background(Color(0xFF0E1525))
-                    .border(1.dp, Color(0xFF25324E), RoundedCornerShape(18.dp))
+                    .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(18.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -270,7 +270,7 @@ internal fun WizardSchedulePlanStep(
 
                     IronPulseOutlinedButton(
                         onClick = { onOpenExercisePicker(selectedDay) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = tokens.adaptiveShape(14.dp),
                         border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.7f)),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -301,12 +301,13 @@ private fun WizardExerciseEditableRow(
     onPlusSets: () -> Unit,
     onRemove: () -> Unit
 ) {
+    val tokens = LocalIronPulseTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(tokens.adaptiveShape(14.dp))
             .background(Color(0xFF141D32))
-            .border(1.dp, Color(0xFF283552), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0xFF283552), tokens.adaptiveShape(14.dp))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -333,7 +334,7 @@ private fun WizardExerciseEditableRow(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(tokens.adaptiveCircleOrBoxShape())
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center
             ) {
@@ -375,9 +376,9 @@ private fun CompactStepControl(
     Row(
         modifier = modifier
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(tokens.adaptiveShape(10.dp))
             .background(Color(0xFF0D1424))
-            .border(1.dp, Color(0xFF283552), RoundedCornerShape(10.dp))
+            .border(1.dp, Color(0xFF283552), tokens.adaptiveShape(10.dp))
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -385,7 +386,7 @@ private fun CompactStepControl(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(tokens.adaptiveShape(8.dp))
                 .clickable(onClick = onMinus),
             contentAlignment = Alignment.Center
         ) {
@@ -401,7 +402,7 @@ private fun CompactStepControl(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(tokens.adaptiveShape(8.dp))
                 .clickable(onClick = onPlus),
             contentAlignment = Alignment.Center
         ) {
@@ -441,9 +442,9 @@ internal fun WizardExercisePickerDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 560.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(tokens.adaptiveShape(22.dp))
                 .background(Color(0xFF0C1221))
-                .border(1.2.dp, Color(0xFF2B3856), RoundedCornerShape(22.dp))
+                .border(1.2.dp, Color(0xFF2B3856), tokens.adaptiveShape(22.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -461,7 +462,7 @@ internal fun WizardExercisePickerDialog(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
@@ -474,6 +475,7 @@ internal fun WizardExercisePickerDialog(
                 onValueChange = { query = it },
                 placeholder = { Text(lang.t("Cari gerakan atau alat...", "Search movement or equipment..."), fontSize = 12.5.sp) },
                 singleLine = true,
+                shape = tokens.inputShape,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = tokens.accentColor,
                     unfocusedBorderColor = Color(0xFF2B3856),
@@ -492,7 +494,7 @@ internal fun WizardExercisePickerDialog(
                 val allSelected = selectedGroup == null
                 IronPulseTonalSurface(
                     onClick = { selectedGroup = null },
-                    shape = RoundedCornerShape(999.dp),
+                    shape = tokens.adaptiveShape(999.dp),
                     baseColor = if (allSelected) tokens.accentColor else Color(0xFF151E33),
                     isAccent = allSelected
                 ) {
@@ -508,7 +510,7 @@ internal fun WizardExercisePickerDialog(
                     val sel = selectedGroup == mg
                     IronPulseTonalSurface(
                         onClick = { selectedGroup = mg },
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = if (sel) tokens.accentColor else Color(0xFF151E33),
                         isAccent = sel
                     ) {
@@ -535,9 +537,9 @@ internal fun WizardExercisePickerDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(tokens.adaptiveShape(14.dp))
                             .background(Color(0xFF141D32))
-                            .border(1.dp, Color(0xFF283552), RoundedCornerShape(14.dp))
+                            .border(1.dp, Color(0xFF283552), tokens.adaptiveShape(14.dp))
                             .clickable(enabled = !alreadyAdded) { onAddTemplate(tmpl) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,

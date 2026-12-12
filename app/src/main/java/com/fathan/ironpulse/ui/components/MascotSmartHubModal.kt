@@ -238,7 +238,7 @@ fun MascotSmartHubModal(
                                 overflow = TextOverflow.Ellipsis
                             )
                             IronPulseTonalSurface(
-                                shape = CircleShape,
+                                shape = tokens.adaptiveShape(999.dp),
                                 baseColor = phaseColor.copy(alpha = 0.16f),
                                 border = BorderStroke(1.dp, phaseColor.copy(alpha = 0.36f))
                             ) {
@@ -265,7 +265,7 @@ fun MascotSmartHubModal(
 
                     IronPulseTonalSurface(
                         onClick = onDismiss,
-                        shape = CircleShape,
+                        shape = tokens.adaptiveCircleOrBoxShape(),
                         baseColor = tokens.controlBg,
                         border = BorderStroke(1.dp, tokens.subtleBorderColor),
                         modifier = Modifier.testTag("mascot_hub_close"),
@@ -435,7 +435,7 @@ fun MascotSmartHubModal(
                         }
                         if (suggestions.isNotEmpty()) {
                             IronPulseTonalSurface(
-                                shape = CircleShape,
+                                shape = tokens.adaptiveCircleOrBoxShape(),
                                 baseColor = tokens.accentColor.copy(alpha = 0.16f),
                                 border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.34f))
                             ) {
@@ -968,8 +968,9 @@ private fun MascotTalkWavePill(
         label = "bar3"
     )
 
+    val tokens = LocalIronPulseTokens.current
     IronPulseTonalSurface(
-        shape = CircleShape,
+        shape = tokens.adaptiveShape(999.dp),
         baseColor = accentColor.copy(alpha = 0.16f),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.38f)),
         modifier = modifier
@@ -989,7 +990,7 @@ private fun MascotTalkWavePill(
                         modifier = Modifier
                             .width(2.5.dp)
                             .height((11f * frac).dp.coerceAtLeast(3.dp))
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(accentColor)
                     )
                 }

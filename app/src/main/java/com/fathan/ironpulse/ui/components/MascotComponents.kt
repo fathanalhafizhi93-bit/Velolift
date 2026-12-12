@@ -2235,7 +2235,13 @@ fun TodayMascot(
         compact -> 44.dp
         else -> 52.dp
     }
-    val cardRadius = if (compact || bentoTile) (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp) else tokens.bubbleRadius
+    val cardRadius = if (tokens.isBoxyTheme) {
+        tokens.cardRadius
+    } else if (compact || bentoTile) {
+        (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp)
+    } else {
+        tokens.bubbleRadius
+    }
 
     var orbCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val tabSettled = LocalTabSettled.current
@@ -2368,9 +2374,9 @@ fun TodayMascot(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(CircleShape)
+                                .clip(tokens.adaptiveCircleOrBoxShape())
                                 .background(phaseColor.copy(alpha = 0.13f))
-                                .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
+                                .border(0.9.dp, phaseColor.copy(alpha = 0.34f), tokens.adaptiveCircleOrBoxShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             ThemedIcon(
@@ -2487,9 +2493,9 @@ fun TodayMascot(
                     Box(
                         modifier = Modifier
                             .size(if (compact) 30.dp else 34.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .background(phaseColor.copy(alpha = 0.13f))
-                            .border(0.9.dp, phaseColor.copy(alpha = 0.34f), CircleShape),
+                            .border(0.9.dp, phaseColor.copy(alpha = 0.34f), tokens.adaptiveCircleOrBoxShape()),
                         contentAlignment = Alignment.Center
                     ) {
                         ThemedIcon(
@@ -2829,7 +2835,7 @@ fun FloatingMascotDock(
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .size(32.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .clickable { bubbleOpen = false },
                         contentAlignment = Alignment.Center
                     ) {

@@ -117,9 +117,9 @@ fun VisualColorPickerDialog(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(selectedColor)
-                        .border(2.dp, Color.White.copy(alpha = 0.75f), CircleShape)
+                        .border(2.dp, Color.White.copy(alpha = 0.75f), tokens.adaptiveCircleOrBoxShape())
                 )
                 Text(
                     text = if (mode == VisualColorPickerMode.ACCENT) {
@@ -188,8 +188,8 @@ fun VisualColorPickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(132.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
+                        .clip(tokens.adaptiveShape(14.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), tokens.adaptiveShape(14.dp))
                         .testTag("color_picker_sv_canvas")
                         .pointerInput(Unit) {
                             awaitEachGesture {
@@ -247,8 +247,8 @@ fun VisualColorPickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(30.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), tokens.adaptiveShape(999.dp))
                         .testTag("color_picker_hue_bar")
                         .pointerInput(Unit) {
                             awaitEachGesture {
@@ -301,9 +301,9 @@ fun VisualColorPickerDialog(
                                 modifier = Modifier
                                     .size(30.dp)
                                     .tactilePress(pressedScale = 0.88f, disabledByPerf = noAnim)
-                                    .clip(CircleShape)
+                                    .clip(tokens.adaptiveCircleOrBoxShape())
                                     .background(c)
-                                    .border(1.2.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                    .border(1.2.dp, Color.White.copy(alpha = 0.35f), tokens.adaptiveCircleOrBoxShape())
                                     .clickable {
                                         val hsv = MaterialYouColorEngine.colorToHsv(c)
                                         hue = hsv[0]
@@ -338,7 +338,7 @@ fun VisualColorPickerDialog(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = tokens.adaptiveShape(14.dp),
                     color = previewSurface,
                     border = BorderStroke(1.dp, previewAccent.copy(alpha = 0.45f)),
                     modifier = Modifier
@@ -358,7 +358,7 @@ fun VisualColorPickerDialog(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(CircleShape)
+                                    .clip(tokens.adaptiveCircleOrBoxShape())
                                     .background(previewAccent.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -385,7 +385,7 @@ fun VisualColorPickerDialog(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = tokens.adaptiveShape(999.dp),
                             color = previewAccent
                         ) {
                             Row(
@@ -434,7 +434,7 @@ fun VisualPickColorPill(
         )
     }
 
-    val pillShape = RoundedCornerShape(999.dp)
+    val pillShape = tokens.adaptiveShape(999.dp)
     IronPulseTonalSurface(
         onClick = onClick,
         shape = pillShape,

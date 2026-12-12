@@ -287,7 +287,7 @@ private fun MuscleAnalyticsBundle(
                             .fillMaxWidth()
                             .ironTonalControl(
                                 tokens = tokens,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = tokens.adaptiveShape(12.dp),
                                 baseColor = tokens.warningColor.copy(alpha = 0.14f),
                                 isAccent = false
                             )
@@ -333,13 +333,14 @@ private fun MuscleAnalyticsBundle(
                     if (sel == null) all else listOfNotNull(summary.groupStats[sel]) + all.filter { it.muscleGroup != sel }
                 }
 
+                val breakdownShape = tokens.adaptiveShape(14.dp)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(breakdownShape)
                         .background(tokens.wellBg)
-                        .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(14.dp))
+                        .border(1.dp, tokens.subtleBorderColor, breakdownShape)
                         .testTag("muscle_breakdown_card")
                 ) {
                     orderedStats.forEachIndexed { idx, stat ->
@@ -406,13 +407,14 @@ private fun BalanceSplitBar(
             )
         }
 
+        val splitBarShape = tokens.adaptiveShape(999.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(10.dp)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(splitBarShape)
                 .background(tokens.wellBg)
-                .border(0.75.dp, tokens.subtleBorderColor, RoundedCornerShape(999.dp))
+                .border(0.75.dp, tokens.subtleBorderColor, splitBarShape)
         ) {
             if (leftValue == 0 && rightValue == 0) {
                 Spacer(modifier = Modifier.weight(1f))
@@ -485,7 +487,7 @@ private fun MuscleGroupBreakdownRow(
                 Box(
                     modifier = Modifier
                         .size(9.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(
                             when {
                                 stat.heatIntensity >= 0.72f -> tokens.warningColor
@@ -512,11 +514,12 @@ private fun MuscleGroupBreakdownRow(
             )
         }
 
+        val heatBarShape = tokens.adaptiveShape(999.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(heatBarShape)
                 .background(tokens.subtleChipBg)
         ) {
             if (animatedHeat > 0.01f) {
@@ -524,7 +527,7 @@ private fun MuscleGroupBreakdownRow(
                     modifier = Modifier
                         .fillMaxWidth(animatedHeat)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(heatBarShape)
                         .background(
                             Brush.horizontalGradient(
                                 listOf(tokens.accentColor.copy(alpha = 0.70f), tokens.accentColor)

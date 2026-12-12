@@ -298,7 +298,7 @@ internal fun ClockStylePickerCard(
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
     val noAnim = tokens.performance.noAnimations
-    val previewShape = remember { RoundedCornerShape(14.dp) }
+    val previewShape = tokens.adaptiveShape(14.dp)
 
     Column(
         modifier = modifier
@@ -449,7 +449,7 @@ internal fun ClockStylePickerCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 IronPulseTonalSurface(
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = tokens.adaptiveShape(999.dp),
                                     baseColor = tokens.accentColor.copy(alpha = 0.14f),
                                     border = BorderStroke(0.8.dp, tokens.accentColor.copy(alpha = 0.30f))
                                 ) {
@@ -577,7 +577,7 @@ private fun ClockStyleMiniSwatch(
     styleFont: androidx.compose.ui.text.font.FontFamily,
     tokens: com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 ) {
-    val swatchShape = remember { RoundedCornerShape(10.dp) }
+    val swatchShape = tokens.adaptiveShape(10.dp)
     val swatchMod = when (style) {
         ClockStyle.CYBER_NEON -> {
             val bracket = tokens.accentTextColor.copy(alpha = 0.85f)
@@ -641,11 +641,12 @@ private fun ClockStyleMiniSwatch(
                         color = tokens.palette.onSurface,
                         maxLines = 1
                     )
+                    val secPillShape = tokens.adaptiveShape(999.dp)
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(secPillShape)
                             .background(tokens.accentColor.copy(alpha = 0.16f))
-                            .border(0.7.dp, tokens.accentTextColor.copy(alpha = 0.34f), RoundedCornerShape(999.dp))
+                            .border(0.7.dp, tokens.accentTextColor.copy(alpha = 0.34f), secPillShape)
                             .padding(horizontal = 4.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -689,11 +690,12 @@ private fun ClockStyleMiniSwatch(
                                 color = tokens.mutedTextColor
                             )
                         }
+                        val miniFlipShape = tokens.adaptiveShape(5.dp)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(miniFlipShape)
                                 .background(tokens.wellBg)
-                                .border(0.7.dp, tokens.subtleBorderColor, RoundedCornerShape(5.dp))
+                                .border(0.7.dp, tokens.subtleBorderColor, miniFlipShape)
                                 .padding(horizontal = 5.dp, vertical = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -752,7 +754,7 @@ private fun ClockStyleMiniSwatch(
                         modifier = Modifier
                             .width(3.dp)
                             .height(28.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(tokens.accentTextColor)
                     )
                     Column(
@@ -838,18 +840,19 @@ private fun ClockStyleMiniSwatch(
                             maxLines = 1
                         )
                     }
+                    val chronoTrackShape = tokens.adaptiveShape(999.dp)
                     Box(
                         modifier = Modifier
                             .width(42.dp)
                             .height(2.5.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(chronoTrackShape)
                             .background(tokens.subtleBorderColor.copy(alpha = 0.45f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .width(28.dp)
                                 .height(2.5.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(chronoTrackShape)
                                 .background(tokens.accentTextColor)
                         )
                     }
@@ -985,7 +988,7 @@ internal fun AppIconPickerCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 IronPulseTonalSurface(
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = tokens.adaptiveShape(999.dp),
                                     baseColor = tokens.accentColor.copy(alpha = 0.14f),
                                     border = BorderStroke(0.8.dp, tokens.accentColor.copy(alpha = 0.30f))
                                 ) {
@@ -1144,16 +1147,18 @@ fun ColorPairTemplatesCard(
                                     .padding(11.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val tmplSwatchShape = tokens.adaptiveShape(10.dp)
+                                val tmplBarShape = tokens.adaptiveShape(999.dp)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(34.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(tmplSwatchShape)
                                         .background(previewTint)
                                         .border(
                                             1.dp,
                                             Color.White.copy(alpha = 0.14f),
-                                            RoundedCornerShape(10.dp)
+                                            tmplSwatchShape
                                         )
                                         .padding(horizontal = 8.dp),
                                     contentAlignment = Alignment.CenterStart
@@ -1171,14 +1176,14 @@ fun ColorPairTemplatesCard(
                                                 modifier = Modifier
                                                     .width(24.dp)
                                                     .height(8.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .clip(tmplBarShape)
                                                     .background(previewAccent)
                                             )
                                             Box(
                                                 modifier = Modifier
                                                     .width(12.dp)
                                                     .height(8.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .clip(tmplBarShape)
                                                     .background(previewAccent.copy(alpha = 0.45f))
                                             )
                                         }
@@ -1187,7 +1192,7 @@ fun ColorPairTemplatesCard(
                                             Box(
                                                 modifier = Modifier
                                                     .size(16.dp)
-                                                    .clip(CircleShape)
+                                                    .clip(tokens.adaptiveCircleOrBoxShape())
                                                     .background(previewAccent),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -1200,7 +1205,7 @@ fun ColorPairTemplatesCard(
                                             }
                                         } else {
                                             IronPulseTonalSurface(
-                                                shape = RoundedCornerShape(999.dp),
+                                                shape = tmplBarShape,
                                                 baseColor = previewAccent.copy(alpha = 0.18f),
                                                 border = BorderStroke(0.8.dp, previewAccent.copy(alpha = 0.45f))
                                             ) {
@@ -1312,7 +1317,7 @@ fun AccentAndTintSettingsCard(
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .background(tokens.accentColor)
                     )
                     Text(
@@ -1328,7 +1333,7 @@ fun AccentAndTintSettingsCard(
         if (tokens.accentLocked) {
             val lockBadgeShape = when (tokens.uiTheme) {
                 UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(11.dp)
-                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(8.dp)
+                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
                 else -> CircleShape
             }
             val lockBadgeBrush = when (tokens.uiTheme) {
@@ -1372,7 +1377,7 @@ fun AccentAndTintSettingsCard(
                 )
             }
             IronPulseTonalSurface(
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.adaptiveShape(14.dp),
                 baseColor = tokens.accentColor.copy(alpha = 0.14f),
                 border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.42f)),
                 modifier = Modifier
@@ -1603,17 +1608,18 @@ fun AccentAndTintSettingsCard(
                 GymModelHelpers.MATERIAL_TINT_PRESETS.forEach { opt ->
                     val color = MaterialYouColorEngine.parseColor(opt.hex)
                     val active = materialTintColorHex.equals(opt.hex, ignoreCase = true)
+                    val tintSwatchShape = tokens.adaptiveShape(10.dp)
                     Box(
                         modifier = Modifier
                             .size(40.dp)
                             .testTag("tint_preset_${opt.id}")
                             .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(tintSwatchShape)
                             .background(color)
                             .border(
                                 width = if (active) 2.5.dp else 1.dp,
                                 color = if (active) tokens.accentColor else Color.White.copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = tintSwatchShape
                             )
                             .clickable { onSelectMaterialTint(opt.hex) },
                         contentAlignment = Alignment.Center
@@ -1742,7 +1748,7 @@ internal fun TodayPhaseMoodCard(
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .clip(CircleShape)
+                                .clip(tokens.adaptiveCircleOrBoxShape())
                                 .background(dot)
                         )
                         Text(
@@ -1786,7 +1792,7 @@ private fun ThemePreviewCard(
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
         UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
         UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(16.dp)
-        UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(10.dp)
+        UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
     }
 
     val outerBaseColor by animateColorAsState(
@@ -1846,7 +1852,7 @@ private fun ThemePreviewCard(
                 UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
                 UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
                 UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(12.dp)
-                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(8.dp)
+                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
             }
             Column(
                 modifier = Modifier
@@ -1855,21 +1861,22 @@ private fun ThemePreviewCard(
                     .clip(previewShape)
                     .drawWithCache {
                         val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
+                        val matchdayCarbonCellPx = (4.dp.toPx()).roundToInt().coerceIn(6, 12)
                         val baseBg = when (theme) {
                             UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
                             UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
                             UiTheme.GTA_VI -> Color(0xFF101220)
                             UiTheme.CHRISTMAS_PINE -> Color(0xFF071511)
-                            UiTheme.MATCHDAY_PITCH -> Color(0xFF060D13)
+                            UiTheme.MATCHDAY_PITCH -> Color(0xFF06090C)
                         }
                         val shaderBrush = when (theme) {
                             UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
+                            UiTheme.MATCHDAY_PITCH -> ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = matchdayCarbonCellPx, subtle = false)
                             UiTheme.MATERIAL_YOU,
                             UiTheme.FRUTIGER_AERO,
                             UiTheme.GTA_VI,
-                            UiTheme.CHRISTMAS_PINE,
-                            UiTheme.MATCHDAY_PITCH -> null
+                            UiTheme.CHRISTMAS_PINE -> null
                         }
                         val finishBrush = when (theme) {
                             UiTheme.MATERIAL_YOU -> Brush.radialGradient(
@@ -1910,9 +1917,9 @@ private fun ThemePreviewCard(
                                 1.0f to Color(0xFF163D2E)
                             )
                             UiTheme.MATCHDAY_PITCH -> Brush.linearGradient(
-                                0.0f to Color(0xFF07141D),
-                                0.55f to Color(0xFF0A2422),
-                                1.0f to Color(0xFF0D2E21),
+                                0.0f to Color(0xCC0A0E13),
+                                0.55f to Color(0xAA10161D),
+                                1.0f to Color(0xCC070A0E),
                                 start = Offset.Zero,
                                 end = Offset(size.width, size.height)
                             )
@@ -2001,25 +2008,20 @@ private fun ThemePreviewCard(
                                 if (matchdayBeamBrush != null) {
                                     drawRect(matchdayBeamBrush)
                                 }
-                                val chalk = Color(0xFFD9FFF0).copy(alpha = 0.24f)
-                                val chalkSw = 0.85.dp.toPx()
-                                drawLine(
-                                    color = chalk,
-                                    start = Offset(size.width * 0.68f, size.height * 0.22f),
-                                    end = Offset(size.width * 0.68f, size.height),
-                                    strokeWidth = chalkSw
+                                // EA FC sharp left neon stripe + tactical carbon triangle accent
+                                drawRect(
+                                    color = Color(0xFF22FF7A),
+                                    topLeft = Offset.Zero,
+                                    size = androidx.compose.ui.geometry.Size(2.4.dp.toPx(), size.height)
                                 )
-                                drawCircle(
-                                    color = chalk,
-                                    radius = size.height * 0.24f,
-                                    center = Offset(size.width * 0.68f, size.height * 0.64f),
-                                    style = Stroke(width = chalkSw)
-                                )
-                                drawCircle(
-                                    color = Color(0xFF22FF7A).copy(alpha = 0.68f),
-                                    radius = 1.5.dp.toPx(),
-                                    center = Offset(size.width * 0.68f, size.height * 0.64f)
-                                )
+                                val triPath = Path().apply {
+                                    moveTo(size.width * 0.72f, size.height * 0.44f)
+                                    lineTo(size.width * 0.90f, size.height * 0.44f)
+                                    lineTo(size.width * 0.81f, size.height * 0.62f)
+                                    close()
+                                }
+                                drawPath(triPath, color = Color(0x3822FF7A))
+                                drawPath(triPath, color = Color(0xCC00E5FF), style = Stroke(width = 0.9.dp.toPx()))
                             }
                             if (aeroFlareBrush != null) {
                                 drawCircle(
@@ -2073,14 +2075,14 @@ private fun ThemePreviewCard(
                         }
                     }
                     .border(
-                        1.dp,
+                        if (isMatchdayPreview) 1.25.dp else 1.dp,
                         when (theme) {
                             UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
                             UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
                             UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
                             UiTheme.GTA_VI -> Color(0xAAE58FA9)
                             UiTheme.CHRISTMAS_PINE -> Color(0xAAF4C452)
-                            UiTheme.MATCHDAY_PITCH -> Color(0xAA22FF7A)
+                            UiTheme.MATCHDAY_PITCH -> Color(0xD822FF7A)
                         },
                         previewShape
                     )
@@ -2096,7 +2098,7 @@ private fun ThemePreviewCard(
                                 UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
                                 UiTheme.GTA_VI -> Color(0xD8151729)
                                 UiTheme.CHRISTMAS_PINE -> Color(0xDC0B1F17)
-                                UiTheme.MATCHDAY_PITCH -> Color(0xDC09151E)
+                                UiTheme.MATCHDAY_PITCH -> Color(0xEE0B0F14)
                             }
                         )
                         .padding(horizontal = 6.dp),
@@ -2173,7 +2175,7 @@ private fun ThemePreviewCard(
                             modifier = Modifier
                                 .fillMaxWidth(0.85f)
                                 .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
+                                .clip(if (isMatchdayPreview) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(2.dp))
                                 .background(
                                     when {
                                         isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)

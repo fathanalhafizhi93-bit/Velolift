@@ -175,7 +175,7 @@ fun WorkoutScreen(
                 ) {
                     IronPulseTonalSurface(
                         onClick = onBackToToday,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = tokens.controlBg,
                         border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f)),
                         modifier = Modifier.testTag("workout_back_today"),
@@ -566,7 +566,7 @@ private fun HudExerciseSwitcherStrip(
 
             IronPulseTonalSurface(
                 onClick = { onSelectExercise(entry.exerciseId) },
-                shape = RoundedCornerShape(999.dp),
+                shape = tokens.adaptiveShape(999.dp),
                 baseColor = chipBgColor,
                 isAccent = isSelected,
                 pressedScale = 0.95f,
@@ -607,7 +607,7 @@ private fun HudExerciseSwitcherStrip(
                         Box(
                             modifier = Modifier
                                 .size(7.dp)
-                                .clip(CircleShape)
+                                .clip(tokens.adaptiveCircleOrBoxShape())
                                 .background(if (isSelected) tokens.onAccentColor else Color(0xFF38BDF8))
                         )
                     }
@@ -663,7 +663,7 @@ internal fun WorkoutSessionSummaryCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(tokens.adaptiveCircleOrBoxShape())
                     .background(tokens.successColor.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -695,12 +695,13 @@ internal fun WorkoutSessionSummaryCard(
             }
         }
 
+        val summaryCardShape = tokens.adaptiveShape(14.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(summaryCardShape)
                 .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.62f else 0.64f))
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), summaryCardShape)
                 .padding(horizontal = 6.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

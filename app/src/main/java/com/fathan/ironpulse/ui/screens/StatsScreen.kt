@@ -205,7 +205,7 @@ private fun StatsModeSwitcher(
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
     val noGlow = tokens.performance.noAmbientGlow
-    val pillShape = RoundedCornerShape(14.dp)
+    val pillShape = tokens.adaptiveShape(14.dp)
 
     Row(
         modifier = modifier

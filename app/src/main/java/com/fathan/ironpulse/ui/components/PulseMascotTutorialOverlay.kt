@@ -524,7 +524,8 @@ fun PulseMascotTutorialOverlay(
                 val w = (animSpotRight - animSpotLeft).coerceAtLeast(0f)
                 val h = (animSpotBottom - animSpotTop).coerceAtLeast(0f)
                 if (w > 4f && h > 4f) {
-                    val cornerPx = 18.dp.toPx()
+                    val cornerPx = if (tokens.isBoxyTheme) 2.dp.toPx() else 18.dp.toPx()
+                    val outerCornerPx = if (tokens.isBoxyTheme) 2.dp.toPx() else cornerPx + 3.dp.toPx()
                     val topLeft = Offset(animSpotLeft, animSpotTop)
                     val rectSize = Size(w, h)
                     // Punch clean clear window directly over the live UI element
@@ -540,7 +541,7 @@ fun PulseMascotTutorialOverlay(
                         color = tokens.accentColor.copy(alpha = 0.28f * pulseHintAlpha),
                         topLeft = Offset(topLeft.x - 3.dp.toPx(), topLeft.y - 3.dp.toPx()),
                         size = Size(rectSize.width + 6.dp.toPx(), rectSize.height + 6.dp.toPx()),
-                        cornerRadius = CornerRadius(cornerPx + 3.dp.toPx(), cornerPx + 3.dp.toPx()),
+                        cornerRadius = CornerRadius(outerCornerPx, outerCornerPx),
                         style = Stroke(width = 4.dp.toPx())
                     )
                     // Crisp inner accent spotlight frame
@@ -743,7 +744,7 @@ fun PulseMascotTutorialOverlay(
                                         onSelectLanguage(option)
                                         onPlayChirp("ready")
                                     },
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = tokens.adaptiveShape(999.dp),
                                     baseColor = if (selected) {
                                         tokens.accentColor.copy(alpha = 0.22f)
                                     } else {
@@ -962,11 +963,11 @@ private fun PulseSpeechBubble(
                     .fillMaxWidth()
                     .ironTonalControl(
                         tokens = tokens,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = tokens.adaptiveShape(18.dp),
                         baseColor = bubbleFill,
                         isAccent = false
                     )
-                    .border(1.2.dp, bubbleBorder, RoundedCornerShape(18.dp))
+                    .border(1.2.dp, bubbleBorder, tokens.adaptiveShape(18.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -1060,7 +1061,7 @@ private fun PulseSpeechBubble(
                                     modifier = Modifier
                                         .height(5.dp)
                                         .width(if (idx == stepIndex) 16.dp else 5.dp)
-                                        .clip(RoundedCornerShape(999.dp))
+                                        .clip(tokens.adaptiveShape(999.dp))
                                         .background(
                                             if (idx <= stepIndex) tokens.accentColor
                                             else tokens.surfaceBorderColor.copy(alpha = 0.55f)
@@ -1076,7 +1077,7 @@ private fun PulseSpeechBubble(
                             if (onPrevious != null) {
                                 IronPulseTonalSurface(
                                     onClick = onPrevious,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = tokens.adaptiveShape(10.dp),
                                     baseColor = tokens.wellBg,
                                     border = BorderStroke(1.dp, tokens.surfaceBorderColor),
                                     modifier = Modifier.testTag("pulse_tutorial_prev_step_button"),
@@ -1093,7 +1094,7 @@ private fun PulseSpeechBubble(
                             }
                             IronPulseTonalSurface(
                                 onClick = onNext,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = tokens.adaptiveShape(10.dp),
                                 baseColor = tokens.accentColor,
                                 isAccent = true,
                                 modifier = Modifier.testTag("pulse_tutorial_next_step_button"),
@@ -1124,7 +1125,7 @@ private fun TapScreenContinuePill(
 ) {
     val tokens = LocalIronPulseTokens.current
     IronPulseTonalSurface(
-        shape = RoundedCornerShape(999.dp),
+        shape = tokens.adaptiveShape(999.dp),
         baseColor = tokens.accentColor.copy(alpha = 0.16f),
         border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f)),
         modifier = modifier.graphicsLayer { this.alpha = alpha }
@@ -1159,7 +1160,7 @@ private fun SkipTutorialPill(
     val lang = tokens.lang
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
+        shape = tokens.adaptiveShape(999.dp),
         baseColor = tokens.palette.surfaceContainer.copy(alpha = 0.90f),
         border = BorderStroke(1.dp, tokens.surfaceBorderColor),
         modifier = modifier.testTag("pulse_tutorial_skip_button"),

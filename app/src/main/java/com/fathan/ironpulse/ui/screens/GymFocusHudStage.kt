@@ -219,7 +219,7 @@ fun GymFocusHudStage(
                 IronPulseTonalSurface(
                     onClick = onPrevExercise,
                     enabled = hasPrev,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = tokens.adaptiveShape(14.dp),
                     baseColor = if (hasPrev) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
                     glossAlphaMultiplier = if (hasPrev) 1f else 0.35f,
                     border = null,
@@ -277,7 +277,7 @@ fun GymFocusHudStage(
                 IronPulseTonalSurface(
                     onClick = onNextExercise,
                     enabled = hasNext,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = tokens.adaptiveShape(14.dp),
                     baseColor = if (hasNext) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
                     glossAlphaMultiplier = if (hasNext) 1f else 0.35f,
                     border = null,
@@ -303,18 +303,19 @@ fun GymFocusHudStage(
                 animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.72f, stiffness = 460f),
                 label = "hudSetProgress"
             )
+            val hudBarShape = tokens.adaptiveShape(999.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(5.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(hudBarShape)
                     .background(tokens.wellBg.copy(alpha = 0.85f))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(animSetFraction.coerceAtLeast(0.02f))
                         .height(5.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(hudBarShape)
                         .background(if (allDone) doneGreen else tokens.accentColor)
                 )
             }
@@ -323,7 +324,7 @@ fun GymFocusHudStage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(tokens.adaptiveShape(12.dp))
                     .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.7f else 0.65f))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("hud_summary_line"),
@@ -342,7 +343,7 @@ fun GymFocusHudStage(
                 if (!spec?.notes.isNullOrBlank()) {
                     IronPulseTonalSurface(
                         onClick = onToggleNotes,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = tokens.controlBg,
                         border = null,
                         modifier = Modifier.testTag("hud_notes_toggle"),
@@ -378,7 +379,7 @@ fun GymFocusHudStage(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(tokens.adaptiveShape(12.dp))
                         .background(tokens.wellBg)
                         .padding(12.dp)
                         .testTag("hud_notes_drawer")
@@ -442,7 +443,7 @@ fun GymFocusHudStage(
                                 onSelectExerciseTimerSet(s.setNumber)
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = tokens.adaptiveShape(14.dp),
                         baseColor = bgColor,
                         isAccent = isSelected,
                         pressedScale = 0.94f,
@@ -495,7 +496,7 @@ fun GymFocusHudStage(
             IronPulseTonalSurface(
                 onClick = onRemoveSet,
                 enabled = entry.sets.size > 1,
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.adaptiveShape(14.dp),
                 baseColor = if (entry.sets.size > 1) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
                 glossAlphaMultiplier = if (entry.sets.size > 1) 1f else 0.35f,
                 border = null,
@@ -516,7 +517,7 @@ fun GymFocusHudStage(
             IronPulseTonalSurface(
                 onClick = onAddSet,
                 enabled = entry.sets.size < 12,
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.adaptiveShape(14.dp),
                 baseColor = if (entry.sets.size < 12) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg.copy(alpha = 0.45f),
                 glossAlphaMultiplier = if (entry.sets.size < 12) 1f else 0.35f,
                 border = null,
@@ -574,7 +575,7 @@ fun GymFocusHudStage(
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(
                             if (activeSet.completed) Color(0x1E16A34A)
                             else tokens.accentColor.copy(alpha = 0.14f)
@@ -722,7 +723,7 @@ fun GymFocusHudStage(
             if (usesWeight && onOpenPlateCalculator != null) {
                 IronPulseTonalSurface(
                     onClick = { onOpenPlateCalculator(activeSet.weightKg, activeSet.reps) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = tokens.adaptiveShape(12.dp),
                     baseColor = tokens.controlBg,
                     border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f)),
                     modifier = Modifier
@@ -878,7 +879,7 @@ private fun HudRestTimerRingCard(
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(ringColor.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
@@ -1102,7 +1103,7 @@ private fun HudRestTimerRingCard(
                     val isRecommended = secs == recommendedRestSeconds
                     IronPulseTonalSurface(
                         onClick = { onStartRest(secs) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = if (isRecommended) tokens.accentColor.copy(alpha = 0.16f) else tokens.controlBg,
                         isAccent = isRecommended,
                         border = null,
@@ -1164,18 +1165,19 @@ private fun HudGiantStepper(
         }
     }
 
+    val stepperShape = tokens.adaptiveShape(16.dp)
     Column(
         modifier = modifier
             .ironTonalControl(
                 tokens = tokens,
-                shape = RoundedCornerShape(16.dp),
+                shape = stepperShape,
                 baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.78f else 0.80f),
                 isAccent = false
             )
             .border(
                 width = 1.dp,
                 color = tokens.subtleBorderColor.copy(alpha = 0.68f),
-                shape = RoundedCornerShape(16.dp)
+                shape = stepperShape
             )
             .padding(14.dp)
             .testTag(cardTag),
@@ -1195,7 +1197,7 @@ private fun HudGiantStepper(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(tokens.adaptiveShape(10.dp))
                 .clickable(enabled = onDirectEdit != null) {
                     draft = valueText
                     editing = true
@@ -1272,7 +1274,7 @@ private fun HudGiantStepper(
                     editing = false
                     onDecrement()
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = tokens.adaptiveShape(12.dp),
                 baseColor = tokens.controlBg,
                 pressedScale = 0.92f,
                 border = null,
@@ -1297,7 +1299,7 @@ private fun HudGiantStepper(
                     editing = false
                     onIncrement()
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = tokens.adaptiveShape(12.dp),
                 baseColor = tokens.accentColor.copy(alpha = 0.16f),
                 pressedScale = 0.92f,
                 border = null,
@@ -1361,12 +1363,14 @@ private fun HudExerciseTimerStage(
         label = "hudTimerStageBg"
     )
 
+    val timerStageShape = tokens.adaptiveShape(16.dp)
+    val timerPillShape = tokens.adaptiveShape(999.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .ironTonalControl(
                 tokens = tokens,
-                shape = RoundedCornerShape(16.dp),
+                shape = timerStageShape,
                 baseColor = stageBgColor,
                 isAccent = false
             )
@@ -1379,7 +1383,7 @@ private fun HudExerciseTimerStage(
                 .fillMaxWidth()
                 .ironTonalControl(
                     tokens = tokens,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = timerPillShape,
                     baseColor = tokens.controlBg,
                     isAccent = false
                 )
@@ -1400,12 +1404,12 @@ private fun HudExerciseTimerStage(
                             if (active) {
                                 Modifier.ironTonalControl(
                                     tokens = tokens,
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = timerPillShape,
                                     baseColor = Color(0xFF38BDF8),
                                     isAccent = true
                                 )
                             } else {
-                                Modifier.clip(RoundedCornerShape(999.dp))
+                                Modifier.clip(timerPillShape)
                             }
                         )
                         .clickable { onChangeTimerDirection(dir) },
@@ -1434,7 +1438,7 @@ private fun HudExerciseTimerStage(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(timerPillShape)
                 .background(tokens.dividerColor)
         ) {
             Box(
@@ -1445,7 +1449,7 @@ private fun HudExerciseTimerStage(
                         scaleX = timerProgress
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(timerPillShape)
                     .background(if (timerDirection == TimerDirection.COUNTDOWN) Color(0xFF38BDF8) else tokens.accentColor)
             )
         }

@@ -57,9 +57,9 @@ fun PulseLoadSuggestionPill(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(tokens.adaptiveShape(14.dp))
             .background(tint.copy(alpha = 0.11f))
-            .border(1.dp, tint.copy(alpha = 0.34f), RoundedCornerShape(14.dp))
+            .border(1.dp, tint.copy(alpha = 0.34f), tokens.adaptiveShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("hud_coach_suggestion_pill"),
         verticalAlignment = Alignment.CenterVertically,
@@ -68,7 +68,7 @@ fun PulseLoadSuggestionPill(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(CircleShape)
+                .clip(tokens.adaptiveCircleOrBoxShape())
                 .background(tint.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center
         ) {
@@ -106,7 +106,7 @@ fun PulseLoadSuggestionPill(
         IronPulseTonalSurface(
             onClick = onApply,
             enabled = !alreadyApplied,
-            shape = RoundedCornerShape(11.dp),
+            shape = tokens.adaptiveShape(11.dp),
             baseColor = if (alreadyApplied) tokens.successColor.copy(alpha = 0.18f) else tint,
             isAccent = !alreadyApplied,
             border = null,
@@ -172,7 +172,7 @@ fun PulseCoachCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(tokens.adaptiveCircleOrBoxShape())
                     .background(tokens.accentColor.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -195,9 +195,9 @@ fun PulseCoachCard(
 
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(tokens.adaptiveShape(999.dp))
                     .background(tokens.accentColor.copy(alpha = 0.16f))
-                    .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                    .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(999.dp))
                     .padding(horizontal = 10.dp, vertical = 5.dp)
                     .testTag("pulse_coach_momentum_badge")
             ) {
@@ -215,9 +215,9 @@ fun PulseCoachCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(tokens.adaptiveShape(14.dp))
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), tokens.adaptiveShape(14.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -240,9 +240,9 @@ fun PulseCoachCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(tokens.adaptiveShape(14.dp))
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), tokens.adaptiveShape(14.dp))
                 .padding(vertical = 10.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -277,9 +277,9 @@ fun PulseCoachCard(
                 report.plateauLifts.forEach { lift ->
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(tokens.warningColor.copy(alpha = 0.14f))
-                            .border(1.dp, tokens.warningColor.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
+                            .border(1.dp, tokens.warningColor.copy(alpha = 0.38f), tokens.adaptiveShape(999.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)

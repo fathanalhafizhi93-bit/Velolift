@@ -250,7 +250,7 @@ private fun ScheduleStripCard(
         else listOf("S", "S", "R", "K", "J", "S", "M")
     }
 
-    val cardShape = RoundedCornerShape(14.dp)
+    val cardShape = tokens.adaptiveShape(14.dp)
     IronPulseTonalSurface(
         onClick = onClick,
         enabled = enabled,
@@ -278,7 +278,7 @@ private fun ScheduleStripCard(
                     else -> tokens.phaseTokens.accent.copy(alpha = 0.16f)
                 }
                 IronPulseTonalSurface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = tokens.adaptiveShape(999.dp),
                     baseColor = badgeBg,
                     isAccent = isActive
                 ) {
@@ -353,7 +353,7 @@ private fun ScheduleStripCard(
                     Box(
                         modifier = Modifier
                             .size(18.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .background(
                                 if (isGym) {
                                     if (isActive) tokens.accentColor else tokens.accentColor.copy(alpha = 0.24f)
@@ -504,7 +504,7 @@ fun SaveCustomScheduleDialog(
                     suggestions.forEach { preset ->
                         IronPulseTonalSurface(
                             onClick = { nameInput = preset },
-                            shape = RoundedCornerShape(999.dp),
+                            shape = tokens.adaptiveShape(999.dp),
                             baseColor = tokens.wellBg,
                             border = BorderStroke(1.dp, tokens.surfaceBorderColor)
                         ) {
@@ -570,7 +570,8 @@ fun ScheduleProgramPreviewSheet(
     }
 
     val sheetShape = when (tokens.uiTheme) {
-        UiTheme.AMOLED_STEALTH, UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+        UiTheme.AMOLED_STEALTH -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+        UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)
         UiTheme.FRUTIGER_AERO, UiTheme.MATERIAL_YOU, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE ->
             RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     }
@@ -580,7 +581,7 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh
         UiTheme.GTA_VI -> Color(0xFF181A2E)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF0B251B)
-        UiTheme.MATCHDAY_PITCH -> Color(0xFF0B1922)
+        UiTheme.MATCHDAY_PITCH -> Color(0xFF090D12)
     }
 
     ModalBottomSheet(
@@ -595,7 +596,7 @@ fun ScheduleProgramPreviewSheet(
                     .padding(vertical = 12.dp)
                     .width(44.dp)
                     .height(4.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(tokens.adaptiveShape(999.dp))
                     .background(tokens.accentColor.copy(alpha = 0.65f))
             )
         }
@@ -615,7 +616,7 @@ fun ScheduleProgramPreviewSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IronPulseTonalSurface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = tokens.adaptiveShape(999.dp),
                     baseColor = tokens.accentColor.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.36f))
                 ) {
@@ -638,7 +639,7 @@ fun ScheduleProgramPreviewSheet(
                             IronPulseTonalSurface(
                                 onClick = { onRequestRename(target.profile) },
                                 enabled = !applying,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = tokens.adaptiveShape(10.dp),
                                 baseColor = tokens.wellBg,
                                 border = BorderStroke(1.dp, tokens.surfaceBorderColor),
                                 modifier = Modifier.testTag("rename_custom_schedule_button"),
@@ -658,7 +659,7 @@ fun ScheduleProgramPreviewSheet(
                             IronPulseTonalSurface(
                                 onClick = { onDeleteSaved(target.profile) },
                                 enabled = !applying,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = tokens.adaptiveShape(10.dp),
                                 baseColor = Color(0xFFEF4444).copy(alpha = 0.14f),
                                 border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.32f)),
                                 modifier = Modifier.testTag("delete_custom_schedule_button"),
@@ -706,7 +707,7 @@ fun ScheduleProgramPreviewSheet(
                     val isGym = sched?.isGymDay == true
                     val previewDayBg = if (isGym) tokens.wellBg else tokens.palette.surfaceContainerLow.copy(alpha = 0.65f)
                     IronPulseTonalSurface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = previewDayBg,
                         border = BorderStroke(
                             1.dp,
@@ -729,7 +730,7 @@ fun ScheduleProgramPreviewSheet(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     IronPulseTonalSurface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = tokens.adaptiveShape(6.dp),
                                         baseColor = if (isGym) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg
                                     ) {
                                         Text(
@@ -788,7 +789,7 @@ fun ScheduleProgramPreviewSheet(
                     .fillMaxWidth()
                     .ironTonalControl(
                         tokens = tokens,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = tokens.wellBg,
                         isAccent = false
                     )

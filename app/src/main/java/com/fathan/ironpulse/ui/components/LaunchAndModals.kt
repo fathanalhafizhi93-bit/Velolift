@@ -273,7 +273,7 @@ fun VeloliftLaunchSplash(
                 modifier = Modifier
                     .width(96.dp)
                     .height(3.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(tokens.adaptiveShape(999.dp))
                     .background(Color.White.copy(alpha = 0.10f))
             ) {
                 Box(
@@ -283,7 +283,7 @@ fun VeloliftLaunchSplash(
                             scaleX = barProgress.value.coerceIn(0f, 1f)
                             transformOrigin = TransformOrigin(0f, 0.5f)
                         }
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(haloAccent)
                 )
             }
@@ -407,7 +407,7 @@ fun NamePromptModal(
                     Box(
                         modifier = Modifier
                             .size(9.dp)
-                            .clip(CircleShape)
+                            .clip(tokens.adaptiveCircleOrBoxShape())
                             .background(tokens.accentColor)
                     )
                     Text(
@@ -429,7 +429,7 @@ fun NamePromptModal(
                             val selected = lang == option
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(tokens.adaptiveShape(999.dp))
                                     .background(
                                         if (selected) tokens.accentColor.copy(alpha = 0.22f)
                                         else Color(0xFF131A2B)
@@ -437,7 +437,7 @@ fun NamePromptModal(
                                     .border(
                                         width = 1.dp,
                                         color = if (selected) tokens.accentColor else Color(0xFF28334D),
-                                        shape = RoundedCornerShape(999.dp)
+                                        shape = tokens.adaptiveShape(999.dp)
                                     )
                                     .clickable { onSelectLanguage(option) }
                                     .padding(horizontal = 13.dp, vertical = 7.dp)
@@ -493,9 +493,9 @@ fun NamePromptModal(
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(tokens.accentColor.copy(alpha = 0.14f))
-                        .border(1.dp, tokens.accentColor.copy(alpha = 0.36f), RoundedCornerShape(999.dp))
+                        .border(1.dp, tokens.accentColor.copy(alpha = 0.36f), tokens.adaptiveShape(999.dp))
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -550,7 +550,7 @@ fun NamePromptModal(
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(onDone = { submitName() }),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = tokens.inputShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = tokens.accentColor,
                         unfocusedBorderColor = Color(0xFF2B3752),
@@ -590,7 +590,7 @@ fun NamePromptModal(
             ) {
                 IronPulseButton(
                     onClick = submitName,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = tokens.buttonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = tokens.accentColor,
                         contentColor = tokens.onAccentColor
@@ -1057,13 +1057,13 @@ fun ActiveAlarmOverlay(
                         modifier = Modifier
                             .size(144.dp)
                             .scale(if (tokens.performance.noAnimations) 1f else pulse)
-                            .background(tokens.accentColor.copy(alpha = 0.16f), CircleShape),
+                            .background(tokens.accentColor.copy(alpha = 0.16f), tokens.adaptiveCircleOrBoxShape()),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(98.dp)
-                                .background(tokens.accentColor, CircleShape),
+                                .background(tokens.accentColor, tokens.adaptiveCircleOrBoxShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             ThemedIcon(
@@ -1084,7 +1084,7 @@ fun ActiveAlarmOverlay(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     IronPulseTonalSurface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = tokens.palette.surfaceContainerHigh,
                         border = BorderStroke(1.dp, tokens.surfaceBorderColor)
                     ) {

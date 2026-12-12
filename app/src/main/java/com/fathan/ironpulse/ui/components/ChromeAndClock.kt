@@ -1037,6 +1037,7 @@ fun IronPulseTopBar(
     val theme = tokens.uiTheme
     val isAero = theme == UiTheme.FRUTIGER_AERO
     val isStealth = theme == UiTheme.AMOLED_STEALTH
+    val isMatchday = theme == UiTheme.MATCHDAY_PITCH
 
     val iconShape = remember(theme) {
         when (theme) {
@@ -1045,7 +1046,7 @@ fun IronPulseTopBar(
             UiTheme.FRUTIGER_AERO -> CircleShape
             UiTheme.GTA_VI -> RoundedCornerShape(14.dp)
             UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(16.dp)
-            UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(10.dp)
+            UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
         }
     }
     val headerBorder = tokens.dividerColor
@@ -1098,17 +1099,29 @@ fun IronPulseTopBar(
                 )
 
                 val ctaShape = tokens.buttonShape
-                val ctaContentTint = if (isStealth) tokens.accentColor else tokens.onAccentColor
-                val ctaContainerColor = if (isStealth) tokens.accentColor.copy(alpha = 0.16f) else tokens.accentColor
+                val ctaContentTint = when {
+                    isStealth -> tokens.accentColor
+                    isMatchday -> Color(0xFF22FF7A)
+                    else -> tokens.onAccentColor
+                }
+                val ctaContainerColor = when {
+                    isStealth -> tokens.accentColor.copy(alpha = 0.16f)
+                    isMatchday -> Color(0xFF10161D)
+                    else -> tokens.accentColor
+                }
                 val ctaBorder = BorderStroke(
-                    1.dp,
-                    if (isStealth) tokens.accentColor.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.28f)
+                    if (isMatchday) 1.3.dp else 1.dp,
+                    when {
+                        isStealth -> tokens.accentColor.copy(alpha = 0.48f)
+                        isMatchday -> Color(0xFF22FF7A)
+                        else -> Color.White.copy(alpha = 0.28f)
+                    }
                 )
                 IronPulseTonalSurface(
                     onClick = onTestAlarm,
                     shape = ctaShape,
                     baseColor = ctaContainerColor,
-                    isAccent = !isStealth,
+                    isAccent = !isStealth && !isMatchday,
                     border = ctaBorder,
                     contentColor = ctaContentTint,
                     pressedScale = 0.95f,
@@ -1165,13 +1178,13 @@ private fun TopBarIconButton(
         active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
         active && isGtaVi -> Color(0x30E58FA9)
         active && isChristmas -> Color(0x32F4C452)
-        active && isMatchday -> Color(0x2E22FF7A)
+        active && isMatchday -> Color(0xFF0E1F18)
         active -> tokens.accentColor.copy(alpha = 0.22f)
         isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
         isStealth -> Color(0xFF141B26)
         isGtaVi -> Color(0xFF22233B)
         isChristmas -> Color(0xFF113022)
-        isMatchday -> Color(0xFF0F212D)
+        isMatchday -> Color(0xFF10161D)
         isMaterialYou -> tokens.palette.surfaceContainerHigh
         else -> tokens.controlBg
     }
@@ -1185,13 +1198,19 @@ private fun TopBarIconButton(
         isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
         isGtaVi -> Color(0xFFDCD6EE)
         isChristmas -> Color(0xFFE6F4EC)
-        isMatchday -> Color(0xFFD5F7EC)
+        isMatchday -> Color(0xFFE0F5EC)
         else -> tokens.palette.onSurfaceVariant
     }
 
     val buttonBorder = BorderStroke(
-        1.dp,
-        if (active) tokens.accentColor.copy(alpha = 0.48f) else tokens.subtleBorderColor.copy(alpha = 0.55f)
+        if (isMatchday) 1.2.dp else 1.dp,
+        if (isMatchday) {
+            if (active) Color(0xFF22FF7A) else Color(0x7A00E5FF)
+        } else if (active) {
+            tokens.accentColor.copy(alpha = 0.48f)
+        } else {
+            tokens.subtleBorderColor.copy(alpha = 0.55f)
+        }
     )
     IronPulseTonalSurface(
         onClick = onClick,
@@ -1731,27 +1750,27 @@ fun IronPulseBottomNav(
                             }
                         }
                         isMatchday -> {
-                            val pitchShape = remember { RoundedCornerShape(10.dp) }
+                            val pitchShape = remember { RoundedCornerShape(2.dp) }
+                            val pitchCarbon = remember { ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = 8, subtle = false) }
                             val pitchFill = remember(burstFlash) {
-                                Brush.horizontalGradient(
+                                Brush.verticalGradient(
                                     listOf(
-                                        Color(0xFF22FF7A).copy(alpha = 0.24f + burstFlash * 0.12f),
-                                        Color(0xFF0E2938).copy(alpha = 0.56f),
-                                        Color(0xFF00E5FF).copy(alpha = 0.22f + burstFlash * 0.10f)
+                                        Color(0xFF15241E).copy(alpha = 0.92f),
+                                        Color(0xFF0A0F14).copy(alpha = 0.96f)
                                     )
                                 )
                             }
                             val pitchBorder = remember {
                                 Brush.horizontalGradient(
                                     listOf(
-                                        Color(0xFF22FF7A).copy(alpha = 0.78f),
-                                        Color(0xFF00E5FF).copy(alpha = 0.68f)
+                                        Color(0xFF22FF7A),
+                                        Color(0xFF00E5FF)
                                     )
                                 )
                             }
                             val emitterBrush = remember {
                                 Brush.horizontalGradient(
-                                    listOf(Color(0xFF22FF7A), Color.White, Color(0xFF00E5FF))
+                                    listOf(Color(0xFF22FF7A), Color(0xFFE8FFF4), Color(0xFF00E5FF))
                                 )
                             }
                             val shimmerBrush = remember {
@@ -1766,15 +1785,28 @@ fun IronPulseBottomNav(
                                     .height(34.dp)
                                     .clip(pitchShape)
                                     .background(pitchFill)
-                                    .border(1.1.dp, pitchBorder, pitchShape)
+                                    .drawWithCache {
+                                        val triW = 6.dp.toPx()
+                                        val triH = 3.5.dp.toPx()
+                                        val topY = 2.4.dp.toPx()
+                                        val triPath = Path().apply {
+                                            moveTo(size.width * 0.5f - triW * 0.5f, topY)
+                                            lineTo(size.width * 0.5f + triW * 0.5f, topY)
+                                            lineTo(size.width * 0.5f, topY + triH)
+                                            close()
+                                        }
+                                        onDrawBehind {
+                                            drawRect(pitchCarbon, alpha = 0.58f)
+                                            drawPath(triPath, color = Color(0xFF22FF7A).copy(alpha = 0.92f))
+                                        }
+                                    }
+                                    .border(1.3.dp, pitchBorder, pitchShape)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .padding(top = 1.dp)
-                                        .width(32.dp)
+                                        .fillMaxWidth()
                                         .height(2.2.dp)
-                                        .clip(RoundedCornerShape(999.dp))
                                         .background(emitterBrush)
                                 )
                                 if (burstFlash > 0.02f) {
@@ -2068,14 +2100,18 @@ fun LiveFluidClockSlot(
         clockMainColor.copy(alpha = colonAlpha)
     }
     val colonSecColor = accentBright.copy(alpha = 0.76f)
-    val periodPillShape = remember { RoundedCornerShape(999.dp) }
-    val secondsBadgeShape = remember(activeStyle) {
-        when (activeStyle) {
-            ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
-            ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX -> RoundedCornerShape(7.dp)
-            ClockStyle.CYBER_NEON -> RoundedCornerShape(4.dp)
-            ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL -> RoundedCornerShape(6.dp)
-            ClockStyle.OUTLINE_STENCIL -> RoundedCornerShape(5.dp)
+    val periodPillShape = tokens.adaptiveShape(999.dp)
+    val secondsBadgeShape = remember(activeStyle, tokens.isBoxyTheme) {
+        if (tokens.isBoxyTheme) {
+            RoundedCornerShape(2.dp)
+        } else {
+            when (activeStyle) {
+                ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
+                ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX -> RoundedCornerShape(7.dp)
+                ClockStyle.CYBER_NEON -> RoundedCornerShape(4.dp)
+                ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL -> RoundedCornerShape(6.dp)
+                ClockStyle.OUTLINE_STENCIL -> RoundedCornerShape(5.dp)
+            }
         }
     }
     val flipTileBg = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.92f else 0.96f)
@@ -2200,7 +2236,7 @@ fun LiveFluidClockSlot(
                         modifier = Modifier
                             .width(4.5.dp)
                             .height(74.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(
                                 Brush.verticalGradient(
                                     listOf(accentBright, tokens.phaseTokens.accent.copy(alpha = 0.42f))
@@ -2321,7 +2357,7 @@ fun LiveFluidClockSlot(
                                 modifier = Modifier
                                     .width(2.5.dp)
                                     .height((heroFontSize.value * 0.70f).dp)
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(tokens.adaptiveShape(999.dp))
                                     .background(accentBright.copy(alpha = 0.72f))
                             )
                             Row(
@@ -2394,14 +2430,14 @@ fun LiveFluidClockSlot(
                             .widthIn(min = 128.dp, max = 210.dp)
                             .fillMaxWidth(0.76f)
                             .height(4.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(tokens.adaptiveShape(999.dp))
                             .background(tokens.subtleBorderColor.copy(alpha = 0.42f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(secProgress.coerceIn(0.03f, 1f))
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(tokens.adaptiveShape(999.dp))
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(tokens.phaseTokens.accent, accentBright)
@@ -2419,7 +2455,7 @@ fun LiveFluidClockSlot(
                         tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.08f else 0.11f)
                     }
                     Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(tokens.adaptiveShape(8.dp))
                         .background(hudBg)
                         .drawWithCache {
                             val strokePx = 1.6.dp.toPx()
@@ -3051,7 +3087,9 @@ private fun FlipDigitTile(
     cornerRadius: Dp,
     content: @Composable () -> Unit
 ) {
-    val tileShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val tokens = LocalIronPulseTokens.current
+    val effectiveRadius = if (tokens.isBoxyTheme) minOf(cornerRadius, 2.dp) else cornerRadius
+    val tileShape = remember(effectiveRadius) { RoundedCornerShape(effectiveRadius) }
     val topGloss = remember(tileBg) { lerp(tileBg, Color.White, 0.08f) }
     val botShade = remember(tileBg) { lerp(tileBg, Color.Black, 0.14f) }
     Box(
@@ -3342,7 +3380,7 @@ fun TactileStepperControl(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val btnShape = RoundedCornerShape(8.dp)
+            val btnShape = tokens.adaptiveShape(8.dp)
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -3514,7 +3552,7 @@ fun ConfirmDeleteDialog(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(tokens.dangerColor.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {

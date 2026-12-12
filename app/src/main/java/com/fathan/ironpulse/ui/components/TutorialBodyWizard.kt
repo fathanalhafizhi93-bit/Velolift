@@ -202,7 +202,7 @@ fun TutorialBodyWizard(
                             modifier = Modifier
                                 .height(6.dp)
                                 .width(if (current) 22.dp else 11.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(tokens.adaptiveShape(999.dp))
                                 .background(
                                     if (active) tokens.accentColor else Color(0xFF283552)
                                 )
@@ -234,7 +234,7 @@ fun TutorialBodyWizard(
                         val selected = lang == option
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(tokens.adaptiveShape(999.dp))
                                 .background(
                                     if (selected) tokens.accentColor.copy(alpha = 0.22f)
                                     else Color(0xFF131B2E)
@@ -242,7 +242,7 @@ fun TutorialBodyWizard(
                                 .border(
                                     width = 1.dp,
                                     color = if (selected) tokens.accentColor else Color(0xFF2A3654),
-                                    shape = RoundedCornerShape(999.dp)
+                                    shape = tokens.adaptiveShape(999.dp)
                                 )
                                 .clickable { onSelectLanguage(option) }
                                 .padding(horizontal = 10.dp, vertical = 7.dp)
@@ -261,7 +261,7 @@ fun TutorialBodyWizard(
 
                     IronPulseTonalSurface(
                         onClick = onRequestSkipAll,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = Color(0xFF131B2E),
                         border = BorderStroke(1.dp, Color(0xFF2A3654)),
                         modifier = Modifier.testTag("pulse_tutorial_skip_button"),
@@ -335,9 +335,9 @@ fun TutorialBodyWizard(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(tokens.adaptiveShape(18.dp))
                             .background(bubbleFill)
-                            .border(1.2.dp, bubbleBorder, RoundedCornerShape(18.dp))
+                            .border(1.2.dp, bubbleBorder, tokens.adaptiveShape(18.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -544,9 +544,9 @@ fun TutorialBodyWizard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(tokens.adaptiveShape(20.dp))
                     .background(Color(0xFF0E1525))
-                    .border(1.dp, Color(0xFF25324E), RoundedCornerShape(20.dp))
+                    .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(20.dp))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -560,7 +560,7 @@ fun TutorialBodyWizard(
                                 val entries = WizardSubStep.entries
                                 subStep = entries[(subStep.ordinal - 1).coerceAtLeast(0)]
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = tokens.adaptiveShape(14.dp),
                             border = BorderStroke(1.dp, Color(0xFF334366)),
                             modifier = Modifier
                                 .weight(0.42f)
@@ -589,7 +589,7 @@ fun TutorialBodyWizard(
                                 subStep = nextStep
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = tokens.adaptiveShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = tokens.accentColor,
                             contentColor = tokens.onAccentColor
@@ -628,7 +628,7 @@ fun TutorialBodyWizard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 36.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(tokens.adaptiveShape(10.dp))
                             .clickable(onClick = onSkipWizardToTour)
                             .testTag("wizard_skip_to_tour_button"),
                         horizontalArrangement = Arrangement.Center,

@@ -79,7 +79,7 @@ object MaterialYouColorEngine {
         UiTheme.FRUTIGER_AERO -> "#DDF5FF"
         UiTheme.GTA_VI -> "#16182A"
         UiTheme.CHRISTMAS_PINE -> "#0A2218"
-        UiTheme.MATCHDAY_PITCH -> "#0B1922"
+        UiTheme.MATCHDAY_PITCH -> "#0C1015"
     }
 
     fun normalizeHexColor(hex: String?, fallback: String = DEFAULT_ACCENT_COLOR): String {
@@ -719,33 +719,34 @@ object MaterialYouColorEngine {
     }
 
     /**
-     * Matchday FC ("Football Night Stadium") palette:
-     * deep floodlit night-stadium slate surfaces, electric pitch neon-green primary,
-     * tactical broadcast cyan secondary, and cool stadium floodlight ice tertiary.
+     * Matchday FC ("EA Sports FC Tactical Pitch") palette:
+     * neutral matte dark charcoal-carbon surfaces (#07090C–#1D2730),
+     * electric pitch neon-green primary, tactical broadcast cyan secondary,
+     * and crisp stadium ice tertiary.
      */
     private fun buildMatchdayPitchPalette(primaryHex: String): MaterialYouPalette {
         val onPrimaryHex = "#022410"
-        val primaryContainerHex = "#0B3A24"
+        val primaryContainerHex = "#0B3220"
         val onPrimaryContainerHex = "#B9FFD3"
         val secondaryHex = "#00E5FF"
         val onSecondaryHex = "#00232B"
-        val secondaryContainerHex = "#0C3542"
+        val secondaryContainerHex = "#0B2933"
         val onSecondaryContainerHex = "#C8F7FF"
         val tertiaryHex = "#BAE6FD"
         val onTertiaryHex = "#0A2333"
-        val tertiaryContainerHex = "#153447"
+        val tertiaryContainerHex = "#142632"
         val onTertiaryContainerHex = "#E4F4FF"
 
-        val surfaceHex = "#060D13"
-        val surfaceContainerLowestHex = "#04090D"
-        val surfaceContainerLowHex = "#0A151D"
-        val surfaceContainerHex = "#0F1E28"
-        val surfaceContainerHighHex = "#152834"
-        val surfaceContainerHighestHex = "#1D3542"
-        val onSurfaceHex = "#F4FAFF"
-        val onSurfaceVariantHex = "#9DC3D1"
-        val outlineHex = "#48798E"
-        val outlineVariantHex = "#1F404F"
+        val surfaceHex = "#07090C"
+        val surfaceContainerLowestHex = "#040608"
+        val surfaceContainerLowHex = "#0B0F14"
+        val surfaceContainerHex = "#10161D"
+        val surfaceContainerHighHex = "#161E26"
+        val surfaceContainerHighestHex = "#1D2730"
+        val onSurfaceHex = "#F3FAF6"
+        val onSurfaceVariantHex = "#A2B4C0"
+        val outlineHex = "#4B6370"
+        val outlineVariantHex = "#24343E"
 
         return MaterialYouPalette(
             seed = primaryHex,

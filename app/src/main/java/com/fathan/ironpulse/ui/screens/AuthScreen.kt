@@ -198,7 +198,7 @@ fun AuthScreen(
         )
     }
 
-    val chipShape = RoundedCornerShape(999.dp)
+    val chipShape = tokens.adaptiveShape(999.dp)
 
     Box(
         modifier = Modifier
@@ -256,8 +256,8 @@ fun AuthScreen(
                     iconStyleOverride = tokens.appIconStyle
                 )
 
-                val toggleContainerShape = RoundedCornerShape(12.dp)
-                val toggleOptionShape = RoundedCornerShape(8.dp)
+                val toggleContainerShape = tokens.adaptiveShape(12.dp)
+                val toggleOptionShape = tokens.adaptiveShape(8.dp)
                 IronPulseTonalSurface(
                     shape = toggleContainerShape,
                     baseColor = tokens.wellBg.copy(alpha = 0.88f),

@@ -897,7 +897,7 @@ fun ExerciseLibraryFullScreen(
                                 animationSpec = tween(if (noAnim) 0 else 180),
                                 label = "libTabFg_${tab.name}"
                             )
-                            val tabShape = RoundedCornerShape(12.dp)
+                            val tabShape = tokens.adaptiveShape(12.dp)
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
@@ -943,7 +943,7 @@ fun ExerciseLibraryFullScreen(
                                     selectedMuscle = null
                                     selectedBucket = EquipmentBucket.ALL
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = tokens.adaptiveShape(12.dp),
                                 baseColor = tokens.wellBg,
                                 border = BorderStroke(0.85.dp, tokens.subtleBorderColor),
                                 modifier = Modifier.testTag("library_filter_reset_button"),
@@ -1380,7 +1380,7 @@ private fun FilterPill(
     )
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = tokens.adaptiveShape(12.dp),
         baseColor = pillBg,
         isAccent = selected,
         pressedScale = 0.95f,
@@ -1483,7 +1483,7 @@ private fun ExerciseFormModal(
                                 equipment = lang.t("Tanpa Alat", "Bodyweight")
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.palette.surfaceContainerLow,
                         isAccent = active,
                         border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),

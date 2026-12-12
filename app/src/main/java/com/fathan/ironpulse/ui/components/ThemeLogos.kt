@@ -1007,7 +1007,7 @@ fun ThemeBrandLockup(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    val lockupShape = RoundedCornerShape(10.dp)
+    val lockupShape = tokens.adaptiveShape(10.dp)
     val baseMod = modifier
         .clip(lockupShape)
         .then(
@@ -1054,7 +1054,7 @@ fun ThemedPhaseLogoEmblem(
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(size * 0.192f)
             UiTheme.FRUTIGER_AERO -> CircleShape
             UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(size * 0.308f)
-            UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(size * 0.23f)
+            UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
         }
     }
 
@@ -1064,7 +1064,7 @@ fun ThemedPhaseLogoEmblem(
         UiTheme.FRUTIGER_AERO -> Color.Transparent
         UiTheme.GTA_VI -> Color(0xFF181A2E)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF092418)
-        UiTheme.MATCHDAY_PITCH -> Color(0xFF081A24)
+        UiTheme.MATCHDAY_PITCH -> Color(0xFF0B0F14)
     }
     val containerBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.25f)

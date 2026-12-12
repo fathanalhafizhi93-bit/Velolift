@@ -526,7 +526,7 @@ fun MuscleAnatomyDualView(
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(primaryFill)
                 )
                 Text(
@@ -544,9 +544,9 @@ fun MuscleAnatomyDualView(
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .clip(CircleShape)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
                         .background(secondaryFill)
-                        .border(1.dp, secondaryStroke, CircleShape)
+                        .border(1.dp, secondaryStroke, tokens.adaptiveCircleOrBoxShape())
                 )
                 Text(
                     text = lang.t("Otot Pendukung", "Secondary"),
@@ -730,9 +730,9 @@ private fun HeatmapLegendDot(
         Box(
             modifier = Modifier
                 .size(9.dp)
-                .clip(CircleShape)
+                .clip(tokens.adaptiveCircleOrBoxShape())
                 .background(fill)
-                .border(1.dp, border, CircleShape)
+                .border(1.dp, border, tokens.adaptiveCircleOrBoxShape())
         )
         Text(
             text = label,

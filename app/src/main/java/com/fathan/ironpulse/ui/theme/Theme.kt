@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -210,6 +211,9 @@ data class IronPulseThemeTokens(
     val subtleCardShape: Shape = RoundedCornerShape(cardRadius),
     val buttonShape: Shape = RoundedCornerShape(buttonRadius),
     val inputShape: Shape = RoundedCornerShape(inputRadius),
+    val chipShape: Shape = buttonShape,
+    val pillShape: Shape = RoundedCornerShape(bubbleRadius),
+    val sheetTopShape: Shape = RoundedCornerShape(topStart = cardRadius, topEnd = cardRadius),
     val heroScrimAlpha: Float,
     val buttonHasGloss: Boolean,
     val isLightTheme: Boolean = false,
@@ -225,7 +229,17 @@ data class IronPulseThemeTokens(
     val clockAnimation: ClockAnimation = ClockAnimation.SLIDE_VERTICAL,
     val animationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
     val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN
-)
+) {
+    val isBoxyTheme: Boolean
+        get() = uiTheme == UiTheme.MATCHDAY_PITCH
+
+    fun adaptiveShape(defaultRadius: Dp): Shape =
+        if (isBoxyTheme) RoundedCornerShape(minOf(defaultRadius, 2.dp))
+        else RoundedCornerShape(defaultRadius)
+
+    fun adaptiveCircleOrBoxShape(): Shape =
+        if (isBoxyTheme) RoundedCornerShape(2.dp) else CircleShape
+}
 
 private val DefaultPalette = MaterialYouColorEngine.generateMaterialYouPalette(
     MaterialYouColorEngine.DEFAULT_ACCENT_COLOR,
@@ -275,12 +289,25 @@ val LocalScrollActiveState = staticCompositionLocalOf<State<Boolean>> { mutableS
  */
 object ThemeMaterialShaderCache {
     private val stealthCache = ConcurrentHashMap<Long, ShaderBrush>()
+    private val matchdayCarbonCache = ConcurrentHashMap<Long, ShaderBrush>()
 
     fun getAmoledStealthMatrixBrush(cellPx: Int = 6, subtle: Boolean = false): ShaderBrush {
         val safeCell = cellPx.coerceIn(4, 14)
         val key = (safeCell.toLong() shl 1) or (if (subtle) 1L else 0L)
         return stealthCache[key] ?: synchronized(stealthCache) {
             stealthCache[key] ?: buildAmoledStealthMatrixBrush(safeCell, subtle).also { stealthCache[key] = it }
+        }
+    }
+
+    /**
+     * Hardware-accelerated EA Sports FC-inspired matte dark carbon & 60-degree isometric weave
+     * cached once in GPU memory. Zero per-frame CPU path loops.
+     */
+    fun getMatchdayCarbonBrush(cellPx: Int = 10, subtle: Boolean = false): ShaderBrush {
+        val safeCell = cellPx.coerceIn(6, 18)
+        val key = (safeCell.toLong() shl 1) or (if (subtle) 1L else 0L)
+        return matchdayCarbonCache[key] ?: synchronized(matchdayCarbonCache) {
+            matchdayCarbonCache[key] ?: buildMatchdayCarbonBrush(safeCell, subtle).also { matchdayCarbonCache[key] = it }
         }
     }
 
@@ -310,6 +337,39 @@ object ThemeMaterialShaderCache {
         val imageShader = ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
         return ShaderBrush(imageShader)
     }
+
+    private fun buildMatchdayCarbonBrush(cell: Int, subtle: Boolean): ShaderBrush {
+        val tileW = cell * 2
+        val tileH = ((cell * 1.732f).roundToInt()).coerceAtLeast(10)
+        val bitmap = Bitmap.createBitmap(tileW, tileH, Bitmap.Config.ARGB_8888)
+        val canvas = AndroidCanvas(bitmap)
+        val lightFiber = Paint().apply {
+            color = android.graphics.Color.argb(if (subtle) 14 else 22, 215, 245, 232)
+            strokeWidth = 1.1f
+            isAntiAlias = true
+        }
+        val shadowFiber = Paint().apply {
+            color = android.graphics.Color.argb(if (subtle) 18 else 28, 0, 0, 0)
+            strokeWidth = 1.2f
+            isAntiAlias = true
+        }
+        val nodePaint = Paint().apply {
+            color = android.graphics.Color.argb(if (subtle) 12 else 20, 34, 255, 122)
+            isAntiAlias = false
+        }
+        val w = tileW.toFloat()
+        val h = tileH.toFloat()
+        // 60-degree isometric carbon-triangular weave
+        canvas.drawLine(0f, h, w * 0.5f, 0f, lightFiber)
+        canvas.drawLine(w * 0.5f, h, w, 0f, lightFiber)
+        canvas.drawLine(0f, 0f, w * 0.5f, h, shadowFiber)
+        canvas.drawLine(w * 0.5f, 0f, w, h, shadowFiber)
+        canvas.drawLine(0f, h * 0.5f, w, h * 0.5f, shadowFiber)
+        canvas.drawRect(0f, 0f, 1.5f, 1.5f, nodePaint)
+        canvas.drawRect(w * 0.5f, h * 0.5f, w * 0.5f + 1.5f, h * 0.5f + 1.5f, nodePaint)
+        val imageShader = ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
+        return ShaderBrush(imageShader)
+    }
 }
 
 @Composable
@@ -321,8 +381,10 @@ fun Modifier.ironGlassSurface(
     elevated: Boolean = false,
     ambientGlowColor: Color? = null
 ): Modifier {
-    val radius = radiusOverride ?: tokens.cardRadius
-    val shape = remember(radius) { RoundedCornerShape(radius) }
+    val effectiveRadius = radiusOverride?.let {
+        if (tokens.isBoxyTheme) minOf(it, 2.dp) else it
+    } ?: tokens.cardRadius
+    val shape = remember(effectiveRadius) { RoundedCornerShape(effectiveRadius) }
     val showGlow = !tokens.performance.noAmbientGlow && (elevated || ambientGlowColor != null)
     val glowTint = ambientGlowColor ?: tokens.accentColor
 
@@ -363,9 +425,9 @@ fun Modifier.ironGlassSurface(
             else -> Color(0xE80E2B1F)
         }
         UiTheme.MATCHDAY_PITCH -> when {
-            elevated -> Color(0xEC162C39)
-            subtle -> Color(0xE009141C)
-            else -> Color(0xE80F1F2A)
+            elevated -> Color(0xF5141B22)
+            subtle -> Color(0xEC090C10)
+            else -> Color(0xF20E1318)
         }
     }
     val bottomBg = when (tokens.uiTheme) {
@@ -405,9 +467,9 @@ fun Modifier.ironGlassSurface(
             else -> Color(0xEF071710)
         }
         UiTheme.MATCHDAY_PITCH -> when {
-            elevated -> Color(0xF2081219)
-            subtle -> Color(0xEB050C11)
-            else -> Color(0xEF071016)
+            elevated -> Color(0xFA0B0F14)
+            subtle -> Color(0xF506080B)
+            else -> Color(0xF8080B0E)
         }
     }
 
@@ -420,12 +482,17 @@ fun Modifier.ironGlassSurface(
         tokens.uiTheme == UiTheme.GTA_VI -> if (subtle) Color(0x2C7D749E) else Color(0x40A48FA8)
         elevated && tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0x7AF4C452)
         tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> if (subtle) Color(0x34295843) else Color(0x4EF4C452)
-        elevated && tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> Color(0x7822FF7A)
-        tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> if (subtle) Color(0x341F4657) else Color(0x4A00E5FF)
+        elevated && tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> Color(0xC822FF7A)
+        tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> if (subtle) Color(0x502B3D4A) else Color(0x7E00E5FF)
         elevated -> tokens.accentColor.copy(alpha = 0.34f)
         else -> tokens.palette.outlineVariant.copy(alpha = if (subtle) 0.42f else 0.72f)
     }
-    val borderWidth = if (borderOverride != null || elevated) 1.2.dp else 1.dp
+    val borderWidth = when {
+        tokens.uiTheme == UiTheme.MATCHDAY_PITCH && (borderOverride != null || elevated) -> 1.4.dp
+        tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> 1.1.dp
+        borderOverride != null || elevated -> 1.2.dp
+        else -> 1.dp
+    }
 
     return this
         .clip(shape)
@@ -433,6 +500,9 @@ fun Modifier.ironGlassSurface(
             val baseBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
             val stealthMatrixBrush = if (tokens.uiTheme == UiTheme.AMOLED_STEALTH && !subtle && !tokens.performance.noAmbientGlow) {
                 ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = 6, subtle = !elevated)
+            } else null
+            val matchdayCarbonBrush = if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
+                ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = 10, subtle = subtle && !elevated)
             } else null
 
             val aeroDomeBrush = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO) {
@@ -450,14 +520,15 @@ fun Modifier.ironGlassSurface(
                 )
             } else null
 
-            val glowBrush = if (showGlow) {
+            // Matte carbon Matchday FC cards skip radial glass glow for crisp tactical edges
+            val glowBrush = if (showGlow && tokens.uiTheme != UiTheme.MATCHDAY_PITCH) {
                 val peakAlpha = when (tokens.uiTheme) {
                     UiTheme.AMOLED_STEALTH -> if (elevated) 0.14f else 0.06f
                     UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.16f else 0.11f
                     UiTheme.MATERIAL_YOU -> if (elevated) 0.12f else 0.05f
                     UiTheme.GTA_VI -> if (elevated) 0.11f else 0.05f
                     UiTheme.CHRISTMAS_PINE -> if (elevated) 0.14f else 0.06f
-                    UiTheme.MATCHDAY_PITCH -> if (elevated) 0.15f else 0.07f
+                    UiTheme.MATCHDAY_PITCH -> 0f
                 }
                 val glowRadius = (maxOf(size.width, size.height) * 0.62f)
                     .coerceAtLeast(minOf(size.width, size.height) * 0.78f)
@@ -480,7 +551,7 @@ fun Modifier.ironGlassSurface(
                 UiTheme.MATERIAL_YOU -> if (elevated) 0.22f else 0.10f
                 UiTheme.GTA_VI -> if (elevated) 0.34f else 0.18f
                 UiTheme.CHRISTMAS_PINE -> if (elevated) 0.42f else 0.20f
-                UiTheme.MATCHDAY_PITCH -> if (elevated) 0.44f else 0.22f
+                UiTheme.MATCHDAY_PITCH -> if (elevated) 0.75f else 0.38f
             }
             val topHighlightColor = when (tokens.uiTheme) {
                 UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = topGlossAlpha)
@@ -498,11 +569,16 @@ fun Modifier.ironGlassSurface(
                 1.0f to Color.Transparent
             )
             val rimStrokePx = 1.25.dp.toPx()
-            val insetX = radius.toPx().coerceAtLeast(12.dp.toPx())
+            val insetX = effectiveRadius.toPx().coerceAtLeast(12.dp.toPx())
+            val fcStripeWidthPx = 2.8.dp.toPx()
+            val fcTopBarPx = 1.6.dp.toPx()
             onDrawBehind {
                 drawRect(baseBrush)
                 if (stealthMatrixBrush != null) {
                     drawRect(stealthMatrixBrush, alpha = if (elevated) 0.48f else 0.34f)
+                }
+                if (matchdayCarbonBrush != null) {
+                    drawRect(matchdayCarbonBrush, alpha = if (elevated) 0.78f else if (subtle) 0.45f else 0.62f)
                 }
                 if (aeroDomeBrush != null) {
                     drawRect(aeroDomeBrush)
@@ -510,7 +586,21 @@ fun Modifier.ironGlassSurface(
                 if (glowBrush != null) {
                     drawRect(glowBrush)
                 }
-                if (size.width > insetX * 2f) {
+                if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
+                    // Crisp edge-to-edge tactical top line + left neon focus stripe on elevated FC tiles
+                    drawRect(
+                        color = topHighlightColor,
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, fcTopBarPx)
+                    )
+                    if (elevated) {
+                        drawRect(
+                            color = Color(0xFF22FF7A).copy(alpha = 0.92f),
+                            topLeft = Offset.Zero,
+                            size = Size(fcStripeWidthPx, size.height)
+                        )
+                    }
+                } else if (size.width > insetX * 2f) {
                     drawLine(
                         brush = rimBrush,
                         start = Offset(insetX, rimStrokePx * 0.65f),
@@ -530,7 +620,8 @@ fun Modifier.ironGlassBar(
     topHairlineColor: Color? = null,
     bottomHairlineColor: Color? = null
 ): Modifier {
-    val shape = remember(shapeRadius) { RoundedCornerShape(shapeRadius) }
+    val effectiveRadius = if (tokens.isBoxyTheme) minOf(shapeRadius, 2.dp) else shapeRadius
+    val shape = remember(effectiveRadius) { RoundedCornerShape(effectiveRadius) }
     val showGlow = !tokens.performance.noAmbientGlow
 
     return this
@@ -543,7 +634,7 @@ fun Modifier.ironGlassBar(
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xEC18335E) else Color(0xF4FFFFFF)
                 UiTheme.GTA_VI -> Color(0xEE181A2E)
                 UiTheme.CHRISTMAS_PINE -> Color(0xEE0D291D)
-                UiTheme.MATCHDAY_PITCH -> Color(0xEE0B1B24)
+                UiTheme.MATCHDAY_PITCH -> Color(0xF50E1319)
             }
             val bottomBg = when (tokens.uiTheme) {
                 UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainer.copy(alpha = 0.98f)
@@ -551,9 +642,12 @@ fun Modifier.ironGlassBar(
                 UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xF00D1E38) else Color(0xF0E6F6FF)
                 UiTheme.GTA_VI -> Color(0xF5101220)
                 UiTheme.CHRISTMAS_PINE -> Color(0xF506150F)
-                UiTheme.MATCHDAY_PITCH -> Color(0xF5060D13)
+                UiTheme.MATCHDAY_PITCH -> Color(0xFA06090C)
             }
             val barBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
+            val matchdayCarbonBrush = if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
+                ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = 10, subtle = true)
+            } else null
             val accentEdgeBrush = if (showGlow) {
                 Brush.horizontalGradient(
                     0.0f to Color.Transparent,
@@ -564,7 +658,7 @@ fun Modifier.ironGlassBar(
                             UiTheme.MATERIAL_YOU -> 0.18f
                             UiTheme.GTA_VI -> 0.24f
                             UiTheme.CHRISTMAS_PINE -> 0.30f
-                            UiTheme.MATCHDAY_PITCH -> 0.32f
+                            UiTheme.MATCHDAY_PITCH -> 0.56f
                         }
                     ),
                     1.0f to Color.Transparent
@@ -574,6 +668,9 @@ fun Modifier.ironGlassBar(
             }
             onDrawBehind {
                 drawRect(barBrush)
+                if (matchdayCarbonBrush != null) {
+                    drawRect(matchdayCarbonBrush, alpha = 0.55f)
+                }
                 if (topHairlineColor != null) {
                     drawLine(
                         color = topHairlineColor,
@@ -664,22 +761,57 @@ fun Modifier.ironTonalControl(
         }
 
         UiTheme.MATCHDAY_PITCH -> {
-            if (!isAccent) {
-                this.clip(shape).background(baseColor, shape)
-            } else {
-                val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
-                val gradient = if (baseColor == tokens.accentColor && alpha >= 0.85f) {
-                    Brush.horizontalGradient(listOf(Color(0xFF22FF7A), Color(0xFF00E5FF)))
+            val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
+            val isPrimaryAccentFill = isAccent && alpha >= 0.72f
+            val matchdayCarbon = ThemeMaterialShaderCache.getMatchdayCarbonBrush(
+                cellPx = 8,
+                subtle = !isPrimaryAccentFill
+            )
+            if (isPrimaryAccentFill) {
+                val gradient = if (baseColor == tokens.accentColor) {
+                    Brush.horizontalGradient(listOf(Color(0xFF22FF7A), Color(0xFF0FE67D)))
                 } else {
                     val opaque = baseColor.copy(alpha = 1f)
                     Brush.verticalGradient(
                         listOf(
-                            lerp(opaque, Color(0xFFE0FFFF), 0.14f).copy(alpha = alpha),
-                            opaque.copy(alpha = alpha)
+                            lerp(opaque, Color(0xFFE0FFF4), 0.12f).copy(alpha = alpha),
+                            lerp(opaque, Color(0xFF06100C), 0.16f).copy(alpha = alpha)
                         )
                     )
                 }
-                this.clip(shape).background(gradient, shape)
+                this
+                    .clip(shape)
+                    .background(gradient, shape)
+                    .drawWithCache {
+                        val stripeW = 3.dp.toPx()
+                        onDrawBehind {
+                            drawRect(matchdayCarbon, alpha = 0.22f)
+                            drawRect(
+                                color = Color(0xFF04130B).copy(alpha = 0.34f),
+                                topLeft = Offset.Zero,
+                                size = Size(stripeW, size.height)
+                            )
+                        }
+                    }
+            } else {
+                val opaque = baseColor.copy(alpha = 1f)
+                val darkCarbonTop = lerp(opaque, Color(0xFF141B22), 0.45f).copy(alpha = alpha)
+                val darkCarbonBottom = lerp(opaque, Color(0xFF070A0E), 0.65f).copy(alpha = alpha)
+                this
+                    .clip(shape)
+                    .background(Brush.verticalGradient(listOf(darkCarbonTop, darkCarbonBottom)), shape)
+                    .drawWithCache {
+                        val topRimH = 1.dp.toPx()
+                        val topTint = if (isAccent) Color(0xFF22FF7A).copy(alpha = 0.72f) else Color(0xFF00E5FF).copy(alpha = 0.42f)
+                        onDrawBehind {
+                            drawRect(matchdayCarbon, alpha = 0.62f)
+                            drawRect(
+                                color = topTint,
+                                topLeft = Offset.Zero,
+                                size = Size(size.width, topRimH)
+                            )
+                        }
+                    }
             }
         }
 
@@ -833,6 +965,14 @@ fun IronPulseTonalSurface(
         Modifier
     }
 
+    val effectiveShape = if (tokens.isBoxyTheme) tokens.buttonShape else shape
+    val resolvedBorder = border ?: if (tokens.isBoxyTheme && baseColor.alpha >= 0.08f) {
+        BorderStroke(
+            width = if (isAccent) 1.4.dp else 1.1.dp,
+            color = if (isAccent) Color(0xFF22FF7A) else Color(0x7A00E5FF)
+        )
+    } else null
+
     Box(
         modifier = modifier.then(interactiveOuterModifier),
         contentAlignment = Alignment.Center,
@@ -840,15 +980,15 @@ fun IronPulseTonalSurface(
     ) {
         Box(
             modifier = visualModifier
-                .clip(shape)
+                .clip(effectiveShape)
                 .ironTonalControl(
                     tokens = tokens,
-                    shape = shape,
+                    shape = effectiveShape,
                     baseColor = baseColor,
                     isAccent = isAccent,
                     glossAlphaMultiplier = glossAlphaMultiplier
                 )
-                .then(if (border != null) Modifier.border(border, shape) else Modifier)
+                .then(if (resolvedBorder != null) Modifier.border(resolvedBorder, effectiveShape) else Modifier)
                 .then(if (onClick != null) Modifier.indication(interactionSource, ripple()) else Modifier),
             contentAlignment = contentAlignment,
             propagateMinConstraints = false
@@ -872,7 +1012,7 @@ fun IronPulseButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
-    if (tokens.uiTheme != UiTheme.FRUTIGER_AERO) {
+    if (tokens.uiTheme != UiTheme.FRUTIGER_AERO && tokens.uiTheme != UiTheme.MATCHDAY_PITCH) {
         Button(
             onClick = onClick,
             modifier = modifier.tactilePress(
@@ -889,22 +1029,37 @@ fun IronPulseButton(
         )
         return
     }
-    val effectiveContainerColor = if (enabled) colors.containerColor else colors.disabledContainerColor
-    val effectiveContentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+    val effectiveShape = if (tokens.isBoxyTheme) tokens.buttonShape else shape
+    val rawContainerColor = if (enabled) colors.containerColor else colors.disabledContainerColor
+    val effectiveContainerColor = if (rawContainerColor == Color.Unspecified) tokens.accentColor else rawContainerColor
+    val rawContentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+    val effectiveContentColor = if (rawContentColor == Color.Unspecified) tokens.onAccentColor else rawContentColor
     val isTransparent = effectiveContainerColor.alpha < 0.02f
     val isVibrant = !isTransparent &&
         effectiveContainerColor != tokens.controlBg &&
         effectiveContainerColor != tokens.wellBg &&
         effectiveContainerColor != tokens.subtleChipBg
+    val resolvedBorder = border ?: if (tokens.isBoxyTheme) {
+        BorderStroke(
+            width = if (isVibrant) 1.5.dp else 1.2.dp,
+            color = if (!enabled) {
+                tokens.subtleBorderColor
+            } else if (isVibrant) {
+                Color(0xFF22FF7A)
+            } else {
+                Color(0x9400E5FF)
+            }
+        )
+    } else null
 
     IronPulseTonalSurface(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
+        shape = effectiveShape,
         baseColor = effectiveContainerColor,
         isAccent = isVibrant,
         glossAlphaMultiplier = if (enabled) 1f else 0.45f,
-        border = border,
+        border = resolvedBorder,
         contentColor = effectiveContentColor,
         pressedScale = 0.962f,
         enableTactilePress = true,
@@ -935,7 +1090,7 @@ fun IronPulseOutlinedButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
-    if (tokens.uiTheme != UiTheme.FRUTIGER_AERO) {
+    if (tokens.uiTheme != UiTheme.FRUTIGER_AERO && tokens.uiTheme != UiTheme.MATCHDAY_PITCH) {
         OutlinedButton(
             onClick = onClick,
             modifier = modifier.tactilePress(
@@ -952,8 +1107,15 @@ fun IronPulseOutlinedButton(
         )
         return
     }
+    val effectiveShape = if (tokens.isBoxyTheme) tokens.buttonShape else shape
     val rawContainer = if (enabled) colors.containerColor else colors.disabledContainerColor
-    val baseGlassColor = if (rawContainer.alpha < 0.02f) {
+    val baseGlassColor = if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
+        if (rawContainer.alpha < 0.02f) {
+            if (enabled) Color(0xFF0E141B) else Color(0x880B1015)
+        } else {
+            rawContainer
+        }
+    } else if (rawContainer.alpha < 0.02f) {
         val frosted = if (tokens.isAeroNight) Color(0xFF1A3359) else Color(0xFFEAF6FF)
         if (enabled) frosted else frosted.copy(alpha = 0.55f)
     } else {
@@ -964,15 +1126,21 @@ fun IronPulseOutlinedButton(
     } else {
         colors.disabledContentColor
     }
+    val resolvedBorder = if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
+        BorderStroke(
+            width = 1.25.dp,
+            color = if (enabled) Color(0xAA00E5FF) else Color(0x442B3D4A)
+        )
+    } else border
 
     IronPulseTonalSurface(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
+        shape = effectiveShape,
         baseColor = baseGlassColor,
         isAccent = false,
         glossAlphaMultiplier = if (enabled) 1f else 0.45f,
-        border = border,
+        border = resolvedBorder,
         contentColor = effectiveContentColor,
         pressedScale = 0.962f,
         enableTactilePress = true,
@@ -1133,11 +1301,11 @@ fun IronPulseTheme(
                 accentBrightHex = "#00E5FF",
                 accent = Color(0xFF22FF7A),
                 accentBright = Color(0xFF00E5FF),
-                heroStart = Color(0xDF0F2A34),
-                heroMid = Color(0xD80A1C24),
-                heroEnd = Color(0xE8060E14),
-                heroBorder = Color(0x8222FF7A),
-                headerBorder = Color(0x6600E5FF),
+                heroStart = Color(0xF0121820),
+                heroMid = Color(0xEA0C1117),
+                heroEnd = Color(0xF4070A0E),
+                heroBorder = Color(0xAC22FF7A),
+                headerBorder = Color(0x8800E5FF),
                 glowPrimary = Color(0x3222FF7A),
                 glowSecondary = Color(0x2400E5FF)
             )
@@ -1197,7 +1365,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF162A52) else Color(0xFF7FD9FF)
             UiTheme.GTA_VI -> Color(0xFF101220)
             UiTheme.CHRISTMAS_PINE -> Color(0xFF061710)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF060D13)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFF06090C)
         }
         val canvasSecondaryBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerLowest
@@ -1205,7 +1373,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0F3D3E) else Color(0xFFDFFCE9)
             UiTheme.GTA_VI -> Color(0xFF1E1F36)
             UiTheme.CHRISTMAS_PINE -> Color(0xFF0D2B1E)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF0D202A)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFF0E141A)
         }
         val borderColor = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.outlineVariant.copy(alpha = 0.56f)
@@ -1213,7 +1381,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x585BC6FA) else Color(0x580088CC)
             UiTheme.GTA_VI -> Color(0x46E58FA9)
             UiTheme.CHRISTMAS_PINE -> Color(0x56F4C452)
-            UiTheme.MATCHDAY_PITCH -> Color(0x5222FF7A)
+            UiTheme.MATCHDAY_PITCH -> Color(0x9422FF7A)
         }
         val subtleBorder = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.outlineVariant.copy(alpha = 0.34f)
@@ -1221,7 +1389,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x345BC6FA) else Color(0x380088CC)
             UiTheme.GTA_VI -> Color(0x307D749E)
             UiTheme.CHRISTMAS_PINE -> Color(0x38285440)
-            UiTheme.MATCHDAY_PITCH -> Color(0x381E4757)
+            UiTheme.MATCHDAY_PITCH -> Color(0x5400E5FF)
         }
         val cardRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 22.dp
@@ -1229,7 +1397,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> 20.dp
             UiTheme.GTA_VI -> 18.dp
             UiTheme.CHRISTMAS_PINE -> 20.dp
-            UiTheme.MATCHDAY_PITCH -> 14.dp
+            UiTheme.MATCHDAY_PITCH -> 2.dp
         }
         val buttonRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 999.dp
@@ -1237,7 +1405,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> 999.dp
             UiTheme.GTA_VI -> 14.dp
             UiTheme.CHRISTMAS_PINE -> 16.dp
-            UiTheme.MATCHDAY_PITCH -> 10.dp
+            UiTheme.MATCHDAY_PITCH -> 2.dp
         }
         val inputRadius = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> 12.dp
@@ -1245,7 +1413,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> 14.dp
             UiTheme.GTA_VI -> 12.dp
             UiTheme.CHRISTMAS_PINE -> 14.dp
-            UiTheme.MATCHDAY_PITCH -> 10.dp
+            UiTheme.MATCHDAY_PITCH -> 2.dp
         }
         val bubbleRadius = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> 20.dp
@@ -1253,7 +1421,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> 18.dp
             UiTheme.GTA_VI -> 16.dp
             UiTheme.CHRISTMAS_PINE -> 18.dp
-            UiTheme.MATCHDAY_PITCH -> 14.dp
+            UiTheme.MATCHDAY_PITCH -> 2.dp
         }
         val cardShape: Shape = RoundedCornerShape(cardRadius)
         val subtleCardShape: Shape = RoundedCornerShape(cardRadius)
@@ -1265,7 +1433,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) 0.28f else 0.12f
             UiTheme.GTA_VI -> 0.30f
             UiTheme.CHRISTMAS_PINE -> 0.28f
-            UiTheme.MATCHDAY_PITCH -> 0.30f
+            UiTheme.MATCHDAY_PITCH -> 0.36f
         }
         val wellBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerLowest
@@ -1273,7 +1441,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0E1D36) else Color(0xFFE7F5FF)
             UiTheme.GTA_VI -> Color(0xFF111322)
             UiTheme.CHRISTMAS_PINE -> Color(0xFF05130D)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF060E14)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFF070A0E)
         }
         val controlBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerHigh
@@ -1281,7 +1449,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFF6FBFF)
             UiTheme.GTA_VI -> Color(0xFF21223A)
             UiTheme.CHRISTMAS_PINE -> Color(0xFF123325)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF122531)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFF10161D)
         }
         val subtleChipBg = when (uiTheme) {
             UiTheme.MATERIAL_YOU -> palette.surfaceContainerHigh.copy(alpha = 0.82f)
@@ -1289,7 +1457,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF183054) else Color(0xFFDFF2FF)
             UiTheme.GTA_VI -> Color(0xFF1A1C30)
             UiTheme.CHRISTMAS_PINE -> Color(0xFF0E291E)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF0E1D27)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFF0C1117)
         }
         val mutedTextColor = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> Color(0xFF94A3B8)
@@ -1297,7 +1465,7 @@ fun IronPulseTheme(
             UiTheme.MATERIAL_YOU -> palette.onSurfaceVariant
             UiTheme.GTA_VI -> Color(0xFFC4BEDA)
             UiTheme.CHRISTMAS_PINE -> Color(0xFFB6CFC2)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF9DC3D1)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFFA2B4C0)
         }
         val cardTopHighlight = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> palette.primary.copy(alpha = 0.44f)
@@ -1305,7 +1473,7 @@ fun IronPulseTheme(
             UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFFBAE6FD).copy(alpha = 0.44f) else Color.White.copy(alpha = 0.88f)
             UiTheme.GTA_VI -> Color(0xFFE58FA9).copy(alpha = 0.28f)
             UiTheme.CHRISTMAS_PINE -> Color(0xFFF4C452).copy(alpha = 0.34f)
-            UiTheme.MATCHDAY_PITCH -> Color(0xFF22FF7A).copy(alpha = 0.34f)
+            UiTheme.MATCHDAY_PITCH -> Color(0xFF22FF7A).copy(alpha = 0.56f)
         }
         val accentTextColor = when {
             isLightAero -> Color(0xFF005F9E)

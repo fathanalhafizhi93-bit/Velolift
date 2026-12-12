@@ -191,12 +191,13 @@ fun StatsBodyMetricsContent(
             }
 
             // 3 KPI tiles
+            val kpiRowShape = tokens.adaptiveShape(14.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(kpiRowShape)
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), kpiRowShape)
                     .padding(vertical = 10.dp, horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -443,7 +444,7 @@ private fun BodyMetricsTrendChartCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(tokens.adaptiveShape(12.dp))
                     .background(tokens.wellBg)
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
@@ -462,7 +463,7 @@ private fun BodyMetricsTrendChartCard(
                     )
                     IronPulseTonalSurface(
                         onClick = onOpenAdd,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tokens.adaptiveShape(10.dp),
                         baseColor = tokens.accentColor.copy(alpha = 0.16f),
                         border = null,
                         modifier = Modifier.heightIn(min = 48.dp)
@@ -620,12 +621,13 @@ private fun BodyMetricsTrendChartCard(
             }
 
             val activePt = points[safeIdx]
+            val activePtShape = tokens.adaptiveShape(10.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(activePtShape)
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.accentColor.copy(alpha = 0.26f), RoundedCornerShape(10.dp))
+                    .border(1.dp, tokens.accentColor.copy(alpha = 0.26f), activePtShape)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -741,7 +743,7 @@ private fun BodyMetricHistoryRowCard(
                 optionalTags.forEach { tag ->
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(tokens.adaptiveShape(8.dp))
                             .background(tokens.wellBg)
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
@@ -911,6 +913,7 @@ private fun BodyMetricEntryDialog(
                     },
                     label = { Text(lang.t("Tanggal (YYYY-MM-DD)", "Date (YYYY-MM-DD)")) },
                     singleLine = true,
+                    shape = tokens.inputShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = tokens.accentColor,
                         unfocusedBorderColor = tokens.subtleBorderColor
@@ -929,6 +932,7 @@ private fun BodyMetricEntryDialog(
                 },
                 label = { Text(lang.t("Berat Badan (kg) *", "Body Weight (kg) *")) },
                 singleLine = true,
+                shape = tokens.inputShape,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = tokens.accentColor,
@@ -941,7 +945,7 @@ private fun BodyMetricEntryDialog(
 
             IronPulseTonalSurface(
                 onClick = { showOptional = !showOptional },
-                shape = RoundedCornerShape(12.dp),
+                shape = tokens.adaptiveShape(12.dp),
                 baseColor = tokens.wellBg,
                 border = null,
                 modifier = Modifier
@@ -1015,6 +1019,7 @@ private fun BodyMetricEntryDialog(
                         onValueChange = { noteText = it.take(200) },
                         label = { Text(lang.t("Catatan singkat", "Short note")) },
                         maxLines = 2,
+                        shape = tokens.inputShape,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = tokens.accentColor,
                             unfocusedBorderColor = tokens.subtleBorderColor
@@ -1049,6 +1054,7 @@ private fun MetricNumberField(
         onValueChange = onValueChange,
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
+        shape = tokens.inputShape,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = tokens.accentColor,

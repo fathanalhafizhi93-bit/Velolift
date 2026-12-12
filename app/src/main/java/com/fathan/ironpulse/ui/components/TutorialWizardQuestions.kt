@@ -127,9 +127,9 @@ internal fun WizardAgeQuestion(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(tokens.adaptiveShape(16.dp))
                 .background(Color(0xFF0E1525))
-                .border(1.dp, tokens.accentColor.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
+                .border(1.dp, tokens.accentColor.copy(alpha = 0.28f), tokens.adaptiveShape(16.dp))
                 .padding(14.dp)
         ) {
             Text(
@@ -199,9 +199,9 @@ internal fun WizardBodyMetricsQuestion(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(tokens.adaptiveShape(18.dp))
                 .background(Color(0xFF0E1525))
-                .border(1.dp, Color(0xFF25324E), RoundedCornerShape(18.dp))
+                .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(18.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -229,14 +229,14 @@ internal fun WizardBodyMetricsQuestion(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(tokens.adaptiveShape(999.dp))
                     .background(Color(0xFF1A2338))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(bmiProgress)
                         .height(8.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(tokens.accentColor)
                 )
             }
@@ -303,9 +303,9 @@ internal fun WizardGoalAndMusclesQuestion(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(tokens.adaptiveShape(18.dp))
                 .background(Color(0xFF0E1525))
-                .border(1.dp, Color(0xFF25324E), RoundedCornerShape(18.dp))
+                .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(18.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -326,7 +326,7 @@ internal fun WizardGoalAndMusclesQuestion(
                     val active = mg in selectedMuscles
                     IronPulseTonalSurface(
                         onClick = { onToggleMuscle(mg) },
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = if (active) tokens.accentColor.copy(alpha = 0.24f) else Color(0xFF151E33),
                         isAccent = active,
                         border = BorderStroke(
@@ -386,9 +386,9 @@ internal fun WizardEquipmentAndDaysQuestion(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(tokens.adaptiveShape(18.dp))
                 .background(Color(0xFF0E1525))
-                .border(1.dp, Color(0xFF25324E), RoundedCornerShape(18.dp))
+                .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(18.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -409,7 +409,7 @@ internal fun WizardEquipmentAndDaysQuestion(
                     val selected = profile.preferredGymDays.size == count
                     IronPulseTonalSurface(
                         onClick = { onSelectFrequency(count) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tokens.adaptiveShape(12.dp),
                         baseColor = if (selected) tokens.accentColor else Color(0xFF151E33),
                         isAccent = selected,
                         border = BorderStroke(1.dp, if (selected) tokens.accentColor else Color(0xFF2B3856)),
@@ -439,7 +439,7 @@ internal fun WizardEquipmentAndDaysQuestion(
                     val active = day in profile.preferredGymDays
                     IronPulseTonalSurface(
                         onClick = { onToggleDay(day) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tokens.adaptiveShape(10.dp),
                         baseColor = if (active) tokens.accentColor.copy(alpha = 0.24f) else Color(0xFF151E33),
                         isAccent = active,
                         border = BorderStroke(1.dp, if (active) tokens.accentColor else Color(0xFF2B3856)),
@@ -507,9 +507,9 @@ internal fun PulseSliderMetricCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(tokens.adaptiveShape(20.dp))
             .background(Color(0xFF0E1525))
-            .border(1.dp, Color(0xFF25324E), RoundedCornerShape(20.dp))
+            .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(20.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -554,7 +554,7 @@ internal fun PulseSliderMetricCard(
         ) {
             IronPulseTonalSurface(
                 onClick = onMinus,
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.adaptiveShape(14.dp),
                 baseColor = Color(0xFF162036),
                 border = BorderStroke(1.dp, Color(0xFF2F3E60)),
                 modifier = Modifier.testTag(minusTag),
@@ -584,7 +584,7 @@ internal fun PulseSliderMetricCard(
 
             IronPulseTonalSurface(
                 onClick = onPlus,
-                shape = RoundedCornerShape(14.dp),
+                shape = tokens.adaptiveShape(14.dp),
                 baseColor = Color(0xFF162036),
                 border = BorderStroke(1.dp, Color(0xFF2F3E60)),
                 modifier = Modifier.testTag(plusTag),
@@ -609,7 +609,7 @@ internal fun QuizStatementOption(
     val tokens = LocalIronPulseTokens.current
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = tokens.adaptiveShape(18.dp),
         baseColor = if (selected) tokens.accentColor.copy(alpha = 0.20f) else Color(0xFF0E1525),
         isAccent = selected,
         border = BorderStroke(

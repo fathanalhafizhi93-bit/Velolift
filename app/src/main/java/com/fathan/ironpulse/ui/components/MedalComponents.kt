@@ -1003,15 +1003,15 @@ fun MonthlyMedalShowcaseCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(10.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(tokens.adaptiveShape(999.dp))
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor, RoundedCornerShape(999.dp))
+                    .border(1.dp, tokens.subtleBorderColor, tokens.adaptiveShape(999.dp))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress)
                         .height(10.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(
@@ -1032,7 +1032,7 @@ fun MonthlyMedalShowcaseCard(
                     val reached = summary.verifiedDays >= m.thresholdDays
                     val mPal = resolveMedalPalette(m)
                     IronPulseTonalSurface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = tokens.adaptiveShape(999.dp),
                         baseColor = if (reached) mPal.auraGlow.copy(alpha = 0.16f) else tokens.wellBg,
                         border = BorderStroke(
                             1.dp,
@@ -1059,7 +1059,7 @@ fun MonthlyMedalShowcaseCard(
                 .padding(horizontal = 16.dp)
                 .ironTonalControl(
                     tokens = tokens,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tokens.adaptiveShape(10.dp),
                     baseColor = tokens.wellBg,
                     isAccent = false
                 )
@@ -1110,7 +1110,7 @@ fun MonthlyMedalShowcaseCard(
                         val aPal = resolveMedalPalette(arch.tier)
                         IronPulseTonalSurface(
                             onClick = { onSelectArchiveMonth(arch.monthKey) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = tokens.adaptiveShape(12.dp),
                             baseColor = if (active) aPal.auraGlow.copy(alpha = 0.18f) else tokens.wellBg,
                             border = BorderStroke(
                                 1.dp,
@@ -1238,7 +1238,7 @@ fun MedalUnlockCelebrationOverlay(
         contentAlignment = Alignment.Center
     ) {
         IronPulseTonalSurface(
-            shape = RoundedCornerShape(28.dp),
+            shape = tokens.adaptiveShape(28.dp),
             baseColor = tokens.palette.surfaceContainerHigh,
             border = null,
             modifier = Modifier
@@ -1263,7 +1263,7 @@ fun MedalUnlockCelebrationOverlay(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(tokens.adaptiveShape(999.dp))
                         .background(pal.auraGlow.copy(alpha = 0.14f))
                         .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
@@ -1341,7 +1341,7 @@ fun MedalUnlockCelebrationOverlay(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(tokens.adaptiveShape(16.dp))
                         .background(tokens.wellBg)
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
