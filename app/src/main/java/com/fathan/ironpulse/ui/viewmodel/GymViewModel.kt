@@ -1934,7 +1934,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 is ReleaseFetchOutcome.Success -> {
                     prefsStore.setLastUpdateCheckAtMs(now)
                     val release = outcome.release
-                    if (GitHubAppUpdater.isNewerVersion(release.tagName, installedVer)) {
+                    val remoteVersion = release.versionName.trim().ifEmpty { release.tagName }
+                    if (GitHubAppUpdater.isNewerVersion(remoteVersion, installedVer)) {
                         lastCandidateRelease = release
                         _appUpdateState.value = AppUpdateState.Available(release, installedVer)
                         val isSkipped = release.tagName.equals(

@@ -537,10 +537,12 @@ object GitHubAppUpdater {
         try {
             conn = (URL(latestUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
+                useCaches = false
                 requestMethod = "GET"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", "text/html,application/xhtml+xml")
+                setRequestProperty("Cache-Control", "no-cache")
                 setRequestProperty("User-Agent", "Velolift-Android/$currentVersion")
             }
             val code = conn.responseCode
@@ -646,11 +648,13 @@ object GitHubAppUpdater {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                useCaches = false
                 requestMethod = "GET"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("Cache-Control", "no-cache")
                 setRequestProperty("User-Agent", "Velolift-Android/$currentVersion")
                 if (!cached?.etag.isNullOrBlank()) {
                     setRequestProperty("If-None-Match", cached!!.etag)
@@ -800,10 +804,12 @@ object GitHubAppUpdater {
             }
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
+                useCaches = false
                 requestMethod = "GET"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", acceptHeader)
+                setRequestProperty("Cache-Control", "no-cache")
                 setRequestProperty("User-Agent", "Velolift-Android/$currentVersion")
             }
             val code = conn.responseCode
