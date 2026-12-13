@@ -5118,7 +5118,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        const val AUTO_UPDATE_CHECK_COOLDOWN_MS = 6L * 60L * 60L * 1000L
+        const val AUTO_UPDATE_CHECK_COOLDOWN_MS = 2L * 60L * 1000L
         const val MASCOT_SPEECH_COOLDOWN_MS = 2000L
         private val MORNING_POSES = listOf(
             TimePhasePose.TEA,

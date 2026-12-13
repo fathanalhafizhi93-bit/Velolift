@@ -1200,8 +1200,8 @@ internal fun AppUpdateSettingsCard(
                         "Enter owner/repo or a github.com/owner/repo URL."
                     )
                     hasValidRepo -> lang.t(
-                        "Menarik APK rilis terbaru dari github.com/$configuredRepoSlug/releases.",
-                        "Pulls latest release APKs from github.com/$configuredRepoSlug/releases."
+                        "Cek & unduh APK terbaru langsung dari CDN github.com/$configuredRepoSlug/releases tanpa cooldown API.",
+                        "Checks & downloads latest APKs directly from github.com/$configuredRepoSlug/releases CDN without API cooldowns."
                     )
                     else -> lang.t(
                         "Isi repo GitHub publik Anda untuk mengaktifkan cek & pasang update di aplikasi.",

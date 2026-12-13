@@ -211,6 +211,58 @@ jobs:
           mkdir -p dist-apks
           cp app/build/outputs/apk/release/app-release.apk "dist-apks/IronPulse-${VERSION_NAME}-release.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "dist-apks/IronPulse-${VERSION_NAME}-debug.apk"
+          VERSION_NAME_VAL="$VERSION_NAME" RELEASE_TAG_VAL="$RELEASE_TAG" python3 - << 'PYEOF'
+          import json, os, subprocess
+          from datetime import datetime, timezone
+
+          version_name = os.environ.get("VERSION_NAME_VAL", "1.0.0")
+          release_tag = os.environ.get("RELEASE_TAG_VAL", f"v{version_name}")
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+          ref = os.environ.get("GITHUB_REF", "")
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          is_pre = ref.startswith("refs/tags/v") and any(k in ref_name for k in ("beta", "alpha", "rc"))
+
+          apk_name = f"IronPulse-{version_name}-release.apk"
+          apk_path = os.path.join("dist-apks", apk_name)
+          apk_size = os.path.getsize(apk_path) if os.path.exists(apk_path) else 0
+
+          notes = ""
+          try:
+              prev_tag = subprocess.check_output(
+                  ["git", "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD^"],
+                  stderr=subprocess.DEVNULL, text=True
+              ).strip()
+              rev_range = f"{prev_tag}..HEAD" if prev_tag else "-n 8"
+              log_cmd = ["git", "log", "--pretty=format:- %s"]
+              if prev_tag:
+                  log_cmd.append(rev_range)
+              else:
+                  log_cmd.extend(["-n", "8"])
+              notes = subprocess.check_output(log_cmd, stderr=subprocess.DEVNULL, text=True).strip()
+          except Exception:
+              try:
+                  notes = subprocess.check_output(
+                      ["git", "log", "-n", "6", "--pretty=format:- %s"],
+                      stderr=subprocess.DEVNULL, text=True
+                  ).strip()
+              except Exception:
+                  notes = ""
+
+          manifest = {
+              "tag_name": release_tag,
+              "version_name": version_name,
+              "release_title": f"Velolift {release_tag}",
+              "release_notes": notes,
+              "published_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "html_url": f"https://github.com/{repo}/releases/tag/{release_tag}" if repo else "",
+              "asset_name": apk_name,
+              "download_url": f"https://github.com/{repo}/releases/download/{release_tag}/{apk_name}" if repo else "",
+              "asset_size_bytes": apk_size,
+              "prerelease": is_pre,
+          }
+          with open(os.path.join("dist-apks", "velolift-update.json"), "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2, ensure_ascii=False)
+          PYEOF
           ls -lh dist-apks
 
       - name: Upload Release APK artifact
@@ -245,7 +297,9 @@ jobs:
           tag_name: ${{ steps.app_meta.outputs.release_tag }}
           target_commitish: ${{ github.sha }}
           name: Velolift ${{ steps.app_meta.outputs.release_tag }}
-          files: dist-apks/*.apk
+          files: |
+            dist-apks/*.apk
+            dist-apks/velolift-update.json
           generate_release_notes: true
           prerelease: ${{ startsWith(github.ref, 'refs/tags/v') && (contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc')) }}
           make_latest: ${{ !(startsWith(github.ref, 'refs/tags/v') && (contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc'))) }}

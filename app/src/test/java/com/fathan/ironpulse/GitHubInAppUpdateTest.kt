@@ -152,6 +152,92 @@ class GitHubInAppUpdateTest {
     }
 
     @Test
+    fun zeroRateLimitSources_directManifestWebRedirectExpandedAssetsAndAtomParseCleanly() {
+        val manifestJson = """
+            {
+              "tag_name": "v1.0.3",
+              "version_name": "1.0.3",
+              "release_title": "Velolift v1.0.3",
+              "release_notes": "- Tanpa cooldown GitHub API\n- Lebih cepat",
+              "published_at": "2026-12-13T05:00:00Z",
+              "html_url": "https://github.com/fathan/velolift/releases/tag/v1.0.3",
+              "asset_name": "IronPulse-1.0.3-release.apk",
+              "download_url": "https://github.com/fathan/velolift/releases/download/v1.0.3/IronPulse-1.0.3-release.apk",
+              "asset_size_bytes": 15400000,
+              "prerelease": false
+            }
+        """.trimIndent()
+        val manifestOutcome = GitHubAppUpdater.parseDirectManifestJson(manifestJson)
+        assertTrue(manifestOutcome is ReleaseFetchOutcome.Success)
+        val manifestRelease = (manifestOutcome as ReleaseFetchOutcome.Success).release
+        assertEquals("v1.0.3", manifestRelease.tagName)
+        assertEquals("1.0.3", manifestRelease.versionName)
+        assertEquals("IronPulse-1.0.3-release.apk", manifestRelease.assetName)
+        assertEquals(15_400_000L, manifestRelease.assetSizeBytes)
+        assertTrue(manifestRelease.releaseNotes.contains("Tanpa cooldown GitHub API"))
+
+        assertEquals(
+            "v1.0.3",
+            GitHubAppUpdater.parseLatestReleaseTagFromLocation(
+                "https://github.com/fathan/velolift/releases/tag/v1.0.3",
+                "fathan/velolift"
+            )
+        )
+        assertEquals(
+            "v1.0.3+hotfix",
+            GitHubAppUpdater.parseLatestReleaseTagFromLocation(
+                "/fathan/velolift/releases/tag/v1.0.3%2Bhotfix",
+                "fathan/velolift"
+            )
+        )
+        assertNull(
+            GitHubAppUpdater.parseLatestReleaseTagFromLocation(
+                "https://github.com/fathan/velolift/releases",
+                "fathan/velolift"
+            )
+        )
+
+        val expandedHtml = """
+            <ul data-view-component="true">
+              <li class="Box-row">
+                <a href="/fathan/velolift/releases/download/v1.0.3/IronPulse-1.0.3-debug.apk" rel="nofollow">IronPulse-1.0.3-debug.apk</a>
+                <span class="color-fg-muted">19.5 MB</span>
+              </li>
+              <li class="Box-row">
+                <a href="/fathan/velolift/releases/download/v1.0.3/IronPulse-1.0.3-release.apk" rel="nofollow">IronPulse-1.0.3-release.apk</a>
+                <span class="color-fg-muted">14.2 MB</span>
+              </li>
+            </ul>
+        """.trimIndent()
+        val apkChoice = GitHubAppUpdater.parseExpandedAssetsHtml(expandedHtml, "fathan/velolift")
+        assertNotNull(apkChoice)
+        assertEquals("IronPulse-1.0.3-release.apk", apkChoice!!.name)
+        assertEquals(
+            "https://github.com/fathan/velolift/releases/download/v1.0.3/IronPulse-1.0.3-release.apk",
+            apkChoice.downloadUrl
+        )
+        assertTrue(apkChoice.sizeBytes in 14_000_000L..15_500_000L)
+
+        val atomXml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <id>tag:github.com,2008:Repository/99/v1.0.3</id>
+                <updated>2026-12-13T05:10:00Z</updated>
+                <link rel="alternate" type="text/html" href="https://github.com/fathan/velolift/releases/tag/v1.0.3"/>
+                <title>Velolift v1.0.3</title>
+                <content type="html">&lt;ul&gt;&lt;li&gt;Update tanpa limit API&lt;/li&gt;&lt;/ul&gt;</content>
+              </entry>
+            </feed>
+        """.trimIndent()
+        val atomMeta = GitHubAppUpdater.parseReleasesAtomMetadata(atomXml, "v1.0.3")
+        assertNotNull(atomMeta)
+        assertEquals("Velolift v1.0.3", atomMeta!!.title)
+        assertEquals("2026-12-13T05:10:00Z", atomMeta.publishedAtIso)
+        assertTrue(atomMeta.notes.contains("Update tanpa limit API"))
+    }
+
+    @Test
     fun preferencesStore_persistsUpdateSettings_andFileProviderCreatesUri() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val store = PreferencesStore(ctx)
