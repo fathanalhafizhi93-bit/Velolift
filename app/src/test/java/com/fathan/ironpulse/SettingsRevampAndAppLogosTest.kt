@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -47,12 +51,15 @@ import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
+import com.fathan.ironpulse.ui.screens.HeroAnimatedAtmosphereLayer
 import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
 import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
+import com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
+import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import com.fathan.ironpulse.util.LauncherIconManager
@@ -78,9 +85,9 @@ class SettingsRevampAndAppLogosTest {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val pm = ctx.packageManager
 
-        assertEquals(8, AppIconStyle.entries.size)
-        assertEquals(8, AppIconStyle.entries.map { it.wireValue }.toSet().size)
-        assertEquals(8, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
+        assertEquals(14, AppIconStyle.entries.size)
+        assertEquals(14, AppIconStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(14, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
 
         // Every launcher alias must resolve in the manifest
         AppIconStyle.entries.forEach { style ->
@@ -92,7 +99,7 @@ class SettingsRevampAndAppLogosTest {
             }
         }
 
-        // Switching across all 8 styles enables only the target alias
+        // Switching across all 14 styles enables only the target alias
         AppIconStyle.entries.forEach { target ->
             assertTrue(LauncherIconManager.applyLauncherIcon(ctx, target))
             assertEquals(target, LauncherIconManager.resolveEnabledStyle(ctx))
@@ -136,15 +143,17 @@ class SettingsRevampAndAppLogosTest {
 
     @Test
     fun unifiedLogoAndVicePastelEmblems_renderAcrossAllStylesAndThemes() {
+        var gtaTokens: IronPulseThemeTokens? = null
         composeRule.setContent {
             IronPulseTheme(
                 prefs = AppPreferences(
                     uiTheme = UiTheme.GTA_VI,
                     appIconStyle = AppIconStyle.VICE_PASTEL,
-                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                    performance = PerformancePreferences(noAnimations = false, staticMascot = true)
                 ),
                 timePhase = DayTimePhase.NIGHT
             ) {
+                gtaTokens = LocalIronPulseTokens.current
                 AmbientPhaseBackdrop()
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(
@@ -165,6 +174,11 @@ class SettingsRevampAndAppLogosTest {
             }
         }
         composeRule.waitForIdle()
+        val resolvedGta = gtaTokens!!
+        assertEquals(Color(0xFFFF5E97), resolvedGta.palette.primary)
+        assertEquals(Color(0xFF22D3EE), resolvedGta.palette.secondary)
+        assertEquals(Color(0xFFFFB067), resolvedGta.palette.tertiary)
+        assertEquals(Color(0xFF130D24), resolvedGta.canvasBg)
         composeRule.onNodeWithTag("os_backdrop_gta-vi").assertIsDisplayed()
         AppIconStyle.entries.forEach { style ->
             composeRule.onNodeWithTag("unified_app_logo_${style.wireValue}").assertIsDisplayed()
@@ -239,7 +253,7 @@ class SettingsRevampAndAppLogosTest {
             composeRule.waitForIdle()
             assertEquals(UiTheme.GTA_VI, viewModel.uiState.value.appPrefs.uiTheme)
 
-            // Switch to Ikon Aplikasi tab and test all 8 icons
+            // Switch to Ikon Aplikasi tab and test all 14 icons
             composeRule.onNodeWithTag(ThemeSettingsSubTab.APP_ICON.testTag).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
@@ -254,13 +268,13 @@ class SettingsRevampAndAppLogosTest {
                     .assertIsDisplayed()
             }
 
-            composeRule.onNodeWithTag("app_icon_card_${AppIconStyle.CRIMSON_VOLT.wireValue}")
+            composeRule.onNodeWithTag("app_icon_card_${AppIconStyle.ROYAL_GOLD.wireValue}")
                 .performScrollTo()
                 .performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
-            assertEquals(AppIconStyle.CRIMSON_VOLT, viewModel.uiState.value.appPrefs.appIconStyle)
-            assertEquals(AppIconStyle.CRIMSON_VOLT, LauncherIconManager.resolveEnabledStyle(ctx))
+            assertEquals(AppIconStyle.ROYAL_GOLD, viewModel.uiState.value.appPrefs.appIconStyle)
+            assertEquals(AppIconStyle.ROYAL_GOLD, LauncherIconManager.resolveEnabledStyle(ctx))
 
             // Switch to Warna tab and verify Dusk Pastel locked banner
             composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
@@ -664,5 +678,65 @@ class SettingsRevampAndAppLogosTest {
         } finally {
             vmStore.clear()
         }
+    }
+
+    @Test
+    fun studioSlateLight_surfaceContrastCobaltAccentAndPhaseAtmosphere_verified() {
+        var activePhase by mutableStateOf(DayTimePhase.MORNING)
+        var capturedTokens: IronPulseThemeTokens? = null
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.STUDIO_SLATE,
+                    studioSlateDarkMode = false,
+                    accentColorHex = MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT,
+                    performance = PerformancePreferences(noAnimations = false, staticMascot = false)
+                ),
+                timePhase = activePhase
+            ) {
+                capturedTokens = LocalIronPulseTokens.current
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(256.dp)
+                    ) {
+                        HeroAnimatedAtmosphereLayer(
+                            modifier = Modifier.matchParentSize(),
+                            noAnim = false,
+                            fadeBottomEdge = true
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        val tokens = capturedTokens!!
+        assertTrue(tokens.isLightTheme)
+        assertEquals(Color(0xFFEEF1F5), tokens.canvasBg)
+        assertEquals(Color(0xFFFFFFFF), tokens.canvasSecondaryBg)
+        assertEquals(Color(0xFFFFFFFF), tokens.palette.surfaceContainer)
+        assertEquals(Color(0xFFE6EBF1), tokens.wellBg)
+        assertEquals(Color(0xFFCBD5E1), tokens.surfaceBorderColor)
+        assertEquals(Color(0xFF0B1220), tokens.palette.onSurface)
+        assertEquals(Color(0xFF1D4ED8), tokens.palette.primary)
+        assertEquals(0.72f, tokens.heroScrimAlpha, 0.001f)
+        assertTrue(tokens.canvasBg != tokens.canvasSecondaryBg)
+        assertTrue(tokens.canvasSecondaryBg != tokens.wellBg)
+
+        composeRule.onNodeWithTag("hero_atmosphere_layer").assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_atmosphere_morning", useUnmergedTree = true).assertIsDisplayed()
+
+        composeRule.runOnUiThread { activePhase = DayTimePhase.AFTERNOON }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_atmosphere_morning", useUnmergedTree = true).assertDoesNotExist()
+
+        composeRule.runOnUiThread { activePhase = DayTimePhase.NIGHT }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertDoesNotExist()
     }
 }

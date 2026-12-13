@@ -324,37 +324,37 @@ fun resolveMascotOrbPalette(
 
     UiTheme.GTA_VI -> when (phase) {
         DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF422F52),
-            coreMid = Color(0xFF28223C),
-            coreEnd = Color(0xFF141526),
-            lowerBounce = Color(0x60E8B590),
-            haloPrimary = Color(0xFFE8B590),
-            haloSecondary = Color(0xFFE58FA9),
-            borderColor = Color(0xFFE8B590),
-            expressionAccent = Color(0xFFF3CFAF),
-            cardAccent = Color(0xFFE8B590)
+            coreStart = Color(0xFF561D54),
+            coreMid = Color(0xFF331542),
+            coreEnd = Color(0xFF150D26),
+            lowerBounce = Color(0x66FFB067),
+            haloPrimary = Color(0xFFFFB067),
+            haloSecondary = Color(0xFFFF5E97),
+            borderColor = Color(0xFFFFB067),
+            expressionAccent = Color(0xFFFFD8A8),
+            cardAccent = Color(0xFFFFB067)
         )
         DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF2D304D),
-            coreMid = Color(0xFF1D2036),
-            coreEnd = Color(0xFF101220),
-            lowerBounce = Color(0x5886CBD6),
-            haloPrimary = Color(0xFF86CBD6),
-            haloSecondary = Color(0xFFE58FA9),
-            borderColor = Color(0xFF86CBD6),
-            expressionAccent = Color(0xFFAADDE5),
-            cardAccent = Color(0xFF86CBD6)
+            coreStart = Color(0xFF3A1A52),
+            coreMid = Color(0xFF21133B),
+            coreEnd = Color(0xFF130D24),
+            lowerBounce = Color(0x6222D3EE),
+            haloPrimary = Color(0xFF22D3EE),
+            haloSecondary = Color(0xFFFF5E97),
+            borderColor = Color(0xFF22D3EE),
+            expressionAccent = Color(0xFF8BE9F9),
+            cardAccent = Color(0xFF22D3EE)
         )
         DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF392B4A),
-            coreMid = Color(0xFF211E35),
-            coreEnd = Color(0xFF101220),
-            lowerBounce = Color(0x5586CBD6),
-            haloPrimary = Color(0xFFE58FA9),
-            haloSecondary = Color(0xFF86CBD6),
-            borderColor = Color(0xFFE58FA9),
-            expressionAccent = Color(0xFF86CBD6),
-            cardAccent = Color(0xFFF1ABC0)
+            coreStart = Color(0xFF4B1A52),
+            coreMid = Color(0xFF28123D),
+            coreEnd = Color(0xFF130D24),
+            lowerBounce = Color(0x5E22D3EE),
+            haloPrimary = Color(0xFFFF5E97),
+            haloSecondary = Color(0xFF22D3EE),
+            borderColor = Color(0xFFFF5E97),
+            expressionAccent = Color(0xFF22D3EE),
+            cardAccent = Color(0xFFFF83B0)
         )
     }
 
@@ -872,8 +872,8 @@ fun MascotOrbFace(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color(0x3EE58FA9),
-                                    Color(0x2486CBD6),
+                                    Color(0x4AFF5E97),
+                                    Color(0x2E22D3EE),
                                     Color.Transparent
                                 ),
                                 center = Offset(cx, cy),
@@ -884,7 +884,7 @@ fun MascotOrbFace(
                         )
                     }
                     drawArc(
-                        color = Color(0xFFE58FA9).copy(alpha = 0.80f),
+                        color = Color(0xFFFF5E97).copy(alpha = 0.86f),
                         startAngle = -20f,
                         sweepAngle = 140f,
                         useCenter = false,
@@ -893,7 +893,7 @@ fun MascotOrbFace(
                         style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
                     )
                     drawArc(
-                        color = Color(0xFF86CBD6).copy(alpha = 0.80f),
+                        color = Color(0xFF22D3EE).copy(alpha = 0.86f),
                         startAngle = 160f,
                         sweepAngle = 140f,
                         useCenter = false,

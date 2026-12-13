@@ -194,17 +194,26 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             0.45f to tokens.palette.surface,
                             1.0f to tokens.palette.surfaceContainerLowest
                         )
-                        UiTheme.STUDIO_SLATE -> Brush.verticalGradient(
-                            0.0f to tokens.canvasBg,
-                            1.0f to tokens.canvasBg
-                        )
+                        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) {
+                            Brush.verticalGradient(
+                                0.0f to Color(0xFFEEF1F5),
+                                0.55f to Color(0xFFEDF0F4),
+                                1.0f to Color(0xFFE6EBF1)
+                            )
+                        } else {
+                            Brush.verticalGradient(
+                                0.0f to tokens.canvasBg,
+                                1.0f to tokens.canvasBg
+                            )
+                        }
                         UiTheme.AMOLED_STEALTH -> null
                         UiTheme.GTA_VI -> Brush.verticalGradient(
-                            0.0f to Color(0xFF101220),
-                            0.30f to Color(0xFF1A1C32),
-                            0.58f to Color(0xFF28223E),
-                            0.82f to Color(0xFF392B45),
-                            1.0f to Color(0xFF151729)
+                            0.0f to Color(0xFF0F0920),
+                            0.26f to Color(0xFF23113B),
+                            0.52f to Color(0xFF4B1A52),
+                            0.74f to Color(0xFF7B285B),
+                            0.90f to Color(0xFF3A1842),
+                            1.0f to Color(0xFF130D24)
                         )
                         UiTheme.CHRISTMAS_PINE -> Brush.verticalGradient(
                             0.0f to Color(0xFF04140D),
@@ -243,11 +252,11 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         }
                         tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
                             colors = listOf(
-                                Color(0x2AE58FA9),
-                                Color(0x16E8B590),
+                                Color(0x42FFB067),
+                                Color(0x2EFF5E97),
                                 Color.Transparent
                             ),
-                            center = Offset(size.width * 0.72f, size.height * 0.62f),
+                            center = Offset(size.width * 0.72f, size.height * 0.64f),
                             radius = size.width.coerceAtLeast(540f) * 0.96f
                         )
                         tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Brush.radialGradient(
@@ -286,9 +295,9 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             )
                         }
                         tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
-                            colors = listOf(Color(0x1886CBD6), Color.Transparent),
-                            center = Offset(size.width * 0.18f, size.height * 0.28f),
-                            radius = size.width.coerceAtLeast(520f) * 0.88f
+                            colors = listOf(Color(0x2622D3EE), Color(0x14FF5E97), Color.Transparent),
+                            center = Offset(size.width * 0.16f, size.height * 0.24f),
+                            radius = size.width.coerceAtLeast(520f) * 0.90f
                         )
                         tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Brush.radialGradient(
                             colors = listOf(Color(0x20D7F3EC), Color.Transparent),
@@ -566,13 +575,16 @@ private fun AeroAnimatedOverlay(
 @Composable
 private fun ViceNeonAnimatedOverlay(
     runAnim: Boolean,
-    @Suppress("UNUSED_PARAMETER") suppressGlow: Boolean,
+    suppressGlow: Boolean,
     cadenceScale: Float = 1.0f
 ) {
-    val swayState: State<Float> = if (runAnim) {
+    val swayState: State<Float>
+    val shimmerState: State<Float>
+    if (runAnim) {
         val viceInfinite = rememberInfiniteTransition(label = "vicePalmInfinite")
         val swayMs = (6400f * cadenceScale).roundToInt().coerceIn(3800, 9600)
-        viceInfinite.animateFloat(
+        val shimmerMs = (4200f * cadenceScale).roundToInt().coerceIn(2400, 7200)
+        swayState = viceInfinite.animateFloat(
             initialValue = -1f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -581,20 +593,100 @@ private fun ViceNeonAnimatedOverlay(
             ),
             label = "vicePalmSway"
         )
+        shimmerState = viceInfinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = shimmerMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "viceSunShimmer"
+        )
     } else {
-        remember { mutableFloatStateOf(0f) }
+        swayState = remember { mutableFloatStateOf(0f) }
+        shimmerState = remember { mutableFloatStateOf(0.5f) }
     }
 
     Spacer(
         modifier = Modifier
             .fillMaxSize()
             .drawWithCache {
-                val palmColorMain = Color(0xFF090B14).copy(alpha = 0.80f)
-                val palmColorBack = Color(0xFF0F1120).copy(alpha = 0.50f)
+                val palmColorMain = Color(0xFF0A0614).copy(alpha = 0.88f)
+                val palmColorBack = Color(0xFF140B26).copy(alpha = 0.58f)
+                val sunCenter = Offset(size.width * 0.72f, size.height * 0.64f)
+                val sunRadius = (size.minDimension * 0.30f).coerceIn(72.dp.toPx(), 138.dp.toPx())
+                val sunGlowRadius = sunRadius * 2.15f
+                val sunGlowBrush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0x46FFB067),
+                        Color(0x2EFF5E97),
+                        Color.Transparent
+                    ),
+                    center = sunCenter,
+                    radius = sunGlowRadius
+                )
+                val sunDiscBrush = Brush.verticalGradient(
+                    0.0f to Color(0x66FFD27D),
+                    0.48f to Color(0x58FF8A65),
+                    1.0f to Color(0x4EFF4F93),
+                    startY = sunCenter.y - sunRadius,
+                    endY = sunCenter.y + sunRadius
+                )
+                val horizonCyanLine = Brush.horizontalGradient(
+                    0.0f to Color.Transparent,
+                    0.38f to Color(0x2A22D3EE),
+                    0.68f to Color(0x3EFF5E97),
+                    1.0f to Color.Transparent
+                )
+                val stripeColor = Color(0xFF3E1947).copy(alpha = 0.65f)
+                val duskStarColor = Color(0xFFFFE4F2)
+                val starSpecs = listOf(
+                    Offset(size.width * 0.14f, size.height * 0.11f) to 1.4.dp.toPx(),
+                    Offset(size.width * 0.29f, size.height * 0.18f) to 1.1.dp.toPx(),
+                    Offset(size.width * 0.52f, size.height * 0.09f) to 1.5.dp.toPx(),
+                    Offset(size.width * 0.82f, size.height * 0.15f) to 1.2.dp.toPx(),
+                    Offset(size.width * 0.91f, size.height * 0.25f) to 1.1.dp.toPx()
+                )
                 val reusableTrunkPath = Path()
                 val reusableLeafPath = Path()
                 onDrawBehind {
                     val swayPx = swayState.value * 7.dp.toPx()
+                    val shimmer = shimmerState.value
+
+                    // High-altitude twilight stars before nightfall
+                    starSpecs.forEachIndexed { idx, (pos, r) ->
+                        val alpha = if (idx % 2 == 0) 0.28f + 0.28f * shimmer else 0.48f - 0.22f * shimmer
+                        drawCircle(color = duskStarColor.copy(alpha = alpha), radius = r, center = pos)
+                    }
+
+                    // Iconic GTA VI Leonida setting sun behind palm silhouettes
+                    if (!suppressGlow) {
+                        drawCircle(
+                            brush = sunGlowBrush,
+                            radius = sunGlowRadius * (0.96f + 0.06f * shimmer),
+                            center = sunCenter
+                        )
+                    }
+                    drawCircle(brush = sunDiscBrush, radius = sunRadius, center = sunCenter)
+                    // Subtle Leonida horizon scanlines slicing across lower half of sun disc
+                    listOf(0.24f, 0.48f, 0.70f).forEachIndexed { idx, frac ->
+                        val sy = sunCenter.y + sunRadius * frac
+                        val halfChord = sunRadius * kotlin.math.sqrt((1f - frac * frac).coerceAtLeast(0.05f))
+                        drawLine(
+                            color = stripeColor,
+                            start = Offset(sunCenter.x - halfChord, sy),
+                            end = Offset(sunCenter.x + halfChord, sy),
+                            strokeWidth = (1.8f + idx * 0.9f).dp.toPx()
+                        )
+                    }
+
+                    // Electric cyan Vice horizon rim glint beneath the palms
+                    drawLine(
+                        brush = horizonCyanLine,
+                        start = Offset(0f, sunCenter.y + sunRadius * 0.88f),
+                        end = Offset(size.width, sunCenter.y + sunRadius * 0.88f),
+                        strokeWidth = 1.6.dp.toPx()
+                    )
 
                     // Soft dusk distant palm silhouette on far left for horizon depth
                     drawFilledPalmSilhouette(
@@ -610,7 +702,7 @@ private fun ViceNeonAnimatedOverlay(
                         leafPath = reusableLeafPath
                     )
 
-                    // Hero foreground GTA sunset/night palm silhouette on lower right
+                    // Hero foreground GTA sunset/night palm silhouette on lower right framing the sun
                     drawFilledPalmSilhouette(
                         base = Offset(size.width * 0.94f, size.height * 1.02f),
                         crown = Offset(size.width * 0.79f + swayPx, size.height * 0.54f),
@@ -1004,13 +1096,13 @@ private fun TopBarIconButton(
         active && isStudioSlate -> tokens.palette.primaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
         active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
-        active && isGtaVi -> Color(0x30E58FA9)
+        active && isGtaVi -> Color(0x3AFF5E97)
         active && isChristmas -> Color(0x32F4C452)
         active -> tokens.accentColor.copy(alpha = 0.22f)
         isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
         isStudioSlate -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
         isStealth -> Color(0xFF141B26)
-        isGtaVi -> Color(0xFF22233B)
+        isGtaVi -> Color(0xFF281845)
         isChristmas -> Color(0xFF113022)
         isMaterialYou -> tokens.palette.surfaceContainerHigh
         else -> tokens.controlBg
@@ -1019,12 +1111,12 @@ private fun TopBarIconButton(
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
         active && isStudioSlate -> tokens.palette.onPrimaryContainer
         active && isAero -> Color.White
-        active && isGtaVi -> Color(0xFFF3B5C8)
+        active && isGtaVi -> Color(0xFFFF8CB6)
         active && isChristmas -> Color(0xFFFAD77B)
         active -> tokens.accentColor
         isStudioSlate -> if (tokens.isLightTheme) Color(0xFF374151) else Color(0xFFE5E7EB)
         isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
-        isGtaVi -> Color(0xFFDCD6EE)
+        isGtaVi -> Color(0xFFEBD9F6)
         isChristmas -> Color(0xFFE6F4EC)
         else -> tokens.palette.onSurfaceVariant
     }
@@ -1480,29 +1572,29 @@ fun IronPulseBottomNav(
                             val viceFill = remember(burstFlash) {
                                 Brush.horizontalGradient(
                                     listOf(
-                                        Color(0xFFE58FA9).copy(alpha = 0.22f + burstFlash * 0.12f),
-                                        Color(0xFF9C84C6).copy(alpha = 0.18f),
-                                        Color(0xFF86CBD6).copy(alpha = 0.20f + burstFlash * 0.10f)
+                                        Color(0xFFFF5E97).copy(alpha = 0.26f + burstFlash * 0.14f),
+                                        Color(0xFFFFB067).copy(alpha = 0.18f),
+                                        Color(0xFF22D3EE).copy(alpha = 0.24f + burstFlash * 0.12f)
                                     )
                                 )
                             }
                             val viceBorder = remember {
                                 Brush.horizontalGradient(
                                     listOf(
-                                        Color(0xFFE58FA9).copy(alpha = 0.68f),
-                                        Color(0xFFE8B590).copy(alpha = 0.50f),
-                                        Color(0xFF86CBD6).copy(alpha = 0.68f)
+                                        Color(0xFFFF5E97).copy(alpha = 0.78f),
+                                        Color(0xFFFFB067).copy(alpha = 0.62f),
+                                        Color(0xFF22D3EE).copy(alpha = 0.78f)
                                     )
                                 )
                             }
                             val topBarBrush = remember {
                                 Brush.horizontalGradient(
-                                    listOf(Color(0xFFE58FA9), Color(0xFFE8B590), Color(0xFF86CBD6))
+                                    listOf(Color(0xFFFF5E97), Color(0xFFFFB067), Color(0xFF22D3EE))
                                 )
                             }
                             val shimmerBrush = remember {
                                 Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color(0xFF86CBD6), Color.Transparent)
+                                    listOf(Color.Transparent, Color(0xFF22D3EE), Color.Transparent)
                                 )
                             }
                             Box(

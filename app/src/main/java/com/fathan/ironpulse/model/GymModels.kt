@@ -268,8 +268,8 @@ enum class UiTheme(
         wireValue = "gta-vi",
         titleId = "Dusk Pastel",
         titleEn = "Dusk Pastel",
-        subtitleId = "Senja pastel coral dan seafoam lembut dengan siluet palm tenang",
-        subtitleEn = "Soft coral and seafoam dusk pastel tones with calm horizon silhouettes",
+        subtitleId = "Senja Leonida ala GTA VI — langit ungu-coral, matahari emas terbenam, siluet palm & cyan",
+        subtitleEn = "GTA VI Leonida sunset — violet-coral sky, golden setting sun, palm silhouettes & Vice cyan",
         isExclusive = true
     ),
     CHRISTMAS_PINE(
@@ -336,8 +336,8 @@ enum class AppIconStyle(
         aliasClassName = "com.fathan.ironpulse.LauncherAliasVicePastel",
         titleId = "Dusk Pastel",
         titleEn = "Dusk Pastel",
-        subtitleId = "Senja pastel coral-rose lembut & tenang",
-        subtitleEn = "Soft coral-rose dusk pastel gradient",
+        subtitleId = "Senja Leonida GTA VI coral-pink & cyan samudra",
+        subtitleEn = "GTA VI Leonida sunset coral-pink & Vice cyan",
         badgeLabel = "DUSK"
     ),
     CLASSIC_VOLT(
@@ -375,6 +375,60 @@ enum class AppIconStyle(
         subtitleId = "Karbon hijau zamrud presisi dengan kilau mint tajam",
         subtitleEn = "Deep carbon pine-emerald plate with crisp mint edge",
         badgeLabel = "CARBON"
+    ),
+    ROYAL_GOLD(
+        wireValue = "royal-gold",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasRoyalGold",
+        titleId = "Royal Gold",
+        titleEn = "Royal Gold",
+        subtitleId = "Emas sampanye 24K di atas dasar obsidian hangat",
+        subtitleEn = "Champagne 24K gold plates on warm dark obsidian",
+        badgeLabel = "LUXE"
+    ),
+    CYBER_SYNTHWAVE(
+        wireValue = "cyber-synthwave",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasCyberSynthwave",
+        titleId = "Cyber Synthwave",
+        titleEn = "Cyber Synthwave",
+        subtitleId = "Magenta neon retro-futuristik dengan inti laser cyan",
+        subtitleEn = "Retro-futuristic neon magenta with laser cyan core",
+        badgeLabel = "WAVE"
+    ),
+    SOLAR_EMBER(
+        wireValue = "solar-ember",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasSolarEmber",
+        titleId = "Solar Ember",
+        titleEn = "Solar Ember",
+        subtitleId = "Oranye bara vulkanik dengan kilau emas menyala",
+        subtitleEn = "Volcanic ember orange plates with molten gold core",
+        badgeLabel = "SOLAR"
+    ),
+    NORDIC_FROST(
+        wireValue = "nordic-frost",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasNordicFrost",
+        titleId = "Nordic Frost",
+        titleEn = "Nordic Frost",
+        subtitleId = "Biru gletser arktik dingin dengan kilau kristal es",
+        subtitleEn = "Crisp arctic glacier blue with crystalline ice sheen",
+        badgeLabel = "FROST"
+    ),
+    SAKURA_BLOOM(
+        wireValue = "sakura-bloom",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasSakuraBloom",
+        titleId = "Sakura Bloom",
+        titleEn = "Sakura Bloom",
+        subtitleId = "Merah muda bunga sakura lembut di atas midnight rose",
+        subtitleEn = "Soft cherry blossom pink over deep midnight rosewood",
+        badgeLabel = "BLOOM"
+    ),
+    STUDIO_CERAMIC(
+        wireValue = "studio-ceramic",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasStudioCeramic",
+        titleId = "Studio Ceramic",
+        titleEn = "Studio Ceramic",
+        subtitleId = "Keramik putih studio bersih dengan aksen biru kobalt",
+        subtitleEn = "Crisp studio white ceramic plate with cobalt blue accent",
+        badgeLabel = "LIGHT"
     );
 
     companion object {

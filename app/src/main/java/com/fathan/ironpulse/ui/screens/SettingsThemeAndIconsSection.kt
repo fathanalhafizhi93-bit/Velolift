@@ -1291,7 +1291,7 @@ fun AccentAndTintSettingsCard(
             }
             val lockBadgeBrush = when (tokens.uiTheme) {
                 UiTheme.GTA_VI -> Brush.linearGradient(
-                    listOf(Color(0xFFE58FA9), Color(0xFF86CBD6), Color(0xFFE8B590))
+                    listOf(Color(0xFFFF5E97), Color(0xFF22D3EE), Color(0xFFFFB067))
                 )
                 UiTheme.CHRISTMAS_PINE -> Brush.linearGradient(
                     listOf(Color(0xFFF4C452), Color(0xFF1F6A47), Color(0xFFE05A66))
@@ -1309,8 +1309,8 @@ fun AccentAndTintSettingsCard(
             }
             val lockedDesc = when (tokens.uiTheme) {
                 UiTheme.GTA_VI -> lang.t(
-                    "Tema Dusk Pastel mengunci palet dusty coral-rose, seafoam mist, dan dusk peach agar atmosfer senja tetap tenang dan menyatu. Warna kustommu tetap tersimpan untuk tema lain.",
-                    "Dusk Pastel locks its cohesive coral-rose, seafoam mist, and dusk peach palette so the soft twilight look stays harmonious. Your custom colors remain saved for other themes."
+                    "Tema Dusk Pastel mengunci palet senja Leonida ala GTA VI—coral-pink neon, emas matahari terbenam, dan cyan samudra—agar atmosfer tetap khas. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "Dusk Pastel locks its signature GTA VI Leonida sunset palette—coral-pink neon, sunset amber gold, and ocean cyan—for cohesive twilight vibes. Your custom colors remain saved for other themes."
                 )
                 UiTheme.CHRISTMAS_PINE -> lang.t(
                     "Tema Winter Pine mengunci palet emas hangat, hijau pinus gelap, dan putih salju agar atmosfer malam Natal tetap serasi. Warna kustommu tetap tersimpan untuk tema lain.",
@@ -1846,10 +1846,10 @@ private fun ThemePreviewCard(
                             val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
                             val baseBg = when (theme) {
                                 UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
-                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF101113)
+                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFEEF1F5) else Color(0xFF101113)
                                 UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
-                                UiTheme.GTA_VI -> Color(0xFF101220)
+                                UiTheme.GTA_VI -> Color(0xFF130D24)
                                 UiTheme.CHRISTMAS_PINE -> Color(0xFF071511)
                             }
                             val shaderBrush = when (theme) {
@@ -1867,8 +1867,8 @@ private fun ThemePreviewCard(
                                     radius = (size.width * 0.85f).coerceAtLeast(1f)
                                 )
                                 UiTheme.STUDIO_SLATE -> Brush.verticalGradient(
-                                    0.0f to if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF18191C),
-                                    1.0f to if (isSlateLightPreview) Color(0xFFF3F4F6) else Color(0xFF101113)
+                                    0.0f to if (isSlateLightPreview) Color(0xFFEEF1F5) else Color(0xFF18191C),
+                                    1.0f to if (isSlateLightPreview) Color(0xFFE6EBF1) else Color(0xFF101113)
                                 )
                                 UiTheme.AMOLED_STEALTH -> Brush.verticalGradient(
                                     0.0f to previewAccent.copy(alpha = 0.16f),
@@ -1892,10 +1892,11 @@ private fun ThemePreviewCard(
                                     )
                                 }
                                 UiTheme.GTA_VI -> Brush.verticalGradient(
-                                    0.0f to Color(0xFF101220),
-                                    0.42f to Color(0xFF28223E),
-                                    0.78f to Color(0xFF483452),
-                                    1.0f to Color(0xFF151729)
+                                    0.0f to Color(0xFF130D24),
+                                    0.35f to Color(0xFF3E184E),
+                                    0.72f to Color(0xFF8B2D5D),
+                                    0.90f to Color(0xFFCF5F6C),
+                                    1.0f to Color(0xFF1C1030)
                                 )
                                 UiTheme.CHRISTMAS_PINE -> Brush.verticalGradient(
                                     0.0f to Color(0xFF06120F),
@@ -1954,14 +1955,25 @@ private fun ThemePreviewCard(
                                 }
                                 drawRect(finishBrush)
                                 if (isGtaPreview) {
+                                    val previewSunCenter = Offset(size.width * 0.70f, size.height * 0.74f)
+                                    val previewSunRadius = size.height * 0.25f
+                                    drawCircle(
+                                        brush = Brush.verticalGradient(
+                                            colors = listOf(Color(0xB8FFD07B), Color(0x9EFF5E97)),
+                                            startY = previewSunCenter.y - previewSunRadius,
+                                            endY = previewSunCenter.y + previewSunRadius
+                                        ),
+                                        radius = previewSunRadius,
+                                        center = previewSunCenter
+                                    )
                                     drawFilledPalmSilhouette(
-                                        base = Offset(size.width * 0.87f, size.height),
-                                        crown = Offset(size.width * 0.76f, size.height * 0.44f),
-                                        controlBendX = size.width * 0.84f,
+                                        base = Offset(size.width * 0.88f, size.height),
+                                        crown = Offset(size.width * 0.76f, size.height * 0.43f),
+                                        controlBendX = size.width * 0.85f,
                                         baseHalfWidthPx = 3.dp.toPx(),
                                         crownHalfWidthPx = 1.dp.toPx(),
                                         frondScalePx = size.width * 0.16f,
-                                        color = Color(0xFF101322)
+                                        color = Color(0xFF0A0614)
                                     )
                                 }
                                 if (isChristmasPreview) {
@@ -2031,10 +2043,10 @@ private fun ThemePreviewCard(
                             1.dp,
                             when (theme) {
                                 UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
-                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFD1D5DB) else Color(0xFF30333A)
+                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFCBD5E1) else Color(0xFF30333A)
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
                                 UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
-                                UiTheme.GTA_VI -> Color(0xAAE58FA9)
+                                UiTheme.GTA_VI -> Color(0xCCFF5E97)
                                 UiTheme.CHRISTMAS_PINE -> Color(0xAAF4C452)
                             },
                             previewShape
@@ -2047,10 +2059,10 @@ private fun ThemePreviewCard(
                             .background(
                                 when (theme) {
                                     UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
-                                    UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFF3F4F6) else Color(0xFF1E2024)
+                                    UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF1E2024)
                                     UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
                                     UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
-                                    UiTheme.GTA_VI -> Color(0xD8151729)
+                                    UiTheme.GTA_VI -> Color(0xE0211339)
                                     UiTheme.CHRISTMAS_PINE -> Color(0xDC0B1F17)
                                 }
                             )
@@ -2067,7 +2079,7 @@ private fun ThemePreviewCard(
                                     when {
                                         isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
                                         isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
-                                        isGtaPreview -> Color(0xFFE58FA9).copy(alpha = 0.88f)
+                                        isGtaPreview -> Color(0xFFFF5E97).copy(alpha = 0.92f)
                                         isChristmasPreview -> Color(0xFFF4C452).copy(alpha = 0.88f)
                                         else -> previewAccent.copy(alpha = 0.85f)
                                     }
@@ -2081,8 +2093,8 @@ private fun ThemePreviewCard(
                             UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
                             UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.85f)))
                             UiTheme.GTA_VI -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE58FA9)))
-                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF86CBD6)))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFFF5E97)))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22D3EE)))
                             }
                             UiTheme.CHRISTMAS_PINE -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
                                 Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFF4C452)))
@@ -2095,9 +2107,9 @@ private fun ThemePreviewCard(
                         color = when {
                             isAeroNightPreview -> Color(0x667DD3FC)
                             isAeroPreview -> Color(0x550082C8)
-                            isSlateLightPreview -> Color(0xFFE5E7EB)
+                            isSlateLightPreview -> Color(0xFFCBD5E1)
                             isStudioSlatePreview -> Color(0xFF2B2D33)
-                            isGtaPreview -> Color(0x6686CBD6)
+                            isGtaPreview -> Color(0x8822D3EE)
                             isChristmasPreview -> Color(0x66F4C452)
                             else -> Color.White.copy(alpha = 0.10f)
                         }
@@ -2130,9 +2142,9 @@ private fun ThemePreviewCard(
                                         when {
                                             isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
                                             isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
-                                            isSlateLightPreview -> Color(0xFF0D1117).copy(alpha = 0.80f)
+                                            isSlateLightPreview -> Color(0xFF0B1220).copy(alpha = 0.85f)
                                             isStudioSlatePreview -> Color(0xFFF3F4F6).copy(alpha = 0.86f)
-                                            isGtaPreview -> Color(0xFF86CBD6).copy(alpha = 0.85f)
+                                            isGtaPreview -> Color(0xFF22D3EE).copy(alpha = 0.90f)
                                             isChristmasPreview -> Color(0xFFD7F3EC).copy(alpha = 0.85f)
                                             else -> Color.White.copy(alpha = 0.75f)
                                         }
@@ -2145,7 +2157,7 @@ private fun ThemePreviewCard(
                                 val iconTint = when {
                                     isAeroNightPreview -> Color(0xFF38BDF8)
                                     isAeroPreview -> Color(0xFF005F9E)
-                                    isGtaPreview -> Color(0xFFE58FA9)
+                                    isGtaPreview -> Color(0xFFFF5E97)
                                     isChristmasPreview -> Color(0xFFF4C452)
                                     else -> previewAccent
                                 }
@@ -2162,7 +2174,7 @@ private fun ThemePreviewCard(
                                     tint = when {
                                         isAeroNightPreview -> Color(0xFFF0F8FF).copy(alpha = 0.90f)
                                         isAeroPreview -> Color(0xFF073257)
-                                        isSlateLightPreview -> Color(0xFF1F2328)
+                                        isSlateLightPreview -> Color(0xFF0B1220)
                                         isStudioSlatePreview -> Color(0xFFF3F4F6)
                                         else -> Color.White.copy(alpha = 0.85f)
                                     },

@@ -143,6 +143,90 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasRoyalGold"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_royal_gold"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_royal_gold_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasCyberSynthwave"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_cyber_synthwave"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_cyber_synthwave_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasSolarEmber"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_solar_ember"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_solar_ember_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasNordicFrost"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_nordic_frost"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_nordic_frost_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasSakuraBloom"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sakura_bloom"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_sakura_bloom_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.fathan.ironpulse.LauncherAliasStudioCeramic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_studio_ceramic"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_studio_ceramic_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".alarm.AlarmRingActivity"
             android:exported="false"

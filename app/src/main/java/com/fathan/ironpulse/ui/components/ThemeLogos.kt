@@ -219,23 +219,23 @@ private fun paletteForAppIcon(style: AppIconStyle): AppLogoPalette = when (style
         glossTopDome = true
     )
     AppIconStyle.VICE_PASTEL -> AppLogoPalette(
-        bgStart = Color(0xFF483452),
-        bgMid = Color(0xFF28223E),
-        bgEnd = Color(0xFF101220),
-        borderStart = Color(0xFFE58FA9),
-        borderEnd = Color(0xFF86CBD6),
-        halo = Color(0x36E58FA9),
-        contour = Color(0xFF0B0D18),
-        bar = Color(0xFFD4CCE8),
-        barSheen = Color(0xFFF5F3FF),
-        collar = Color(0xFF86CBD6),
-        outerCap = Color(0xFFE8B590),
-        outerCapSheen = Color(0xFFFDE6D2),
-        midPlate = Color(0xFFE58FA9),
-        midPlateSheen = Color(0xBBFCE7F3),
-        innerPlate = Color(0xFFF2B8C9),
-        innerPlateSheen = Color(0x99FFF1F5),
-        corePulse = Color(0xFF86CBD6)
+        bgStart = Color(0xFF7B285B),
+        bgMid = Color(0xFF35144B),
+        bgEnd = Color(0xFF130D24),
+        borderStart = Color(0xFFFF5E97),
+        borderEnd = Color(0xFF22D3EE),
+        halo = Color(0x40FF5E97),
+        contour = Color(0xFF120A22),
+        bar = Color(0xFFE7D9F6),
+        barSheen = Color(0xFFFFF8FC),
+        collar = Color(0xFF22D3EE),
+        outerCap = Color(0xFFFFB067),
+        outerCapSheen = Color(0xFFFFE5B8),
+        midPlate = Color(0xFFFF5E97),
+        midPlateSheen = Color(0xCCFFE0EE),
+        innerPlate = Color(0xFFFF85B3),
+        innerPlateSheen = Color(0xAAFFF5FA),
+        corePulse = Color(0xFF22D3EE)
     )
     AppIconStyle.CLASSIC_VOLT -> AppLogoPalette(
         bgStart = Color(0xFF4C1D95),
@@ -314,6 +314,123 @@ private fun paletteForAppIcon(style: AppIconStyle): AppLogoPalette = when (style
         innerPlateSheen = Color(0x99D1FAE5),
         corePulse = Color(0xFF6EE7B7)
     )
+    AppIconStyle.ROYAL_GOLD -> AppLogoPalette(
+        bgStart = Color(0xFF3E2B11),
+        bgMid = Color(0xFF1D1408),
+        bgEnd = Color(0xFF090704),
+        borderStart = Color(0xFFFCE38A),
+        borderEnd = Color(0xFFD49B35),
+        halo = Color(0x38F4C452),
+        contour = Color(0xFF0C0903),
+        bar = Color(0xFFE5DCC8),
+        barSheen = Color(0xFFFFFBEB),
+        collar = Color(0xFFFBBF24),
+        outerCap = Color(0xFFD49B35),
+        outerCapSheen = Color(0xFFFEF3C7),
+        midPlate = Color(0xFFF4C452),
+        midPlateSheen = Color(0xCCFFFFFF),
+        innerPlate = Color(0xFFFDE68A),
+        innerPlateSheen = Color(0xAAFFFDF0),
+        corePulse = Color(0xFFFDE047),
+        glossTopDome = true
+    )
+    AppIconStyle.CYBER_SYNTHWAVE -> AppLogoPalette(
+        bgStart = Color(0xFF581C87),
+        bgMid = Color(0xFF280B4D),
+        bgEnd = Color(0xFF0B041B),
+        borderStart = Color(0xFFF43F9E),
+        borderEnd = Color(0xFF22D3EE),
+        halo = Color(0x3CF43F9E),
+        contour = Color(0xFF090316),
+        bar = Color(0xFFD8D0F0),
+        barSheen = Color(0xFFFDF7FF),
+        collar = Color(0xFF22D3EE),
+        outerCap = Color(0xFF9333EA),
+        outerCapSheen = Color(0xFFE9D5FF),
+        midPlate = Color(0xFFF43F9E),
+        midPlateSheen = Color(0xCCFCE7F3),
+        innerPlate = Color(0xFFFB71B8),
+        innerPlateSheen = Color(0x99FFFFFF),
+        corePulse = Color(0xFF22D3EE)
+    )
+    AppIconStyle.SOLAR_EMBER -> AppLogoPalette(
+        bgStart = Color(0xFF7C2D12),
+        bgMid = Color(0xFF321006),
+        bgEnd = Color(0xFF0D0503),
+        borderStart = Color(0xFFFB923C),
+        borderEnd = Color(0xFFEA580C),
+        halo = Color(0x3BF97316),
+        contour = Color(0xFF100502),
+        bar = Color(0xFFE5D5C8),
+        barSheen = Color(0xFFFFF7ED),
+        collar = Color(0xFFFBBF24),
+        outerCap = Color(0xFFEA580C),
+        outerCapSheen = Color(0xFFFED7AA),
+        midPlate = Color(0xFFF97316),
+        midPlateSheen = Color(0xCCFFEDD5),
+        innerPlate = Color(0xFFFB923C),
+        innerPlateSheen = Color(0xAAFFFBEB),
+        corePulse = Color(0xFFFACC15)
+    )
+    AppIconStyle.NORDIC_FROST -> AppLogoPalette(
+        bgStart = Color(0xFF1E3A5F),
+        bgMid = Color(0xFF0F213A),
+        bgEnd = Color(0xFF060E1A),
+        borderStart = Color(0xFFBAE6FD),
+        borderEnd = Color(0xFF38BDF8),
+        halo = Color(0x387DD3FC),
+        contour = Color(0xFF040A14),
+        bar = Color(0xFFE2E8F0),
+        barSheen = Color(0xFFFFFFFF),
+        collar = Color(0xFF7DD3FC),
+        outerCap = Color(0xFF0284C7),
+        outerCapSheen = Color(0xFFE0F2FE),
+        midPlate = Color(0xFF38BDF8),
+        midPlateSheen = Color(0xDDFFFFFF),
+        innerPlate = Color(0xFFBAE6FD),
+        innerPlateSheen = Color(0xBBF0F9FF),
+        corePulse = Color(0xFFE0F2FE),
+        glossTopDome = true
+    )
+    AppIconStyle.SAKURA_BLOOM -> AppLogoPalette(
+        bgStart = Color(0xFF5D2041),
+        bgMid = Color(0xFF2B1024),
+        bgEnd = Color(0xFF110610),
+        borderStart = Color(0xFFF9A8D4),
+        borderEnd = Color(0xFFF472B6),
+        halo = Color(0x36F9A8D4),
+        contour = Color(0xFF12050E),
+        bar = Color(0xFFF1E4EC),
+        barSheen = Color(0xFFFFF5FA),
+        collar = Color(0xFFFBCFE8),
+        outerCap = Color(0xFFDB2777),
+        outerCapSheen = Color(0xFFFCE7F3),
+        midPlate = Color(0xFFF472B6),
+        midPlateSheen = Color(0xCCFFF1F7),
+        innerPlate = Color(0xFFF9A8D4),
+        innerPlateSheen = Color(0xAAFFFFFF),
+        corePulse = Color(0xFFFDE68A)
+    )
+    AppIconStyle.STUDIO_CERAMIC -> AppLogoPalette(
+        bgStart = Color(0xFFFFFFFF),
+        bgMid = Color(0xFFEEF2F7),
+        bgEnd = Color(0xFFDCE3EC),
+        borderStart = Color(0xFF1D4ED8),
+        borderEnd = Color(0xFF94A3B8),
+        halo = Color(0x221D4ED8),
+        contour = Color(0xFF0F172A),
+        bar = Color(0xFF475569),
+        barSheen = Color(0xFFCBD5E1),
+        collar = Color(0xFF1D4ED8),
+        outerCap = Color(0xFF334155),
+        outerCapSheen = Color(0xFF94A3B8),
+        midPlate = Color(0xFF1D4ED8),
+        midPlateSheen = Color(0xFF93C5FD),
+        innerPlate = Color(0xFF2563EB),
+        innerPlateSheen = Color(0xFFBFDBFE),
+        corePulse = Color(0xFF60A5FA),
+        glossTopDome = true
+    )
 }
 
 fun DrawScope.drawUnifiedAppLogo(style: AppIconStyle) {
@@ -332,9 +449,10 @@ fun DrawScope.drawUnifiedAppLogo(style: AppIconStyle) {
     )
 
     if (p.glossTopDome) {
+        val domeAlpha = if (style == AppIconStyle.STUDIO_CERAMIC) 0.28f else 0.56f
         drawOval(
             brush = Brush.verticalGradient(
-                colors = listOf(Color.White.copy(alpha = 0.56f), Color.Transparent)
+                colors = listOf(Color.White.copy(alpha = domeAlpha), Color.Transparent)
             ),
             topLeft = Offset(w * 0.12f, h * 0.05f),
             size = Size(w * 0.76f, h * 0.42f)
@@ -519,8 +637,8 @@ private fun DrawScope.drawStudioSlateEmblem(accent: Color, isLight: Boolean) {
     val h = size.height
     val corner = w * 0.28f
     val bgColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFF18191C)
-    val borderColor = if (isLight) Color(0xFFD1D5DB) else Color(0xFF30333A)
-    val inkColor = if (isLight) Color(0xFF0D1117) else Color(0xFFF3F4F6)
+    val borderColor = if (isLight) Color(0xFFCBD5E1) else Color(0xFF30333A)
+    val inkColor = if (isLight) Color(0xFF0B1220) else Color(0xFFF3F4F6)
 
     drawRoundRect(
         color = bgColor,
@@ -695,64 +813,64 @@ private fun DrawScope.drawGtaViEmblem() {
     val h = size.height
     val corner = w * 0.24f
 
-    // Soft Vice Pastel twilight gradient container
+    // GTA VI Leonida sunset twilight-to-coral gradient container
     drawRoundRect(
         brush = Brush.linearGradient(
-            colors = listOf(Color(0xFF101220), Color(0xFF28223E), Color(0xFF392B45)),
+            colors = listOf(Color(0xFF140B29), Color(0xFF4B1A52), Color(0xFF9B2F64)),
             start = Offset.Zero,
             end = Offset(w, h)
         ),
         cornerRadius = CornerRadius(corner, corner)
     )
-    // Soft pastel peach-rose dusk sun disc
+    // Vibrant golden-peach to Vice pink setting sun disc
     drawCircle(
         brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFFE8B590), Color(0xFFE58FA9))
+            colors = listOf(Color(0xFFFFD07B), Color(0xFFFF8668), Color(0xFFFF5E97))
         ),
-        radius = w * 0.25f,
-        center = Offset(w * 0.50f, h * 0.44f)
+        radius = w * 0.27f,
+        center = Offset(w * 0.48f, h * 0.44f)
     )
-    // Soft horizon scan stripes
-    drawLine(Color(0xFF1B1C32), Offset(w * 0.24f, h * 0.48f), Offset(w * 0.76f, h * 0.48f), w * 0.040f)
-    drawLine(Color(0xFF1B1C32), Offset(w * 0.26f, h * 0.58f), Offset(w * 0.74f, h * 0.58f), w * 0.044f)
+    // Retro Leonida horizon scan stripes
+    drawLine(Color(0xFF3A1645), Offset(w * 0.22f, h * 0.49f), Offset(w * 0.74f, h * 0.49f), w * 0.042f)
+    drawLine(Color(0xFF281038), Offset(w * 0.24f, h * 0.59f), Offset(w * 0.72f, h * 0.59f), w * 0.046f)
 
     // Palm silhouette trunk + 3 fronds
     val trunk = Path().apply {
-        moveTo(w * 0.58f, h * 0.86f)
-        quadraticBezierTo(w * 0.56f, h * 0.62f, w * 0.64f, h * 0.42f)
+        moveTo(w * 0.60f, h * 0.88f)
+        quadraticBezierTo(w * 0.57f, h * 0.62f, w * 0.65f, h * 0.41f)
     }
-    drawPath(trunk, Color(0xFF0A0C16), style = Stroke(width = w * 0.075f, cap = StrokeCap.Round))
+    drawPath(trunk, Color(0xFF0A0614), style = Stroke(width = w * 0.075f, cap = StrokeCap.Round))
     val frondLeft = Path().apply {
-        moveTo(w * 0.64f, h * 0.43f)
-        quadraticBezierTo(w * 0.46f, h * 0.30f, w * 0.32f, h * 0.42f)
+        moveTo(w * 0.65f, h * 0.42f)
+        quadraticBezierTo(w * 0.46f, h * 0.29f, w * 0.32f, h * 0.41f)
     }
     val frondMid = Path().apply {
-        moveTo(w * 0.64f, h * 0.43f)
-        quadraticBezierTo(w * 0.58f, h * 0.22f, w * 0.72f, h * 0.20f)
+        moveTo(w * 0.65f, h * 0.42f)
+        quadraticBezierTo(w * 0.59f, h * 0.21f, w * 0.73f, h * 0.19f)
     }
     val frondRight = Path().apply {
-        moveTo(w * 0.64f, h * 0.43f)
-        quadraticBezierTo(w * 0.78f, h * 0.34f, w * 0.86f, h * 0.49f)
+        moveTo(w * 0.65f, h * 0.42f)
+        quadraticBezierTo(w * 0.79f, h * 0.33f, w * 0.87f, h * 0.48f)
     }
-    drawPath(frondLeft, Color(0xFF0A0C16), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
-    drawPath(frondMid, Color(0xFF0A0C16), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
-    drawPath(frondRight, Color(0xFF0A0C16), style = Stroke(width = w * 0.055f, cap = StrokeCap.Round))
+    drawPath(frondLeft, Color(0xFF0A0614), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+    drawPath(frondMid, Color(0xFF0A0614), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+    drawPath(frondRight, Color(0xFF0A0614), style = Stroke(width = w * 0.055f, cap = StrokeCap.Round))
 
-    // Seafoam mist telemetry wave across lower horizon
+    // Electric Vice cyan telemetry wave across lower horizon
     val pulse = Path().apply {
-        moveTo(w * 0.16f, h * 0.72f)
-        lineTo(w * 0.32f, h * 0.72f)
-        lineTo(w * 0.40f, h * 0.56f)
-        lineTo(w * 0.49f, h * 0.81f)
-        lineTo(w * 0.58f, h * 0.66f)
-        lineTo(w * 0.84f, h * 0.66f)
+        moveTo(w * 0.15f, h * 0.73f)
+        lineTo(w * 0.31f, h * 0.73f)
+        lineTo(w * 0.39f, h * 0.57f)
+        lineTo(w * 0.48f, h * 0.82f)
+        lineTo(w * 0.57f, h * 0.67f)
+        lineTo(w * 0.85f, h * 0.67f)
     }
-    drawPath(pulse, Color(0xFF86CBD6), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(pulse, Color(0xFF22D3EE), style = Stroke(width = w * 0.072f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-    // Soft dusty-coral to seafoam rim
+    // Coral-pink to electric-cyan outer Vice rim
     drawRoundRect(
         brush = Brush.linearGradient(
-            colors = listOf(Color(0xFFE58FA9).copy(alpha = 0.85f), Color(0xFF86CBD6).copy(alpha = 0.85f)),
+            colors = listOf(Color(0xFFFF5E97).copy(alpha = 0.92f), Color(0xFF22D3EE).copy(alpha = 0.90f)),
             start = Offset.Zero,
             end = Offset(w, h)
         ),
@@ -944,7 +1062,7 @@ fun ThemeBrandWordmark(
             withStyle(
                 SpanStyle(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFFE8B590), Color(0xFFE58FA9))
+                        colors = listOf(Color(0xFFFFB067), Color(0xFFFF5E97))
                     ),
                     fontFamily = fontPack.displayFont,
                     fontWeight = FontWeight.ExtraBold,
@@ -956,7 +1074,7 @@ fun ThemeBrandWordmark(
             withStyle(
                 SpanStyle(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFFE58FA9), Color(0xFF86CBD6))
+                        colors = listOf(Color(0xFFFF5E97), Color(0xFF22D3EE))
                     ),
                     fontFamily = fontPack.displayFont,
                     fontWeight = FontWeight.Black,
@@ -1077,7 +1195,7 @@ fun ThemedPhaseLogoEmblem(
         UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
         UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
         UiTheme.FRUTIGER_AERO -> Color.Transparent
-        UiTheme.GTA_VI -> Color(0xFF181A2E)
+        UiTheme.GTA_VI -> Color(0xFF211339)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF092418)
     }
     val containerBorder = when (theme) {
@@ -1085,7 +1203,7 @@ fun ThemedPhaseLogoEmblem(
         UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFD1D5DB) else Color(0xFF30333A)
         UiTheme.AMOLED_STEALTH -> accent.copy(alpha = 0.72f)
         UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = 0.90f)
-        UiTheme.GTA_VI -> Color(0xFF86CBD6).copy(alpha = 0.68f)
+        UiTheme.GTA_VI -> Color(0xFF22D3EE).copy(alpha = 0.74f)
         UiTheme.CHRISTMAS_PINE -> Color(0xFFF4C452).copy(alpha = 0.72f)
     }
     val canvasSize = if (theme == UiTheme.FRUTIGER_AERO) size else size * (32f / 52f)
@@ -1211,18 +1329,18 @@ private fun DrawScope.drawGtaViPhase(phase: DayTimePhase) {
         DayTimePhase.MORNING, DayTimePhase.AFTERNOON -> {
             drawCircle(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFE8B590), Color(0xFFE58FA9))
+                    colors = listOf(Color(0xFFFFD07B), Color(0xFFFF5E97))
                 ),
                 radius = w * 0.32f,
                 center = Offset(cx, cy)
             )
-            drawLine(Color(0xFF181A2E), Offset(w * 0.18f, h * 0.58f), Offset(w * 0.82f, h * 0.58f), 2.2.dp.toPx())
-            drawLine(Color(0xFF86CBD6), Offset(w * 0.14f, h * 0.74f), Offset(w * 0.86f, h * 0.74f), 1.8.dp.toPx(), StrokeCap.Round)
+            drawLine(Color(0xFF211339), Offset(w * 0.18f, h * 0.58f), Offset(w * 0.82f, h * 0.58f), 2.2.dp.toPx())
+            drawLine(Color(0xFF22D3EE), Offset(w * 0.14f, h * 0.74f), Offset(w * 0.86f, h * 0.74f), 1.8.dp.toPx(), StrokeCap.Round)
         }
         DayTimePhase.NIGHT -> {
-            drawCrescentPath(Color(0xFFE58FA9))
-            drawCircle(Color(0xFF86CBD6), 2.5.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
-            drawCircle(Color(0xFFE8B590), 1.8.dp.toPx(), Offset(w * 0.24f, h * 0.28f))
+            drawCrescentPath(Color(0xFFFF5E97))
+            drawCircle(Color(0xFF22D3EE), 2.5.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
+            drawCircle(Color(0xFFFFB067), 1.8.dp.toPx(), Offset(w * 0.24f, h * 0.28f))
         }
     }
 }
