@@ -170,58 +170,40 @@ fun ScheduleScreen(
                 )
             }
 
-            // Weekly Overview Header
+            // Weekly Overview Editorial Header
             item(key = "schedule_header", contentType = "header") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
-                        .ironGlassSurface(tokens)
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = lang.t("Jadwal Mingguan", "Weekly Schedule"),
                         fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.onSurface
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IronPulseTonalSurface(
-                            shape = tokens.adaptiveShape(999.dp),
-                            baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.32f))
-                        ) {
-                            AnimatedMetricText(
-                                text = "$activeGymDaysCount/7 ${lang.t("Hari Gym", "Gym Days")} · $activeAlarmsCount ${lang.t("Alarm", "Alarms")}",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tokens.accentTextColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                    val summaryLine = buildString {
+                        append("$activeGymDaysCount/7 ${lang.t("Hari Gym", "Gym Days")}")
+                        append(" · ")
+                        append("$activeAlarmsCount ${lang.t("Alarm", "Alarms")}")
                         if (!state.activeScheduleProfileName.isNullOrBlank()) {
-                            IronPulseTonalSurface(
-                                shape = tokens.adaptiveShape(999.dp),
-                                baseColor = tokens.wellBg,
-                                border = BorderStroke(1.dp, tokens.surfaceBorderColor)
-                            ) {
-                                Text(
-                                    text = state.activeScheduleProfileName,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            append(" · ")
+                            append(state.activeScheduleProfileName)
                         }
                     }
+                    Text(
+                        text = summaryLine,
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = tokens.mutedTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -488,21 +470,13 @@ private fun DayScheduleCard(
                         color = dayTitleColor
                     )
                     if (isToday) {
-                        IronPulseTonalSurface(
-                            shape = tokens.adaptiveShape(999.dp),
-                            baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                            border = BorderStroke(0.85.dp, tokens.accentColor.copy(alpha = 0.36f))
-                        ) {
-                            Text(
-                                text = lang.t("HARI INI", "TODAY"),
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp,
-                                color = tokens.accentTextColor,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
+                        Text(
+                            text = "· ${lang.t("Hari Ini", "Today")}",
+                            fontFamily = tokens.fontPack.bodyFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.accentTextColor
+                        )
                     }
                 }
                 AnimatedContent(
@@ -537,7 +511,7 @@ private fun DayScheduleCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val gymPillBg by animateColorAsState(
-                    targetValue = if (sched.isGymDay) tokens.accentColor else tokens.controlBg,
+                    targetValue = if (sched.isGymDay) tokens.accentColor else tokens.wellBg,
                     animationSpec = tween(durationMillis = if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
                     label = "schedGymBg_${day.key}"
                 )
@@ -546,17 +520,12 @@ private fun DayScheduleCard(
                     animationSpec = tween(durationMillis = if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
                     label = "schedGymText_${day.key}"
                 )
-                val gymPillBorderColor by animateColorAsState(
-                    targetValue = if (sched.isGymDay) tokens.accentColor.copy(alpha = 0.4f) else tokens.subtleBorderColor,
-                    animationSpec = tween(durationMillis = if (noAnim) 0 else 220, easing = FastOutSlowInEasing),
-                    label = "schedGymBorder_${day.key}"
-                )
                 IronPulseTonalSurface(
                     onClick = onToggleGymDay,
                     shape = tokens.adaptiveShape(10.dp),
                     baseColor = gymPillBg,
                     isAccent = sched.isGymDay,
-                    border = BorderStroke(0.75.dp, gymPillBorderColor),
+                    border = null,
                     modifier = Modifier.testTag("schedule_toggle_gym_day_${day.key}")
                 ) {
                     AnimatedContent(
@@ -609,8 +578,8 @@ private fun DayScheduleCard(
                         IronPulseTonalSurface(
                             onClick = onOpenExercises,
                             shape = tokens.adaptiveShape(10.dp),
-                            baseColor = tokens.controlBg,
-                            border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
+                            baseColor = tokens.wellBg,
+                            border = null,
                             modifier = Modifier.testTag("schedule_open_exercises_${day.key}")
                         ) {
                             Row(

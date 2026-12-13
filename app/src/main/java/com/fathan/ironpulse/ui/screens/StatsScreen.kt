@@ -204,19 +204,16 @@ private fun StatsModeSwitcher(
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
-    val noGlow = tokens.performance.noAmbientGlow
-    val pillShape = tokens.adaptiveShape(14.dp)
+    val containerShape = tokens.adaptiveShape(16.dp)
+    val pillShape = tokens.adaptiveShape(12.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(
-                tokens = tokens,
-                elevated = true,
-                ambientGlowColor = if (noGlow) null else tokens.accentColor
-            )
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            .clip(containerShape)
+            .ironGlassSurface(tokens, subtle = true)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         StatsViewMode.entries.forEach { mode ->
             val selected = mode == selectedMode
@@ -238,7 +235,7 @@ private fun StatsModeSwitcher(
                 )
             }
             val bgColor by animateColorAsState(
-                targetValue = if (selected) tokens.accentColor else tokens.wellBg,
+                targetValue = if (selected) tokens.accentColor else tokens.wellBg.copy(alpha = 0f),
                 animationSpec = tween(if (noAnim) 0 else 180),
                 label = "statsModeBg"
             )
@@ -252,19 +249,14 @@ private fun StatsModeSwitcher(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .tactilePress(disabledByPerf = noAnim)
+                    .clip(pillShape)
+                    .clickable(role = Role.Tab) { onSelectMode(mode) }
                     .ironTonalControl(
                         tokens = tokens,
                         shape = pillShape,
                         baseColor = bgColor,
                         isAccent = selected
                     )
-                    .border(
-                        width = if (selected) 1.dp else 0.75.dp,
-                        color = if (selected) tokens.accentColor.copy(alpha = 0.58f) else tokens.subtleBorderColor.copy(alpha = 0.42f),
-                        shape = pillShape
-                    )
-                    .clip(pillShape)
-                    .clickable(role = Role.Tab) { onSelectMode(mode) }
                     .padding(horizontal = 6.dp, vertical = 10.dp)
                     .testTag(tag),
                 verticalAlignment = Alignment.CenterVertically,
@@ -281,7 +273,7 @@ private fun StatsModeSwitcher(
                     text = label,
                     fontFamily = tokens.fontPack.displayFont,
                     fontSize = 11.5.sp,
-                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

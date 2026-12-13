@@ -100,7 +100,6 @@ private fun MuscleAnalyticsBundle(
     noAnim: Boolean
 ) {
     val tokens = LocalIronPulseTokens.current
-    val noGlow = tokens.performance.noAmbientGlow
     var selectedGroup by remember { mutableStateOf<MuscleGroup?>(null) }
     var breakdownExpanded by rememberSaveable { mutableStateOf(false) }
     val highlightedRegions = remember(selectedGroup) {
@@ -113,11 +112,7 @@ private fun MuscleAnalyticsBundle(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(
-                    tokens = tokens,
-                    elevated = true,
-                    ambientGlowColor = if (noGlow) null else tokens.accentColor
-                )
+                .ironGlassSurface(tokens)
                 .padding(vertical = 18.dp)
                 .testTag("muscle_heatmap_card"),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -183,18 +178,8 @@ private fun MuscleAnalyticsBundle(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .tactilePress(disabledByPerf = noAnim)
-                            .ironTonalControl(
-                                tokens = tokens,
-                                shape = tokens.buttonShape,
-                                baseColor = chipBg,
-                                isAccent = isSel
-                            )
-                            .border(
-                                width = if (isSel) 1.dp else 0.75.dp,
-                                color = if (isSel) tokens.accentColor.copy(alpha = 0.55f) else tokens.subtleBorderColor.copy(alpha = 0.4f),
-                                shape = tokens.buttonShape
-                            )
                             .clip(tokens.buttonShape)
+                            .background(chipBg)
                             .clickable(role = Role.Tab) {
                                 selectedGroup = if (isSel) null else group
                             }
@@ -219,11 +204,7 @@ private fun MuscleAnalyticsBundle(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(
-                    tokens = tokens,
-                    elevated = true,
-                    ambientGlowColor = if (noGlow) null else tokens.infoColor
-                )
+                .ironGlassSurface(tokens)
                 .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
                 .padding(18.dp)
                 .testTag("muscle_balance_card"),
@@ -340,7 +321,6 @@ private fun MuscleAnalyticsBundle(
                         .padding(top = 4.dp)
                         .clip(breakdownShape)
                         .background(tokens.wellBg)
-                        .border(1.dp, tokens.subtleBorderColor, breakdownShape)
                         .testTag("muscle_breakdown_card")
                 ) {
                     orderedStats.forEachIndexed { idx, stat ->
@@ -414,7 +394,6 @@ private fun BalanceSplitBar(
                 .height(10.dp)
                 .clip(splitBarShape)
                 .background(tokens.wellBg)
-                .border(0.75.dp, tokens.subtleBorderColor, splitBarShape)
         ) {
             if (leftValue == 0 && rightValue == 0) {
                 Spacer(modifier = Modifier.weight(1f))

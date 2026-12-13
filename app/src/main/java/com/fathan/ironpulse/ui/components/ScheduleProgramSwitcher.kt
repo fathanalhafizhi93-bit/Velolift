@@ -108,11 +108,11 @@ fun ScheduleTopProgramStrip(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = lang.t("PROGRAM LATIHAN", "WORKOUT PROGRAMS"),
-                    fontSize = 10.5.sp,
+                    text = lang.t("Program Latihan", "Workout Programs"),
+                    fontFamily = tokens.fontPack.displayFont,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.3.sp,
-                    color = tokens.accentColor
+                    color = tokens.palette.onSurface
                 )
                 Text(
                     text = lang.t(
@@ -132,8 +132,8 @@ fun ScheduleTopProgramStrip(
                 onClick = onOpenSaveDialog,
                 enabled = !applyingSchedule,
                 shape = tokens.buttonShape,
-                baseColor = tokens.accentColor.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f)),
+                baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                border = null,
                 modifier = Modifier.testTag("save_custom_schedule_button")
             ) {
                 Row(
@@ -258,7 +258,7 @@ private fun ScheduleStripCard(
         baseColor = containerCol,
         isAccent = isActive,
         pressedScale = 0.97f,
-        border = BorderStroke(if (isActive) 1.35.dp else 0.75.dp, borderCol),
+        border = if (isActive) BorderStroke(1.35.dp, borderCol) else null,
         modifier = Modifier
             .width(172.dp)
             .testTag(testTagName)
@@ -272,47 +272,27 @@ private fun ScheduleStripCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val badgeBg = when {
-                    isActive -> tokens.accentColor
-                    isOfficial -> tokens.accentColor.copy(alpha = 0.14f)
-                    else -> tokens.phaseTokens.accent.copy(alpha = 0.16f)
-                }
-                IronPulseTonalSurface(
-                    shape = tokens.adaptiveShape(999.dp),
-                    baseColor = badgeBg,
-                    isAccent = isActive
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        ThemedIcon(
-                            icon = when {
-                                isActive -> IronPulseIcon.CHECK
-                                isOfficial -> IronPulseIcon.SPARKLE
-                                isAutoBackup -> IronPulseIcon.HISTORY
-                                else -> IronPulseIcon.BOOKMARK
-                            },
-                            contentDescription = null,
-                            tint = when {
-                                isActive -> tokens.onAccentColor
-                                isOfficial -> tokens.accentColor
-                                else -> tokens.phaseTokens.accentBright
-                            },
-                            size = 11.dp
-                        )
-                        Text(
-                            text = badgeText,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = when {
-                                isActive -> tokens.onAccentColor
-                                isOfficial -> tokens.accentColor
-                                else -> tokens.phaseTokens.accentBright
-                            }
-                        )
-                    }
+                    ThemedIcon(
+                        icon = when {
+                            isActive -> IronPulseIcon.CHECK
+                            isOfficial -> IronPulseIcon.SPARKLE
+                            isAutoBackup -> IronPulseIcon.HISTORY
+                            else -> IronPulseIcon.BOOKMARK
+                        },
+                        contentDescription = null,
+                        tint = if (isActive) tokens.accentTextColor else tokens.mutedTextColor,
+                        size = 12.dp
+                    )
+                    Text(
+                        text = badgeText,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isActive) tokens.accentTextColor else tokens.mutedTextColor
+                    )
                 }
 
                 Text(

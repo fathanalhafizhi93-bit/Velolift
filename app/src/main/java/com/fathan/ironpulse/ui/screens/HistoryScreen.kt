@@ -276,10 +276,8 @@ fun HistoryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     HistoryKpiColumn(
-                        icon = IronPulseIcon.CHECK_CIRCLE,
                         label = lang.t("Sesi Selesai", "Sessions"),
                         value = "$completedSessions",
-                        accent = tokens.accentTextColor,
                         modifier = Modifier.weight(1f)
                     )
                     Box(
@@ -289,10 +287,8 @@ fun HistoryScreen(
                             .background(tokens.dividerColor)
                     )
                     HistoryKpiColumn(
-                        icon = IronPulseIcon.FLAME,
                         label = lang.t("Streak Mgg", "Wk Streak"),
                         value = "$weeklyStreak${lang.t("m", "w")}",
-                        accent = tokens.warningColor,
                         modifier = Modifier.weight(1f)
                     )
                     Box(
@@ -302,10 +298,8 @@ fun HistoryScreen(
                             .background(tokens.dividerColor)
                     )
                     HistoryKpiColumn(
-                        icon = IronPulseIcon.EXERCISES,
                         label = lang.t("Vol. Bulan", "Mo. Vol"),
                         value = formattedMonthlyVolume,
-                        accent = tokens.infoColor,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -583,42 +577,25 @@ fun HistoryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ThemedIcon(
-                                icon = IronPulseIcon.SCHEDULE,
-                                contentDescription = null,
-                                tint = tokens.accentColor,
-                                size = 18.dp
-                            )
-                            Text(
-                                text = readableDate,
-                                fontFamily = tokens.fontPack.displayFont,
-                                fontSize = 15.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tokens.palette.onSurface
-                            )
-                        }
+                        Text(
+                            text = readableDate,
+                            fontFamily = tokens.fontPack.displayFont,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.palette.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
 
                         if (detailLog != null) {
                             val totalSets = detailLog.entries.sumOf { it.sets.size }
                             val doneSets = detailLog.entries.sumOf { e -> e.sets.count { it.completed } }
                             val full = detailLog.completed || (totalSets > 0 && doneSets == totalSets)
-                            IronPulseTonalSurface(
-                                shape = tokens.adaptiveShape(999.dp),
-                                baseColor = if (full) tokens.accentColor.copy(alpha = 0.16f) else tokens.infoColor.copy(alpha = 0.16f),
-                                border = null
-                            ) {
-                                Text(
-                                    text = if (full) lang.t("Selesai Penuh", "Completed") else "$doneSets/$totalSets set",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (full) tokens.accentTextColor else tokens.infoColor,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            Text(
+                                text = if (full) lang.t("Selesai Penuh", "Completed") else "$doneSets/$totalSets set",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (full) tokens.accentTextColor else tokens.infoColor
+                            )
                         }
                     }
 
@@ -679,19 +656,17 @@ fun HistoryScreen(
                             color = tokens.palette.onSurface
                         )
 
-                        // Session Verification Transparency Badge
+                        // Session Verification Status
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .ironTonalControl(
-                                    tokens = tokens,
-                                    shape = tokens.adaptiveShape(12.dp),
-                                    baseColor = if (selectedVerif.isVerified) {
-                                        tokens.accentColor.copy(alpha = 0.14f)
+                                .clip(tokens.adaptiveShape(12.dp))
+                                .background(
+                                    if (selectedVerif.isVerified) {
+                                        tokens.accentColor.copy(alpha = 0.10f)
                                     } else {
-                                        tokens.infoColor.copy(alpha = 0.12f)
-                                    },
-                                    isAccent = selectedVerif.isVerified
+                                        tokens.infoColor.copy(alpha = 0.09f)
+                                    }
                                 )
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -707,7 +682,7 @@ fun HistoryScreen(
                                 Text(
                                     text = selectedVerif.statusDescription(lang),
                                     fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = if (selectedVerif.isVerified) tokens.accentTextColor else tokens.palette.onSurface
                                 )
                                 if (selectedVerif.fastTappedSets > 0) {
@@ -723,45 +698,47 @@ fun HistoryScreen(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(tokens.adaptiveShape(12.dp))
-                                .background(tokens.wellBg)
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SessionStatItem(
-                                icon = IronPulseIcon.CHECK_CIRCLE,
-                                text = "$doneSets/$totalSets set",
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (totalVolume > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(20.dp)
-                                        .background(tokens.dividerColor)
-                                )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            HorizontalDivider(color = tokens.dividerColor)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 SessionStatItem(
-                                    icon = IronPulseIcon.EXERCISES,
-                                    text = "${NumberFormat.getNumberInstance(Locale.US).format(totalVolume.toInt())} kg",
+                                    icon = IronPulseIcon.CHECK_CIRCLE,
+                                    text = "$doneSets/$totalSets set",
                                     modifier = Modifier.weight(1f)
                                 )
+                                if (totalVolume > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(18.dp)
+                                            .background(tokens.dividerColor)
+                                    )
+                                    SessionStatItem(
+                                        icon = IronPulseIcon.EXERCISES,
+                                        text = "${NumberFormat.getNumberInstance(Locale.US).format(totalVolume.toInt())} kg",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (totalTimedSeconds > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(18.dp)
+                                            .background(tokens.dividerColor)
+                                    )
+                                    SessionStatItem(
+                                        icon = IronPulseIcon.TIMER,
+                                        text = GymModelHelpers.formatCompactDuration(totalTimedSeconds, lang),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
-                            if (totalTimedSeconds > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(20.dp)
-                                        .background(tokens.dividerColor)
-                                )
-                                SessionStatItem(
-                                    icon = IronPulseIcon.TIMER,
-                                    text = GymModelHelpers.formatCompactDuration(totalTimedSeconds, lang),
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                            HorizontalDivider(color = tokens.dividerColor)
                         }
 
                         Column(
@@ -850,38 +827,29 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryKpiColumn(
-    icon: IronPulseIcon,
     label: String,
     value: String,
-    accent: Color,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            ThemedIcon(icon = icon, contentDescription = null, tint = accent, size = 13.dp)
-            Text(
-                text = label.uppercase(),
-                fontFamily = tokens.fontPack.monoFont,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
-                color = tokens.mutedTextColor,
-                maxLines = 1
-            )
-        }
         AnimatedMetricText(
             text = value,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = tokens.palette.onSurface
+        )
+        Text(
+            text = label,
+            fontFamily = tokens.fontPack.bodyFont,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = tokens.mutedTextColor,
+            maxLines = 1
         )
     }
 }

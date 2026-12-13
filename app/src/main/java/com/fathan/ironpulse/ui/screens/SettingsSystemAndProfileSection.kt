@@ -96,24 +96,31 @@ internal fun ProfileHeroCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(46.dp)
                     .clip(tokens.adaptiveCircleOrBoxShape())
-                    .background(
-                        Brush.linearGradient(
-                            listOf(tokens.accentColor, tokens.palette.tertiary)
-                        )
-                    ),
+                    .background(tokens.accentColor.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = avatarInitial,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = tokens.onAccentColor
+                    color = tokens.accentTextColor
                 )
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            val badgeTint = when {
+                state.isLocalMode -> tokens.accentTextColor
+                state.isOffline -> tokens.warningColor
+                else -> tokens.successColor
+            }
+            val syncLabel = when {
+                state.isLocalMode -> lang.t("Lokal HP", "On Device")
+                state.isOffline -> lang.t("Offline", "Offline")
+                else -> lang.t("Sinkron", "Synced")
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = rawName,
                     fontSize = 16.sp,
@@ -124,9 +131,9 @@ internal fun ProfileHeroCard(
                 )
                 Text(
                     text = if (state.isLocalMode) {
-                        lang.t("Penyimpanan lokal perangkat", "Stored on device")
+                        lang.t("Penyimpanan lokal · $syncLabel", "On device · $syncLabel")
                     } else {
-                        profile?.email ?: state.userEmail ?: "-"
+                        "${profile?.email ?: state.userEmail ?: "-"} · $syncLabel"
                     },
                     fontSize = 12.sp,
                     color = tokens.mutedTextColor,
@@ -135,44 +142,12 @@ internal fun ProfileHeroCard(
                 )
             }
 
-            val syncBadgeShape = tokens.buttonShape
-            val badgeTint = when {
-                state.isLocalMode -> tokens.accentTextColor
-                state.isOffline -> tokens.warningColor
-                else -> tokens.successColor
-            }
-            IronPulseTonalSurface(
-                shape = syncBadgeShape,
-                baseColor = badgeTint.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.35f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    ThemedIcon(
-                        icon = when {
-                            state.isLocalMode -> IronPulseIcon.LOCK
-                            state.isOffline -> IronPulseIcon.CLOUD_OFF
-                            else -> IronPulseIcon.CLOUD_DONE
-                        },
-                        contentDescription = null,
-                        tint = badgeTint,
-                        size = 13.dp
-                    )
-                    Text(
-                        text = when {
-                            state.isLocalMode -> lang.t("Lokal HP", "On Device")
-                            state.isOffline -> lang.t("Offline", "Offline")
-                            else -> lang.t("Sinkron", "Synced")
-                        },
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeTint
-                    )
-                }
-            }
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(badgeTint)
+            )
         }
 
         HorizontalDivider(color = tokens.dividerColor)
@@ -180,19 +155,19 @@ internal fun ProfileHeroCard(
         Text(
             text = when {
                 state.isLocalMode -> lang.t(
-                    "Mode Lokal — data tersimpan privat di perangkat.",
-                    "Local Mode — data stays private on this device."
+                    "Data tersimpan privat di perangkat.",
+                    "Data stays private on this device."
                 )
                 state.isOffline -> lang.t(
-                    "Mode Offline — sinkron otomatis saat online.",
-                    "Offline Mode — auto-syncs once online."
+                    "Offline — sinkron otomatis saat terhubung.",
+                    "Offline — auto-syncs once connected."
                 )
                 else -> lang.t(
                     "Sinkronisasi Cloud Firestore aktif.",
-                    "Real-time Cloud sync active."
+                    "Cloud Firestore sync active."
                 )
             },
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             color = tokens.mutedTextColor
         )
     }
@@ -431,18 +406,12 @@ internal fun SystemLocalizationAndClockCard(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.SETTINGS, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-            Text(
-                text = lang.t("Bahasa & Format Jam", "Language & Clock Format"),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface
-            )
-        }
+        Text(
+            text = lang.t("Bahasa & Format Jam", "Language & Clock Format"),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurface
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -460,10 +429,10 @@ internal fun SystemLocalizationAndClockCard(
                     IronPulseTonalSurface(
                         onClick = { onSelectLang(option) },
                         shape = tokens.subtleCardShape,
-                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.18f) else tokens.palette.surfaceContainerLow,
+                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
                         isAccent = active,
-                        pressedScale = 0.95f,
-                        border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),
+                        pressedScale = 0.96f,
+                        border = if (active) BorderStroke(1.2.dp, tokens.accentColor) else null,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("settings_lang_${option.name.lowercase()}")
@@ -523,10 +492,10 @@ internal fun SystemLocalizationAndClockCard(
                     IronPulseTonalSurface(
                         onClick = { onSelectFormat(fmt) },
                         shape = tokens.subtleCardShape,
-                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.18f) else tokens.palette.surfaceContainerLow,
+                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
                         isAccent = active,
-                        pressedScale = 0.95f,
-                        border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),
+                        pressedScale = 0.96f,
+                        border = if (active) BorderStroke(1.2.dp, tokens.accentColor) else null,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("settings_clock_${fmt.name.lowercase()}")
@@ -562,20 +531,14 @@ internal fun SystemDisplayAndGuideCard(
             .testTag("system_display_guide_card")
             .ironGlassSurface(tokens)
             .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.SCHOOL, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-            Text(
-                text = lang.t("Layar & Panduan", "Display & Guide"),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface
-            )
-        }
+        Text(
+            text = lang.t("Layar & Panduan", "Display & Guide"),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurface
+        )
 
         PerformanceSwitchRow(
             title = lang.t("Layar Tetap Menyala di Tab Latihan", "Keep Screen On in Workout"),
@@ -601,6 +564,11 @@ internal fun SystemDisplayAndGuideCard(
             modifier = Modifier.testTag("settings_open_body_wizard_button")
         )
 
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 34.dp),
+            color = tokens.dividerColor
+        )
+
         SystemActionRow(
             icon = IronPulseIcon.SCHOOL,
             title = lang.t("Tur Interaktif Bersama Pulse", "Interactive Tour with Pulse"),
@@ -623,52 +591,41 @@ private fun SystemActionRow(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    val rowShape = tokens.subtleCardShape
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = rowShape,
-        baseColor = tokens.wellBg,
-        pressedScale = 0.97f,
-        border = BorderStroke(1.dp, tokens.subtleBorderColor),
-        modifier = modifier.fillMaxWidth()
+        shape = tokens.subtleCardShape,
+        baseColor = Color.Transparent,
+        border = null,
+        pressedScale = 0.985f,
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .ironTonalControl(
-                        tokens = tokens,
-                        shape = tokens.buttonShape,
-                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
-                        isAccent = false
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                ThemedIcon(
-                    icon = icon,
-                    contentDescription = null,
-                    tint = tokens.accentTextColor,
-                    size = 18.dp
-                )
-            }
+            ThemedIcon(
+                icon = icon,
+                contentDescription = null,
+                tint = tokens.accentTextColor,
+                size = 20.dp
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -678,7 +635,7 @@ private fun SystemActionRow(
                 icon = IronPulseIcon.CHEVRON_RIGHT,
                 contentDescription = null,
                 tint = tokens.mutedTextColor,
-                size = 20.dp
+                size = 18.dp
             )
         }
     }
@@ -714,55 +671,31 @@ internal fun BackupAndRestoreCard(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .ironTonalControl(
-                        tokens = tokens,
-                        shape = tokens.buttonShape,
-                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
-                        isAccent = false
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                ThemedIcon(
-                    icon = IronPulseIcon.BOOKMARK,
-                    contentDescription = null,
-                    tint = tokens.accentTextColor,
-                    size = 18.dp
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = lang.t("Cadangan & Pulihkan Data", "Backup & Restore Data"),
-                    fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-                Text(
-                    text = lang.t(
-                        "Ekspor atau gabung cadangan JSON.",
-                        "Export or merge JSON backup."
-                    ),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = tokens.mutedTextColor
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = lang.t("Cadangan & Pulihkan Data", "Backup & Restore Data"),
+                fontFamily = tokens.fontPack.displayFont,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = tokens.palette.onSurface
+            )
+            Text(
+                text = lang.t(
+                    "Ekspor atau gabung cadangan JSON.",
+                    "Export or merge JSON backup."
+                ),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = tokens.mutedTextColor
+            )
         }
+
+        HorizontalDivider(color = tokens.dividerColor)
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(tokens.adaptiveShape(12.dp))
-                .background(tokens.wellBg)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -794,6 +727,8 @@ internal fun BackupAndRestoreCard(
                 modifier = Modifier.weight(1f)
             )
         }
+
+        HorizontalDivider(color = tokens.dividerColor)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1167,26 +1102,8 @@ internal fun AppUpdateSettingsCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .ironTonalControl(
-                        tokens = tokens,
-                        shape = tokens.buttonShape,
-                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
-                        isAccent = false
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                ThemedIcon(
-                    icon = IronPulseIcon.UPDATE_DOWNLOAD,
-                    contentDescription = null,
-                    tint = tokens.accentTextColor,
-                    size = 18.dp
-                )
-            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = lang.t("Pembaruan Aplikasi", "App Updates"),
@@ -1202,20 +1119,13 @@ internal fun AppUpdateSettingsCard(
                     color = tokens.mutedTextColor
                 )
             }
-            IronPulseTonalSurface(
-                shape = tokens.buttonShape,
-                baseColor = badgeTint.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.36f))
-            ) {
-                Text(
-                    text = badgeLabel,
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = badgeTint,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                )
-            }
+            Text(
+                text = badgeLabel,
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = badgeTint
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

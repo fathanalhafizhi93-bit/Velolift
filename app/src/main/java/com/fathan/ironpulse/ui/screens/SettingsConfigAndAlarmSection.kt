@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -85,18 +86,12 @@ internal fun MascotPersonalitySettingsCard(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemedIcon(IronPulseIcon.SPARKLE, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-                Text(
-                    text = lang.t("Kepribadian Maskot Pulse", "Pulse Mascot Personality"),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-            }
+            Text(
+                text = lang.t("Kepribadian Maskot Pulse", "Pulse Mascot Personality"),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = tokens.palette.onSurface
+            )
             Text(
                 text = lang.t(
                     "Karakter, ekspresi & suara maskot Pulse",
@@ -253,33 +248,20 @@ internal fun PerformanceSettingsCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Text(
+                text = lang.t("Profil Performa Cepat", "Quick Performance Profiles"),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = tokens.palette.onSurface,
                 modifier = Modifier.weight(1f)
-            ) {
-                ThemedIcon(IronPulseIcon.SPEED, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-                Text(
-                    text = lang.t("Profil Performa Cepat", "Quick Performance Profiles"),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-            }
+            )
             if (activePreset == null) {
-                IronPulseTonalSurface(
-                    shape = tokens.buttonShape,
-                    baseColor = tokens.subtleChipBg,
-                    border = BorderStroke(1.dp, tokens.subtleBorderColor)
-                ) {
-                    Text(
-                        text = lang.t("Kustom", "Custom"),
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.mutedTextColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
+                Text(
+                    text = lang.t("Kustom", "Custom"),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.mutedTextColor
+                )
             }
         }
 
@@ -294,12 +276,12 @@ internal fun PerformanceSettingsCard(
             ).forEach { (preset, label) ->
                 val isSelected = activePreset == preset
                 val presetBaseColor by animateColorAsState(
-                    targetValue = if (isSelected) lerp(tokens.controlBg, tokens.accentColor, 0.16f) else tokens.palette.surfaceContainerLow,
+                    targetValue = if (isSelected) lerp(tokens.controlBg, tokens.accentColor, 0.16f) else tokens.wellBg,
                     animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
                     label = "perfPresetBg_${preset.name}"
                 )
                 val presetBorderColor by animateColorAsState(
-                    targetValue = if (isSelected) tokens.accentColor else tokens.surfaceBorderColor,
+                    targetValue = if (isSelected) tokens.accentColor else Color.Transparent,
                     animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
                     label = "perfPresetBorder_${preset.name}"
                 )
@@ -308,11 +290,12 @@ internal fun PerformanceSettingsCard(
                     shape = tokens.buttonShape,
                     baseColor = presetBaseColor,
                     isAccent = false,
-                    pressedScale = 0.95f,
-                    border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = presetBorderColor
-                    ),
+                    pressedScale = 0.96f,
+                    border = if (isSelected) {
+                        BorderStroke(1.2.dp, presetBorderColor)
+                    } else {
+                        null
+                    },
                     modifier = Modifier.weight(1f)
                 ) {
                     Row(
@@ -422,15 +405,12 @@ internal fun AlarmAudioSettingsCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemedIcon(IronPulseIcon.VOLUME, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-                Text(
-                    text = lang.t("Volume & Pengatur Waktu", "Volume & Timing"),
-                    fontSize = 15.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-            }
+            Text(
+                text = lang.t("Volume & Pengatur Waktu", "Volume & Timing"),
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = tokens.palette.onSurface
+            )
             Text(
                 text = "${(volumeFloat * 100).toInt()}%",
                 fontFamily = tokens.fontPack.monoFont,
@@ -466,10 +446,10 @@ internal fun AlarmAudioSettingsCard(
                 IronPulseTonalSurface(
                     onClick = { viewModel.updateProfile(snoozeMinutes = mins) },
                     shape = tokens.buttonShape,
-                    baseColor = if (active) tokens.accentColor else tokens.palette.surfaceContainerLow,
+                    baseColor = if (active) tokens.accentColor else tokens.wellBg,
                     isAccent = active,
-                    pressedScale = 0.95f,
-                    border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),
+                    pressedScale = 0.96f,
+                    border = null,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
@@ -511,18 +491,12 @@ internal fun AlarmFeedbackSettingsCard(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.SPARKLE, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-            Text(
-                text = lang.t("Umpan Balik & Suara", "Feedback & Voice"),
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface
-            )
-        }
+        Text(
+            text = lang.t("Umpan Balik & Suara", "Feedback & Voice"),
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurface
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -549,9 +523,9 @@ internal fun AlarmFeedbackSettingsCard(
                 IronPulseTonalSurface(
                     onClick = { viewModel.testHapticPattern() },
                     shape = tokens.buttonShape,
-                    baseColor = tokens.controlBg,
-                    pressedScale = 0.92f,
-                    border = BorderStroke(1.dp, tokens.surfaceBorderColor)
+                    baseColor = tokens.wellBg,
+                    pressedScale = 0.94f,
+                    border = null
                 ) {
                     Text(
                         text = lang.t("Uji", "Test"),
@@ -598,22 +572,16 @@ internal fun AlarmDiagnosticsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens, borderOverride = tokens.accentColor.copy(alpha = 0.35f))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.NOTIFICATIONS, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-            Text(
-                text = lang.t("Diagnostik Alarm Android", "Android Alarm Diagnostics"),
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface
-            )
-        }
+        Text(
+            text = lang.t("Diagnostik Alarm Android", "Android Alarm Diagnostics"),
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurface
+        )
 
         PerformanceSwitchRow(
             title = lang.t("Aktifkan Alarm Terjadwal", "Enable Scheduled Alarms"),
@@ -628,19 +596,20 @@ internal fun AlarmDiagnosticsCard(
             }
         )
 
+        HorizontalDivider(color = tokens.dividerColor)
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens, subtle = true)
-                .padding(12.dp),
+                .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = lang.t("Izin Notifikasi", "Notification Permission"),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = tokens.palette.onSurface
                 )
                 Text(
@@ -667,19 +636,20 @@ internal fun AlarmDiagnosticsCard(
             }
         }
 
+        HorizontalDivider(color = tokens.dividerColor)
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens, subtle = true)
-                .padding(12.dp),
+                .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = lang.t("Exact Alarm Android", "Android Exact Alarm"),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = tokens.palette.onSurface
                 )
                 Text(
@@ -729,20 +699,14 @@ internal fun RingtoneManagerHeaderCard(
             .fillMaxWidth()
             .ironGlassSurface(tokens)
             .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ThemedIcon(IronPulseIcon.MUSIC, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-            Text(
-                text = lang.t("Pengelola Nada Dering", "Ringtone Manager"),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface
-            )
-        }
+        Text(
+            text = lang.t("Pengelola Nada Dering", "Ringtone Manager"),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.palette.onSurface
+        )
         Text(
             text = lang.t(
                 "Pilih nada bawaan atau unggah file MP3/WAV/OGG/M4A dari penyimpanan HP untuk Alarm Gym maupun Nada Timer Istirahat.",

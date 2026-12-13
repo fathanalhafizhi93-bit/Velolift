@@ -495,24 +495,24 @@ fun Modifier.ironGlassSurface(
         } else {
             if (subtle) Color(0xFF25272D) else Color(0xFF30333A)
         }
-        elevated && tokens.uiTheme == UiTheme.AMOLED_STEALTH -> glowTint.copy(alpha = 0.44f)
-        tokens.uiTheme == UiTheme.AMOLED_STEALTH -> if (subtle) Color(0xFF141B26) else Color(0xFF1D2736)
-        elevated && tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x887DD3FC) else Color(0x850088CC)
-        tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x4A5BC6FA) else Color(0x520088CC)
-        elevated && tokens.uiTheme == UiTheme.GTA_VI -> Color(0x6EE58FA9)
-        tokens.uiTheme == UiTheme.GTA_VI -> if (subtle) Color(0x2C7D749E) else Color(0x40A48FA8)
-        elevated && tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0x7AF4C452)
-        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> if (subtle) Color(0x34295843) else Color(0x4EF4C452)
+        elevated && tokens.uiTheme == UiTheme.AMOLED_STEALTH -> glowTint.copy(alpha = 0.34f)
+        tokens.uiTheme == UiTheme.AMOLED_STEALTH -> if (subtle) Color(0xFF121822) else Color(0xFF1A222E)
+        elevated && tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x707DD3FC) else Color(0x700088CC)
+        tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x3E5BC6FA) else Color(0x420088CC)
+        elevated && tokens.uiTheme == UiTheme.GTA_VI -> Color(0x55E58FA9)
+        tokens.uiTheme == UiTheme.GTA_VI -> if (subtle) Color(0x267D749E) else Color(0x36A48FA8)
+        elevated && tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0x62F4C452)
+        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> if (subtle) Color(0x2D295843) else Color(0x40F4C452)
         elevated && tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> Color(0xC822FF7A)
         tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> if (subtle) Color(0x502B3D4A) else Color(0x7E00E5FF)
-        elevated -> tokens.accentColor.copy(alpha = 0.34f)
-        else -> tokens.palette.outlineVariant.copy(alpha = if (subtle) 0.42f else 0.72f)
+        elevated -> tokens.accentColor.copy(alpha = 0.28f)
+        else -> tokens.palette.outlineVariant.copy(alpha = if (subtle) 0.32f else 0.52f)
     }
     val borderWidth = when {
         tokens.uiTheme == UiTheme.MATCHDAY_PITCH && (borderOverride != null || elevated) -> 1.4.dp
         tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> 1.1.dp
         tokens.uiTheme == UiTheme.STUDIO_SLATE -> 1.dp
-        borderOverride != null || elevated -> 1.2.dp
+        borderOverride != null || elevated -> 1.1.dp
         else -> 1.dp
     }
 
@@ -529,28 +529,28 @@ fun Modifier.ironGlassSurface(
 
             val aeroDomeBrush = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO) {
                 val glossPeak = if (tokens.isAeroNight) {
-                    if (elevated) 0.16f else 0.10f
+                    if (elevated) 0.13f else 0.08f
                 } else {
-                    if (elevated) 0.64f else 0.44f
+                    if (elevated) 0.52f else 0.34f
                 }
                 val domeTint = if (tokens.isAeroNight) Color(0xFFBAE6FD) else Color.White
                 Brush.verticalGradient(
                     0.0f to domeTint.copy(alpha = glossPeak),
-                    0.40f to domeTint.copy(alpha = glossPeak * 0.25f),
+                    0.40f to domeTint.copy(alpha = glossPeak * 0.22f),
                     0.46f to Color.Transparent,
                     1.0f to Color.Transparent
                 )
             } else null
 
-            // Matte carbon Matchday FC & minimalist Studio Slate cards skip radial glass glow
-            val glowBrush = if (showGlow && tokens.uiTheme != UiTheme.MATCHDAY_PITCH && tokens.uiTheme != UiTheme.STUDIO_SLATE) {
+            // Reserve soft radial card glow only for intentionally elevated focal surfaces
+            val glowBrush = if (showGlow && elevated && tokens.uiTheme != UiTheme.MATCHDAY_PITCH && tokens.uiTheme != UiTheme.STUDIO_SLATE && tokens.uiTheme != UiTheme.MATERIAL_YOU) {
                 val peakAlpha = when (tokens.uiTheme) {
-                    UiTheme.AMOLED_STEALTH -> if (elevated) 0.14f else 0.06f
-                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.16f else 0.11f
-                    UiTheme.MATERIAL_YOU -> if (elevated) 0.12f else 0.05f
+                    UiTheme.AMOLED_STEALTH -> 0.08f
+                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.11f else 0.08f
+                    UiTheme.MATERIAL_YOU -> 0f
                     UiTheme.STUDIO_SLATE -> 0f
-                    UiTheme.GTA_VI -> if (elevated) 0.11f else 0.05f
-                    UiTheme.CHRISTMAS_PINE -> if (elevated) 0.14f else 0.06f
+                    UiTheme.GTA_VI -> 0.07f
+                    UiTheme.CHRISTMAS_PINE -> 0.09f
                     UiTheme.MATCHDAY_PITCH -> 0f
                 }
                 val glowRadius = (maxOf(size.width, size.height) * 0.62f)
@@ -559,7 +559,7 @@ fun Modifier.ironGlassSurface(
                 Brush.radialGradient(
                     colorStops = arrayOf(
                         0.0f to glowTint.copy(alpha = peakAlpha),
-                        0.52f to glowTint.copy(alpha = peakAlpha * 0.28f),
+                        0.52f to glowTint.copy(alpha = peakAlpha * 0.25f),
                         1.0f to Color.Transparent
                     ),
                     center = Offset(size.width * 0.50f, size.height * 0.24f),
@@ -569,12 +569,12 @@ fun Modifier.ironGlassSurface(
                 null
             }
             val topGlossAlpha = when (tokens.uiTheme) {
-                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.34f else 0.85f
-                UiTheme.AMOLED_STEALTH -> if (elevated) 0.46f else 0.20f
-                UiTheme.MATERIAL_YOU -> if (elevated) 0.22f else 0.10f
+                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.24f else 0.68f
+                UiTheme.AMOLED_STEALTH -> if (elevated) 0.24f else 0.08f
+                UiTheme.MATERIAL_YOU -> if (elevated) 0.10f else 0f
                 UiTheme.STUDIO_SLATE -> 0f
-                UiTheme.GTA_VI -> if (elevated) 0.34f else 0.18f
-                UiTheme.CHRISTMAS_PINE -> if (elevated) 0.42f else 0.20f
+                UiTheme.GTA_VI -> if (elevated) 0.22f else 0.10f
+                UiTheme.CHRISTMAS_PINE -> if (elevated) 0.26f else 0.10f
                 UiTheme.MATCHDAY_PITCH -> if (elevated) 0.75f else 0.38f
             }
             val topHighlightColor = when (tokens.uiTheme) {

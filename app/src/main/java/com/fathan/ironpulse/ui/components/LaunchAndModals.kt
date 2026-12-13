@@ -929,11 +929,8 @@ fun AboutContentCards(
             IronPulseTonalSurface(
                 onClick = onCheckOrOpenUpdate,
                 shape = tokens.buttonShape,
-                baseColor = if (highlightUpdate) tokens.accentColor.copy(alpha = 0.18f) else tokens.wellBg,
-                border = BorderStroke(
-                    1.dp,
-                    if (highlightUpdate) tokens.accentColor else tokens.subtleBorderColor
-                ),
+                baseColor = if (highlightUpdate) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
+                border = if (highlightUpdate) BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.65f)) else null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("about_check_update_button")
@@ -972,20 +969,19 @@ fun AboutContentCards(
             }
         }
 
-        // Credits Hero Box
+        // Credits Box
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens, subtle = !wrapHeaderInCard, borderOverride = tokens.accentColor.copy(alpha = 0.3f))
+                .ironGlassSurface(tokens, subtle = !wrapHeaderInCard)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = lang.t("KREDIT & PEMBUAT", "CREDITS & CREATORS"),
-                fontSize = 11.sp,
+                text = lang.t("Kredit & Pembuat", "Credits & Creators"),
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.6.sp,
-                color = tokens.accentColor
+                color = tokens.palette.onSurface
             )
             HorizontalDivider(color = tokens.subtleBorderColor)
             AboutCreditRow(

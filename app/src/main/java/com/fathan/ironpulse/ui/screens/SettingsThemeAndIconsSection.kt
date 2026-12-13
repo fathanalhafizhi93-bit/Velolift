@@ -93,7 +93,7 @@ internal fun ThemeSettingsSubTabBar(
     IronPulseTonalSurface(
         shape = tokens.cardShape,
         baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.88f else 0.92f),
-        border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.7f)),
+        border = null,
         modifier = modifier
             .fillMaxWidth()
             .testTag("theme_settings_tab_bar")
@@ -101,8 +101,8 @@ internal fun ThemeSettingsSubTabBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ThemeSettingsSubTab.entries.forEach { tab ->
@@ -123,11 +123,7 @@ internal fun ThemeSettingsSubTabBar(
                     baseColor = pillBg,
                     isAccent = isSelected,
                     contentColor = pillTextColor,
-                    border = if (isSelected) {
-                        BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.65f))
-                    } else {
-                        null
-                    },
+                    border = null,
                     pressedScale = 0.96f,
                     modifier = Modifier
                         .weight(1f)
@@ -334,20 +330,13 @@ internal fun ClockStylePickerCard(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            IronPulseTonalSurface(
-                shape = tokens.buttonShape,
-                baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
-            ) {
-                Text(
-                    text = "${selectedStyle.badgeLabel} · ${selectedAnimation.shortTag}",
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.accentTextColor,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                )
-            }
+            Text(
+                text = "${selectedStyle.badgeLabel} · ${selectedAnimation.shortTag}",
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.accentTextColor
+            )
         }
 
         // Live ticking preview box showing combined Style + decoupled Animation
@@ -448,20 +437,13 @@ internal fun ClockStylePickerCard(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                IronPulseTonalSurface(
-                                    shape = tokens.adaptiveShape(999.dp),
-                                    baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                                    border = BorderStroke(0.8.dp, tokens.accentColor.copy(alpha = 0.30f))
-                                ) {
-                                    Text(
-                                        text = style.badgeLabel,
-                                        fontFamily = tokens.fontPack.monoFont,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = tokens.accentTextColor,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                    )
-                                }
+                                Text(
+                                    text = style.badgeLabel,
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tokens.mutedTextColor
+                                )
                             }
                             Text(
                                 text = lang.t(style.subtitleId, style.subtitleEn),
@@ -529,7 +511,7 @@ internal fun ClockStylePickerCard(
                         label = "clockAnimBg_${anim.wireValue}"
                     )
                     val chipBorder by animateColorAsState(
-                        targetValue = if (animSelected) tokens.accentColor else tokens.subtleBorderColor,
+                        targetValue = if (animSelected) tokens.accentColor else Color.Transparent,
                         animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
                         label = "clockAnimBorder_${anim.wireValue}"
                     )
@@ -539,7 +521,7 @@ internal fun ClockStylePickerCard(
                         baseColor = chipBg,
                         isAccent = animSelected,
                         contentColor = if (animSelected) tokens.onAccentColor else tokens.palette.onSurface,
-                        border = BorderStroke(if (animSelected) 1.4.dp else 1.dp, chipBorder),
+                        border = if (animSelected) BorderStroke(1.dp, chipBorder) else null,
                         modifier = Modifier.testTag("clock_anim_chip_${anim.wireValue}"),
                         visualModifier = Modifier.defaultMinSize(minHeight = 40.dp)
                     ) {
@@ -548,13 +530,6 @@ internal fun ClockStylePickerCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = anim.shortTag,
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (animSelected) tokens.onAccentColor.copy(alpha = 0.88f) else tokens.accentTextColor
-                            )
                             Text(
                                 text = lang.t(anim.titleId, anim.titleEn),
                                 fontFamily = tokens.fontPack.displayFont,
@@ -909,20 +884,13 @@ internal fun AppIconPickerCard(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            IronPulseTonalSurface(
-                shape = tokens.buttonShape,
-                baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
-            ) {
-                Text(
-                    text = "Home + App",
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.accentTextColor,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                )
-            }
+            Text(
+                text = "Home + App",
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.mutedTextColor
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -987,20 +955,13 @@ internal fun AppIconPickerCard(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                IronPulseTonalSurface(
-                                    shape = tokens.adaptiveShape(999.dp),
-                                    baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                                    border = BorderStroke(0.8.dp, tokens.accentColor.copy(alpha = 0.30f))
-                                ) {
-                                    Text(
-                                        text = style.badgeLabel,
-                                        fontFamily = tokens.fontPack.monoFont,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = tokens.accentTextColor,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                    )
-                                }
+                                Text(
+                                    text = style.badgeLabel,
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tokens.mutedTextColor
+                                )
                             }
                             Text(
                                 text = lang.t(style.subtitleId, style.subtitleEn),
@@ -1072,19 +1033,13 @@ fun ColorPairTemplatesCard(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            IronPulseTonalSurface(
-                shape = tokens.buttonShape,
-                baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.30f))
-            ) {
-                Text(
-                    text = "${GymModelHelpers.COLOR_PAIR_TEMPLATES.size} ${lang.t("Paket", "Pairs")}",
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.accentTextColor,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                )
-            }
+            Text(
+                text = "${GymModelHelpers.COLOR_PAIR_TEMPLATES.size} ${lang.t("Paket", "Pairs")}",
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.mutedTextColor
+            )
         }
 
         if (tokens.accentLocked) {
@@ -1204,19 +1159,12 @@ fun ColorPairTemplatesCard(
                                                 )
                                             }
                                         } else {
-                                            IronPulseTonalSurface(
-                                                shape = tmplBarShape,
-                                                baseColor = previewAccent.copy(alpha = 0.18f),
-                                                border = BorderStroke(0.8.dp, previewAccent.copy(alpha = 0.45f))
-                                            ) {
-                                                Text(
-                                                    text = lang.t(tmpl.badgeId, tmpl.badgeEn),
-                                                    fontSize = 9.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = previewAccent,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
+                                            Text(
+                                                text = lang.t(tmpl.badgeId, tmpl.badgeEn),
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = previewAccent
+                                            )
                                         }
                                     }
                                 }
@@ -1303,30 +1251,23 @@ fun AccentAndTintSettingsCard(
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.onSurface
             )
-            IronPulseTonalSurface(
-                shape = tokens.buttonShape,
-                baseColor = tokens.accentColor.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.35f)),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.testTag("accent_active_visual_badge")
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(tokens.adaptiveCircleOrBoxShape())
-                            .background(tokens.accentColor)
-                    )
-                    Text(
-                        text = activeAccentName,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
+                        .background(tokens.accentColor)
+                )
+                Text(
+                    text = activeAccentName,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.mutedTextColor
+                )
             }
         }
 

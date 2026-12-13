@@ -85,6 +85,7 @@ import com.fathan.ironpulse.ui.theme.ironTonalControl
 import com.fathan.ironpulse.ui.viewmodel.AppUpdateState
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
+import java.util.Locale
 
 enum class SettingsCategory(val testTag: String) {
     PROFILE("settings_menu_profile"),
@@ -257,7 +258,7 @@ fun SettingsScreen(
                                         cats.forEachIndexed { rowIdx, cat ->
                                             if (rowIdx > 0) {
                                                 HorizontalDivider(
-                                                    modifier = Modifier.padding(start = 76.dp, end = 16.dp),
+                                                    modifier = Modifier.padding(start = 54.dp, end = 16.dp),
                                                     color = tokens.dividerColor
                                                 )
                                             }
@@ -611,13 +612,12 @@ fun SettingsScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 640.dp)
+                .background(tokens.canvasBg.copy(alpha = 0.94f))
                 .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = contentPadding.calculateTopPadding() + 12.dp
+                    top = contentPadding.calculateTopPadding() + 4.dp
                 )
                 .onSizeChanged { headerHeightPx = it.height },
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SettingsPinnedHeader(
                 activeCategory = currentCategory,
@@ -630,14 +630,17 @@ fun SettingsScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
                     .tutorialSpotlightTarget(TutorialSpotlightTarget.SETTINGS_HEADER)
             )
             if (currentCategory == SettingsCategory.THEME) {
                 ThemeSettingsSubTabBar(
                     selectedTab = selectedThemeTab,
-                    onSelectTab = { selectedThemeTab = it }
+                    onSelectTab = { selectedThemeTab = it },
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
+            HorizontalDivider(color = tokens.dividerColor)
         }
     }
 
@@ -757,36 +760,19 @@ private fun SettingsOverviewHeroCard(
     val clockLabel = if (state.appPrefs.clockFormat == ClockFormat.H24) "24H" else "12H"
     val themeTitle = lang.t(state.appPrefs.uiTheme.titleId, state.appPrefs.uiTheme.titleEn)
 
+    val subtitleText = when {
+        state.isLocalMode -> lang.t("Penyimpanan lokal di perangkat", "Stored locally on device")
+        state.isOffline -> "${profile?.email ?: state.userEmail ?: lang.t("Akun", "Account")} · ${lang.t("Offline", "Offline")}"
+        else -> "${profile?.email ?: state.userEmail ?: lang.t("Kelola profil", "Manage profile")} · ${lang.t("Sinkron", "Synced")}"
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("settings_overview_hero")
-            .ironGlassSurface(
-                tokens = tokens,
-                elevated = true,
-                ambientGlowColor = tokens.accentColor
-            )
-            .then(
-                if (!tokens.performance.noAmbientGlow) {
-                    Modifier.drawWithCache {
-                        val glow = Brush.radialGradient(
-                            colors = listOf(
-                                tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.92f, size.height * 0.12f),
-                            radius = (size.width * 0.65f).coerceAtLeast(160f)
-                        )
-                        onDrawBehind {
-                            drawRect(glow)
-                        }
-                    }
-                } else {
-                    Modifier
-                }
-            )
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .ironGlassSurface(tokens = tokens)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier
@@ -794,13 +780,13 @@ private fun SettingsOverviewHeroCard(
                 .clip(tokens.subtleCardShape)
                 .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
                 .clickable { onSelectCategory(SettingsCategory.PROFILE) }
-                .padding(2.dp),
+                .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             UnifiedAppLogoCanvas(
                 style = state.appPrefs.appIconStyle,
-                size = 46.dp
+                size = 42.dp
             )
 
             Column(
@@ -811,115 +797,60 @@ private fun SettingsOverviewHeroCard(
                     text = rawName,
                     fontFamily = tokens.fontPack.displayFont,
                     fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (state.isLocalMode) {
-                        lang.t("Penyimpanan Lokal Perangkat", "Local Device Storage")
-                    } else {
-                        profile?.email ?: state.userEmail
-                            ?: lang.t("Kelola profil", "Manage profile")
-                    },
+                    text = subtitleText,
                     fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            val heroBadgeTint = when {
-                state.isLocalMode -> tokens.accentTextColor
-                state.isOffline -> tokens.warningColor
-                else -> tokens.successColor
-            }
-            IronPulseTonalSurface(
-                shape = tokens.adaptiveShape(999.dp),
-                baseColor = heroBadgeTint.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, heroBadgeTint.copy(alpha = 0.35f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    ThemedIcon(
-                        icon = when {
-                            state.isLocalMode -> IronPulseIcon.LOCK
-                            state.isOffline -> IronPulseIcon.CLOUD_OFF
-                            else -> IronPulseIcon.CLOUD_DONE
-                        },
-                        contentDescription = null,
-                        tint = heroBadgeTint,
-                        size = 12.dp
-                    )
-                    Text(
-                        text = when {
-                            state.isLocalMode -> lang.t("Lokal HP", "Local")
-                            state.isOffline -> lang.t("Offline", "Offline")
-                            else -> lang.t("Sinkron", "Synced")
-                        },
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = heroBadgeTint
-                    )
-                }
-            }
+            ThemedIcon(
+                icon = IronPulseIcon.CHEVRON_RIGHT,
+                contentDescription = null,
+                tint = tokens.mutedTextColor.copy(alpha = 0.72f),
+                size = 18.dp
+            )
         }
 
         HorizontalDivider(color = tokens.dividerColor)
 
-        val heroRowShape = tokens.adaptiveShape(14.dp)
         val heroChipShape = tokens.adaptiveShape(10.dp)
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(heroRowShape)
-                .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), heroRowShape)
-                .padding(vertical = 8.dp, horizontal = 6.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 52.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(heroChipShape)
-                    .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                    .tactilePress(pressedScale = 0.97f, disabledByPerf = noAnim)
                     .clickable { onSelectCategory(SettingsCategory.THEME) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
                     .testTag("settings_hero_theme_chip"),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(tokens.adaptiveCircleOrBoxShape())
-                            .background(tokens.accentColor)
-                    )
-                    Text(
-                        text = lang.t("GAYA TEMA", "THEME LOOK"),
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                        color = tokens.mutedTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = lang.t("Tema", "Theme"),
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 11.sp,
+                    color = tokens.mutedTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     text = themeTitle,
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -929,36 +860,34 @@ private fun SettingsOverviewHeroCard(
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(32.dp)
+                    .height(28.dp)
                     .background(tokens.dividerColor)
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 52.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(heroChipShape)
-                    .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                    .tactilePress(pressedScale = 0.97f, disabledByPerf = noAnim)
                     .clickable { onSelectCategory(SettingsCategory.SYSTEM) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
                     .testTag("settings_hero_system_chip"),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = lang.t("BAHASA & JAM", "LANG & CLOCK"),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
+                    text = lang.t("Bahasa & Jam", "Lang & Clock"),
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 11.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${state.appPrefs.lang.name} · $clockLabel",
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = tokens.palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -968,27 +897,25 @@ private fun SettingsOverviewHeroCard(
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(32.dp)
+                    .height(28.dp)
                     .background(tokens.dividerColor)
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 52.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(heroChipShape)
-                    .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                    .tactilePress(pressedScale = 0.97f, disabledByPerf = noAnim)
                     .clickable { onSelectCategory(SettingsCategory.ALARM) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
                     .testTag("settings_hero_alarm_chip"),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = lang.t("JADWAL ALARM", "NEXT ALARM"),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
+                    text = lang.t("Alarm", "Alarm"),
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 11.sp,
                     color = tokens.mutedTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -996,9 +923,9 @@ private fun SettingsOverviewHeroCard(
                 Text(
                     text = nextAlarm?.let { "${it.dayLabel.take(3)} ${it.alarmTime}" }
                         ?: lang.t("Nonaktif", "Off"),
-                    fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = tokens.fontPack.bodyFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = if (nextAlarm != null) tokens.accentTextColor else tokens.palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1014,24 +941,21 @@ private fun SettingsHubSectionHeader(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    Row(
+    val formatted = remember(title) {
+        title.lowercase(Locale.getDefault()).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    }
+    Text(
+        text = formatted,
+        fontFamily = tokens.fontPack.bodyFont,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = tokens.accentTextColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = title,
-            fontFamily = tokens.fontPack.monoFont,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.9.sp,
-            color = tokens.accentTextColor.copy(alpha = 0.90f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+    )
 }
 
 private fun settingsCategoryIcon(category: SettingsCategory): IronPulseIcon =
@@ -1111,37 +1035,20 @@ private fun SettingsCategoryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp)
+            .defaultMinSize(minHeight = 62.dp)
             .testTag(category.testTag)
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .ironTonalControl(
-                    tokens = tokens,
-                    shape = tokens.buttonShape,
-                    baseColor = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.13f else 0.15f),
-                    isAccent = false
-                )
-                .border(
-                    width = 1.dp,
-                    color = tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.28f else 0.24f),
-                    shape = tokens.buttonShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            ThemedIcon(
-                icon = icon,
-                contentDescription = null,
-                tint = tokens.accentTextColor,
-                size = 20.dp
-            )
-        }
+        ThemedIcon(
+            icon = icon,
+            contentDescription = null,
+            tint = tokens.palette.onSurfaceVariant,
+            size = 22.dp
+        )
 
         Column(
             modifier = Modifier.weight(1f),
@@ -1151,7 +1058,7 @@ private fun SettingsCategoryRow(
                 text = title,
                 fontFamily = tokens.fontPack.displayFont,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = tokens.palette.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1159,7 +1066,7 @@ private fun SettingsCategoryRow(
             Text(
                 text = summary,
                 fontFamily = tokens.fontPack.bodyFont,
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 color = tokens.mutedTextColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1168,28 +1075,19 @@ private fun SettingsCategoryRow(
 
         when (category) {
             SettingsCategory.THEME -> {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    UnifiedAppLogoCanvas(
-                        style = state.appPrefs.appIconStyle,
-                        size = 20.dp
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(11.dp)
-                            .clip(tokens.adaptiveCircleOrBoxShape())
-                            .background(tokens.accentColor)
-                    )
-                }
-            }
-            SettingsCategory.PROFILE -> {
                 Box(
                     modifier = Modifier
-                        .size(8.dp)
+                        .size(10.dp)
                         .clip(tokens.adaptiveCircleOrBoxShape())
-                        .background(if (state.isOffline) tokens.warningColor else tokens.successColor)
+                        .background(tokens.accentColor)
+                )
+            }
+            SettingsCategory.PROFILE -> if (state.isOffline) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(tokens.adaptiveCircleOrBoxShape())
+                        .background(tokens.warningColor)
                 )
             }
             SettingsCategory.SYSTEM -> if (hasPendingAppUpdate) {
@@ -1207,8 +1105,8 @@ private fun SettingsCategoryRow(
         ThemedIcon(
             icon = IronPulseIcon.CHEVRON_RIGHT,
             contentDescription = null,
-            tint = tokens.mutedTextColor.copy(alpha = 0.8f),
-            size = 20.dp
+            tint = tokens.mutedTextColor.copy(alpha = 0.7f),
+            size = 18.dp
         )
     }
 }
@@ -1231,64 +1129,32 @@ private fun SettingsPinnedHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens = tokens)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        IronPulseTonalSurface(
+        androidx.compose.material3.IconButton(
             onClick = onBack,
-            shape = tokens.buttonShape,
-            baseColor = tokens.controlBg,
-            border = BorderStroke(1.dp, tokens.surfaceBorderColor),
-            modifier = Modifier.testTag(backButtonTag),
-            visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            modifier = Modifier.testTag(backButtonTag)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                ThemedIcon(
-                    icon = IronPulseIcon.BACK,
-                    contentDescription = lang.t("Kembali", "Back"),
-                    tint = tokens.palette.onSurface,
-                    size = 16.dp
-                )
-                Text(
-                    text = lang.t("Kembali", "Back"),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tokens.palette.onSurface
-                )
-            }
+            ThemedIcon(
+                icon = IronPulseIcon.BACK,
+                contentDescription = lang.t("Kembali", "Back"),
+                tint = tokens.palette.onSurface,
+                size = 22.dp
+            )
         }
 
         Text(
             text = headerTitle,
             fontFamily = tokens.fontPack.displayFont,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (activeCategory == null) 21.sp else 19.sp,
+            fontWeight = FontWeight.Bold,
             color = tokens.palette.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-
-        IronPulseTonalSurface(
-            shape = tokens.buttonShape,
-            baseColor = tokens.accentColor.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.28f))
-        ) {
-            Text(
-                text = if (activeCategory == null) tokens.fontPack.osBadgeLabel else lang.t("Pengaturan", "Settings"),
-                fontFamily = if (activeCategory == null) tokens.fontPack.monoFont else tokens.fontPack.bodyFont,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-                color = tokens.accentTextColor,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-            )
-        }
     }
 }

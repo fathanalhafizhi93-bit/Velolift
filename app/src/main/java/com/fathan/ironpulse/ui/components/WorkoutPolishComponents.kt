@@ -405,17 +405,9 @@ fun PolishedEmptyStateCard(
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(54.dp)
                 .clip(tokens.adaptiveShape(16.dp))
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            accentTint.copy(alpha = if (tokens.isLightTheme) 0.22f else 0.24f),
-                            accentTint.copy(alpha = 0.08f)
-                        )
-                    )
-                )
-                .border(1.dp, accentTint.copy(alpha = 0.28f), tokens.adaptiveShape(16.dp)),
+                .background(accentTint.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(

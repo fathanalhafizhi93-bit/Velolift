@@ -216,23 +216,13 @@ fun ExercisesScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        IronPulseTonalSurface(
-                            shape = tokens.buttonShape,
-                            baseColor = if (exercises.size >= 30) Color(0x2EF59E0B) else tokens.accentColor.copy(alpha = 0.14f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (exercises.size >= 30) Color(0x80F59E0B) else tokens.accentColor.copy(alpha = 0.35f)
-                            )
-                        ) {
-                            Text(
-                                text = "${exercises.size}/30",
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (exercises.size >= 30) tokens.warningColor else tokens.accentTextColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
+                        Text(
+                            text = "${exercises.size}/30",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (exercises.size >= 30) tokens.warningColor else tokens.accentTextColor
+                        )
                     }
 
                     Row(
@@ -546,7 +536,7 @@ private fun ScheduledExerciseManageCard(
         onClick = onInspect,
         shape = tokens.cardShape,
         baseColor = tokens.palette.surfaceContainer,
-        border = BorderStroke(0.75.dp, tokens.subtleBorderColor),
+        border = BorderStroke(0.75.dp, tokens.dividerColor),
         modifier = modifier
             .fillMaxWidth()
             .testTag("exercise_card_${exercise.id}")
@@ -794,23 +784,14 @@ fun ExerciseLibraryFullScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IronPulseTonalSurface(
-                        shape = tokens.buttonShape,
-                        baseColor = if (remainingSlots <= 0) Color(0x2EF59E0B) else tokens.accentColor.copy(alpha = 0.14f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (remainingSlots <= 0) Color(0x80F59E0B) else tokens.accentColor.copy(alpha = 0.35f)
-                        )
-                    ) {
-                        Text(
-                            text = lang.t("$remainingSlots slot", "$remainingSlots left"),
-                            fontFamily = tokens.fontPack.monoFont,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (remainingSlots <= 0) tokens.warningColor else tokens.accentTextColor,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                    Text(
+                        text = lang.t("$remainingSlots slot", "$remainingSlots left"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (remainingSlots <= 0) tokens.warningColor else tokens.accentTextColor,
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
                 }
             }
 

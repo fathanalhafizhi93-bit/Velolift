@@ -101,7 +101,6 @@ fun StatsBodyMetricsContent(
     onDeleteEntry: (String) -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
-    val noGlow = tokens.performance.noAmbientGlow
 
     var selectedKind by rememberSaveable { mutableStateOf(BodyMetricKind.WEIGHT) }
     var editingEntry by remember { mutableStateOf<BodyMetricEntry?>(null) }
@@ -130,11 +129,7 @@ fun StatsBodyMetricsContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(
-                    tokens = tokens,
-                    elevated = true,
-                    ambientGlowColor = if (noGlow) null else tokens.accentColor
-                )
+                .ironGlassSurface(tokens)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -191,48 +186,48 @@ fun StatsBodyMetricsContent(
             }
 
             // 3 KPI tiles
-            val kpiRowShape = tokens.adaptiveShape(14.dp)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(kpiRowShape)
-                    .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), kpiRowShape)
-                    .padding(vertical = 10.dp, horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val latestText = summary.latestValue?.let {
-                    BodyMetricsEvaluator.formatValueWithUnit(it, selectedKind.unit)
-                } ?: "-"
-                val deltaText = summary.periodDelta?.let { d ->
-                    val sign = if (d > 0) "+" else ""
-                    "$sign${BodyMetricsEvaluator.formatValueWithUnit(d, selectedKind.unit)}"
-                } ?: "-"
-                val bmiText = summary.bmi?.let { b ->
-                    val cat = lang.t(summary.bmiCategoryId ?: "", summary.bmiCategoryEn ?: "")
-                    "$b ($cat)"
-                } ?: "-"
+            Column(modifier = Modifier.fillMaxWidth()) {
+                androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val latestText = summary.latestValue?.let {
+                        BodyMetricsEvaluator.formatValueWithUnit(it, selectedKind.unit)
+                    } ?: "-"
+                    val deltaText = summary.periodDelta?.let { d ->
+                        val sign = if (d > 0) "+" else ""
+                        "$sign${BodyMetricsEvaluator.formatValueWithUnit(d, selectedKind.unit)}"
+                    } ?: "-"
+                    val bmiText = summary.bmi?.let { b ->
+                        val cat = lang.t(summary.bmiCategoryId ?: "", summary.bmiCategoryEn ?: "")
+                        "$b ($cat)"
+                    } ?: "-"
 
-                BodyKpiMiniStat(
-                    label = selectedKind.label(lang),
-                    value = latestText,
-                    accent = tokens.accentTextColor,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
-                BodyKpiMiniStat(
-                    label = lang.t("Perubahan", "Delta"),
-                    value = deltaText,
-                    accent = if ((summary.periodDelta ?: 0.0) <= 0.0) tokens.infoColor else tokens.warningColor,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
-                BodyKpiMiniStat(
-                    label = "BMI",
-                    value = bmiText,
-                    accent = tokens.successColor,
-                    modifier = Modifier.weight(1f)
-                )
+                    BodyKpiMiniStat(
+                        label = selectedKind.label(lang),
+                        value = latestText,
+                        accent = tokens.accentTextColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
+                    BodyKpiMiniStat(
+                        label = lang.t("Perubahan", "Delta"),
+                        value = deltaText,
+                        accent = if ((summary.periodDelta ?: 0.0) <= 0.0) tokens.infoColor else tokens.warningColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
+                    BodyKpiMiniStat(
+                        label = "BMI",
+                        value = bmiText,
+                        accent = tokens.successColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
             }
         }
 
@@ -627,7 +622,6 @@ private fun BodyMetricsTrendChartCard(
                     .fillMaxWidth()
                     .clip(activePtShape)
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.accentColor.copy(alpha = 0.26f), activePtShape)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
