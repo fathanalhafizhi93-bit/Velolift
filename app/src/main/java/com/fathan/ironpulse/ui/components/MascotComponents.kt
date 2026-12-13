@@ -252,35 +252,35 @@ fun resolveMascotOrbPalette(
 
     UiTheme.STUDIO_SLATE -> when (phase) {
         DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF3B475C),
-            coreMid = Color(0xFF253247),
-            coreEnd = Color(0xFF131D2E),
-            lowerBounce = accentColor.copy(alpha = 0.24f),
+            coreStart = Color(0xFF333844),
+            coreMid = Color(0xFF22252D),
+            coreEnd = Color(0xFF14161B),
+            lowerBounce = accentColor.copy(alpha = 0.22f),
             haloPrimary = accentColor,
             haloSecondary = Color(0xFF93C5FD),
-            borderColor = Color(0xFFD5DEE9),
+            borderColor = Color(0xFFD1D5DB),
             expressionAccent = Color(0xFFBFDBFE),
             cardAccent = accentColor
         )
         DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF334155),
-            coreMid = Color(0xFF1E293B),
-            coreEnd = Color(0xFF0F172A),
-            lowerBounce = accentColor.copy(alpha = 0.28f),
+            coreStart = Color(0xFF2E333E),
+            coreMid = Color(0xFF1E2128),
+            coreEnd = Color(0xFF111216),
+            lowerBounce = accentColor.copy(alpha = 0.24f),
             haloPrimary = accentColor,
             haloSecondary = Color(0xFF818CF8),
-            borderColor = Color(0xFFCBD5E1),
+            borderColor = Color(0xFFD1D5DB),
             expressionAccent = Color(0xFF93C5FD),
             cardAccent = accentColor
         )
         DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF282B34),
-            coreMid = Color(0xFF1B1D23),
-            coreEnd = Color(0xFF111216),
-            lowerBounce = accentColor.copy(alpha = 0.26f),
+            coreStart = Color(0xFF262930),
+            coreMid = Color(0xFF18191C),
+            coreEnd = Color(0xFF101114),
+            lowerBounce = accentColor.copy(alpha = 0.24f),
             haloPrimary = accentColor,
             haloSecondary = Color(0xFF818CF8),
-            borderColor = Color(0xFF3A3F4B),
+            borderColor = Color(0xFF30333A),
             expressionAccent = Color(0xFFA5B4FC),
             cardAccent = accentColor
         )
@@ -391,42 +391,6 @@ fun resolveMascotOrbPalette(
             borderColor = Color(0xFFD7F3EC),
             expressionAccent = Color(0xFFFAD77B),
             cardAccent = Color(0xFFF4C452)
-        )
-    }
-
-    UiTheme.MATCHDAY_PITCH -> when (phase) {
-        DayTimePhase.MORNING -> MascotOrbPalette(
-            coreStart = Color(0xFF153F35),
-            coreMid = Color(0xFF0B232B),
-            coreEnd = Color(0xFF050E15),
-            lowerBounce = Color(0x5E22FF7A),
-            haloPrimary = Color(0xFF22FF7A),
-            haloSecondary = Color(0xFF00E5FF),
-            borderColor = Color(0xFF22FF7A),
-            expressionAccent = Color(0xFF7CFFB2),
-            cardAccent = Color(0xFF22FF7A)
-        )
-        DayTimePhase.AFTERNOON -> MascotOrbPalette(
-            coreStart = Color(0xFF113542),
-            coreMid = Color(0xFF091E29),
-            coreEnd = Color(0xFF040D14),
-            lowerBounce = Color(0x6400E5FF),
-            haloPrimary = Color(0xFF22FF7A),
-            haloSecondary = Color(0xFF00E5FF),
-            borderColor = Color(0xFF00E5FF),
-            expressionAccent = Color(0xFF22FF7A),
-            cardAccent = Color(0xFF22FF7A)
-        )
-        DayTimePhase.NIGHT -> MascotOrbPalette(
-            coreStart = Color(0xFF142B3E),
-            coreMid = Color(0xFF091826),
-            coreEnd = Color(0xFF040A11),
-            lowerBounce = Color(0x5822FF7A),
-            haloPrimary = Color(0xFF00E5FF),
-            haloSecondary = Color(0xFF22FF7A),
-            borderColor = Color(0xFF22FF7A),
-            expressionAccent = Color(0xFF00E5FF),
-            cardAccent = Color(0xFF00E5FF)
         )
     }
 }
@@ -964,41 +928,6 @@ fun MascotOrbFace(
                     drawCircle(Color(0xFFF4C452).copy(alpha = 0.88f), sw * 0.85f, Offset(cx - r * 0.72f, cy - r * 0.72f))
                     drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.82f), sw * 0.75f, Offset(cx + r * 0.74f, cy + r * 0.70f))
                 }
-                UiTheme.MATCHDAY_PITCH -> {
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0x4022FF7A),
-                                    Color(0x2400E5FF),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawArc(
-                        color = Color(0xFF22FF7A).copy(alpha = 0.88f),
-                        startAngle = -24f,
-                        sweepAngle = 144f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                        size = Size(r * 1.94f, r * 1.94f),
-                        style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = Color(0xFF00E5FF).copy(alpha = 0.86f),
-                        startAngle = 156f,
-                        sweepAngle = 144f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                        size = Size(r * 1.94f, r * 1.94f),
-                        style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
-                    )
-                }
                 UiTheme.STUDIO_SLATE -> {
                     // Calm minimalist thin ring with whisper-soft accent tint (no heavy neon halo)
                     if (!noGlow) {
@@ -1187,7 +1116,6 @@ fun MascotOrbFace(
                             }
                             UiTheme.GTA_VI,
                             UiTheme.CHRISTMAS_PINE,
-                            UiTheme.MATCHDAY_PITCH,
                             UiTheme.STUDIO_SLATE -> {
                                 drawCircle(
                                     brush = Brush.radialGradient(
@@ -1989,7 +1917,6 @@ fun MascotOrbFace(
                     UiTheme.AMOLED_STEALTH -> 0.14f
                     UiTheme.GTA_VI -> 0.28f
                     UiTheme.CHRISTMAS_PINE -> 0.28f
-                    UiTheme.MATCHDAY_PITCH -> 0.24f
                     UiTheme.STUDIO_SLATE -> 0.12f
                 }
                 // Upper curved glass crescent highlight
@@ -2022,127 +1949,70 @@ fun MascotOrbFace(
             }
 
             // Exclusive theme mascot costumes (rendered unclipped atop the sphere, matching its exact breath/bob motion)
-            if (theme == UiTheme.CHRISTMAS_PINE || theme == UiTheme.MATCHDAY_PITCH) {
+            if (theme == UiTheme.CHRISTMAS_PINE) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val w = this.size.width
                     val h = this.size.height
-                    when (theme) {
-                        UiTheme.CHRISTMAS_PINE -> {
-                            // Festive Crimson Santa / Winter Knit Hat crowning the orb above eyebrows
-                            pathA.reset()
-                            pathA.moveTo(w * 0.16f, h * 0.20f)
-                            pathA.cubicTo(
-                                w * 0.26f, -h * 0.06f,
-                                w * 0.56f, -h * 0.14f,
-                                w * 0.78f, -h * 0.02f
-                            )
-                            pathA.cubicTo(
-                                w * 0.87f, h * 0.03f,
-                                w * 0.88f, h * 0.11f,
-                                w * 0.84f, h * 0.20f
-                            )
-                            pathA.close()
-                            drawPath(
-                                path = pathA,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFFE63946), Color(0xFFB91C1C)),
-                                    start = Offset(w * 0.25f, -h * 0.05f),
-                                    end = Offset(w * 0.78f, h * 0.20f)
-                                )
-                            )
-                            drawPath(
-                                path = pathA,
-                                color = Color(0xFFF4C452).copy(alpha = 0.55f),
-                                style = Stroke(width = w * 0.022f, join = StrokeJoin.Round)
-                            )
+                    // Festive Crimson Santa / Winter Knit Hat crowning the orb above eyebrows
+                    pathA.reset()
+                    pathA.moveTo(w * 0.16f, h * 0.20f)
+                    pathA.cubicTo(
+                        w * 0.26f, -h * 0.06f,
+                        w * 0.56f, -h * 0.14f,
+                        w * 0.78f, -h * 0.02f
+                    )
+                    pathA.cubicTo(
+                        w * 0.87f, h * 0.03f,
+                        w * 0.88f, h * 0.11f,
+                        w * 0.84f, h * 0.20f
+                    )
+                    pathA.close()
+                    drawPath(
+                        path = pathA,
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color(0xFFE63946), Color(0xFFB91C1C)),
+                            start = Offset(w * 0.25f, -h * 0.05f),
+                            end = Offset(w * 0.78f, h * 0.20f)
+                        )
+                    )
+                    drawPath(
+                        path = pathA,
+                        color = Color(0xFFF4C452).copy(alpha = 0.55f),
+                        style = Stroke(width = w * 0.022f, join = StrokeJoin.Round)
+                    )
 
-                            // Fluffy Snow Trim Band across upper forehead
-                            pathB.reset()
-                            pathB.moveTo(w * 0.12f, h * 0.21f)
-                            pathB.quadraticTo(w * 0.50f, h * 0.13f, w * 0.88f, h * 0.21f)
-                            drawPath(
-                                path = pathB,
-                                color = Color(0xFFEAFBF6),
-                                style = Stroke(width = h * 0.105f, cap = StrokeCap.Round)
-                            )
-                            drawPath(
-                                path = pathB,
-                                color = Color(0xFFB7E4D8).copy(alpha = 0.75f),
-                                style = Stroke(width = h * 0.024f, cap = StrokeCap.Round)
-                            )
+                    // Fluffy Snow Trim Band across upper forehead
+                    pathB.reset()
+                    pathB.moveTo(w * 0.12f, h * 0.21f)
+                    pathB.quadraticTo(w * 0.50f, h * 0.13f, w * 0.88f, h * 0.21f)
+                    drawPath(
+                        path = pathB,
+                        color = Color(0xFFEAFBF6),
+                        style = Stroke(width = h * 0.105f, cap = StrokeCap.Round)
+                    )
+                    drawPath(
+                        path = pathB,
+                        color = Color(0xFFB7E4D8).copy(alpha = 0.75f),
+                        style = Stroke(width = h * 0.024f, cap = StrokeCap.Round)
+                    )
 
-                            // Fluffy White Pom-Pom + tiny warm gold holly star
-                            drawCircle(
-                                color = Color(0xFFF7FFFC),
-                                radius = w * 0.088f,
-                                center = Offset(w * 0.86f, h * 0.03f)
-                            )
-                            drawCircle(
-                                color = Color(0xFFD7F3EC),
-                                radius = w * 0.088f,
-                                center = Offset(w * 0.86f, h * 0.03f),
-                                style = Stroke(width = w * 0.018f)
-                            )
-                            drawCircle(
-                                color = Color(0xFFF4C452),
-                                radius = w * 0.034f,
-                                center = Offset(w * 0.72f, h * 0.16f)
-                            )
-                        }
-                        UiTheme.MATCHDAY_PITCH -> {
-                            // Sleek Stadium Night Athletic Sweatband + Glowing Hex Crest above eyebrows
-                            pathA.reset()
-                            pathA.moveTo(w * 0.13f, h * 0.21f)
-                            pathA.quadraticTo(w * 0.50f, h * 0.135f, w * 0.87f, h * 0.21f)
-                            drawPath(
-                                path = pathA,
-                                color = Color(0xFF0A2029),
-                                style = Stroke(width = h * 0.10f, cap = StrokeCap.Round)
-                            )
-                            // Upper Neon-Green Trim
-                            pathB.reset()
-                            pathB.moveTo(w * 0.15f, h * 0.175f)
-                            pathB.quadraticTo(w * 0.50f, h * 0.105f, w * 0.85f, h * 0.175f)
-                            drawPath(
-                                path = pathB,
-                                color = Color(0xFF22FF7A),
-                                style = Stroke(width = h * 0.024f, cap = StrokeCap.Round)
-                            )
-                            // Lower Tactical Cyan Trim
-                            pathB.reset()
-                            pathB.moveTo(w * 0.15f, h * 0.242f)
-                            pathB.quadraticTo(w * 0.50f, h * 0.172f, w * 0.85f, h * 0.242f)
-                            drawPath(
-                                path = pathB,
-                                color = Color(0xFF00E5FF),
-                                style = Stroke(width = h * 0.020f, cap = StrokeCap.Round)
-                            )
-                            // Central Forehead Pitch Shield Emblem
-                            val emblemCx = w * 0.50f
-                            val emblemCy = h * 0.172f
-                            val er = w * 0.068f
-                            pathA.reset()
-                            pathA.moveTo(emblemCx, emblemCy - er)
-                            pathA.lineTo(emblemCx + er * 0.9f, emblemCy - er * 0.25f)
-                            pathA.lineTo(emblemCx + er * 0.65f, emblemCy + er * 0.85f)
-                            pathA.lineTo(emblemCx, emblemCy + er * 1.1f)
-                            pathA.lineTo(emblemCx - er * 0.65f, emblemCy + er * 0.85f)
-                            pathA.lineTo(emblemCx - er * 0.9f, emblemCy - er * 0.25f)
-                            pathA.close()
-                            drawPath(pathA, color = Color(0xFF081A22))
-                            drawPath(
-                                pathA,
-                                brush = Brush.linearGradient(listOf(Color(0xFF22FF7A), Color(0xFF00E5FF))),
-                                style = Stroke(width = w * 0.024f, join = StrokeJoin.Round)
-                            )
-                            drawCircle(
-                                color = Color(0xFF22FF7A),
-                                radius = er * 0.34f,
-                                center = Offset(emblemCx, emblemCy + er * 0.15f)
-                            )
-                        }
-                        else -> Unit
-                    }
+                    // Fluffy White Pom-Pom + tiny warm gold holly star
+                    drawCircle(
+                        color = Color(0xFFF7FFFC),
+                        radius = w * 0.088f,
+                        center = Offset(w * 0.86f, h * 0.03f)
+                    )
+                    drawCircle(
+                        color = Color(0xFFD7F3EC),
+                        radius = w * 0.088f,
+                        center = Offset(w * 0.86f, h * 0.03f),
+                        style = Stroke(width = w * 0.018f)
+                    )
+                    drawCircle(
+                        color = Color(0xFFF4C452),
+                        radius = w * 0.034f,
+                        center = Offset(w * 0.72f, h * 0.16f)
+                    )
                 }
             }
         }
@@ -2296,10 +2166,8 @@ fun TodayMascot(
         compact -> 44.dp
         else -> 52.dp
     }
-    val cardRadius = if (tokens.isBoxyTheme) {
-        tokens.cardRadius
-    } else if (compact || bentoTile) {
-        (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp)
+    val cardRadius = if (compact || bentoTile) {
+        (tokens.cardRadius * 0.88f).coerceAtLeast(8.dp)
     } else {
         tokens.bubbleRadius
     }

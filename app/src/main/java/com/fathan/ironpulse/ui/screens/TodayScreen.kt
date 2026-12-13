@@ -865,6 +865,16 @@ fun TodayScreen(
                             ).joinToString(" · ")
                         }
                         val doneGreen = tokens.successColor
+                        val animatedRowProgress by animateFloatAsState(
+                            targetValue = rowProgress,
+                            animationSpec = tween(if (noAnim) 0 else 280),
+                            label = "todayRowProgress_${entry.exerciseId}"
+                        )
+                        val rowStatusColor by animateColorAsState(
+                            targetValue = if (allDone) doneGreen else tokens.mutedTextColor,
+                            animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "todayRowStatus_${entry.exerciseId}"
+                        )
 
                         Column(
                             modifier = Modifier
@@ -884,7 +894,7 @@ fun TodayScreen(
                                     fontFamily = tokens.fontPack.monoFont,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (allDone) doneGreen else tokens.mutedTextColor,
+                                    color = rowStatusColor,
                                     modifier = Modifier.width(24.dp)
                                 )
 
@@ -920,12 +930,12 @@ fun TodayScreen(
                                         fontFamily = tokens.fontPack.monoFont,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (allDone) doneGreen else tokens.mutedTextColor
+                                        color = rowStatusColor
                                     )
                                     ThemedIcon(
                                         icon = if (allDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.CHEVRON_RIGHT,
                                         contentDescription = null,
-                                        tint = if (allDone) doneGreen else tokens.mutedTextColor,
+                                        tint = rowStatusColor,
                                         size = 18.dp
                                     )
                                 }
@@ -943,7 +953,7 @@ fun TodayScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(rowProgress)
+                                            .fillMaxWidth(animatedRowProgress)
                                             .height(3.dp)
                                             .clip(progressShape)
                                             .background(tokens.accentColor)
@@ -1281,7 +1291,7 @@ private fun RestTimerHeroCard(
     val buttonShape = tokens.buttonShape
     val presetChipShape = tokens.adaptiveShape(10.dp)
     val cardRadius = if (bentoTile && !isExpanded) {
-        if (tokens.isBoxyTheme) 2.dp else (tokens.cardRadius * 0.88f).coerceAtLeast(14.dp)
+        (tokens.cardRadius * 0.88f).coerceAtLeast(8.dp)
     } else null
 
     Column(

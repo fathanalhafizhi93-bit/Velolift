@@ -524,8 +524,8 @@ fun PulseMascotTutorialOverlay(
                 val w = (animSpotRight - animSpotLeft).coerceAtLeast(0f)
                 val h = (animSpotBottom - animSpotTop).coerceAtLeast(0f)
                 if (w > 4f && h > 4f) {
-                    val cornerPx = if (tokens.isBoxyTheme) 2.dp.toPx() else 18.dp.toPx()
-                    val outerCornerPx = if (tokens.isBoxyTheme) 2.dp.toPx() else cornerPx + 3.dp.toPx()
+                    val cornerPx = 18.dp.toPx()
+                    val outerCornerPx = cornerPx + 3.dp.toPx()
                     val topLeft = Offset(animSpotLeft, animSpotTop)
                     val rectSize = Size(w, h)
                     // Punch clean clear window directly over the live UI element

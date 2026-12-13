@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -211,12 +212,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             0.70f to Color(0xFF0E2B1E),
                             1.0f to Color(0xFF05130D)
                         )
-                        UiTheme.MATCHDAY_PITCH -> Brush.verticalGradient(
-                            0.0f to Color(0xFF040A10),
-                            0.32f to Color(0xFF07131B),
-                            0.68f to Color(0xFF0A1D24),
-                            1.0f to Color(0xFF051015)
-                        )
                     }
                     val topGlow = when {
                         suppressGlow -> null
@@ -264,15 +259,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             center = Offset(size.width * 0.78f, size.height * 0.12f),
                             radius = size.width.coerceAtLeast(540f) * 0.92f
                         )
-                        tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> Brush.radialGradient(
-                            colors = listOf(
-                                Color(0x2E22FF7A),
-                                Color(0x1800E5FF),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.50f, size.height * 0.08f),
-                            radius = size.width.coerceAtLeast(560f) * 0.94f
-                        )
                         else -> Brush.radialGradient(
                             colors = listOf(tokens.accentColor.copy(alpha = 0.14f), Color.Transparent),
                             center = Offset(size.width * 0.20f, size.height * 0.06f),
@@ -308,11 +294,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                             colors = listOf(Color(0x20D7F3EC), Color.Transparent),
                             center = Offset(size.width * 0.16f, size.height * 0.80f),
                             radius = size.width.coerceAtLeast(520f) * 0.90f
-                        )
-                        tokens.uiTheme == UiTheme.MATCHDAY_PITCH -> Brush.radialGradient(
-                            colors = listOf(Color(0x2200E5FF), Color.Transparent),
-                            center = Offset(size.width * 0.84f, size.height * 0.78f),
-                            radius = size.width.coerceAtLeast(520f) * 0.88f
                         )
                         else -> null
                     }
@@ -362,12 +343,6 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
             )
         } else if (tokens.uiTheme == UiTheme.CHRISTMAS_PINE) {
             ChristmasAnimatedOverlay(
-                runAnim = runAnim,
-                suppressGlow = suppressGlow,
-                cadenceScale = motionSpec.backdropCadenceScale
-            )
-        } else if (tokens.uiTheme == UiTheme.MATCHDAY_PITCH) {
-            MatchdayPitchAnimatedOverlay(
                 runAnim = runAnim,
                 suppressGlow = suppressGlow,
                 cadenceScale = motionSpec.backdropCadenceScale
@@ -884,159 +859,6 @@ private fun ChristmasAnimatedOverlay(
     )
 }
 
-private data class StadiumMoteSpec(
-    val xFrac: Float,
-    val yFrac: Float,
-    val radiusDp: Float,
-    val isGreen: Boolean
-)
-
-private val STADIUM_MOTES = arrayOf(
-    StadiumMoteSpec(0.16f, 0.24f, 1.8f, true),
-    StadiumMoteSpec(0.34f, 0.16f, 1.4f, false),
-    StadiumMoteSpec(0.68f, 0.21f, 1.7f, true),
-    StadiumMoteSpec(0.84f, 0.30f, 1.5f, false),
-    StadiumMoteSpec(0.24f, 0.72f, 1.6f, false),
-    StadiumMoteSpec(0.76f, 0.68f, 1.9f, true)
-)
-
-@Composable
-private fun MatchdayPitchAnimatedOverlay(
-    runAnim: Boolean,
-    suppressGlow: Boolean,
-    cadenceScale: Float = 1.0f
-) {
-    val staticMid = remember { mutableFloatStateOf(0.5f) }
-    val sweepState: State<Float> = if (runAnim) {
-        val pitchInfinite = rememberInfiniteTransition(label = "pitchBackdropInfinite")
-        val sweepMs = (5400f * cadenceScale).roundToInt().coerceIn(3200, 8600)
-        pitchInfinite.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = sweepMs, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "pitchFloodlightSweep"
-        )
-    } else {
-        staticMid
-    }
-
-    Spacer(
-        modifier = Modifier
-            .fillMaxSize()
-            .drawWithCache {
-                val lineStrokePx = 1.25.dp.toPx()
-                val turfStripeColor = Color(0x0922FF7A)
-                val chalkColor = Color(0x1CE0FFF2)
-                val cyanLineColor = Color(0x1600E5FF)
-                val floodLeftBrush = Brush.linearGradient(
-                    0.0f to Color(0x2C22FF7A),
-                    0.45f to Color(0x0D00E5FF),
-                    1.0f to Color.Transparent,
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width * 0.72f, size.height * 0.62f)
-                )
-                val floodRightBrush = Brush.linearGradient(
-                    0.0f to Color(0x2A00E5FF),
-                    0.45f to Color(0x0B22FF7A),
-                    1.0f to Color.Transparent,
-                    start = Offset(size.width, 0f),
-                    end = Offset(size.width * 0.28f, size.height * 0.62f)
-                )
-                val beamLeftPath = Path()
-                val beamRightPath = Path()
-                val moteDriftPx = 10.dp.toPx()
-                val neonGreen = Color(0xFF22FF7A)
-                val neonCyan = Color(0xFF00E5FF)
-
-                onDrawBehind {
-                    val sweep = sweepState.value
-                    val beamShift = (sweep - 0.5f) * size.width * 0.08f
-
-                    // Subtle diagonal mowed stadium turf bands
-                    val stripeW = size.width * 0.14f
-                    var sx = -size.width * 0.1f
-                    var stripeIdx = 0
-                    while (sx < size.width) {
-                        if (stripeIdx % 2 == 0) {
-                            drawRect(
-                                color = turfStripeColor,
-                                topLeft = Offset(sx, size.height * 0.46f),
-                                size = Size(stripeW, size.height * 0.54f)
-                            )
-                        }
-                        sx += stripeW
-                        stripeIdx++
-                    }
-
-                    // Tactical midfield line, center circle & lower penalty arc
-                    val midY = size.height * 0.54f
-                    val centerCircleR = size.width * 0.23f
-                    drawLine(
-                        color = chalkColor,
-                        start = Offset(0f, midY),
-                        end = Offset(size.width, midY),
-                        strokeWidth = lineStrokePx
-                    )
-                    drawCircle(
-                        color = chalkColor,
-                        radius = centerCircleR,
-                        center = Offset(size.width * 0.5f, midY),
-                        style = Stroke(width = lineStrokePx)
-                    )
-                    drawCircle(
-                        color = cyanLineColor,
-                        radius = 3.2.dp.toPx(),
-                        center = Offset(size.width * 0.5f, midY)
-                    )
-                    val boxW = size.width * 0.56f
-                    val boxH = size.height * 0.14f
-                    drawRect(
-                        color = cyanLineColor,
-                        topLeft = Offset((size.width - boxW) * 0.5f, size.height - boxH),
-                        size = Size(boxW, boxH),
-                        style = Stroke(width = lineStrokePx)
-                    )
-
-                    // Upper stadium floodlight cones
-                    if (!suppressGlow) {
-                        beamLeftPath.reset()
-                        beamLeftPath.moveTo(-size.width * 0.04f, 0f)
-                        beamLeftPath.lineTo(size.width * 0.14f, 0f)
-                        beamLeftPath.lineTo(size.width * 0.72f + beamShift, size.height * 0.62f)
-                        beamLeftPath.lineTo(size.width * 0.24f + beamShift, size.height * 0.62f)
-                        beamLeftPath.close()
-                        drawPath(beamLeftPath, brush = floodLeftBrush)
-
-                        beamRightPath.reset()
-                        beamRightPath.moveTo(size.width * 0.86f, 0f)
-                        beamRightPath.lineTo(size.width * 1.04f, 0f)
-                        beamRightPath.lineTo(size.width * 0.76f - beamShift, size.height * 0.62f)
-                        beamRightPath.lineTo(size.width * 0.28f - beamShift, size.height * 0.62f)
-                        beamRightPath.close()
-                        drawPath(beamRightPath, brush = floodRightBrush)
-                    }
-
-                    // Drifting stadium floodlight motes
-                    STADIUM_MOTES.forEachIndexed { idx, mote ->
-                        val dir = if (idx % 2 == 0) 1f else -1f
-                        val mx = size.width * mote.xFrac + (sweep - 0.5f) * moteDriftPx * dir
-                        val my = size.height * mote.yFrac - (sweep - 0.5f) * moteDriftPx * 0.6f * dir
-                        val color = if (mote.isGreen) neonGreen else neonCyan
-                        val alpha = 0.26f + (if (idx % 2 == 0) sweep else 1f - sweep) * 0.34f
-                        drawCircle(
-                            color = color.copy(alpha = alpha),
-                            radius = mote.radiusDp.dp.toPx(),
-                            center = Offset(mx, my)
-                        )
-                    }
-                }
-            }
-    )
-}
-
 @Composable
 fun IronPulseTopBar(
     activeTab: AppTab,
@@ -1050,17 +872,15 @@ fun IronPulseTopBar(
     val isAero = theme == UiTheme.FRUTIGER_AERO
     val isStudioSlate = theme == UiTheme.STUDIO_SLATE
     val isStealth = theme == UiTheme.AMOLED_STEALTH
-    val isMatchday = theme == UiTheme.MATCHDAY_PITCH
 
     val iconShape = remember(theme) {
         when (theme) {
             UiTheme.MATERIAL_YOU -> RoundedCornerShape(999.dp)
-            UiTheme.STUDIO_SLATE -> RoundedCornerShape(12.dp)
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(12.dp)
+            UiTheme.STUDIO_SLATE -> RoundedCornerShape(10.dp)
+            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(8.dp)
             UiTheme.FRUTIGER_AERO -> CircleShape
-            UiTheme.GTA_VI -> RoundedCornerShape(14.dp)
-            UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(16.dp)
-            UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
+            UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
+            UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(14.dp)
         }
     }
     val headerBorder = tokens.dividerColor
@@ -1113,21 +933,12 @@ fun IronPulseTopBar(
                 )
 
                 val ctaShape = tokens.buttonShape
-                val ctaContentTint = when {
-                    isStealth -> tokens.accentColor
-                    isMatchday -> Color(0xFF22FF7A)
-                    else -> tokens.onAccentColor
-                }
-                val ctaContainerColor = when {
-                    isStealth -> tokens.accentColor.copy(alpha = 0.16f)
-                    isMatchday -> Color(0xFF10161D)
-                    else -> tokens.accentColor
-                }
+                val ctaContentTint = if (isStealth) tokens.accentColor else tokens.onAccentColor
+                val ctaContainerColor = if (isStealth) tokens.accentColor.copy(alpha = 0.16f) else tokens.accentColor
                 val ctaBorder = BorderStroke(
-                    if (isMatchday) 1.3.dp else 1.dp,
+                    1.dp,
                     when {
                         isStealth -> tokens.accentColor.copy(alpha = 0.48f)
-                        isMatchday -> Color(0xFF22FF7A)
                         isStudioSlate -> tokens.accentColor.copy(alpha = 0.30f)
                         else -> Color.White.copy(alpha = 0.28f)
                     }
@@ -1136,7 +947,7 @@ fun IronPulseTopBar(
                     onClick = onTestAlarm,
                     shape = ctaShape,
                     baseColor = ctaContainerColor,
-                    isAccent = !isStealth && !isMatchday,
+                    isAccent = !isStealth,
                     border = ctaBorder,
                     contentColor = ctaContentTint,
                     pressedScale = 0.95f,
@@ -1187,46 +998,42 @@ private fun TopBarIconButton(
     val isStealth = tokens.uiTheme == UiTheme.AMOLED_STEALTH
     val isGtaVi = tokens.uiTheme == UiTheme.GTA_VI
     val isChristmas = tokens.uiTheme == UiTheme.CHRISTMAS_PINE
-    val isMatchday = tokens.uiTheme == UiTheme.MATCHDAY_PITCH
-    val containerColor = when {
+    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 180)
+    val rawContainerColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
         active && isStudioSlate -> tokens.palette.primaryContainer
         active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
         active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
         active && isGtaVi -> Color(0x30E58FA9)
         active && isChristmas -> Color(0x32F4C452)
-        active && isMatchday -> Color(0xFF0E1F18)
         active -> tokens.accentColor.copy(alpha = 0.22f)
         isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
-        isStudioSlate -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
+        isStudioSlate -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
         isStealth -> Color(0xFF141B26)
         isGtaVi -> Color(0xFF22233B)
         isChristmas -> Color(0xFF113022)
-        isMatchday -> Color(0xFF10161D)
         isMaterialYou -> tokens.palette.surfaceContainerHigh
         else -> tokens.controlBg
     }
-    val tint = when {
+    val rawTint = when {
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
         active && isStudioSlate -> tokens.palette.onPrimaryContainer
         active && isAero -> Color.White
         active && isGtaVi -> Color(0xFFF3B5C8)
         active && isChristmas -> Color(0xFFFAD77B)
-        active && isMatchday -> Color(0xFF22FF7A)
         active -> tokens.accentColor
-        isStudioSlate -> if (tokens.isLightTheme) Color(0xFF334155) else Color(0xFFDADCE0)
+        isStudioSlate -> if (tokens.isLightTheme) Color(0xFF374151) else Color(0xFFE5E7EB)
         isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
         isGtaVi -> Color(0xFFDCD6EE)
         isChristmas -> Color(0xFFE6F4EC)
-        isMatchday -> Color(0xFFE0F5EC)
         else -> tokens.palette.onSurfaceVariant
     }
+    val containerColor by animateColorAsState(rawContainerColor, animSpec, label = "topBarIconBg")
+    val tint by animateColorAsState(rawTint, animSpec, label = "topBarIconTint")
 
     val buttonBorder = BorderStroke(
-        if (isMatchday) 1.2.dp else 1.dp,
-        if (isMatchday) {
-            if (active) Color(0xFF22FF7A) else Color(0x7A00E5FF)
-        } else if (isStudioSlate) {
+        1.dp,
+        if (isStudioSlate) {
             if (active) tokens.accentColor.copy(alpha = 0.45f) else tokens.subtleBorderColor
         } else if (active) {
             tokens.accentColor.copy(alpha = 0.48f)
@@ -1273,7 +1080,6 @@ fun IronPulseBottomNav(
     val isAero = theme == UiTheme.FRUTIGER_AERO
     val isGtaVi = theme == UiTheme.GTA_VI
     val isChristmas = theme == UiTheme.CHRISTMAS_PINE
-    val isMatchday = theme == UiTheme.MATCHDAY_PITCH
 
     val items = remember(lang) {
         listOf(
@@ -1599,7 +1405,7 @@ fun IronPulseBottomNav(
                             }
                         }
                         isStudioSlate -> {
-                            val slatePillShape = remember { RoundedCornerShape(12.dp) }
+                            val slatePillShape = remember { RoundedCornerShape(10.dp) }
                             val slateFill = lerp(
                                 tokens.palette.primaryContainer,
                                 tokens.accentColor,
@@ -1792,79 +1598,6 @@ fun IronPulseBottomNav(
                                 }
                             }
                         }
-                        isMatchday -> {
-                            val pitchShape = remember { RoundedCornerShape(2.dp) }
-                            val pitchCarbon = remember { ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = 8, subtle = false) }
-                            val pitchFill = remember(burstFlash) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color(0xFF15241E).copy(alpha = 0.92f),
-                                        Color(0xFF0A0F14).copy(alpha = 0.96f)
-                                    )
-                                )
-                            }
-                            val pitchBorder = remember {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFF22FF7A),
-                                        Color(0xFF00E5FF)
-                                    )
-                                )
-                            }
-                            val emitterBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF22FF7A), Color(0xFFE8FFF4), Color(0xFF00E5FF))
-                                )
-                            }
-                            val shimmerBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color(0xFF22FF7A), Color.Transparent)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 6.dp)
-                                    .width(60.dp)
-                                    .height(34.dp)
-                                    .clip(pitchShape)
-                                    .background(pitchFill)
-                                    .drawWithCache {
-                                        val triW = 6.dp.toPx()
-                                        val triH = 3.5.dp.toPx()
-                                        val topY = 2.4.dp.toPx()
-                                        val triPath = Path().apply {
-                                            moveTo(size.width * 0.5f - triW * 0.5f, topY)
-                                            lineTo(size.width * 0.5f + triW * 0.5f, topY)
-                                            lineTo(size.width * 0.5f, topY + triH)
-                                            close()
-                                        }
-                                        onDrawBehind {
-                                            drawRect(pitchCarbon, alpha = 0.58f)
-                                            drawPath(triPath, color = Color(0xFF22FF7A).copy(alpha = 0.92f))
-                                        }
-                                    }
-                                    .border(1.3.dp, pitchBorder, pitchShape)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .fillMaxWidth()
-                                        .height(2.2.dp)
-                                        .background(emitterBrush)
-                                )
-                                if (burstFlash > 0.02f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
-                                                alpha = burstFlash * 0.45f
-                                            }
-                                            .background(shimmerBrush)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -1883,7 +1616,6 @@ fun IronPulseBottomNav(
                             isActive && isAero -> if (tokens.isAeroNight) Color(0xFF7DD3FC) else Color(0xFF004B80)
                             isActive && isGtaVi -> Color(0xFFF3B5C8)
                             isActive && isChristmas -> Color(0xFFFAD77B)
-                            isActive && isMatchday -> Color(0xFF22FF7A)
                             isActive -> tokens.accentColor
                             isAero -> if (tokens.isAeroNight) Color(0xFFB4D3EB) else Color(0xFF1E496E)
                             else -> tokens.mutedTextColor
@@ -2146,17 +1878,15 @@ fun LiveFluidClockSlot(
     }
     val colonSecColor = accentBright.copy(alpha = 0.76f)
     val periodPillShape = tokens.adaptiveShape(999.dp)
-    val secondsBadgeShape = remember(activeStyle, tokens.isBoxyTheme) {
-        if (tokens.isBoxyTheme) {
-            RoundedCornerShape(2.dp)
-        } else {
-            when (activeStyle) {
-                ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
-                ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX -> RoundedCornerShape(7.dp)
-                ClockStyle.CYBER_NEON -> RoundedCornerShape(4.dp)
-                ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL -> RoundedCornerShape(6.dp)
-                ClockStyle.OUTLINE_STENCIL -> RoundedCornerShape(5.dp)
-            }
+    val secondsBadgeShape = remember(activeStyle, tokens.cornerScale) {
+        when (activeStyle) {
+            ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
+            ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX ->
+                RoundedCornerShape((7f * tokens.cornerScale).dp.coerceIn(4.dp, 10.dp))
+            ClockStyle.CYBER_NEON -> RoundedCornerShape((4f * tokens.cornerScale).dp.coerceIn(3.dp, 6.dp))
+            ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL ->
+                RoundedCornerShape((6f * tokens.cornerScale).dp.coerceIn(4.dp, 9.dp))
+            ClockStyle.OUTLINE_STENCIL -> RoundedCornerShape((5f * tokens.cornerScale).dp.coerceIn(3.dp, 8.dp))
         }
     }
     val flipTileBg = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.92f else 0.96f)
@@ -3133,7 +2863,7 @@ private fun FlipDigitTile(
     content: @Composable () -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
-    val effectiveRadius = if (tokens.isBoxyTheme) minOf(cornerRadius, 2.dp) else cornerRadius
+    val effectiveRadius = (cornerRadius.value * tokens.cornerScale).dp.coerceIn(4.dp, 14.dp)
     val tileShape = remember(effectiveRadius) { RoundedCornerShape(effectiveRadius) }
     val topGloss = remember(tileBg) { lerp(tileBg, Color.White, 0.08f) }
     val botShade = remember(tileBg) { lerp(tileBg, Color.Black, 0.14f) }
@@ -3541,6 +3271,7 @@ fun ThemedIronDialog(
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
                     .fluidModalEntrance(disabledByPerf = noAnim)
+                    .then(if (noAnim) Modifier else Modifier.animateContentSize(tween(200)))
                     .ironGlassSurface(
                         tokens = tokens,
                         borderOverride = borderOverride

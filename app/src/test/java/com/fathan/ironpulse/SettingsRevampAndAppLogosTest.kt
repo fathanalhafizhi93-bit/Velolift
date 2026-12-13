@@ -51,12 +51,14 @@ import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
 import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
+import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import com.fathan.ironpulse.util.LauncherIconManager
 import com.google.firebase.FirebaseApp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -468,22 +470,31 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun exclusiveChristmasAndMatchdayThemes_persistenceBackdropAndCostumedMascotRenderCleanly() {
+    fun exclusiveChristmasAndStudioSlateThemes_persistenceBackdropAndToggleRenderCleanly() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
 
-        // 1. Metadata, wire mapping, and exclusive icon syncing
-        assertEquals(7, UiTheme.entries.size)
+        // 1. Metadata, wire mapping, default theme, and exclusive icon syncing
+        assertEquals(6, UiTheme.entries.size)
         assertTrue(!UiTheme.STUDIO_SLATE.isExclusive)
         assertTrue(UiTheme.CHRISTMAS_PINE.isExclusive)
-        assertTrue(UiTheme.MATCHDAY_PITCH.isExclusive)
+        assertEquals(UiTheme.STUDIO_SLATE, AppPreferences().uiTheme)
+        assertTrue(AppPreferences().studioSlateDarkMode)
         assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
-        assertEquals(UiTheme.MATCHDAY_PITCH, UiTheme.fromWire("matchday-pitch"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("matchday-pitch"))
         assertEquals(AppIconStyle.EMERALD_CARBON, AppIconStyle.forTheme(UiTheme.CHRISTMAS_PINE))
-        assertEquals(AppIconStyle.EMERALD_CARBON, AppIconStyle.forTheme(UiTheme.MATCHDAY_PITCH))
+        assertEquals(AppIconStyle.TITANIUM_SILVER, AppIconStyle.forTheme(UiTheme.STUDIO_SLATE))
 
-        // 2. PreferencesStore & backup codec round-trip for both exclusive themes
+        // 2. PreferencesStore & backup codec round-trip for Studio Slate dark/light + Christmas
         val prefsStore = PreferencesStore(ctx)
-        listOf(UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH).forEach { theme ->
+        prefsStore.selectStudioSlateTheme(darkMode = false)
+        assertEquals(UiTheme.STUDIO_SLATE, prefsStore.state.value.uiTheme)
+        assertFalse(prefsStore.state.value.studioSlateDarkMode)
+        assertFalse(PreferencesStore(ctx).state.value.studioSlateDarkMode)
+
+        prefsStore.selectStudioSlateTheme(darkMode = true)
+        assertTrue(PreferencesStore(ctx).state.value.studioSlateDarkMode)
+
+        listOf(UiTheme.CHRISTMAS_PINE, UiTheme.STUDIO_SLATE).forEach { theme ->
             prefsStore.setUiTheme(theme)
             assertEquals(theme, prefsStore.state.value.uiTheme)
             val reloaded = PreferencesStore(ctx)
@@ -492,7 +503,7 @@ class SettingsRevampAndAppLogosTest {
             val payload = VeloliftBackupPayload(
                 exportedAtMs = 1_700_000_000_000L,
                 profile = UserProfile(userId = "u_theme_test", email = "raka@velolift.app", displayName = "Raka"),
-                preferences = AppPreferences(uiTheme = theme),
+                preferences = AppPreferences(uiTheme = theme, studioSlateDarkMode = false),
                 schedules = emptyMap(),
                 workoutHistory = emptyList()
             )
@@ -500,19 +511,26 @@ class SettingsRevampAndAppLogosTest {
             assertTrue(encoded.contains("\"${theme.wireValue}\""))
             val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_theme_test")
             assertEquals(theme, decoded.preferences?.uiTheme)
+            assertEquals(false, decoded.preferences?.studioSlateDarkMode)
         }
 
-        // 3. Render animated backdrops, brand emblems, and costumed MascotOrbFace across both exclusive themes
+        // 3. Render backdrops + confirm Studio Slate light/dark is decoupled from DayTimePhase
+        var slateDarkUnderMorning = false
+        var slateLightUnderNight = false
         composeRule.setContent {
             Column(modifier = Modifier.fillMaxWidth()) {
-                listOf(UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH).forEach { theme ->
+                listOf(UiTheme.CHRISTMAS_PINE, UiTheme.STUDIO_SLATE).forEach { theme ->
                     IronPulseTheme(
                         prefs = AppPreferences(
                             uiTheme = theme,
+                            studioSlateDarkMode = true,
                             performance = PerformancePreferences(noAnimations = false, staticMascot = false)
                         ),
-                        timePhase = DayTimePhase.NIGHT
+                        timePhase = DayTimePhase.MORNING
                     ) {
+                        if (theme == UiTheme.STUDIO_SLATE) {
+                            slateDarkUnderMorning = !LocalIronPulseTokens.current.isLightTheme
+                        }
                         CompositionLocalProvider(LocalTabActive provides true) {
                             Box(
                                 modifier = Modifier
@@ -528,15 +546,27 @@ class SettingsRevampAndAppLogosTest {
                         }
                     }
                 }
+                IronPulseTheme(
+                    prefs = AppPreferences(
+                        uiTheme = UiTheme.STUDIO_SLATE,
+                        studioSlateDarkMode = false,
+                        performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                    ),
+                    timePhase = DayTimePhase.NIGHT
+                ) {
+                    slateLightUnderNight = LocalIronPulseTokens.current.isLightTheme
+                }
             }
         }
         composeRule.waitForIdle()
+        assertTrue(slateDarkUnderMorning)
+        assertTrue(slateLightUnderNight)
         composeRule.onNodeWithTag("os_backdrop_${UiTheme.CHRISTMAS_PINE.wireValue}").assertIsDisplayed()
-        composeRule.onNodeWithTag("os_backdrop_${UiTheme.MATCHDAY_PITCH.wireValue}").assertIsDisplayed()
+        composeRule.onNodeWithTag("os_backdrop_${UiTheme.STUDIO_SLATE.wireValue}").assertIsDisplayed()
     }
 
     @Test
-    fun exclusiveChristmasAndMatchdayThemes_settingsThemePickerAndLockedPaletteEndToEnd() {
+    fun exclusiveChristmasAndStudioSlateThemes_settingsThemePickerAndSplitToggleEndToEnd() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(ctx).isEmpty()) {
             FirebaseApp.initializeApp(ctx)
@@ -603,42 +633,28 @@ class SettingsRevampAndAppLogosTest {
                 .performScrollTo()
                 .assertIsDisplayed()
 
-            // Select Matchday FC (Football)
+            // Select Studio Slate via its 50/50 split Light & Dark toggles
             composeRule.onNodeWithTag(ThemeSettingsSubTab.THEME.testTag).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
 
             composeRule.onNodeWithTag("settings_list")
-                .performScrollToNode(hasTestTag("theme_card_${UiTheme.MATCHDAY_PITCH.wireValue}"))
-            composeRule.onNodeWithTag("theme_card_${UiTheme.MATCHDAY_PITCH.wireValue}")
-                .performScrollTo()
-                .performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-            assertEquals(UiTheme.MATCHDAY_PITCH, viewModel.uiState.value.appPrefs.uiTheme)
-
-            composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-            composeRule.onNodeWithTag("settings_list")
-                .performScrollToNode(hasTestTag("accent_locked_banner"))
-            composeRule.onNodeWithText("Palet Matchday FC Terkunci")
-                .performScrollTo()
-                .assertIsDisplayed()
-
-            // Select Studio Slate (Modern Gemini/ChatGPT Neutral Theme, customizable accent)
-            composeRule.onNodeWithTag(ThemeSettingsSubTab.THEME.testTag).performClick()
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            composeRule.waitForIdle()
-
-            composeRule.onNodeWithTag("settings_list")
-                .performScrollToNode(hasTestTag("theme_card_${UiTheme.STUDIO_SLATE.wireValue}"))
-            composeRule.onNodeWithTag("theme_card_${UiTheme.STUDIO_SLATE.wireValue}")
+                .performScrollToNode(hasTestTag("theme_card_studio_slate_light"))
+            composeRule.onNodeWithTag("theme_card_studio_slate_light")
                 .performScrollTo()
                 .performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             composeRule.waitForIdle()
             assertEquals(UiTheme.STUDIO_SLATE, viewModel.uiState.value.appPrefs.uiTheme)
+            assertFalse(viewModel.uiState.value.appPrefs.studioSlateDarkMode)
+
+            composeRule.onNodeWithTag("theme_card_studio_slate_dark")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            assertEquals(UiTheme.STUDIO_SLATE, viewModel.uiState.value.appPrefs.uiTheme)
+            assertTrue(viewModel.uiState.value.appPrefs.studioSlateDarkMode)
 
             composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()

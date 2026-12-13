@@ -128,6 +128,7 @@ fun StatsBodyMetricsContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
                 .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                 .ironGlassSurface(tokens)
                 .padding(18.dp),
@@ -233,6 +234,7 @@ fun StatsBodyMetricsContent(
 
         // 2. Metric Kind Chips
         LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -285,7 +287,9 @@ fun StatsBodyMetricsContent(
             tabActive = tabActive,
             noAnim = noAnim,
             onOpenAdd = { showCreateDialog = true },
-            modifier = Modifier.staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
         )
 
         // 4. Chronological Check-In Logs
@@ -302,12 +306,15 @@ fun StatsBodyMetricsContent(
                 actionIcon = IronPulseIcon.ADD,
                 actionTestTag = "body_metrics_empty_add_btn",
                 onAction = { showCreateDialog = true },
-                modifier = Modifier.staggeredCardEntrance(5, active = tabActive, disabledByPerf = noAnim)
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .staggeredCardEntrance(5, active = tabActive, disabledByPerf = noAnim)
             )
         } else {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
                     .staggeredCardEntrance(5, active = tabActive, disabledByPerf = noAnim),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -677,6 +684,7 @@ private fun BodyMetricHistoryRowCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (tokens.performance.noAnimations) Modifier else Modifier.animateContentSize(tween(200)))
             .ironGlassSurface(tokens, subtle = true)
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .testTag("body_metric_entry_${entry.dateKey}"),
@@ -1071,14 +1079,11 @@ private fun BodyKpiMiniStat(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(
+        AnimatedMetricText(
             text = value,
-            fontFamily = tokens.fontPack.monoFont,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = accent
         )
         Text(
             text = label,

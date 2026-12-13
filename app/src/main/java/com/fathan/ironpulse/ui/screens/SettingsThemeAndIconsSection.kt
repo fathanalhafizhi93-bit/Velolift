@@ -155,7 +155,9 @@ internal fun ThemeSettingsSubTabBar(
 @Composable
 internal fun ThemesGridCard(
     selectedTheme: UiTheme,
+    studioSlateDarkMode: Boolean,
     onSelectTheme: (UiTheme) -> Unit,
+    onSelectStudioSlateTheme: (Boolean) -> Unit,
     onResetTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -232,7 +234,17 @@ internal fun ThemesGridCard(
                     selected = selectedTheme == theme,
                     lang = lang,
                     accentColor = tokens.accentColor,
-                    onSelect = { onSelectTheme(theme) },
+                    studioSlateDarkMode = studioSlateDarkMode,
+                    onSelectStudioSlateDarkMode = if (theme == UiTheme.STUDIO_SLATE) {
+                        onSelectStudioSlateTheme
+                    } else null,
+                    onSelect = {
+                        if (theme == UiTheme.STUDIO_SLATE) {
+                            onSelectStudioSlateTheme(studioSlateDarkMode)
+                        } else {
+                            onSelectTheme(theme)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -272,6 +284,7 @@ internal fun ThemesGridCard(
                     selected = selectedTheme == theme,
                     lang = lang,
                     accentColor = tokens.accentColor,
+                    studioSlateDarkMode = studioSlateDarkMode,
                     onSelect = { onSelectTheme(theme) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1274,7 +1287,6 @@ fun AccentAndTintSettingsCard(
         if (tokens.accentLocked) {
             val lockBadgeShape = when (tokens.uiTheme) {
                 UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(11.dp)
-                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
                 else -> CircleShape
             }
             val lockBadgeBrush = when (tokens.uiTheme) {
@@ -1283,9 +1295,6 @@ fun AccentAndTintSettingsCard(
                 )
                 UiTheme.CHRISTMAS_PINE -> Brush.linearGradient(
                     listOf(Color(0xFFF4C452), Color(0xFF1F6A47), Color(0xFFE05A66))
-                )
-                UiTheme.MATCHDAY_PITCH -> Brush.linearGradient(
-                    listOf(Color(0xFF22FF7A), Color(0xFF00E5FF), Color(0xFF0D2824))
                 )
                 else -> Brush.verticalGradient(
                     0.0f to Color(0xFF66DAFF),
@@ -1296,7 +1305,6 @@ fun AccentAndTintSettingsCard(
             val lockedTitle = when (tokens.uiTheme) {
                 UiTheme.GTA_VI -> lang.t("Palet Dusk Pastel Terkunci", "Dusk Pastel Palette Locked")
                 UiTheme.CHRISTMAS_PINE -> lang.t("Palet Winter Pine Terkunci", "Winter Pine Palette Locked")
-                UiTheme.MATCHDAY_PITCH -> lang.t("Palet Matchday FC Terkunci", "Matchday FC Palette Locked")
                 else -> lang.t("Palet Sky Glass Terkunci", "Sky Glass Palette Locked")
             }
             val lockedDesc = when (tokens.uiTheme) {
@@ -1307,10 +1315,6 @@ fun AccentAndTintSettingsCard(
                 UiTheme.CHRISTMAS_PINE -> lang.t(
                     "Tema Winter Pine mengunci palet emas hangat, hijau pinus gelap, dan putih salju agar atmosfer malam Natal tetap serasi. Warna kustommu tetap tersimpan untuk tema lain.",
                     "Winter Pine locks its warm gold, dark evergreen pine, and soft snow palette so the festive Christmas night stays cohesive. Your custom colors remain saved for other themes."
-                )
-                UiTheme.MATCHDAY_PITCH -> lang.t(
-                    "Tema Matchday FC mengunci palet hijau neon stadion dan cyan taktis agar nuansa siaran malam tetap tajam dan serasi. Warna kustommu tetap tersimpan untuk tema lain.",
-                    "Matchday FC locks its neon stadium green and tactical cyan palette so the night broadcast look stays crisp and cohesive. Your custom colors remain saved for other themes."
                 )
                 else -> lang.t(
                     "Tema Sky Glass mengunci warna aksen biru langit agar nuansa kaca bening tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
@@ -1642,6 +1646,7 @@ internal fun TodayPhaseMoodCard(
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
 
     Column(
         modifier = modifier
@@ -1656,6 +1661,16 @@ internal fun TodayPhaseMoodCard(
             fontWeight = FontWeight.Bold,
             color = tokens.palette.onSurface
         )
+        if (tokens.uiTheme == UiTheme.STUDIO_SLATE) {
+            Text(
+                text = lang.t(
+                    "Studio Slate menggunakan sakelar Gelap/Terang pada kartu temanya.",
+                    "Studio Slate uses the Dark/Light toggle on its theme card."
+                ),
+                fontSize = 11.5.sp,
+                color = tokens.mutedTextColor
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1669,18 +1684,32 @@ internal fun TodayPhaseMoodCard(
             ).forEach { (mode, label, dot) ->
                 val active = selectedMode == mode
                 val moodShape = tokens.subtleCardShape
-                val moodBg = if (active) {
-                    lerp(tokens.controlBg, dot, if (tokens.isLightTheme) 0.16f else 0.18f)
-                } else {
-                    tokens.palette.surfaceContainerLow
-                }
+                val moodBg by animateColorAsState(
+                    targetValue = if (active) {
+                        lerp(tokens.controlBg, dot, if (tokens.isLightTheme) 0.16f else 0.18f)
+                    } else {
+                        tokens.palette.surfaceContainerLow
+                    },
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "moodBg_${mode.name}"
+                )
+                val moodBorder by animateColorAsState(
+                    targetValue = if (active) dot else tokens.surfaceBorderColor,
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "moodBorder_${mode.name}"
+                )
+                val moodTextColor by animateColorAsState(
+                    targetValue = if (active) dot else tokens.palette.onSurface,
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "moodText_${mode.name}"
+                )
                 IronPulseTonalSurface(
                     onClick = { onSelectMode(mode) },
                     shape = moodShape,
                     baseColor = moodBg,
                     isAccent = false,
                     pressedScale = 0.95f,
-                    border = BorderStroke(1.dp, if (active) dot else tokens.surfaceBorderColor),
+                    border = BorderStroke(1.dp, moodBorder),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
@@ -1698,7 +1727,7 @@ internal fun TodayPhaseMoodCard(
                             text = label,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (active) dot else tokens.palette.onSurface
+                            color = moodTextColor
                         )
                     }
                 }
@@ -1713,37 +1742,41 @@ private fun ThemePreviewCard(
     selected: Boolean,
     lang: AppLanguage,
     accentColor: Color,
+    studioSlateDarkMode: Boolean = true,
+    onSelectStudioSlateDarkMode: ((Boolean) -> Unit)? = null,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
-    val previewAccent = resolvePreviewAccentForTheme(theme, accentColor, tokens.timePhase)
-    val readableAccent = remember(previewAccent, tokens.isLightTheme) {
-        if (tokens.isLightTheme) MaterialYouColorEngine.readableAccentOnLight(previewAccent) else previewAccent
-    }
-    val fontPack = remember(theme) { resolveThemeFontPack(theme) }
     val isAeroPreview = theme == UiTheme.FRUTIGER_AERO
     val isStudioSlatePreview = theme == UiTheme.STUDIO_SLATE
     val isGtaPreview = theme == UiTheme.GTA_VI
     val isChristmasPreview = theme == UiTheme.CHRISTMAS_PINE
-    val isMatchdayPreview = theme == UiTheme.MATCHDAY_PITCH
     val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
-    val isSlateLightPreview = isStudioSlatePreview && tokens.timePhase != DayTimePhase.NIGHT
+    val isSlateLightPreview = isStudioSlatePreview && !studioSlateDarkMode
+    val previewAccent = resolvePreviewAccentForTheme(
+        theme = theme,
+        activeAccent = accentColor,
+        isSlateLight = isSlateLightPreview
+    )
+    val readableAccent = remember(previewAccent, tokens.isLightTheme) {
+        if (tokens.isLightTheme) MaterialYouColorEngine.readableAccentOnLight(previewAccent) else previewAccent
+    }
+    val fontPack = remember(theme) { resolveThemeFontPack(theme) }
 
     val cardShape = when (theme) {
-        UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
-        UiTheme.STUDIO_SLATE -> RoundedCornerShape(16.dp)
-        UiTheme.FRUTIGER_AERO -> RoundedCornerShape(18.dp)
-        UiTheme.MATERIAL_YOU -> RoundedCornerShape(18.dp)
+        UiTheme.AMOLED_STEALTH -> RoundedCornerShape(10.dp)
+        UiTheme.STUDIO_SLATE -> RoundedCornerShape(14.dp)
         UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
-        UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(16.dp)
-        UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
+        UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(18.dp)
+        UiTheme.FRUTIGER_AERO -> RoundedCornerShape(20.dp)
+        UiTheme.MATERIAL_YOU -> RoundedCornerShape(22.dp)
     }
 
     val outerBaseColor by animateColorAsState(
         targetValue = if (selected) {
-            lerp(tokens.controlBg, readableAccent, if (tokens.isLightTheme) 0.16f else 0.14f)
+            lerp(tokens.controlBg, readableAccent, if (tokens.isLightTheme) 0.14f else 0.12f)
         } else {
             tokens.controlBg
         },
@@ -1785,472 +1818,529 @@ private fun ThemePreviewCard(
         },
         modifier = modifier.testTag("theme_card_${theme.wireValue}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val previewShape = when (theme) {
-                UiTheme.MATERIAL_YOU -> RoundedCornerShape(14.dp)
-                UiTheme.STUDIO_SLATE -> RoundedCornerShape(12.dp)
-                UiTheme.AMOLED_STEALTH -> RoundedCornerShape(4.dp)
-                UiTheme.FRUTIGER_AERO -> RoundedCornerShape(14.dp)
-                UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
-                UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(12.dp)
-                UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
-            }
-            Column(
-                modifier = Modifier
-                    .width(102.dp)
-                    .height(66.dp)
-                    .clip(previewShape)
-                    .drawWithCache {
-                        val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
-                        val matchdayCarbonCellPx = (4.dp.toPx()).roundToInt().coerceIn(6, 12)
-                        val baseBg = when (theme) {
-                            UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
-                            UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFF8FAFC) else Color(0xFF131314)
-                            UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
-                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
-                            UiTheme.GTA_VI -> Color(0xFF101220)
-                            UiTheme.CHRISTMAS_PINE -> Color(0xFF071511)
-                            UiTheme.MATCHDAY_PITCH -> Color(0xFF06090C)
-                        }
-                        val shaderBrush = when (theme) {
-                            UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
-                            UiTheme.MATCHDAY_PITCH -> ThemeMaterialShaderCache.getMatchdayCarbonBrush(cellPx = matchdayCarbonCellPx, subtle = false)
-                            UiTheme.MATERIAL_YOU,
-                            UiTheme.STUDIO_SLATE,
-                            UiTheme.FRUTIGER_AERO,
-                            UiTheme.GTA_VI,
-                            UiTheme.CHRISTMAS_PINE -> null
-                        }
-                        val finishBrush = when (theme) {
-                            UiTheme.MATERIAL_YOU -> Brush.radialGradient(
-                                colors = listOf(previewAccent.copy(alpha = 0.28f), Color.Transparent),
-                                center = Offset(size.width * 0.85f, size.height * 0.20f),
-                                radius = (size.width * 0.85f).coerceAtLeast(1f)
-                            )
-                            UiTheme.STUDIO_SLATE -> Brush.verticalGradient(
-                                0.0f to if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF1A1B1F),
-                                1.0f to if (isSlateLightPreview) Color(0xFFF1F5F9) else Color(0xFF131314)
-                            )
-                            UiTheme.AMOLED_STEALTH -> Brush.verticalGradient(
-                                0.0f to previewAccent.copy(alpha = 0.16f),
-                                0.48f to Color.Transparent
-                            )
-                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) {
-                                Brush.linearGradient(
-                                    0.0f to Color(0xFF0D2145),
-                                    0.50f to Color(0xFF133A64),
-                                    1.0f to Color(0xFF0B3D3C),
-                                    start = Offset.Zero,
-                                    end = Offset(size.width, size.height)
-                                )
-                            } else {
-                                Brush.linearGradient(
-                                    0.0f to Color(0xFF4AC7FA),
-                                    0.55f to Color(0xFFC8F7EE),
-                                    1.0f to Color(0xFF7BE8B8),
-                                    start = Offset.Zero,
-                                    end = Offset(size.width, size.height)
-                                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                val previewShape = when (theme) {
+                    UiTheme.AMOLED_STEALTH -> RoundedCornerShape(6.dp)
+                    UiTheme.STUDIO_SLATE -> RoundedCornerShape(10.dp)
+                    UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
+                    UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(13.dp)
+                    UiTheme.FRUTIGER_AERO -> RoundedCornerShape(15.dp)
+                    UiTheme.MATERIAL_YOU -> RoundedCornerShape(16.dp)
+                }
+                Column(
+                    modifier = Modifier
+                        .width(102.dp)
+                        .height(66.dp)
+                        .clip(previewShape)
+                        .drawWithCache {
+                            val matrixCellPx = (3.dp.toPx()).roundToInt().coerceIn(5, 10)
+                            val baseBg = when (theme) {
+                                UiTheme.MATERIAL_YOU -> Color(0xFF221E2A)
+                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF101113)
+                                UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
+                                UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
+                                UiTheme.GTA_VI -> Color(0xFF101220)
+                                UiTheme.CHRISTMAS_PINE -> Color(0xFF071511)
                             }
-                            UiTheme.GTA_VI -> Brush.verticalGradient(
-                                0.0f to Color(0xFF101220),
-                                0.42f to Color(0xFF28223E),
-                                0.78f to Color(0xFF483452),
-                                1.0f to Color(0xFF151729)
-                            )
-                            UiTheme.CHRISTMAS_PINE -> Brush.verticalGradient(
-                                0.0f to Color(0xFF06120F),
-                                0.54f to Color(0xFF0E291F),
-                                1.0f to Color(0xFF163D2E)
-                            )
-                            UiTheme.MATCHDAY_PITCH -> Brush.linearGradient(
-                                0.0f to Color(0xCC0A0E13),
-                                0.55f to Color(0xAA10161D),
-                                1.0f to Color(0xCC070A0E),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height)
-                            )
-                        }
-                        val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
-                        val aeroFlareBrush = if (isAeroPreview) {
-                            Brush.radialGradient(
-                                colors = if (isAeroNightPreview) {
-                                    listOf(Color(0x99BAE6FD), Color(0x3838BDF8), Color.Transparent)
+                            val shaderBrush = when (theme) {
+                                UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
+                                UiTheme.MATERIAL_YOU,
+                                UiTheme.STUDIO_SLATE,
+                                UiTheme.FRUTIGER_AERO,
+                                UiTheme.GTA_VI,
+                                UiTheme.CHRISTMAS_PINE -> null
+                            }
+                            val finishBrush = when (theme) {
+                                UiTheme.MATERIAL_YOU -> Brush.radialGradient(
+                                    colors = listOf(previewAccent.copy(alpha = 0.28f), Color.Transparent),
+                                    center = Offset(size.width * 0.85f, size.height * 0.20f),
+                                    radius = (size.width * 0.85f).coerceAtLeast(1f)
+                                )
+                                UiTheme.STUDIO_SLATE -> Brush.verticalGradient(
+                                    0.0f to if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF18191C),
+                                    1.0f to if (isSlateLightPreview) Color(0xFFF3F4F6) else Color(0xFF101113)
+                                )
+                                UiTheme.AMOLED_STEALTH -> Brush.verticalGradient(
+                                    0.0f to previewAccent.copy(alpha = 0.16f),
+                                    0.48f to Color.Transparent
+                                )
+                                UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) {
+                                    Brush.linearGradient(
+                                        0.0f to Color(0xFF0D2145),
+                                        0.50f to Color(0xFF133A64),
+                                        1.0f to Color(0xFF0B3D3C),
+                                        start = Offset.Zero,
+                                        end = Offset(size.width, size.height)
+                                    )
                                 } else {
-                                    listOf(Color(0xE6FFFFFF), Color(0x557CE8FF), Color.Transparent)
-                                },
-                                center = aeroFlareCenter,
-                                radius = size.width * 0.34f
-                            )
-                        } else null
-                        val aeroGlossDome = if (isAeroPreview) {
-                            Path().apply {
-                                moveTo(0f, 0f)
-                                lineTo(size.width, 0f)
-                                lineTo(size.width, size.height * 0.42f)
-                                cubicTo(
-                                    size.width * 0.66f, size.height * 0.56f,
-                                    size.width * 0.34f, size.height * 0.36f,
-                                    0f, size.height * 0.50f
+                                    Brush.linearGradient(
+                                        0.0f to Color(0xFF4AC7FA),
+                                        0.55f to Color(0xFFC8F7EE),
+                                        1.0f to Color(0xFF7BE8B8),
+                                        start = Offset.Zero,
+                                        end = Offset(size.width, size.height)
+                                    )
+                                }
+                                UiTheme.GTA_VI -> Brush.verticalGradient(
+                                    0.0f to Color(0xFF101220),
+                                    0.42f to Color(0xFF28223E),
+                                    0.78f to Color(0xFF483452),
+                                    1.0f to Color(0xFF151729)
                                 )
-                                close()
-                            }
-                        } else null
-                        val christmasGlowBrush = if (isChristmasPreview) {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0x52F4C452), Color.Transparent),
-                                center = Offset(size.width * 0.78f, size.height * 0.34f),
-                                radius = size.width * 0.38f
-                            )
-                        } else null
-                        val christmasPinePath = if (isChristmasPreview) {
-                            Path().apply {
-                                moveTo(size.width * 0.66f, size.height)
-                                lineTo(size.width * 0.74f, size.height * 0.64f)
-                                lineTo(size.width * 0.80f, size.height * 0.64f)
-                                lineTo(size.width * 0.85f, size.height * 0.42f)
-                                lineTo(size.width * 0.90f, size.height * 0.64f)
-                                lineTo(size.width * 0.95f, size.height * 0.54f)
-                                lineTo(size.width * 1.03f, size.height)
-                                close()
-                            }
-                        } else null
-                        val matchdayBeamBrush = if (isMatchdayPreview) {
-                            Brush.linearGradient(
-                                colors = listOf(Color(0x3C00E5FF), Color(0x1C22FF7A), Color.Transparent),
-                                start = Offset(size.width * 0.14f, 0f),
-                                end = Offset(size.width * 0.88f, size.height)
-                            )
-                        } else null
-                        onDrawBehind {
-                            drawRect(baseBg)
-                            if (shaderBrush != null) {
-                                drawRect(shaderBrush, alpha = 0.90f)
-                            }
-                            drawRect(finishBrush)
-                            if (isGtaPreview) {
-                                drawFilledPalmSilhouette(
-                                    base = Offset(size.width * 0.87f, size.height),
-                                    crown = Offset(size.width * 0.76f, size.height * 0.44f),
-                                    controlBendX = size.width * 0.84f,
-                                    baseHalfWidthPx = 3.dp.toPx(),
-                                    crownHalfWidthPx = 1.dp.toPx(),
-                                    frondScalePx = size.width * 0.16f,
-                                    color = Color(0xFF101322)
+                                UiTheme.CHRISTMAS_PINE -> Brush.verticalGradient(
+                                    0.0f to Color(0xFF06120F),
+                                    0.54f to Color(0xFF0E291F),
+                                    1.0f to Color(0xFF163D2E)
                                 )
                             }
-                            if (isChristmasPreview) {
-                                if (christmasGlowBrush != null) {
-                                    drawRect(christmasGlowBrush)
-                                }
-                                if (christmasPinePath != null) {
-                                    drawPath(christmasPinePath, color = Color(0xFF05110C))
-                                }
-                                drawCircle(Color(0xFFF4C452).copy(alpha = 0.92f), radius = 1.6.dp.toPx(), center = Offset(size.width * 0.85f, size.height * 0.39f))
-                                drawCircle(Color(0xFFE05A66).copy(alpha = 0.86f), radius = 1.2.dp.toPx(), center = Offset(size.width * 0.82f, size.height * 0.72f))
-                                drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.72f), radius = 1.1.dp.toPx(), center = Offset(size.width * 0.24f, size.height * 0.38f))
-                                drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.56f), radius = 0.9.dp.toPx(), center = Offset(size.width * 0.62f, size.height * 0.48f))
-                            }
-                            if (isMatchdayPreview) {
-                                if (matchdayBeamBrush != null) {
-                                    drawRect(matchdayBeamBrush)
-                                }
-                                // EA FC sharp left neon stripe + tactical carbon triangle accent
-                                drawRect(
-                                    color = Color(0xFF22FF7A),
-                                    topLeft = Offset.Zero,
-                                    size = androidx.compose.ui.geometry.Size(2.4.dp.toPx(), size.height)
+                            val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
+                            val aeroFlareBrush = if (isAeroPreview) {
+                                Brush.radialGradient(
+                                    colors = if (isAeroNightPreview) {
+                                        listOf(Color(0x99BAE6FD), Color(0x3838BDF8), Color.Transparent)
+                                    } else {
+                                        listOf(Color(0xE6FFFFFF), Color(0x557CE8FF), Color.Transparent)
+                                    },
+                                    center = aeroFlareCenter,
+                                    radius = size.width * 0.34f
                                 )
-                                val triPath = Path().apply {
-                                    moveTo(size.width * 0.72f, size.height * 0.44f)
-                                    lineTo(size.width * 0.90f, size.height * 0.44f)
-                                    lineTo(size.width * 0.81f, size.height * 0.62f)
+                            } else null
+                            val aeroGlossDome = if (isAeroPreview) {
+                                Path().apply {
+                                    moveTo(0f, 0f)
+                                    lineTo(size.width, 0f)
+                                    lineTo(size.width, size.height * 0.42f)
+                                    cubicTo(
+                                        size.width * 0.66f, size.height * 0.56f,
+                                        size.width * 0.34f, size.height * 0.36f,
+                                        0f, size.height * 0.50f
+                                    )
                                     close()
                                 }
-                                drawPath(triPath, color = Color(0x3822FF7A))
-                                drawPath(triPath, color = Color(0xCC00E5FF), style = Stroke(width = 0.9.dp.toPx()))
-                            }
-                            if (aeroFlareBrush != null) {
-                                drawCircle(
-                                    brush = aeroFlareBrush,
-                                    radius = size.width * 0.34f,
-                                    center = aeroFlareCenter
+                            } else null
+                            val christmasGlowBrush = if (isChristmasPreview) {
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0x52F4C452), Color.Transparent),
+                                    center = Offset(size.width * 0.78f, size.height * 0.34f),
+                                    radius = size.width * 0.38f
                                 )
-                                drawCircle(
-                                    color = if (isAeroNightPreview) Color(0xFF7DD3FC).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.48f),
-                                    radius = size.width * 0.16f,
-                                    center = aeroFlareCenter,
-                                    style = Stroke(0.9.dp.toPx())
-                                )
-                                drawCircle(
-                                    color = if (isAeroNightPreview) Color(0xFF5EEAD4).copy(alpha = 0.24f) else Color(0xFFA7F3D0).copy(alpha = 0.42f),
-                                    radius = size.width * 0.075f,
-                                    center = Offset(size.width * 0.46f, size.height * 0.54f)
-                                )
-                                drawCircle(
-                                    color = if (isAeroNightPreview) Color(0xFF2DD4BF).copy(alpha = 0.20f) else Color.White.copy(alpha = 0.35f),
-                                    radius = size.width * 0.095f,
-                                    center = Offset(size.width * 0.22f, size.height * 0.74f)
-                                )
-                            }
-                            if (aeroGlossDome != null) {
-                                drawPath(
-                                    path = aeroGlossDome,
-                                    brush = Brush.verticalGradient(
-                                        if (isAeroNightPreview) {
-                                            listOf(Color(0x52E0F4FF), Color(0x16BAE6FD))
-                                        } else {
-                                            listOf(Color(0x92FFFFFF), Color(0x2CFFFFFF))
-                                        }
+                            } else null
+                            val christmasPinePath = if (isChristmasPreview) {
+                                Path().apply {
+                                    moveTo(size.width * 0.66f, size.height)
+                                    lineTo(size.width * 0.74f, size.height * 0.64f)
+                                    lineTo(size.width * 0.80f, size.height * 0.64f)
+                                    lineTo(size.width * 0.85f, size.height * 0.42f)
+                                    lineTo(size.width * 0.90f, size.height * 0.64f)
+                                    lineTo(size.width * 0.95f, size.height * 0.54f)
+                                    lineTo(size.width * 1.03f, size.height)
+                                    close()
+                                }
+                            } else null
+                            onDrawBehind {
+                                drawRect(baseBg)
+                                if (shaderBrush != null) {
+                                    drawRect(shaderBrush, alpha = 0.90f)
+                                }
+                                drawRect(finishBrush)
+                                if (isGtaPreview) {
+                                    drawFilledPalmSilhouette(
+                                        base = Offset(size.width * 0.87f, size.height),
+                                        crown = Offset(size.width * 0.76f, size.height * 0.44f),
+                                        controlBendX = size.width * 0.84f,
+                                        baseHalfWidthPx = 3.dp.toPx(),
+                                        crownHalfWidthPx = 1.dp.toPx(),
+                                        frondScalePx = size.width * 0.16f,
+                                        color = Color(0xFF101322)
                                     )
-                                )
-                            }
-                            if (theme == UiTheme.AMOLED_STEALTH) {
-                                val bLen = 5.5.dp.toPx()
-                                val bPad = 2.dp.toPx()
-                                val bColor = previewAccent.copy(alpha = 0.90f)
-                                val bSw = 1.15.dp.toPx()
-                                drawLine(bColor, Offset(bPad, bPad), Offset(bPad + bLen, bPad), bSw)
-                                drawLine(bColor, Offset(bPad, bPad), Offset(bPad, bPad + bLen), bSw)
-                                drawLine(bColor, Offset(size.width - bPad, bPad), Offset(size.width - bPad - bLen, bPad), bSw)
-                                drawLine(bColor, Offset(size.width - bPad, bPad), Offset(size.width - bPad, bPad + bLen), bSw)
-                                drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad + bLen, size.height - bPad), bSw)
-                                drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad, size.height - bPad - bLen), bSw)
-                                drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad - bLen, size.height - bPad), bSw)
-                                drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad, size.height - bPad - bLen), bSw)
+                                }
+                                if (isChristmasPreview) {
+                                    if (christmasGlowBrush != null) {
+                                        drawRect(christmasGlowBrush)
+                                    }
+                                    if (christmasPinePath != null) {
+                                        drawPath(christmasPinePath, color = Color(0xFF05110C))
+                                    }
+                                    drawCircle(Color(0xFFF4C452).copy(alpha = 0.92f), radius = 1.6.dp.toPx(), center = Offset(size.width * 0.85f, size.height * 0.39f))
+                                    drawCircle(Color(0xFFE05A66).copy(alpha = 0.86f), radius = 1.2.dp.toPx(), center = Offset(size.width * 0.82f, size.height * 0.72f))
+                                    drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.72f), radius = 1.1.dp.toPx(), center = Offset(size.width * 0.24f, size.height * 0.38f))
+                                    drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.56f), radius = 0.9.dp.toPx(), center = Offset(size.width * 0.62f, size.height * 0.48f))
+                                }
+                                if (aeroFlareBrush != null) {
+                                    drawCircle(
+                                        brush = aeroFlareBrush,
+                                        radius = size.width * 0.34f,
+                                        center = aeroFlareCenter
+                                    )
+                                    drawCircle(
+                                        color = if (isAeroNightPreview) Color(0xFF7DD3FC).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.48f),
+                                        radius = size.width * 0.16f,
+                                        center = aeroFlareCenter,
+                                        style = Stroke(0.9.dp.toPx())
+                                    )
+                                    drawCircle(
+                                        color = if (isAeroNightPreview) Color(0xFF5EEAD4).copy(alpha = 0.24f) else Color(0xFFA7F3D0).copy(alpha = 0.42f),
+                                        radius = size.width * 0.075f,
+                                        center = Offset(size.width * 0.46f, size.height * 0.54f)
+                                    )
+                                    drawCircle(
+                                        color = if (isAeroNightPreview) Color(0xFF2DD4BF).copy(alpha = 0.20f) else Color.White.copy(alpha = 0.35f),
+                                        radius = size.width * 0.095f,
+                                        center = Offset(size.width * 0.22f, size.height * 0.74f)
+                                    )
+                                }
+                                if (aeroGlossDome != null) {
+                                    drawPath(
+                                        path = aeroGlossDome,
+                                        brush = Brush.verticalGradient(
+                                            if (isAeroNightPreview) {
+                                                listOf(Color(0x52E0F4FF), Color(0x16BAE6FD))
+                                            } else {
+                                                listOf(Color(0x92FFFFFF), Color(0x2CFFFFFF))
+                                            }
+                                        )
+                                    )
+                                }
+                                if (theme == UiTheme.AMOLED_STEALTH) {
+                                    val bLen = 5.5.dp.toPx()
+                                    val bPad = 2.dp.toPx()
+                                    val bColor = previewAccent.copy(alpha = 0.90f)
+                                    val bSw = 1.15.dp.toPx()
+                                    drawLine(bColor, Offset(bPad, bPad), Offset(bPad + bLen, bPad), bSw)
+                                    drawLine(bColor, Offset(bPad, bPad), Offset(bPad, bPad + bLen), bSw)
+                                    drawLine(bColor, Offset(size.width - bPad, bPad), Offset(size.width - bPad - bLen, bPad), bSw)
+                                    drawLine(bColor, Offset(size.width - bPad, bPad), Offset(size.width - bPad, bPad + bLen), bSw)
+                                    drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad + bLen, size.height - bPad), bSw)
+                                    drawLine(bColor, Offset(bPad, size.height - bPad), Offset(bPad, size.height - bPad - bLen), bSw)
+                                    drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad - bLen, size.height - bPad), bSw)
+                                    drawLine(bColor, Offset(size.width - bPad, size.height - bPad), Offset(size.width - bPad, size.height - bPad - bLen), bSw)
+                                }
                             }
                         }
-                    }
-                    .border(
-                        if (isMatchdayPreview) 1.25.dp else 1.dp,
-                        when (theme) {
-                            UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
-                            UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFCBD5E1) else Color(0xFF32353B)
-                            UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
-                            UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
-                            UiTheme.GTA_VI -> Color(0xAAE58FA9)
-                            UiTheme.CHRISTMAS_PINE -> Color(0xAAF4C452)
-                            UiTheme.MATCHDAY_PITCH -> Color(0xD822FF7A)
-                        },
-                        previewShape
-                    )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(14.dp)
-                        .background(
+                        .border(
+                            1.dp,
                             when (theme) {
-                                UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
-                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
-                                UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
-                                UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
-                                UiTheme.GTA_VI -> Color(0xD8151729)
-                                UiTheme.CHRISTMAS_PINE -> Color(0xDC0B1F17)
-                                UiTheme.MATCHDAY_PITCH -> Color(0xEE0B0F14)
-                            }
+                                UiTheme.AMOLED_STEALTH -> previewAccent.copy(alpha = 0.56f)
+                                UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFD1D5DB) else Color(0xFF30333A)
+                                UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xB45BC6FA) else Color(0xC20082C8)
+                                UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
+                                UiTheme.GTA_VI -> Color(0xAAE58FA9)
+                                UiTheme.CHRISTMAS_PINE -> Color(0xAAF4C452)
+                            },
+                            previewShape
                         )
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .width(24.dp)
-                            .height(3.5.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .fillMaxWidth()
+                            .height(14.dp)
                             .background(
-                                when {
-                                    isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
-                                    isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
-                                    isGtaPreview -> Color(0xFFE58FA9).copy(alpha = 0.88f)
-                                    isChristmasPreview -> Color(0xFFF4C452).copy(alpha = 0.88f)
-                                    isMatchdayPreview -> Color(0xFF22FF7A).copy(alpha = 0.90f)
-                                    else -> previewAccent.copy(alpha = 0.85f)
+                                when (theme) {
+                                    UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xCC1E3D6B) else Color.White.copy(alpha = 0.66f)
+                                    UiTheme.STUDIO_SLATE -> if (isSlateLightPreview) Color(0xFFF3F4F6) else Color(0xFF1E2024)
+                                    UiTheme.AMOLED_STEALTH -> Color(0xFF070A0F)
+                                    UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
+                                    UiTheme.GTA_VI -> Color(0xD8151729)
+                                    UiTheme.CHRISTMAS_PINE -> Color(0xDC0B1F17)
                                 }
                             )
-                    )
-                    when (theme) {
-                        UiTheme.FRUTIGER_AERO -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF38BDF8)))
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22C55E)))
-                        }
-                        UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
-                        UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.80f)))
-                        UiTheme.GTA_VI -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE58FA9)))
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF86CBD6)))
-                        }
-                        UiTheme.CHRISTMAS_PINE -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFF4C452)))
-                            Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE05A66)))
-                        }
-                        UiTheme.MATCHDAY_PITCH -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                            Box(Modifier.size(4.dp).background(Color(0xFF22FF7A)))
-                            Box(Modifier.size(4.dp).background(Color(0xFF00E5FF)))
-                        }
-                    }
-                }
-                HorizontalDivider(
-                    thickness = 0.75.dp,
-                    color = when {
-                        isAeroNightPreview -> Color(0x667DD3FC)
-                        isAeroPreview -> Color(0x550082C8)
-                        isSlateLightPreview -> Color(0xFFE2E8F0)
-                        isStudioSlatePreview -> Color(0xFF2E3035)
-                        isGtaPreview -> Color(0x6686CBD6)
-                        isChristmasPreview -> Color(0x66F4C452)
-                        isMatchdayPreview -> Color(0x6600E5FF)
-                        else -> Color.White.copy(alpha = 0.10f)
-                    }
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    ThemeBrandEmblem(
-                        theme = theme,
-                        accentOverride = previewAccent,
-                        size = 28.dp
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.85f)
-                                .height(4.dp)
-                                .clip(if (isMatchdayPreview) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(2.dp))
+                                .width(24.dp)
+                                .height(3.5.dp)
+                                .clip(RoundedCornerShape(2.dp))
                                 .background(
                                     when {
-                                        isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
-                                        isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
-                                        isSlateLightPreview -> Color(0xFF334155).copy(alpha = 0.70f)
-                                        isStudioSlatePreview -> Color(0xFFECEEF2).copy(alpha = 0.78f)
-                                        isGtaPreview -> Color(0xFF86CBD6).copy(alpha = 0.85f)
-                                        isChristmasPreview -> Color(0xFFD7F3EC).copy(alpha = 0.85f)
-                                        isMatchdayPreview -> Color(0xFF00E5FF).copy(alpha = 0.85f)
-                                        else -> Color.White.copy(alpha = 0.75f)
+                                        isAeroNightPreview -> Color(0xFF7DD3FC).copy(alpha = 0.85f)
+                                        isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
+                                        isGtaPreview -> Color(0xFFE58FA9).copy(alpha = 0.88f)
+                                        isChristmasPreview -> Color(0xFFF4C452).copy(alpha = 0.88f)
+                                        else -> previewAccent.copy(alpha = 0.85f)
                                     }
                                 )
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val iconTint = when {
-                                isAeroNightPreview -> Color(0xFF38BDF8)
-                                isAeroPreview -> Color(0xFF005F9E)
-                                isGtaPreview -> Color(0xFFE58FA9)
-                                isChristmasPreview -> Color(0xFFF4C452)
-                                isMatchdayPreview -> Color(0xFF22FF7A)
-                                else -> previewAccent
+                        when (theme) {
+                            UiTheme.FRUTIGER_AERO -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF38BDF8)))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22C55E)))
                             }
-                            ThemedIcon(
-                                icon = IronPulseIcon.TODAY,
-                                contentDescription = null,
-                                tint = iconTint,
-                                size = 12.dp,
-                                themeOverride = theme
+                            UiTheme.AMOLED_STEALTH -> Box(Modifier.size(4.dp).background(previewAccent))
+                            UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE -> Box(Modifier.size(4.dp).clip(CircleShape).background(previewAccent.copy(alpha = 0.85f)))
+                            UiTheme.GTA_VI -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE58FA9)))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF86CBD6)))
+                            }
+                            UiTheme.CHRISTMAS_PINE -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFF4C452)))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE05A66)))
+                            }
+                        }
+                    }
+                    HorizontalDivider(
+                        thickness = 0.75.dp,
+                        color = when {
+                            isAeroNightPreview -> Color(0x667DD3FC)
+                            isAeroPreview -> Color(0x550082C8)
+                            isSlateLightPreview -> Color(0xFFE5E7EB)
+                            isStudioSlatePreview -> Color(0xFF2B2D33)
+                            isGtaPreview -> Color(0x6686CBD6)
+                            isChristmasPreview -> Color(0x66F4C452)
+                            else -> Color.White.copy(alpha = 0.10f)
+                        }
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        ThemeBrandEmblem(
+                            theme = theme,
+                            accentOverride = previewAccent,
+                            size = 28.dp,
+                            isLightOverride = if (isStudioSlatePreview) isSlateLightPreview else null
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.85f)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        when {
+                                            isAeroNightPreview -> Color(0xFFE0F2FE).copy(alpha = 0.85f)
+                                            isAeroPreview -> Color(0xFF072B4A).copy(alpha = 0.72f)
+                                            isSlateLightPreview -> Color(0xFF0D1117).copy(alpha = 0.80f)
+                                            isStudioSlatePreview -> Color(0xFFF3F4F6).copy(alpha = 0.86f)
+                                            isGtaPreview -> Color(0xFF86CBD6).copy(alpha = 0.85f)
+                                            isChristmasPreview -> Color(0xFFD7F3EC).copy(alpha = 0.85f)
+                                            else -> Color.White.copy(alpha = 0.75f)
+                                        }
+                                    )
                             )
-                            ThemedIcon(
-                                icon = IronPulseIcon.EXERCISES,
-                                contentDescription = null,
-                                tint = when {
-                                    isAeroNightPreview -> Color(0xFFF0F8FF).copy(alpha = 0.90f)
-                                    isAeroPreview -> Color(0xFF073257)
-                                    isSlateLightPreview -> Color(0xFF334155)
-                                    isStudioSlatePreview -> Color(0xFFECEEF2)
-                                    else -> Color.White.copy(alpha = 0.85f)
-                                },
-                                size = 12.dp,
-                                themeOverride = theme
-                            )
-                            ThemedIcon(
-                                icon = IronPulseIcon.TIMER,
-                                contentDescription = null,
-                                tint = iconTint,
-                                size = 12.dp,
-                                themeOverride = theme
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val iconTint = when {
+                                    isAeroNightPreview -> Color(0xFF38BDF8)
+                                    isAeroPreview -> Color(0xFF005F9E)
+                                    isGtaPreview -> Color(0xFFE58FA9)
+                                    isChristmasPreview -> Color(0xFFF4C452)
+                                    else -> previewAccent
+                                }
+                                ThemedIcon(
+                                    icon = IronPulseIcon.TODAY,
+                                    contentDescription = null,
+                                    tint = iconTint,
+                                    size = 12.dp,
+                                    themeOverride = theme
+                                )
+                                ThemedIcon(
+                                    icon = IronPulseIcon.EXERCISES,
+                                    contentDescription = null,
+                                    tint = when {
+                                        isAeroNightPreview -> Color(0xFFF0F8FF).copy(alpha = 0.90f)
+                                        isAeroPreview -> Color(0xFF073257)
+                                        isSlateLightPreview -> Color(0xFF1F2328)
+                                        isStudioSlatePreview -> Color(0xFFF3F4F6)
+                                        else -> Color.White.copy(alpha = 0.85f)
+                                    },
+                                    size = 12.dp,
+                                    themeOverride = theme
+                                )
+                                ThemedIcon(
+                                    icon = IronPulseIcon.TIMER,
+                                    contentDescription = null,
+                                    tint = iconTint,
+                                    size = 12.dp,
+                                    themeOverride = theme
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text(
-                        text = lang.t(theme.titleId, theme.titleEn),
-                        fontFamily = fontPack.displayFont,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.palette.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    IronPulseTonalSurface(
-                        shape = tokens.buttonShape,
-                        baseColor = readableAccent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f),
-                        border = BorderStroke(1.dp, readableAccent.copy(alpha = if (tokens.isLightTheme) 0.42f else 0.36f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = fontPack.osBadgeLabel,
-                            fontFamily = fontPack.monoFont,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = readableAccent,
+                            text = lang.t(theme.titleId, theme.titleEn),
+                            fontFamily = fontPack.displayFont,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.palette.onSurface,
                             maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        IronPulseTonalSurface(
+                            shape = tokens.buttonShape,
+                            baseColor = readableAccent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.16f),
+                            border = BorderStroke(1.dp, readableAccent.copy(alpha = if (tokens.isLightTheme) 0.42f else 0.36f))
+                        ) {
+                            Text(
+                                text = fontPack.osBadgeLabel,
+                                fontFamily = fontPack.monoFont,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = readableAccent,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = fontPack.fontDisplayName,
+                        fontFamily = fontPack.bodyFont,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = readableAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = lang.t(theme.subtitleId, theme.subtitleEn),
+                        fontSize = 11.sp,
+                        lineHeight = 14.5.sp,
+                        color = tokens.palette.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (selected) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.CHECK_CIRCLE,
+                        contentDescription = lang.t("Dipilih", "Selected"),
+                        tint = readableAccent,
+                        size = 20.dp,
+                        themeOverride = theme
+                    )
+                }
+            }
+
+            if (isStudioSlatePreview && onSelectStudioSlateDarkMode != null) {
+                val darkSelected = studioSlateDarkMode
+                val lightSelected = !studioSlateDarkMode
+                val splitShape = RoundedCornerShape(10.dp)
+                val darkHalfBorder by animateColorAsState(
+                    targetValue = if (darkSelected && selected) Color(0xFFF3F4F6)
+                    else if (darkSelected) readableAccent
+                    else Color(0xFF30333A),
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "studioSlateDarkSplitBorder"
+                )
+                val lightHalfBorder by animateColorAsState(
+                    targetValue = if (lightSelected && selected) Color(0xFF0D1117)
+                    else if (lightSelected) readableAccent
+                    else Color(0xFFD1D5DB),
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "studioSlateLightSplitBorder"
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("theme_card_studio_slate_split_toggle"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                            .clip(splitShape)
+                            .background(Color(0xFF18191C))
+                            .border(
+                                width = if (darkSelected) 1.75.dp else 1.dp,
+                                color = darkHalfBorder,
+                                shape = splitShape
+                            )
+                            .clickable { onSelectStudioSlateDarkMode(true) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("theme_card_studio_slate_dark"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF101113))
+                                .border(1.dp, Color(0xFF9AA0A6), CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Text(
+                            text = lang.t("Gelap", "Dark"),
+                            fontFamily = fontPack.displayFont,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (darkSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = Color(0xFFF3F4F6),
+                            maxLines = 1
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
+                            .clip(splitShape)
+                            .background(Color(0xFFFFFFFF))
+                            .border(
+                                width = if (lightSelected) 1.75.dp else 1.dp,
+                                color = lightHalfBorder,
+                                shape = splitShape
+                            )
+                            .clickable { onSelectStudioSlateDarkMode(false) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("theme_card_studio_slate_light"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFF3F4F6))
+                                .border(1.dp, Color(0xFF0D1117), CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Text(
+                            text = lang.t("Terang", "Light"),
+                            fontFamily = fontPack.displayFont,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (lightSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = Color(0xFF0D1117),
+                            maxLines = 1
                         )
                     }
                 }
-                Text(
-                    text = fontPack.fontDisplayName,
-                    fontFamily = fontPack.bodyFont,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = readableAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = lang.t(theme.subtitleId, theme.subtitleEn),
-                    fontSize = 11.sp,
-                    lineHeight = 14.5.sp,
-                    color = tokens.palette.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (selected) {
-                ThemedIcon(
-                    icon = IronPulseIcon.CHECK_CIRCLE,
-                    contentDescription = lang.t("Dipilih", "Selected"),
-                    tint = readableAccent,
-                    size = 20.dp,
-                    themeOverride = theme
-                )
             }
         }
     }

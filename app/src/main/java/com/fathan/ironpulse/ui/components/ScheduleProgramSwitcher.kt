@@ -1,5 +1,7 @@
 package com.fathan.ironpulse.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -159,7 +161,7 @@ fun ScheduleTopProgramStrip(
 
         // Horizontal strip of Saved Custom Schedules + Official Templates
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -235,15 +237,23 @@ private fun ScheduleStripCard(
     val lang = tokens.lang
     val noAnim = tokens.performance.noAnimations
 
-    val borderCol = when {
-        isActive -> tokens.accentColor
-        isOfficial -> tokens.subtleBorderColor
-        else -> tokens.phaseTokens.accent.copy(alpha = 0.28f)
-    }
-    val containerCol = when {
-        isActive -> tokens.accentColor.copy(alpha = 0.14f)
-        else -> tokens.wellBg
-    }
+    val borderCol by animateColorAsState(
+        targetValue = when {
+            isActive -> tokens.accentColor
+            isOfficial -> tokens.subtleBorderColor
+            else -> tokens.phaseTokens.accent.copy(alpha = 0.28f)
+        },
+        animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "schedStripBorder"
+    )
+    val containerCol by animateColorAsState(
+        targetValue = when {
+            isActive -> tokens.accentColor.copy(alpha = 0.14f)
+            else -> tokens.wellBg
+        },
+        animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "schedStripContainer"
+    )
 
     val dayInitials = remember(lang) {
         if (lang == AppLanguage.EN) listOf("M", "T", "W", "T", "F", "S", "S")
@@ -551,10 +561,11 @@ fun ScheduleProgramPreviewSheet(
 
     val sheetShape = when (tokens.uiTheme) {
         UiTheme.AMOLED_STEALTH -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
-        UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)
-        UiTheme.STUDIO_SLATE -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-        UiTheme.FRUTIGER_AERO, UiTheme.MATERIAL_YOU, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE ->
-            RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        UiTheme.STUDIO_SLATE -> RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+        UiTheme.GTA_VI -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+        UiTheme.FRUTIGER_AERO -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        UiTheme.MATERIAL_YOU -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     }
     val sheetBg = when (tokens.uiTheme) {
         UiTheme.AMOLED_STEALTH -> Color(0xFF05070B)
@@ -562,8 +573,7 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh
         UiTheme.GTA_VI -> Color(0xFF181A2E)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF0B251B)
-        UiTheme.MATCHDAY_PITCH -> Color(0xFF090D12)
-        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
     }
 
     ModalBottomSheet(

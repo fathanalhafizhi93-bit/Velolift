@@ -252,8 +252,8 @@ enum class UiTheme(
         wireValue = "studio-slate",
         titleId = "Studio Slate",
         titleEn = "Studio Slate",
-        subtitleId = "Minimalis modern ala Gemini & ChatGPT, adaptif terang-gelap dengan border tipis",
-        subtitleEn = "Minimalist modern slate inspired by Gemini & ChatGPT, adaptive light-dark",
+        subtitleId = "Netral kontras tinggi ala ChatGPT & Gemini, pilih mode Gelap atau Terang langsung dengan border tipis rapi",
+        subtitleEn = "High-contrast neutral slate inspired by ChatGPT & Gemini with direct Dark or Light toggle and crisp hairline borders",
         isExclusive = false
     ),
     FRUTIGER_AERO(
@@ -279,14 +279,6 @@ enum class UiTheme(
         subtitleId = "Hijau pinus gelap, emas hangat, salju lembut & maskot topi musim dingin",
         subtitleEn = "Dark evergreen pine, warm gold, drifting snow & festive winter mascot",
         isExclusive = true
-    ),
-    MATCHDAY_PITCH(
-        wireValue = "matchday-pitch",
-        titleId = "Matchday FC · Sepak Bola",
-        titleEn = "Matchday FC · Football",
-        subtitleId = "Stadion malam gelap, hijau neon lapangan, cyan elektrik & sorot lampu",
-        subtitleEn = "Dark night stadium, pitch neon green, tactical cyan & floodlight beams",
-        isExclusive = true
     );
 
     companion object {
@@ -296,10 +288,9 @@ enum class UiTheme(
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
             GTA_VI.wireValue -> GTA_VI
             CHRISTMAS_PINE.wireValue -> CHRISTMAS_PINE
-            MATCHDAY_PITCH.wireValue -> MATCHDAY_PITCH
             AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
-            // Default and retired themes route seamlessly to Obsidian OLED
-            else -> AMOLED_STEALTH
+            // Default and retired themes (including matchday-pitch) route seamlessly to Studio Slate
+            else -> STUDIO_SLATE
         }
     }
 }
@@ -396,7 +387,7 @@ enum class AppIconStyle(
             UiTheme.STUDIO_SLATE -> TITANIUM_SILVER
             UiTheme.FRUTIGER_AERO -> AERO_GLASS
             UiTheme.GTA_VI -> VICE_PASTEL
-            UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH -> EMERALD_CARBON
+            UiTheme.CHRISTMAS_PINE -> EMERALD_CARBON
         }
     }
 }

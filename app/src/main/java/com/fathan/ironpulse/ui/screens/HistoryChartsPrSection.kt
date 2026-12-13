@@ -181,7 +181,9 @@ fun ChartsAndPrContent(
     val hasCoach = pulseCoachReport != null
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (pulseCoachReport != null) {
@@ -443,7 +445,7 @@ private fun VolumeTrendCard(
                             center = glowCenter
                         )
                     }
-                    val barCornerPx = if (tokens.isBoxyTheme) 1.dp.toPx() else 6.dp.toPx()
+                    val barCornerPx = (6.dp * tokens.cornerScale).coerceIn(3.dp, 8.dp).toPx()
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
@@ -458,7 +460,7 @@ private fun VolumeTrendCard(
                         cornerRadius = CornerRadius(barCornerPx, barCornerPx)
                     )
                     if (isSel) {
-                        val capCornerPx = if (tokens.isBoxyTheme) 0.5.dp.toPx() else 3.dp.toPx()
+                        val capCornerPx = (3.dp * tokens.cornerScale).coerceIn(1.5.dp, 4.dp).toPx()
                         drawRoundRect(
                             color = Color.White.copy(alpha = 0.38f * barReveal),
                             topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
@@ -688,7 +690,7 @@ private fun PersonalRecordsCard(
 
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     item(key = "pr_filter_all") {
@@ -1041,7 +1043,7 @@ private fun ExerciseProgressCard(
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp)
                 ) {
                     items(options, key = { it.exerciseKey }) { opt ->
                         val isSelected = opt.exerciseKey == selectedOption?.exerciseKey

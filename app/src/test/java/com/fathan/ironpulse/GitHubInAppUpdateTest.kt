@@ -183,7 +183,7 @@ class GitHubInAppUpdateTest {
         val prefsStore = PreferencesStore(app)
         prefsStore.setStorageMode(StorageMode.LOCAL)
         prefsStore.setLang(AppLanguage.ID)
-        prefsStore.setUiTheme(UiTheme.MATCHDAY_PITCH)
+        prefsStore.setUiTheme(UiTheme.STUDIO_SLATE)
         prefsStore.setUpdateRepoSlug("fathan/velolift")
         prefsStore.setAutoCheckUpdates(true)
         prefsStore.setLastUpdateCheckAtMs(0L)
@@ -198,7 +198,7 @@ class GitHubInAppUpdateTest {
         val sampleRelease = AppUpdateReleaseInfo(
             tagName = "v9.9.0",
             versionName = "9.9.0",
-            releaseTitle = "Matchday FC Update",
+            releaseTitle = "Velolift Studio Update",
             releaseNotes = "Pembaruan langsung lewat aplikasi!",
             publishedAtIso = "2026-12-12T00:00:00Z",
             htmlUrl = "https://github.com/fathan/velolift/releases/tag/v9.9.0",
@@ -236,7 +236,7 @@ class GitHubInAppUpdateTest {
         waitUntil { vm.appUpdateStateFlow.value is AppUpdateState.Available && vm.updateDialogVisibleFlow.value }
         assertEquals(2, fetchCount)
 
-        // Render Settings SYSTEM card + Matchday FC themed AppUpdateDialog
+        // Render Settings SYSTEM card + Studio Slate themed AppUpdateDialog
         composeRule.setContent {
             val state = vm.uiState.collectAsStateWithLifecycle().value
             val updateState = vm.appUpdateStateFlow.collectAsStateWithLifecycle().value
@@ -244,7 +244,7 @@ class GitHubInAppUpdateTest {
             IronPulseTheme(
                 prefs = AppPreferences(
                     lang = AppLanguage.ID,
-                    uiTheme = UiTheme.MATCHDAY_PITCH,
+                    uiTheme = UiTheme.STUDIO_SLATE,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 ),
                 timePhase = DayTimePhase.NIGHT

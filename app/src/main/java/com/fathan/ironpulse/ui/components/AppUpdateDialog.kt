@@ -1,7 +1,13 @@
 package com.fathan.ironpulse.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -146,7 +152,19 @@ fun AppUpdateDialog(
             }
         },
         actions = {
-            when (updateState) {
+            AnimatedContent(
+                targetState = updateState,
+                contentKey = { it::class },
+                transitionSpec = {
+                    if (noAnim) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(130))
+                    }
+                },
+                label = "updateDialogActions"
+            ) { animState ->
+            when (animState) {
                 is AppUpdateState.Available -> {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -356,7 +374,7 @@ fun AppUpdateDialog(
                                 color = tokens.palette.onSurface
                             )
                         }
-                        if (updateState.kind != UpdateErrorKind.REPO_NOT_CONFIGURED) {
+                        if (animState.kind != UpdateErrorKind.REPO_NOT_CONFIGURED) {
                             IronPulseButton(
                                 onClick = onRetryCheckOrDownload,
                                 shape = tokens.buttonShape,
@@ -380,11 +398,24 @@ fun AppUpdateDialog(
 
                 else -> Unit
             }
+            }
         }
     ) {
-        when (updateState) {
+        AnimatedContent(
+            targetState = updateState,
+            contentKey = { it::class },
+            transitionSpec = {
+                if (noAnim) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    fadeIn(tween(200)) togetherWith fadeOut(tween(140))
+                }
+            },
+            label = "updateDialogBody"
+        ) { bodyState ->
+        when (bodyState) {
             is AppUpdateState.Available -> {
-                val release = updateState.release
+                val release = bodyState.release
                 val sizeLabel = remember(release.assetSizeBytes) {
                     GitHubAppUpdater.formatSizeMb(release.assetSizeBytes)
                 }
@@ -471,8 +502,8 @@ fun AppUpdateDialog(
             }
 
             is AppUpdateState.Downloading -> {
-                val total = updateState.totalBytes
-                val downloaded = updateState.bytesDownloaded
+                val total = bodyState.totalBytes
+                val downloaded = bodyState.bytesDownloaded
                 val rawProgress = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
                 val animatedProgress by animateFloatAsState(
                     targetValue = rawProgress,
@@ -502,9 +533,8 @@ fun AppUpdateDialog(
                             fontWeight = FontWeight.Bold,
                             color = tokens.palette.onSurface
                         )
-                        Text(
+                        AnimatedMetricText(
                             text = if (total > 0L) "$pct%" else "...",
-                            fontFamily = tokens.fontPack.monoFont,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = tokens.accentTextColor
@@ -548,8 +578,8 @@ fun AppUpdateDialog(
                 ) {
                     Text(
                         text = lang.t(
-                            "APK v${updateState.release.versionName} sudah selesai diunduh! Aktifkan izin \"Izinkan dari sumber ini\" untuk Velolift agar Android bisa langsung memasang pembaruan.",
-                            "APK v${updateState.release.versionName} is downloaded! Enable \"Allow from this source\" for Velolift so Android can install the update."
+                            "APK v${bodyState.release.versionName} sudah selesai diunduh! Aktifkan izin \"Izinkan dari sumber ini\" untuk Velolift agar Android bisa langsung memasang pembaruan.",
+                            "APK v${bodyState.release.versionName} is downloaded! Enable \"Allow from this source\" for Velolift so Android can install the update."
                         ),
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp,
@@ -568,8 +598,8 @@ fun AppUpdateDialog(
                 ) {
                     Text(
                         text = lang.t(
-                            "Paket pembaruan v${updateState.release.versionName} (${GitHubAppUpdater.formatSizeMb(updateState.release.assetSizeBytes)}) siap dipasang. Ketuk Pasang Sekarang jika layar instalasi belum terbuka.",
-                            "Update package v${updateState.release.versionName} (${GitHubAppUpdater.formatSizeMb(updateState.release.assetSizeBytes)}) is ready. Tap Install Now if the installer prompt didn't open."
+                            "Paket pembaruan v${bodyState.release.versionName} (${GitHubAppUpdater.formatSizeMb(bodyState.release.assetSizeBytes)}) siap dipasang. Ketuk Pasang Sekarang jika layar instalasi belum terbuka.",
+                            "Update package v${bodyState.release.versionName} (${GitHubAppUpdater.formatSizeMb(bodyState.release.assetSizeBytes)}) is ready. Tap Install Now if the installer prompt didn't open."
                         ),
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp,
@@ -581,8 +611,8 @@ fun AppUpdateDialog(
 
             is AppUpdateState.Error -> {
                 val msg = localizedUpdateErrorMessage(
-                    kind = updateState.kind,
-                    detail = updateState.detailMessage,
+                    kind = bodyState.kind,
+                    detail = bodyState.detailMessage,
                     lang = lang
                 )
                 Surface(
@@ -602,6 +632,7 @@ fun AppUpdateDialog(
             }
 
             else -> Unit
+        }
         }
     }
 }

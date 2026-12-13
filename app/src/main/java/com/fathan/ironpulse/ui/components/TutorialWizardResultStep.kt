@@ -1,13 +1,15 @@
 package com.fathan.ironpulse.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -75,6 +78,8 @@ internal fun WizardSchedulePlanStep(
     val daySchedule = schedules[selectedDay]
     val p = plan.profile
 
+    val noAnim = tokens.performance.noAnimations
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -85,6 +90,7 @@ internal fun WizardSchedulePlanStep(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
                 .clip(tokens.adaptiveShape(20.dp))
                 .background(Color(0xFF0E1627))
                 .border(1.4.dp, tokens.accentColor.copy(alpha = 0.58f), tokens.adaptiveShape(20.dp))
@@ -171,29 +177,35 @@ internal fun WizardSchedulePlanStep(
         }
 
         // Day Selector Tabs
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            DayKey.entries.forEach { day ->
+            items(DayKey.entries, key = { it.name }) { day ->
                 val sched = schedules[day]
                 val isGym = sched?.isGymDay == true
                 val selected = day == selectedDay
-                IronPulseTonalSurface(
-                    onClick = { onSelectDay(day) },
-                    shape = tokens.adaptiveShape(12.dp),
-                    baseColor = when {
+                val tabBg by animateColorAsState(
+                    targetValue = when {
                         selected -> tokens.accentColor
                         isGym -> tokens.accentColor.copy(alpha = 0.16f)
                         else -> Color(0xFF0E1525)
                     },
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "wizDayBg_${day.name}"
+                )
+                val tabBorder by animateColorAsState(
+                    targetValue = if (selected || isGym) tokens.accentColor.copy(alpha = 0.72f) else Color(0xFF25324E),
+                    animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                    label = "wizDayBorder_${day.name}"
+                )
+                IronPulseTonalSurface(
+                    onClick = { onSelectDay(day) },
+                    shape = tokens.adaptiveShape(12.dp),
+                    baseColor = tabBg,
                     isAccent = selected,
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected || isGym) tokens.accentColor.copy(alpha = 0.72f) else Color(0xFF25324E)
-                    ),
+                    border = BorderStroke(1.dp, tabBorder),
                     visualModifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Column(
@@ -222,6 +234,7 @@ internal fun WizardSchedulePlanStep(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
                     .clip(tokens.adaptiveShape(18.dp))
                     .background(Color(0xFF0E1525))
                     .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(18.dp))
@@ -437,6 +450,7 @@ internal fun WizardExercisePickerDialog(
         }
     }
 
+    val noAnim = tokens.performance.noAnimations
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -445,11 +459,13 @@ internal fun WizardExercisePickerDialog(
                 .clip(tokens.adaptiveShape(22.dp))
                 .background(Color(0xFF0C1221))
                 .border(1.2.dp, Color(0xFF2B3856), tokens.adaptiveShape(22.dp))
-                .padding(16.dp),
+                .padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -461,7 +477,7 @@ internal fun WizardExercisePickerDialog(
                 )
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(tokens.adaptiveCircleOrBoxShape())
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
@@ -482,36 +498,49 @@ internal fun WizardExercisePickerDialog(
                     focusedTextColor = Color(0xFFF4F7FF),
                     unfocusedTextColor = Color(0xFFF4F7FF)
                 ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .padding(horizontal = 16.dp)
+            )
+
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val allSelected = selectedGroup == null
-                IronPulseTonalSurface(
-                    onClick = { selectedGroup = null },
-                    shape = tokens.adaptiveShape(999.dp),
-                    baseColor = if (allSelected) tokens.accentColor else Color(0xFF151E33),
-                    isAccent = allSelected
-                ) {
-                    Text(
-                        text = lang.t("Semua", "All"),
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (allSelected) tokens.onAccentColor else Color(0xFFE6EEFF),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                item(key = "wiz_picker_all") {
+                    val allSelected = selectedGroup == null
+                    val allBg by animateColorAsState(
+                        targetValue = if (allSelected) tokens.accentColor else Color(0xFF151E33),
+                        animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                        label = "wizPickerAllBg"
                     )
+                    IronPulseTonalSurface(
+                        onClick = { selectedGroup = null },
+                        shape = tokens.adaptiveShape(999.dp),
+                        baseColor = allBg,
+                        isAccent = allSelected
+                    ) {
+                        Text(
+                            text = lang.t("Semua", "All"),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (allSelected) tokens.onAccentColor else Color(0xFFE6EEFF),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
                 }
-                MuscleGroup.entries.forEach { mg ->
+                items(MuscleGroup.entries, key = { it.name }) { mg ->
                     val sel = selectedGroup == mg
+                    val mgBg by animateColorAsState(
+                        targetValue = if (sel) tokens.accentColor else Color(0xFF151E33),
+                        animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                        label = "wizPickerMgBg_${mg.name}"
+                    )
                     IronPulseTonalSurface(
                         onClick = { selectedGroup = mg },
                         shape = tokens.adaptiveShape(999.dp),
-                        baseColor = if (sel) tokens.accentColor else Color(0xFF151E33),
+                        baseColor = mgBg,
                         isAccent = sel
                     ) {
                         Text(
@@ -519,7 +548,7 @@ internal fun WizardExercisePickerDialog(
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (sel) tokens.onAccentColor else Color(0xFFE6EEFF),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -529,6 +558,7 @@ internal fun WizardExercisePickerDialog(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(filtered, key = { it.name }) { tmpl ->

@@ -70,19 +70,16 @@ object MaterialYouColorEngine {
     const val CHRISTMAS_GOLD_ACCENT = "#F4C452"
     const val CHRISTMAS_BERRY_ACCENT = "#E05A66"
     const val CHRISTMAS_FROST_ACCENT = "#D7F3EC"
-    const val MATCHDAY_NEON_GREEN_ACCENT = "#22FF7A"
-    const val MATCHDAY_CYAN_ACCENT = "#00E5FF"
     const val STUDIO_SLATE_DARK_ACCENT = "#8AB4F8"
-    const val STUDIO_SLATE_LIGHT_ACCENT = "#3B5BDB"
+    const val STUDIO_SLATE_LIGHT_ACCENT = "#2563EB"
 
     fun defaultTintForTheme(theme: UiTheme): String = when (theme) {
         UiTheme.MATERIAL_YOU -> "#1C1B22"
-        UiTheme.STUDIO_SLATE -> "#131314"
+        UiTheme.STUDIO_SLATE -> "#111214"
         UiTheme.AMOLED_STEALTH -> "#070A0F"
         UiTheme.FRUTIGER_AERO -> "#DDF5FF"
         UiTheme.GTA_VI -> "#16182A"
         UiTheme.CHRISTMAS_PINE -> "#0A2218"
-        UiTheme.MATCHDAY_PITCH -> "#0C1015"
     }
 
     fun normalizeHexColor(hex: String?, fallback: String = DEFAULT_ACCENT_COLOR): String {
@@ -271,7 +268,6 @@ object MaterialYouColorEngine {
         isAeroNight: Boolean = false,
         isGtaVice: Boolean = false,
         isChristmas: Boolean = false,
-        isMatchday: Boolean = false,
         isStudioSlate: Boolean = false
     ): MaterialYouPalette {
         if (isStudioSlate) {
@@ -283,9 +279,6 @@ object MaterialYouColorEngine {
         }
         if (isChristmas) {
             return buildChristmasPinePalette(normalizeHexColor(seedHex, CHRISTMAS_GOLD_ACCENT))
-        }
-        if (isMatchday) {
-            return buildMatchdayPitchPalette(normalizeHexColor(seedHex, MATCHDAY_NEON_GREEN_ACCENT))
         }
         if (isGtaVice) {
             return buildGtaViViceNeonPalette(normalizeHexColor(seedHex, VICE_MAGENTA_ACCENT))
@@ -730,104 +723,34 @@ object MaterialYouColorEngine {
     }
 
     /**
-     * Matchday FC ("EA Sports FC Tactical Pitch") palette:
-     * neutral matte dark charcoal-carbon surfaces (#07090C–#1D2730),
-     * electric pitch neon-green primary, tactical broadcast cyan secondary,
-     * and crisp stadium ice tertiary.
-     */
-    private fun buildMatchdayPitchPalette(primaryHex: String): MaterialYouPalette {
-        val onPrimaryHex = "#022410"
-        val primaryContainerHex = "#0B3220"
-        val onPrimaryContainerHex = "#B9FFD3"
-        val secondaryHex = "#00E5FF"
-        val onSecondaryHex = "#00232B"
-        val secondaryContainerHex = "#0B2933"
-        val onSecondaryContainerHex = "#C8F7FF"
-        val tertiaryHex = "#BAE6FD"
-        val onTertiaryHex = "#0A2333"
-        val tertiaryContainerHex = "#142632"
-        val onTertiaryContainerHex = "#E4F4FF"
-
-        val surfaceHex = "#07090C"
-        val surfaceContainerLowestHex = "#040608"
-        val surfaceContainerLowHex = "#0B0F14"
-        val surfaceContainerHex = "#10161D"
-        val surfaceContainerHighHex = "#161E26"
-        val surfaceContainerHighestHex = "#1D2730"
-        val onSurfaceHex = "#F3FAF6"
-        val onSurfaceVariantHex = "#A2B4C0"
-        val outlineHex = "#4B6370"
-        val outlineVariantHex = "#24343E"
-
-        return MaterialYouPalette(
-            seed = primaryHex,
-            primaryHex = primaryHex,
-            onPrimaryHex = onPrimaryHex,
-            primaryContainerHex = primaryContainerHex,
-            onPrimaryContainerHex = onPrimaryContainerHex,
-            secondaryHex = secondaryHex,
-            onSecondaryHex = onSecondaryHex,
-            secondaryContainerHex = secondaryContainerHex,
-            onSecondaryContainerHex = onSecondaryContainerHex,
-            tertiaryHex = tertiaryHex,
-            onTertiaryHex = onTertiaryHex,
-            tertiaryContainerHex = tertiaryContainerHex,
-            onTertiaryContainerHex = onTertiaryContainerHex,
-            surfaceHex = surfaceHex,
-            surfaceContainerLowestHex = surfaceContainerLowestHex,
-            surfaceContainerLowHex = surfaceContainerLowHex,
-            surfaceContainerHex = surfaceContainerHex,
-            surfaceContainerHighHex = surfaceContainerHighHex,
-            surfaceContainerHighestHex = surfaceContainerHighestHex,
-            onSurfaceHex = onSurfaceHex,
-            onSurfaceVariantHex = onSurfaceVariantHex,
-            outlineHex = outlineHex,
-            outlineVariantHex = outlineVariantHex,
-            primary = parseColor(primaryHex),
-            onPrimary = parseColor(onPrimaryHex),
-            primaryContainer = parseColor(primaryContainerHex),
-            onPrimaryContainer = parseColor(onPrimaryContainerHex),
-            secondary = parseColor(secondaryHex),
-            onSecondary = parseColor(onSecondaryHex),
-            secondaryContainer = parseColor(secondaryContainerHex),
-            onSecondaryContainer = parseColor(onSecondaryContainerHex),
-            tertiary = parseColor(tertiaryHex),
-            onTertiary = parseColor(onTertiaryHex),
-            tertiaryContainer = parseColor(tertiaryContainerHex),
-            onTertiaryContainer = parseColor(onTertiaryContainerHex),
-            surface = parseColor(surfaceHex),
-            surfaceContainerLowest = parseColor(surfaceContainerLowestHex),
-            surfaceContainerLow = parseColor(surfaceContainerLowHex),
-            surfaceContainer = parseColor(surfaceContainerHex),
-            surfaceContainerHigh = parseColor(surfaceContainerHighHex),
-            surfaceContainerHighest = parseColor(surfaceContainerHighestHex),
-            onSurface = parseColor(onSurfaceHex),
-            onSurfaceVariant = parseColor(onSurfaceVariantHex),
-            outline = parseColor(outlineHex),
-            outlineVariant = parseColor(outlineVariantHex)
-        )
-    }
-
-    /**
-     * Studio Slate Light: clean Gemini/ChatGPT daylight white & cool slate surfaces
-     * with subtle blue-indigo accents and crisp neutral hairline borders.
+     * Studio Slate Light: clean Gemini/ChatGPT daylight alabaster white & neutral slate surfaces
+     * with crisp high-contrast ink (#0D1117) and whisper-clean hairline borders.
      */
     private fun buildStudioSlateLightPalette(primaryHex: String): MaterialYouPalette {
         val (r, g, b) = hexToRgb(primaryHex)
         val (seedH, seedS, _) = rgbToHsl(r, g, b)
         val isNeutral = seedS < 8.0
         val onPrimaryHex = computeTonalOnColor(primaryHex, seedH, seedS)
-        val primaryContainerHex = hslToHex(
-            seedH,
-            if (isNeutral) 8.0 else (seedS * 0.42).coerceIn(22.0, 62.0),
-            93.5
-        )
-        val onPrimaryContainerHex = hslToHex(
-            seedH,
-            if (isNeutral) 12.0 else (seedS * 0.72).coerceIn(34.0, 82.0),
-            22.0
-        )
-        val secondaryHex = "#4F46E5"
+        val isDefaultSlateLightAccent = primaryHex.equals(STUDIO_SLATE_LIGHT_ACCENT, ignoreCase = true)
+        val primaryContainerHex = if (isDefaultSlateLightAccent) {
+            "#EFF6FF"
+        } else {
+            hslToHex(
+                seedH,
+                if (isNeutral) 8.0 else (seedS * 0.42).coerceIn(22.0, 62.0),
+                94.0
+            )
+        }
+        val onPrimaryContainerHex = if (isDefaultSlateLightAccent) {
+            "#1E3A8A"
+        } else {
+            hslToHex(
+                seedH,
+                if (isNeutral) 12.0 else (seedS * 0.72).coerceIn(34.0, 82.0),
+                20.0
+            )
+        }
+        val secondaryHex = "#3B5BDB"
         val onSecondaryHex = "#FFFFFF"
         val secondaryContainerHex = "#EEF2FF"
         val onSecondaryContainerHex = "#1E1B4B"
@@ -836,16 +759,16 @@ object MaterialYouColorEngine {
         val tertiaryContainerHex = "#E0F2FE"
         val onTertiaryContainerHex = "#0C4A6E"
 
-        val surfaceHex = "#F8FAFC"
+        val surfaceHex = "#F9FAFB"
         val surfaceContainerLowestHex = "#FFFFFF"
-        val surfaceContainerLowHex = "#F1F5F9"
+        val surfaceContainerLowHex = "#F3F4F6"
         val surfaceContainerHex = "#FFFFFF"
-        val surfaceContainerHighHex = "#F1F5F9"
-        val surfaceContainerHighestHex = "#E2E8F0"
-        val onSurfaceHex = "#0F172A"
-        val onSurfaceVariantHex = "#475569"
-        val outlineHex = "#94A3B8"
-        val outlineVariantHex = "#CBD5E1"
+        val surfaceContainerHighHex = "#F3F4F6"
+        val surfaceContainerHighestHex = "#E5E7EB"
+        val onSurfaceHex = "#0D1117"
+        val onSurfaceVariantHex = "#4B5563"
+        val outlineHex = "#9CA3AF"
+        val outlineVariantHex = "#D1D5DB"
 
         return MaterialYouPalette(
             seed = primaryHex,
@@ -897,43 +820,52 @@ object MaterialYouColorEngine {
     }
 
     /**
-     * Studio Slate Dark: authentic Gemini/ChatGPT charcoal slate surfaces (#131314–#2E3036)
-     * with soft blue-indigo accents and calm neutral elevation steps.
+     * Studio Slate Dark: authentic Gemini/ChatGPT neutral charcoal surfaces (#111214–#282B30)
+     * with calm high-contrast text (#F3F4F6) and soft blue-indigo accents.
      */
     private fun buildStudioSlateDarkPalette(primaryHex: String): MaterialYouPalette {
         val (r, g, b) = hexToRgb(primaryHex)
         val (seedH, seedS, _) = rgbToHsl(r, g, b)
         val isNeutral = seedS < 8.0
         val onPrimaryHex = computeTonalOnColor(primaryHex, seedH, seedS)
-        val primaryContainerHex = hslToHex(
-            seedH,
-            if (isNeutral) 8.0 else (seedS * 0.36).coerceIn(18.0, 44.0),
-            22.0
-        )
-        val onPrimaryContainerHex = hslToHex(
-            seedH,
-            if (isNeutral) 10.0 else (seedS * 0.62).coerceIn(28.0, 82.0),
-            91.0
-        )
+        val isDefaultSlateDarkAccent = primaryHex.equals(STUDIO_SLATE_DARK_ACCENT, ignoreCase = true)
+        val primaryContainerHex = if (isDefaultSlateDarkAccent) {
+            "#1F293D"
+        } else {
+            hslToHex(
+                seedH,
+                if (isNeutral) 8.0 else (seedS * 0.36).coerceIn(18.0, 44.0),
+                21.0
+            )
+        }
+        val onPrimaryContainerHex = if (isDefaultSlateDarkAccent) {
+            "#E0EAFF"
+        } else {
+            hslToHex(
+                seedH,
+                if (isNeutral) 10.0 else (seedS * 0.62).coerceIn(28.0, 82.0),
+                92.0
+            )
+        }
         val secondaryHex = "#A5B4FC"
         val onSecondaryHex = "#1E1B4B"
-        val secondaryContainerHex = "#23283A"
+        val secondaryContainerHex = "#202638"
         val onSecondaryContainerHex = "#E0E7FF"
         val tertiaryHex = "#7DD3FC"
         val onTertiaryHex = "#082F49"
-        val tertiaryContainerHex = "#1C2B38"
+        val tertiaryContainerHex = "#192634"
         val onTertiaryContainerHex = "#E0F2FE"
 
-        val surfaceHex = "#131314"
-        val surfaceContainerLowestHex = "#0E0F11"
-        val surfaceContainerLowHex = "#18191B"
-        val surfaceContainerHex = "#1E1F22"
-        val surfaceContainerHighHex = "#25272B"
-        val surfaceContainerHighestHex = "#2E3036"
-        val onSurfaceHex = "#ECEEF2"
-        val onSurfaceVariantHex = "#9AA0A6"
-        val outlineHex = "#5F6368"
-        val outlineVariantHex = "#2E3035"
+        val surfaceHex = "#111214"
+        val surfaceContainerLowestHex = "#0D0E10"
+        val surfaceContainerLowHex = "#131417"
+        val surfaceContainerHex = "#18191C"
+        val surfaceContainerHighHex = "#202226"
+        val surfaceContainerHighestHex = "#282B30"
+        val onSurfaceHex = "#F3F4F6"
+        val onSurfaceVariantHex = "#9CA3AF"
+        val outlineHex = "#4B5563"
+        val outlineVariantHex = "#30333A"
 
         return MaterialYouPalette(
             seed = primaryHex,

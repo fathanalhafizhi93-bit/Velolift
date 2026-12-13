@@ -104,8 +104,6 @@ fun StatsScreen(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
                 top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
@@ -121,6 +119,7 @@ fun StatsScreen(
                     onSelectMode = { statsMode = it },
                     lang = lang,
                     modifier = Modifier
+                        .padding(horizontal = 16.dp)
                         .tutorialSpotlightTarget(TutorialSpotlightTarget.STATS_HEADER)
                         .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
                 )
@@ -131,7 +130,9 @@ fun StatsScreen(
                     selectedPeriod = analyticsPeriod,
                     onSelectPeriod = { analyticsPeriod = it },
                     lang = lang,
-                    modifier = Modifier.staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .staggeredCardEntrance(1, active = tabActive, disabledByPerf = noAnim)
                 )
             }
 

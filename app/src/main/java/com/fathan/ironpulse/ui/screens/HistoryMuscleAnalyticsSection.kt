@@ -106,7 +106,10 @@ private fun MuscleAnalyticsBundle(
         selectedGroup?.let { regionsForMuscleGroup(it) } ?: emptySet()
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         // 1. Compact Anatomical Heatmap Card with single-row horizontal chip strip
         Column(
             modifier = Modifier
@@ -157,7 +160,7 @@ private fun MuscleAnalyticsBundle(
 
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(MuscleGroup.entries, key = { it.name }) { group ->

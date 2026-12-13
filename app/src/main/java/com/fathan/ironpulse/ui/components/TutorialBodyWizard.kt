@@ -1,6 +1,8 @@
 package com.fathan.ironpulse.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -181,12 +183,14 @@ fun TutorialBodyWizard(
                 .align(Alignment.Center)
                 .widthIn(max = 560.dp)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Top bar: 7-question progress + ID/EN toggle + Skip/Close pill
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -198,14 +202,22 @@ fun TutorialBodyWizard(
                     repeat(totalQuestions) { idx ->
                         val active = idx <= subStep.ordinal
                         val current = idx == subStep.ordinal
+                        val pillWidth by animateDpAsState(
+                            targetValue = if (current) 22.dp else 11.dp,
+                            animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "wizStepWidth_$idx"
+                        )
+                        val pillColor by animateColorAsState(
+                            targetValue = if (active) tokens.accentColor else Color(0xFF283552),
+                            animationSpec = tween(if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+                            label = "wizStepColor_$idx"
+                        )
                         Box(
                             modifier = Modifier
                                 .height(6.dp)
-                                .width(if (current) 22.dp else 11.dp)
+                                .width(pillWidth)
                                 .clip(tokens.adaptiveShape(999.dp))
-                                .background(
-                                    if (active) tokens.accentColor else Color(0xFF283552)
-                                )
+                                .background(pillColor)
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
@@ -286,6 +298,7 @@ fun TutorialBodyWizard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
                     .testTag("wizard_mascot_question_bubble"),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -384,12 +397,21 @@ fun TutorialBodyWizard(
                     },
                     label = "wizardQuestionStep"
                 ) { activeSub ->
-                    when (activeSub) {
-                        WizardSubStep.Q1_GENDER -> WizardGenderQuestion(
-                            lang = lang,
-                            selected = workingProfile.gender,
-                            onSelect = { workingProfile = workingProfile.copy(gender = it) }
-                        )
+                    Box(
+                        modifier = if (activeSub == WizardSubStep.RESULTS) {
+                            Modifier.fillMaxSize()
+                        } else {
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp)
+                        }
+                    ) {
+                        when (activeSub) {
+                            WizardSubStep.Q1_GENDER -> WizardGenderQuestion(
+                                lang = lang,
+                                selected = workingProfile.gender,
+                                onSelect = { workingProfile = workingProfile.copy(gender = it) }
+                            )
 
                         WizardSubStep.Q2_AGE -> WizardAgeQuestion(
                             lang = lang,
@@ -536,6 +558,7 @@ fun TutorialBodyWizard(
                             },
                             onOpenExercisePicker = { day -> showExercisePickerForDay = day }
                         )
+                        }
                     }
                 }
             }
@@ -544,6 +567,7 @@ fun TutorialBodyWizard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
                     .clip(tokens.adaptiveShape(20.dp))
                     .background(Color(0xFF0E1525))
                     .border(1.dp, Color(0xFF25324E), tokens.adaptiveShape(20.dp))

@@ -163,13 +163,6 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         fontDisplayName = "Playfair + Jakarta",
         osBadgeLabel = "NOEL"
     )
-    UiTheme.MATCHDAY_PITCH -> ThemeFontPack(
-        displayFont = ChakraPetchFamily,
-        bodyFont = SpaceGroteskFamily,
-        monoFont = JetBrainsMonoFamily,
-        fontDisplayName = "Chakra Petch + Space",
-        osBadgeLabel = "PITCH"
-    )
 }
 
 fun buildIronPulseTypography(theme: UiTheme): Typography {
@@ -183,7 +176,6 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         UiTheme.STUDIO_SLATE -> (-0.20).sp
         UiTheme.GTA_VI -> 0.45.sp
         UiTheme.CHRISTMAS_PINE -> 0.10.sp
-        UiTheme.MATCHDAY_PITCH -> 0.30.sp
     }
     val labelTracking = when (theme) {
         UiTheme.AMOLED_STEALTH -> 0.2.sp
@@ -191,7 +183,6 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         UiTheme.STUDIO_SLATE -> 0.15.sp
         UiTheme.GTA_VI -> 0.55.sp
         UiTheme.CHRISTMAS_PINE -> 0.25.sp
-        UiTheme.MATCHDAY_PITCH -> 0.45.sp
     }
 
     return Typography(

@@ -1687,6 +1687,16 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.setUiTheme(theme)
     }
 
+    fun setStudioSlateDarkMode(darkMode: Boolean) {
+        haptics.toggle()
+        prefsStore.setStudioSlateDarkMode(darkMode)
+    }
+
+    fun selectStudioSlateTheme(darkMode: Boolean) {
+        haptics.toggle()
+        prefsStore.selectStudioSlateTheme(darkMode)
+    }
+
     fun setAppIconStyle(style: AppIconStyle) {
         haptics.toggle()
         prefsStore.setAppIconStyle(style)

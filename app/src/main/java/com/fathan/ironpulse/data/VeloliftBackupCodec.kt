@@ -650,6 +650,7 @@ object VeloliftBackupCodec {
         put("clockAnimation", p.clockAnimation.wireValue)
         put("todayThemeMode", p.todayThemeMode.wireValue)
         put("uiTheme", p.uiTheme.wireValue)
+        put("studioSlateDarkMode", p.studioSlateDarkMode)
         put("appIconStyle", p.appIconStyle.wireValue)
         put("themeAnimationStyle", p.themeAnimationStyle.wireValue)
         put("accentColorHex", p.accentColorHex)
@@ -672,8 +673,8 @@ object VeloliftBackupCodec {
     private fun decodePreferences(o: JSONObject): AppPreferences {
         val rawTint = o.optString("materialTintColorHex", "").takeIf { HEX_COLOR_REGEX.matches(it) }?.uppercase()
         val accentHex = MaterialYouColorEngine.normalizeHexColor(
-            o.optString("accentColorHex", MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT),
-            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+            o.optString("accentColorHex", MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT),
+            MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
         )
         val hasExplicitAccent = if (o.has("hasExplicitAccent")) {
             o.optBoolean("hasExplicitAccent", false)
@@ -689,7 +690,8 @@ object VeloliftBackupCodec {
                 o.optString("clockAnimation", ClockAnimation.SLIDE_VERTICAL.wireValue)
             ),
             todayThemeMode = DayTimeMode.fromWire(o.optString("todayThemeMode", "auto")),
-            uiTheme = UiTheme.fromWire(o.optString("uiTheme", UiTheme.AMOLED_STEALTH.wireValue)),
+            uiTheme = UiTheme.fromWire(o.optString("uiTheme", UiTheme.STUDIO_SLATE.wireValue)),
+            studioSlateDarkMode = o.optBoolean("studioSlateDarkMode", true),
             appIconStyle = AppIconStyle.fromWire(
                 o.optString("appIconStyle", AppIconStyle.STEALTH_OBSIDIAN.wireValue)
             ),

@@ -208,16 +208,6 @@ private fun resolveThemeIconStyle(
         join = StrokeJoin.Round,
         cornerScale = 0.26f
     )
-    UiTheme.MATCHDAY_PITCH -> ThemeIconStyle(
-        primary = tint,
-        secondary = Color(0xFF00E5FF),
-        fillWash = tint.copy(alpha = 0.15f),
-        highlight = Color(0xFF22FF7A).copy(alpha = 0.85f),
-        strokeWidth = widthPx * 0.086f,
-        cap = StrokeCap.Round,
-        join = StrokeJoin.Miter,
-        cornerScale = 0.14f
-    )
 }
 
 private fun DrawScope.drawThemeIconUnderlay(
@@ -343,31 +333,6 @@ private fun DrawScope.drawThemeIconUnderlay(
                 )
             }
         }
-        UiTheme.MATCHDAY_PITCH -> {
-            if (filledBadge) {
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color(0x3622FF7A), Color(0x3000E5FF)),
-                        start = Offset.Zero,
-                        end = Offset(w, h)
-                    ),
-                    topLeft = Offset(w * 0.04f, h * 0.04f),
-                    size = Size(w * 0.92f, h * 0.92f),
-                    cornerRadius = CornerRadius(w * 0.18f, w * 0.18f)
-                )
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color(0x9922FF7A), Color(0x9900E5FF)),
-                        start = Offset.Zero,
-                        end = Offset(w, h)
-                    ),
-                    topLeft = Offset(w * 0.04f, h * 0.04f),
-                    size = Size(w * 0.92f, h * 0.92f),
-                    cornerRadius = CornerRadius(w * 0.18f, w * 0.18f),
-                    style = Stroke(w * 0.05f)
-                )
-            }
-        }
     }
 }
 
@@ -408,13 +373,6 @@ private fun DrawScope.drawThemeIconOverlay(
             drawCircle(
                 color = Color(0xFFF4C452).copy(alpha = 0.90f),
                 radius = w * 0.048f,
-                center = Offset(w * 0.84f, h * 0.16f)
-            )
-        }
-        UiTheme.MATCHDAY_PITCH -> {
-            drawCircle(
-                color = Color(0xFF22FF7A).copy(alpha = 0.90f),
-                radius = w * 0.045f,
                 center = Offset(w * 0.84f, h * 0.16f)
             )
         }

@@ -38,10 +38,11 @@ data class AppPreferences(
     val clockStyle: ClockStyle = ClockStyle.MODERN,
     val clockAnimation: ClockAnimation = ClockAnimation.SLIDE_VERTICAL,
     val todayThemeMode: DayTimeMode = DayTimeMode.AUTO,
-    val uiTheme: UiTheme = UiTheme.AMOLED_STEALTH,
+    val uiTheme: UiTheme = UiTheme.STUDIO_SLATE,
+    val studioSlateDarkMode: Boolean = true,
     val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN,
     val themeAnimationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
-    val accentColorHex: String = MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT,
+    val accentColorHex: String = MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT,
     val materialTintColorHex: String? = null,
     val hasExplicitAccent: Boolean = false,
     val hapticsEnabled: Boolean = true,
@@ -76,7 +77,8 @@ class PreferencesStore(context: Context) {
                 prefs.getString(KEY_CLOCK_ANIMATION, ClockAnimation.SLIDE_VERTICAL.wireValue)
             ),
             todayThemeMode = DayTimeMode.fromWire(prefs.getString(KEY_TODAY_THEME_MODE, "auto")),
-            uiTheme = UiTheme.fromWire(prefs.getString(KEY_UI_THEME, UiTheme.AMOLED_STEALTH.wireValue)),
+            uiTheme = UiTheme.fromWire(prefs.getString(KEY_UI_THEME, UiTheme.STUDIO_SLATE.wireValue)),
+            studioSlateDarkMode = prefs.getBoolean(KEY_STUDIO_SLATE_DARK_MODE, true),
             appIconStyle = AppIconStyle.fromWire(
                 prefs.getString(KEY_APP_ICON_STYLE, AppIconStyle.STEALTH_OBSIDIAN.wireValue)
             ),
@@ -84,8 +86,8 @@ class PreferencesStore(context: Context) {
                 prefs.getString(KEY_THEME_ANIMATION_STYLE, ThemeAnimationStyle.SILK_GLIDE.wireValue)
             ),
             accentColorHex = MaterialYouColorEngine.normalizeHexColor(
-                prefs.getString(KEY_ACCENT_COLOR, MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT),
-                MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+                prefs.getString(KEY_ACCENT_COLOR, MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT),
+                MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
             ),
             materialTintColorHex = prefs.getString(KEY_MATERIAL_TINT, null)?.let {
                 if (Regex("^#[0-9A-Fa-f]{6}$").matches(it)) it.uppercase() else null
@@ -194,6 +196,54 @@ class PreferencesStore(context: Context) {
         _state.value = current.copy(uiTheme = next)
     }
 
+    fun setStudioSlateDarkMode(darkMode: Boolean) {
+        val current = _state.value
+        if (darkMode == current.studioSlateDarkMode) return
+        val nextAccent = if (!current.hasExplicitAccent) {
+            if (darkMode) MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+            else MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
+        } else {
+            current.accentColorHex
+        }
+        prefs.edit()
+            .putBoolean(KEY_STUDIO_SLATE_DARK_MODE, darkMode)
+            .apply {
+                if (!current.hasExplicitAccent) {
+                    putString(KEY_ACCENT_COLOR, nextAccent)
+                }
+            }
+            .apply()
+        _state.value = current.copy(
+            studioSlateDarkMode = darkMode,
+            accentColorHex = nextAccent
+        )
+    }
+
+    fun selectStudioSlateTheme(darkMode: Boolean) {
+        val current = _state.value
+        if (current.uiTheme == UiTheme.STUDIO_SLATE && current.studioSlateDarkMode == darkMode) return
+        val nextAccent = if (!current.hasExplicitAccent) {
+            if (darkMode) MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+            else MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
+        } else {
+            current.accentColorHex
+        }
+        prefs.edit()
+            .putString(KEY_UI_THEME, UiTheme.STUDIO_SLATE.wireValue)
+            .putBoolean(KEY_STUDIO_SLATE_DARK_MODE, darkMode)
+            .apply {
+                if (!current.hasExplicitAccent) {
+                    putString(KEY_ACCENT_COLOR, nextAccent)
+                }
+            }
+            .apply()
+        _state.value = current.copy(
+            uiTheme = UiTheme.STUDIO_SLATE,
+            studioSlateDarkMode = darkMode,
+            accentColorHex = nextAccent
+        )
+    }
+
     fun setAppIconStyle(style: AppIconStyle) {
         val current = _state.value
         if (style == current.appIconStyle) return
@@ -216,7 +266,11 @@ class PreferencesStore(context: Context) {
         val current = _state.value
         val nextAccent = when (current.uiTheme) {
             UiTheme.AMOLED_STEALTH -> MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
-            UiTheme.STUDIO_SLATE -> MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+            UiTheme.STUDIO_SLATE -> if (current.studioSlateDarkMode) {
+                MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
+            } else {
+                MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
+            }
             else -> MaterialYouColorEngine.DEFAULT_ACCENT_COLOR
         }
         prefs.edit()
@@ -356,7 +410,7 @@ class PreferencesStore(context: Context) {
         val current = _state.value
         val normalizedAccent = MaterialYouColorEngine.normalizeHexColor(
             imported.accentColorHex,
-            MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT
+            MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
         )
         val normalizedTint = imported.materialTintColorHex
             ?.takeIf { Regex("^#[0-9A-Fa-f]{6}$").matches(it) }
@@ -368,6 +422,7 @@ class PreferencesStore(context: Context) {
             .putString(KEY_CLOCK_ANIMATION, imported.clockAnimation.wireValue)
             .putString(KEY_TODAY_THEME_MODE, imported.todayThemeMode.wireValue)
             .putString(KEY_UI_THEME, imported.uiTheme.wireValue)
+            .putBoolean(KEY_STUDIO_SLATE_DARK_MODE, imported.studioSlateDarkMode)
             .putString(KEY_APP_ICON_STYLE, imported.appIconStyle.wireValue)
             .putString(KEY_THEME_ANIMATION_STYLE, imported.themeAnimationStyle.wireValue)
             .putString(KEY_ACCENT_COLOR, normalizedAccent)
@@ -569,6 +624,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_CLOCK_ANIMATION = "clock_animation"
         private const val KEY_TODAY_THEME_MODE = "today_theme_mode"
         private const val KEY_UI_THEME = "ui_theme"
+        private const val KEY_STUDIO_SLATE_DARK_MODE = "studio_slate_dark_mode"
         private const val KEY_APP_ICON_STYLE = "app_icon_style"
         private const val KEY_THEME_ANIMATION_STYLE = "theme_animation_style"
         private const val KEY_ACCENT_COLOR = "accent_color"

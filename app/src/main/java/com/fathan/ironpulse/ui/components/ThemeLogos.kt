@@ -52,19 +52,18 @@ import kotlin.math.sin
 fun resolvePreviewAccentForTheme(
     theme: UiTheme,
     activeAccent: Color,
-    timePhase: DayTimePhase = DayTimePhase.AFTERNOON
+    isSlateLight: Boolean = false
 ): Color = when (theme) {
     UiTheme.FRUTIGER_AERO -> MaterialYouColorEngine.parseColor(MaterialYouColorEngine.AERO_SKY_ACCENT)
     UiTheme.GTA_VI -> MaterialYouColorEngine.parseColor(MaterialYouColorEngine.VICE_MAGENTA_ACCENT)
     UiTheme.CHRISTMAS_PINE -> MaterialYouColorEngine.parseColor(MaterialYouColorEngine.CHRISTMAS_GOLD_ACCENT)
-    UiTheme.MATCHDAY_PITCH -> MaterialYouColorEngine.parseColor(MaterialYouColorEngine.MATCHDAY_NEON_GREEN_ACCENT)
     UiTheme.AMOLED_STEALTH -> if (activeAccent == MaterialYouColorEngine.parseColor(MaterialYouColorEngine.DEFAULT_ACCENT_COLOR)) {
         MaterialYouColorEngine.parseColor(MaterialYouColorEngine.AMOLED_STEALTH_CYAN_ACCENT)
     } else {
         activeAccent
     }
     UiTheme.STUDIO_SLATE -> {
-        val defaultSlateHex = if (timePhase != DayTimePhase.NIGHT) {
+        val defaultSlateHex = if (isSlateLight) {
             MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
         } else {
             MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
@@ -76,7 +75,6 @@ fun resolvePreviewAccentForTheme(
             MaterialYouColorEngine.AERO_SKY_ACCENT,
             MaterialYouColorEngine.VICE_MAGENTA_ACCENT,
             MaterialYouColorEngine.CHRISTMAS_GOLD_ACCENT,
-            MaterialYouColorEngine.MATCHDAY_NEON_GREEN_ACCENT,
             MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT,
             MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT
         )
@@ -110,10 +108,12 @@ fun ThemeBrandEmblem(
     accentOverride: Color? = null,
     size: Dp = 32.dp,
     iconStyleOverride: AppIconStyle? = null,
+    isLightOverride: Boolean? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    val accent = accentOverride ?: resolvePreviewAccentForTheme(theme, tokens.accentColor, tokens.timePhase)
+    val isSlateLight = isLightOverride ?: (tokens.uiTheme == UiTheme.STUDIO_SLATE && tokens.isLightTheme)
+    val accent = accentOverride ?: resolvePreviewAccentForTheme(theme, tokens.accentColor, isSlateLight)
 
     Canvas(
         modifier = modifier
@@ -127,13 +127,12 @@ fun ThemeBrandEmblem(
                 UiTheme.MATERIAL_YOU -> drawMaterialYouEmblem(accent)
                 UiTheme.STUDIO_SLATE -> drawStudioSlateEmblem(
                     accent = accent,
-                    isLight = tokens.timePhase != DayTimePhase.NIGHT
+                    isLight = isSlateLight
                 )
                 UiTheme.AMOLED_STEALTH -> drawAmoledStealthEmblem(accent)
                 UiTheme.FRUTIGER_AERO -> drawFrutigerAeroEmblem()
                 UiTheme.GTA_VI -> drawGtaViEmblem()
                 UiTheme.CHRISTMAS_PINE -> drawChristmasPineEmblem()
-                UiTheme.MATCHDAY_PITCH -> drawMatchdayPitchEmblem()
             }
         }
     }
@@ -519,9 +518,9 @@ private fun DrawScope.drawStudioSlateEmblem(accent: Color, isLight: Boolean) {
     val w = size.width
     val h = size.height
     val corner = w * 0.28f
-    val bgColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
-    val borderColor = if (isLight) Color(0xFFCBD5E1) else Color(0xFF383C46)
-    val inkColor = if (isLight) Color(0xFF0F172A) else Color(0xFFECEEF2)
+    val bgColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFF18191C)
+    val borderColor = if (isLight) Color(0xFFD1D5DB) else Color(0xFF30333A)
+    val inkColor = if (isLight) Color(0xFF0D1117) else Color(0xFFF3F4F6)
 
     drawRoundRect(
         color = bgColor,
@@ -840,58 +839,6 @@ private fun DrawScope.drawChristmasPineEmblem() {
     )
 }
 
-private fun DrawScope.drawMatchdayPitchEmblem() {
-    val w = size.width
-    val h = size.height
-    val corner = w * 0.22f
-
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(Color(0xFF050C12), Color(0xFF0A1D28), Color(0xFF0C2A2A)),
-            start = Offset.Zero,
-            end = Offset(w, h)
-        ),
-        cornerRadius = CornerRadius(corner, corner)
-    )
-    // Tactical Pitch Center Circle & Midfield Line inside badge
-    drawLine(
-        color = Color(0x38E0FFF2),
-        start = Offset(w * 0.10f, h * 0.52f),
-        end = Offset(w * 0.90f, h * 0.52f),
-        strokeWidth = w * 0.032f
-    )
-    drawCircle(
-        color = Color(0x3800E5FF),
-        radius = w * 0.24f,
-        center = Offset(w * 0.50f, h * 0.52f),
-        style = Stroke(width = w * 0.032f)
-    )
-    // Athletic Matchday Crest Shield Chevron
-    val crest = Path().apply {
-        moveTo(w * 0.24f, h * 0.30f)
-        lineTo(w * 0.50f, h * 0.74f)
-        lineTo(w * 0.76f, h * 0.30f)
-    }
-    drawPath(
-        path = crest,
-        brush = Brush.linearGradient(listOf(Color(0xFF22FF7A), Color(0xFF00E5FF))),
-        style = Stroke(width = w * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    )
-    drawCircle(Color(0xFF22FF7A), w * 0.065f, Offset(w * 0.50f, h * 0.27f))
-
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(Color(0xFF22FF7A).copy(alpha = 0.88f), Color(0xFF00E5FF).copy(alpha = 0.85f)),
-            start = Offset.Zero,
-            end = Offset(w, h)
-        ),
-        topLeft = Offset(w * 0.03f, h * 0.03f),
-        size = Size(w * 0.94f, h * 0.94f),
-        cornerRadius = CornerRadius(corner, corner),
-        style = Stroke(width = w * 0.055f)
-    )
-}
-
 @Composable
 fun ThemeBrandWordmark(
     theme: UiTheme,
@@ -929,7 +876,7 @@ fun ThemeBrandWordmark(
         UiTheme.STUDIO_SLATE -> buildAnnotatedString {
             withStyle(
                 SpanStyle(
-                    color = if (tokens.isLightTheme) Color(0xFF0F172A) else Color(0xFFECEEF2),
+                    color = if (tokens.isLightTheme) Color(0xFF0D1117) else Color(0xFFF3F4F6),
                     fontFamily = fontPack.displayFont,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.2).sp
@@ -1045,37 +992,11 @@ fun ThemeBrandWordmark(
                 append("lift")
             }
         }
-        UiTheme.MATCHDAY_PITCH -> buildAnnotatedString {
-            withStyle(
-                SpanStyle(
-                    color = Color(0xFFF1FBF7),
-                    fontFamily = fontPack.displayFont,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.55.sp
-                )
-            ) {
-                append("VELO")
-            }
-            withStyle(
-                SpanStyle(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFF22FF7A), Color(0xFF00E5FF))
-                    ),
-                    fontFamily = fontPack.displayFont,
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = FontStyle.Italic,
-                    letterSpacing = 0.75.sp
-                )
-            ) {
-                append("LIFT")
-            }
-        }
     }
 
     val effectiveSize = when (theme) {
         UiTheme.AMOLED_STEALTH -> (fontSize.value * 0.84f).sp
         UiTheme.GTA_VI -> (fontSize.value * 0.94f).sp
-        UiTheme.MATCHDAY_PITCH -> (fontSize.value * 0.90f).sp
         UiTheme.MATERIAL_YOU, UiTheme.STUDIO_SLATE, UiTheme.FRUTIGER_AERO, UiTheme.CHRISTMAS_PINE -> fontSize
     }
 
@@ -1148,27 +1069,24 @@ fun ThemedPhaseLogoEmblem(
             UiTheme.AMOLED_STEALTH -> RoundedCornerShape(size * 0.192f)
             UiTheme.FRUTIGER_AERO -> CircleShape
             UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(size * 0.308f)
-            UiTheme.MATCHDAY_PITCH -> RoundedCornerShape(2.dp)
         }
     }
 
     val containerBg = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.16f)
-        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF1E1F22)
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
         UiTheme.AMOLED_STEALTH -> Color(0xFF000000)
         UiTheme.FRUTIGER_AERO -> Color.Transparent
         UiTheme.GTA_VI -> Color(0xFF181A2E)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF092418)
-        UiTheme.MATCHDAY_PITCH -> Color(0xFF0B0F14)
     }
     val containerBorder = when (theme) {
         UiTheme.MATERIAL_YOU -> softAccent.copy(alpha = 0.25f)
-        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFCBD5E1) else Color(0xFF32353B)
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFD1D5DB) else Color(0xFF30333A)
         UiTheme.AMOLED_STEALTH -> accent.copy(alpha = 0.72f)
         UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = 0.90f)
         UiTheme.GTA_VI -> Color(0xFF86CBD6).copy(alpha = 0.68f)
         UiTheme.CHRISTMAS_PINE -> Color(0xFFF4C452).copy(alpha = 0.72f)
-        UiTheme.MATCHDAY_PITCH -> Color(0xFF22FF7A).copy(alpha = 0.74f)
     }
     val canvasSize = if (theme == UiTheme.FRUTIGER_AERO) size else size * (32f / 52f)
 
@@ -1189,7 +1107,6 @@ fun ThemedPhaseLogoEmblem(
                 UiTheme.FRUTIGER_AERO -> drawFrutigerAeroPhase(timePhase)
                 UiTheme.GTA_VI -> drawGtaViPhase(timePhase)
                 UiTheme.CHRISTMAS_PINE -> drawChristmasPinePhase(timePhase)
-                UiTheme.MATCHDAY_PITCH -> drawMatchdayPitchPhase(timePhase)
             }
         }
     }
@@ -1200,7 +1117,7 @@ private fun DrawScope.drawStudioSlatePhase(phase: DayTimePhase, accent: Color, i
     val h = size.height
     val cx = w * 0.5f
     val cy = h * 0.5f
-    val ink = if (isLight) Color(0xFF334155) else Color(0xFFE2E8F0)
+    val ink = if (isLight) Color(0xFF374151) else Color(0xFFE5E7EB)
     when (phase) {
         DayTimePhase.MORNING -> {
             drawArc(
@@ -1281,29 +1198,6 @@ private fun DrawScope.drawChristmasPinePhase(phase: DayTimePhase) {
             drawCrescentPath(Color(0xFFFAD77B))
             drawCircle(Color(0xFFD7F3EC), 2.3.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
             drawCircle(Color(0xFFE05A66), 1.9.dp.toPx(), Offset(w * 0.22f, h * 0.28f))
-        }
-    }
-}
-
-private fun DrawScope.drawMatchdayPitchPhase(phase: DayTimePhase) {
-    val w = size.width
-    val h = size.height
-    val cx = w * 0.5f
-    val cy = h * 0.5f
-    when (phase) {
-        DayTimePhase.MORNING -> {
-            drawArc(Color(0xFF22FF7A), 180f, 180f, true, Offset(w * 0.20f, h * 0.36f), Size(w * 0.60f, h * 0.60f))
-            drawLine(Color(0xFF00E5FF), Offset(w * 0.12f, h * 0.70f), Offset(w * 0.88f, h * 0.70f), 2.2.dp.toPx(), StrokeCap.Round)
-        }
-        DayTimePhase.AFTERNOON -> {
-            drawCircle(Color(0xFF22FF7A), w * 0.28f, Offset(cx, cy), style = Stroke(2.2.dp.toPx()))
-            drawCircle(Color(0xFF00E5FF), w * 0.12f, Offset(cx, cy))
-            drawLine(Color(0xFFE0FFF2).copy(alpha = 0.7f), Offset(w * 0.14f, cy), Offset(w * 0.86f, cy), 1.4.dp.toPx())
-        }
-        DayTimePhase.NIGHT -> {
-            drawCrescentPath(Color(0xFF00E5FF))
-            drawCircle(Color(0xFF22FF7A), 2.5.dp.toPx(), Offset(w * 0.74f, h * 0.26f))
-            drawCircle(Color(0xFFE0FFF2), 1.7.dp.toPx(), Offset(w * 0.23f, h * 0.26f))
         }
     }
 }

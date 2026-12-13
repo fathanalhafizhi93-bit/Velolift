@@ -443,22 +443,22 @@ class StartupSmokeTest {
     }
 
     @Test
-    fun uiTheme_hasThreeCuratedThemesWithAmoledDefaultAndLegacyFallback() {
-        assertEquals(7, UiTheme.entries.size)
-        assertEquals(UiTheme.AMOLED_STEALTH, AppPreferences().uiTheme)
+    fun uiTheme_hasSixCuratedThemesWithStudioSlateDefaultAndLegacyFallback() {
+        assertEquals(6, UiTheme.entries.size)
+        assertEquals(UiTheme.STUDIO_SLATE, AppPreferences().uiTheme)
         assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("material-you"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("amoled-stealth"))
         assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("studio-slate"))
         assertEquals(UiTheme.FRUTIGER_AERO, UiTheme.fromWire("frutiger-aero"))
         assertEquals(UiTheme.GTA_VI, UiTheme.fromWire("gta-vi"))
         assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
-        assertEquals(UiTheme.MATCHDAY_PITCH, UiTheme.fromWire("matchday-pitch"))
-        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("unknown-theme"))
-        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("carbon-forge"))
-        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("ubuntu-yaru"))
-        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("xmaterial-you"))
-        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("android-nougat"))
-        assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("terminal-cli"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("matchday-pitch"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("unknown-theme"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("carbon-forge"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("ubuntu-yaru"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("xmaterial-you"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("android-nougat"))
+        assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("terminal-cli"))
     }
 
     @Test
@@ -2447,7 +2447,7 @@ class StartupSmokeTest {
             standard
         )
         assertEquals(
-            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE, UiTheme.MATCHDAY_PITCH),
+            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE),
             exclusive
         )
 

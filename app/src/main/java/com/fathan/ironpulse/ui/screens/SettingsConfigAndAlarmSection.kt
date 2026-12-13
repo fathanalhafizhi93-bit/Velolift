@@ -441,12 +441,23 @@ internal fun AlarmAudioSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val noAnim = tokens.performance.noAnimations
             listOf(5, 10, 15).forEach { mins ->
                 val active = snoozeMinutes == mins
+                val chipBg by animateColorAsState(
+                    targetValue = if (active) tokens.accentColor else tokens.wellBg,
+                    animationSpec = tween(if (noAnim) 0 else 180),
+                    label = "snoozeChipBg_$mins"
+                )
+                val chipText by animateColorAsState(
+                    targetValue = if (active) tokens.onAccentColor else tokens.palette.onSurface,
+                    animationSpec = tween(if (noAnim) 0 else 180),
+                    label = "snoozeChipText_$mins"
+                )
                 IronPulseTonalSurface(
                     onClick = { viewModel.updateProfile(snoozeMinutes = mins) },
                     shape = tokens.buttonShape,
-                    baseColor = if (active) tokens.accentColor else tokens.wellBg,
+                    baseColor = chipBg,
                     isAccent = active,
                     pressedScale = 0.96f,
                     border = null,
@@ -456,7 +467,7 @@ internal fun AlarmAudioSettingsCard(
                         text = if (lang == AppLanguage.EN) "$mins Min" else "$mins Menit",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (active) tokens.onAccentColor else tokens.palette.onSurface,
+                        color = chipText,
                         modifier = Modifier.padding(vertical = 10.dp),
                         textAlign = TextAlign.Center
                     )
