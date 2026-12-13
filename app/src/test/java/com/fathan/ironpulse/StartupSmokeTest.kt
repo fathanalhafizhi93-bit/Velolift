@@ -215,6 +215,13 @@ class StartupSmokeTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun installedVersionName(): String {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        return runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+        }.getOrNull().orEmpty().ifBlank { "1.0.0" }
+    }
+
     @Test
     fun authScreen_composesWithMascotGreetingAndSignInButton() {
         val eyeFlow = MutableStateFlow(MascotEyeState())
@@ -243,8 +250,9 @@ class StartupSmokeTest {
         composeRule.onNodeWithText("300+ Gerakan & Anatomi").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Medali Bulanan").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Alarm & Ringtone").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("v1.0.0").assertDoesNotExist()
-        composeRule.onNodeWithText("1.0.0").assertDoesNotExist()
+        val installedVer = installedVersionName()
+        composeRule.onNodeWithText("v$installedVer").assertDoesNotExist()
+        composeRule.onNodeWithText(installedVer).assertDoesNotExist()
 
         composeRule.onNodeWithTag("auth_mascot_greeting_card").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -425,7 +433,7 @@ class StartupSmokeTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("About Velolift").assertIsDisplayed()
-        composeRule.onNodeWithText("v1.0.0").assertIsDisplayed()
+        composeRule.onNodeWithText("v${installedVersionName()}").assertIsDisplayed()
         composeRule.onNodeWithText("scripter").assertIsDisplayed()
         composeRule.onNodeWithText("Fathan, and Artificial intelligence").assertIsDisplayed()
         composeRule.onNodeWithText("concept").assertIsDisplayed()
@@ -2413,7 +2421,7 @@ class StartupSmokeTest {
             composeRule.onNodeWithTag(SettingsCategory.ABOUT.testTag).performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithText("About Velolift").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithText("v1.0.0").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("v${installedVersionName()}").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Fathan, and Artificial intelligence").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("fathan.").performScrollTo().assertIsDisplayed()
 
