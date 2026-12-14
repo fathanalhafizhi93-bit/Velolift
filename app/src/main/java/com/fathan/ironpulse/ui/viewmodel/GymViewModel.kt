@@ -9,6 +9,7 @@ import android.net.NetworkRequest
 import android.net.Uri
 import android.os.SystemClock
 import androidx.compose.runtime.Immutable
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.AndroidViewModel
@@ -1824,7 +1825,16 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = getApplication<Application>()
         return runCatching {
             ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.0" }
+        }.getOrNull().orEmpty().ifBlank { "1.0.6" }
+    }
+
+    fun currentAppVersionCode(): Long {
+        val ctx = getApplication<Application>()
+        return runCatching {
+            PackageInfoCompat.getLongVersionCode(
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            )
+        }.getOrDefault(0L)
     }
 
     fun setUpdateRepoSlug(rawInput: String): Boolean {
@@ -1923,6 +1933,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
         if (manual) haptics.buttonTap()
         val installedVer = currentAppVersionName()
+        val installedCode = currentAppVersionCode()
         updateCheckJob?.cancel()
         updateCheckJob = viewModelScope.launch {
             _appUpdateState.value = AppUpdateState.Checking(isManual = manual)
@@ -1940,8 +1951,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 is ReleaseFetchOutcome.Success -> {
                     prefsStore.setLastUpdateCheckAtMs(now)
                     val release = outcome.release
-                    val remoteVersion = release.versionName.trim().ifEmpty { release.tagName }
-                    if (GitHubAppUpdater.isNewerVersion(remoteVersion, installedVer)) {
+                    if (GitHubAppUpdater.isUpdateAvailable(release, installedVer, installedCode)) {
                         lastCandidateRelease = release
                         _appUpdateState.value = AppUpdateState.Available(release, installedVer)
                         val isSkipped = release.tagName.equals(

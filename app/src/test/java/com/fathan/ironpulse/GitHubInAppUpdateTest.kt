@@ -155,14 +155,15 @@ class GitHubInAppUpdateTest {
     fun zeroRateLimitSources_directManifestWebRedirectExpandedAssetsAndAtomParseCleanly() {
         val manifestJson = """
             {
-              "tag_name": "v1.0.3",
-              "version_name": "1.0.3",
-              "release_title": "Velolift v1.0.3",
+              "tag_name": "v1.0.6",
+              "version_name": "1.0.6",
+              "version_code": 9,
+              "release_title": "Velolift v1.0.6",
               "release_notes": "- Tanpa cooldown GitHub API\n- Lebih cepat",
               "published_at": "2026-12-13T05:00:00Z",
-              "html_url": "https://github.com/fathan/velolift/releases/tag/v1.0.3",
-              "asset_name": "IronPulse-1.0.3-release.apk",
-              "download_url": "https://github.com/fathan/velolift/releases/download/v1.0.3/IronPulse-1.0.3-release.apk",
+              "html_url": "https://github.com/fathan/velolift/releases/tag/v1.0.6",
+              "asset_name": "IronPulse-1.0.6-release.apk",
+              "download_url": "https://github.com/fathan/velolift/releases/download/v1.0.6/IronPulse-1.0.6-release.apk",
               "asset_size_bytes": 15400000,
               "prerelease": false
             }
@@ -170,11 +171,16 @@ class GitHubInAppUpdateTest {
         val manifestOutcome = GitHubAppUpdater.parseDirectManifestJson(manifestJson)
         assertTrue(manifestOutcome is ReleaseFetchOutcome.Success)
         val manifestRelease = (manifestOutcome as ReleaseFetchOutcome.Success).release
-        assertEquals("v1.0.3", manifestRelease.tagName)
-        assertEquals("1.0.3", manifestRelease.versionName)
-        assertEquals("IronPulse-1.0.3-release.apk", manifestRelease.assetName)
+        assertEquals("v1.0.6", manifestRelease.tagName)
+        assertEquals("1.0.6", manifestRelease.versionName)
+        assertEquals(9L, manifestRelease.versionCode)
+        assertEquals("IronPulse-1.0.6-release.apk", manifestRelease.assetName)
         assertEquals(15_400_000L, manifestRelease.assetSizeBytes)
         assertTrue(manifestRelease.releaseNotes.contains("Tanpa cooldown GitHub API"))
+        assertTrue(GitHubAppUpdater.isUpdateAvailable(manifestRelease, "1.0.5", 8L))
+        assertTrue(GitHubAppUpdater.isUpdateAvailable(manifestRelease, "1.0.6", 8L))
+        assertFalse(GitHubAppUpdater.isUpdateAvailable(manifestRelease, "1.0.6", 9L))
+        assertFalse(GitHubAppUpdater.isUpdateAvailable(manifestRelease, "1.0.7", 10L))
 
         assertEquals(
             "v1.0.3",
@@ -392,5 +398,9 @@ class GitHubInAppUpdateTest {
             hasText("50%") and hasAnyAncestor(hasTestTag("update_dialog_progress_box"))
         ).assertIsDisplayed()
         composeRule.onNodeWithTag("update_dialog_cancel_download_button").assertIsDisplayed()
+
+        // Confirm current codebase PackageInfo reflects bumped 1.0.6 / code 9
+        assertEquals("1.0.6", vm.currentAppVersionName())
+        assertEquals(9L, vm.currentAppVersionCode())
     }
 }

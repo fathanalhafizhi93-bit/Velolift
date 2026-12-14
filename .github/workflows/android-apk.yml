@@ -201,21 +201,25 @@ jobs:
         run: |
           VERSION_NAME=$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | cut -d'"' -f2)
           VERSION_NAME=${VERSION_NAME:-1.0.0}
+          VERSION_CODE=$(grep -oE 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | head -n1 | grep -oE '[0-9]+')
+          VERSION_CODE=${VERSION_CODE:-1}
           if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
             RELEASE_TAG="${GITHUB_REF_NAME}"
           else
             RELEASE_TAG="v${VERSION_NAME}"
           fi
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           mkdir -p dist-apks
           cp app/build/outputs/apk/release/app-release.apk "dist-apks/IronPulse-${VERSION_NAME}-release.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "dist-apks/IronPulse-${VERSION_NAME}-debug.apk"
-          VERSION_NAME_VAL="$VERSION_NAME" RELEASE_TAG_VAL="$RELEASE_TAG" python3 - << 'PYEOF'
+          VERSION_NAME_VAL="$VERSION_NAME" VERSION_CODE_VAL="$VERSION_CODE" RELEASE_TAG_VAL="$RELEASE_TAG" python3 - << 'PYEOF'
           import json, os, subprocess
           from datetime import datetime, timezone
 
           version_name = os.environ.get("VERSION_NAME_VAL", "1.0.0")
+          version_code = int(os.environ.get("VERSION_CODE_VAL", "1") or "1")
           release_tag = os.environ.get("RELEASE_TAG_VAL", f"v{version_name}")
           repo = os.environ.get("GITHUB_REPOSITORY", "")
           ref = os.environ.get("GITHUB_REF", "")
@@ -251,6 +255,7 @@ jobs:
           manifest = {
               "tag_name": release_tag,
               "version_name": version_name,
+              "version_code": version_code,
               "release_title": f"Velolift {release_tag}",
               "release_notes": notes,
               "published_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

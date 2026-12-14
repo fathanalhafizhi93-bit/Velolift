@@ -12,8 +12,8 @@ android {
         applicationId = "com.aistudio.ironpulse.k7m2xp"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.5"
+        versionCode = 9
+        versionName = "1.0.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -40,7 +40,8 @@ data class AppUpdateReleaseInfo(
     val assetName: String,
     val downloadUrl: String,
     val assetSizeBytes: Long,
-    val isPrerelease: Boolean = false
+    val isPrerelease: Boolean = false,
+    val versionCode: Long = 0L
 )
 
 enum class UpdateErrorKind {
@@ -195,6 +196,29 @@ object GitHubAppUpdater {
         return remoteNorm.isNotEmpty() && !remoteNorm.equals(localNorm, ignoreCase = true)
     }
 
+    fun isUpdateAvailable(
+        release: AppUpdateReleaseInfo,
+        currentVersionName: String,
+        currentVersionCode: Long = 0L
+    ): Boolean {
+        val remoteVersion = release.versionName.trim().ifEmpty { release.tagName }
+        if (isNewerVersion(remoteVersion, currentVersionName)) return true
+        val remoteSemver = parseSemanticVersion(remoteVersion)
+        val localSemver = parseSemanticVersion(currentVersionName)
+        val sameVersion = if (remoteSemver != null && localSemver != null) {
+            remoteSemver.compareTo(localSemver) == 0
+        } else {
+            normalizeVersionLabel(remoteVersion).equals(
+                normalizeVersionLabel(currentVersionName),
+                ignoreCase = true
+            )
+        }
+        return sameVersion &&
+            release.versionCode > 0L &&
+            currentVersionCode > 0L &&
+            release.versionCode > currentVersionCode
+    }
+
     internal fun chooseBestApkAsset(candidates: List<ApkAssetChoice>): ApkAssetChoice? {
         if (candidates.isEmpty()) return null
         return candidates.firstOrNull { it.name.endsWith("-release.apk", ignoreCase = true) }
@@ -243,6 +267,7 @@ object GitHubAppUpdater {
             val htmlUrl = root.optString("html_url").trim()
             val assetSize = root.optLong("asset_size_bytes", 0L).coerceAtLeast(0L)
             val prerelease = root.optBoolean("prerelease", false)
+            val versionCode = root.optLong("version_code", 0L).coerceAtLeast(0L)
             ReleaseFetchOutcome.Success(
                 AppUpdateReleaseInfo(
                     tagName = tagName,
@@ -254,7 +279,8 @@ object GitHubAppUpdater {
                     assetName = assetName,
                     downloadUrl = downloadUrl,
                     assetSizeBytes = assetSize,
-                    isPrerelease = prerelease
+                    isPrerelease = prerelease,
+                    versionCode = versionCode
                 )
             )
         } catch (t: Throwable) {
@@ -543,6 +569,7 @@ object GitHubAppUpdater {
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", "text/html,application/xhtml+xml")
                 setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Pragma", "no-cache")
                 setRequestProperty("User-Agent", "Velolift-Android/$currentVersion")
             }
             val code = conn.responseCode
@@ -810,6 +837,7 @@ object GitHubAppUpdater {
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", acceptHeader)
                 setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Pragma", "no-cache")
                 setRequestProperty("User-Agent", "Velolift-Android/$currentVersion")
             }
             val code = conn.responseCode
