@@ -391,9 +391,9 @@ fun Modifier.ironGlassSurface(
             else -> Color(0xE80E2B1F)
         }
         UiTheme.GALAXY -> when {
-            elevated -> Color(0xEB1B2150)
-            subtle -> Color(0xE0090D24)
-            else -> Color(0xE8111638)
+            elevated -> Color(0xD60C1E46)
+            subtle -> Color(0xC6030714)
+            else -> Color(0xCF060F28)
         }
     }
     val rawBottomBg = when (tokens.uiTheme) {
@@ -434,9 +434,9 @@ fun Modifier.ironGlassSurface(
             else -> Color(0xEF071710)
         }
         UiTheme.GALAXY -> when {
-            elevated -> Color(0xF20D112C)
-            subtle -> Color(0xEC06091B)
-            else -> Color(0xEF0A0E24)
+            elevated -> Color(0xE0040B1D)
+            subtle -> Color(0xD402040B)
+            else -> Color(0xDB030715)
         }
     }
 
@@ -456,8 +456,8 @@ fun Modifier.ironGlassSurface(
         tokens.uiTheme == UiTheme.GTA_VI -> if (subtle) Color(0x389D7FB8) else Color(0x52FF5E97)
         elevated && tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0x62F4C452)
         tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> if (subtle) Color(0x2D295843) else Color(0x40F4C452)
-        elevated && tokens.uiTheme == UiTheme.GALAXY -> Color(0x7A22D3EE)
-        tokens.uiTheme == UiTheme.GALAXY -> if (subtle) Color(0x366D5BBA) else Color(0x4EA78BFA)
+        elevated && tokens.uiTheme == UiTheme.GALAXY -> Color(0x8822D3EE)
+        tokens.uiTheme == UiTheme.GALAXY -> if (subtle) Color(0x361D4ED8) else Color(0x5238BDF8)
         elevated -> tokens.accentColor.copy(alpha = 0.28f)
         else -> tokens.palette.outlineVariant.copy(alpha = if (subtle) 0.32f else 0.52f)
     }
@@ -535,7 +535,7 @@ fun Modifier.ironGlassSurface(
                 UiTheme.STUDIO_SLATE -> Color.Transparent
                 UiTheme.GTA_VI -> (if (elevated) Color(0xFFFFB067) else Color(0xFFFF5E97)).copy(alpha = topGlossAlpha)
                 UiTheme.CHRISTMAS_PINE -> (if (elevated) Color(0xFFF4C452) else Color(0xFFDDF3EA)).copy(alpha = topGlossAlpha)
-                UiTheme.GALAXY -> (if (elevated) Color(0xFF22D3EE) else Color(0xFFA78BFA)).copy(alpha = topGlossAlpha)
+                UiTheme.GALAXY -> (if (elevated) Color(0xFF22D3EE) else Color(0xFF38BDF8)).copy(alpha = topGlossAlpha)
             }
             val rimBrush = Brush.horizontalGradient(
                 0.0f to Color.Transparent,
@@ -587,7 +587,7 @@ fun Modifier.ironGlassBar(
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xEC18335E) else Color(0xF4FFFFFF)
         UiTheme.GTA_VI -> Color(0xEE211339)
         UiTheme.CHRISTMAS_PINE -> Color(0xEE0D291D)
-        UiTheme.GALAXY -> Color(0xEE111536)
+        UiTheme.GALAXY -> Color(0xDC060F26)
     }
     val rawBottomBg = when (tokens.uiTheme) {
         UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainer.copy(alpha = 0.98f)
@@ -596,7 +596,7 @@ fun Modifier.ironGlassBar(
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xF00D1E38) else Color(0xF0E6F6FF)
         UiTheme.GTA_VI -> Color(0xF5130D24)
         UiTheme.CHRISTMAS_PINE -> Color(0xF506150F)
-        UiTheme.GALAXY -> Color(0xF507091A)
+        UiTheme.GALAXY -> Color(0xEC02040B)
     }
     val topBg by animateColorAsState(targetValue = rawTopBg, animationSpec = animSpec, label = "barTopBg")
     val bottomBg by animateColorAsState(targetValue = rawBottomBg, animationSpec = animSpec, label = "barBottomBg")
@@ -724,16 +724,16 @@ fun Modifier.ironTonalControl(
                 val gradient = if (baseColor == tokens.accentColor && alpha >= 0.85f) {
                     Brush.linearGradient(
                         listOf(
-                            Color(0xFF0A0F2E),
-                            Color(0xFF171347),
-                            Color(0xFF0D1E47)
+                            Color(0xFF020614),
+                            Color(0xFF091B45),
+                            Color(0xFF062850)
                         )
                     )
                 } else {
                     val opaque = baseColor.copy(alpha = 1f)
                     Brush.verticalGradient(
                         listOf(
-                            lerp(opaque, Color(0xFFA78BFA), 0.16f).copy(alpha = alpha),
+                            lerp(opaque, Color(0xFF38BDF8), 0.16f).copy(alpha = alpha),
                             opaque.copy(alpha = alpha)
                         )
                     )
@@ -1320,7 +1320,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF162A52) else Color(0xFF7FD9FF)
         UiTheme.GTA_VI -> Color(0xFF130D24)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF061710)
-        UiTheme.GALAXY -> Color(0xFF07091A)
+        UiTheme.GALAXY -> Color(0xFF020308)
     }
     val rawCanvasSecondaryBg = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerLowest
@@ -1329,7 +1329,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0F3D3E) else Color(0xFFDFFCE9)
         UiTheme.GTA_VI -> Color(0xFF281744)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF0D2B1E)
-        UiTheme.GALAXY -> Color(0xFF161342)
+        UiTheme.GALAXY -> Color(0xFF07173D)
     }
     val rawBorderColor = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.outlineVariant.copy(alpha = 0.56f)
@@ -1338,7 +1338,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x585BC6FA) else Color(0x580088CC)
         UiTheme.GTA_VI -> Color(0x56FF5E97)
         UiTheme.CHRISTMAS_PINE -> Color(0x56F4C452)
-        UiTheme.GALAXY -> Color(0x5622D3EE)
+        UiTheme.GALAXY -> Color(0x6622D3EE)
     }
     val rawSubtleBorder = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.outlineVariant.copy(alpha = 0.34f)
@@ -1347,7 +1347,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x345BC6FA) else Color(0x380088CC)
         UiTheme.GTA_VI -> Color(0x3C9D7FB8)
         UiTheme.CHRISTMAS_PINE -> Color(0x38285440)
-        UiTheme.GALAXY -> Color(0x386355A8)
+        UiTheme.GALAXY -> Color(0x3A1D4ED8)
     }
     val rawWellBg = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerLowest
@@ -1356,7 +1356,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0E1D36) else Color(0xFFE7F5FF)
         UiTheme.GTA_VI -> Color(0xFF140D26)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF05130D)
-        UiTheme.GALAXY -> Color(0xFF060817)
+        UiTheme.GALAXY -> Color(0xFF02040B)
     }
     val rawControlBg = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerHigh
@@ -1365,7 +1365,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFF6FBFF)
         UiTheme.GTA_VI -> Color(0xFF2B1A48)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF123325)
-        UiTheme.GALAXY -> Color(0xFF19204A)
+        UiTheme.GALAXY -> Color(0xFF09173B)
     }
     val rawSubtleChipBg = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerHigh.copy(alpha = 0.82f)
@@ -1374,7 +1374,7 @@ fun IronPulseTheme(
         UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF183054) else Color(0xFFDFF2FF)
         UiTheme.GTA_VI -> Color(0xFF211438)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF0E291E)
-        UiTheme.GALAXY -> Color(0xFF13183C)
+        UiTheme.GALAXY -> Color(0xFF07122F)
     }
     val rawMutedTextColor = when (uiTheme) {
         UiTheme.AMOLED_STEALTH -> Color(0xFF94A3B8)
@@ -1383,7 +1383,7 @@ fun IronPulseTheme(
         UiTheme.MATERIAL_YOU -> rawPalette.onSurfaceVariant
         UiTheme.GTA_VI -> Color(0xFFDEC9EE)
         UiTheme.CHRISTMAS_PINE -> Color(0xFFB6CFC2)
-        UiTheme.GALAXY -> Color(0xFFC7D2FE)
+        UiTheme.GALAXY -> Color(0xFFBAE6FD)
     }
     val rawAccentTextColor = when {
         isLightAero -> Color(0xFF005F9E)

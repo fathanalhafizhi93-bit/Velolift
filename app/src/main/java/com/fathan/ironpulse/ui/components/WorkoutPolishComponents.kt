@@ -445,10 +445,10 @@ fun PolishedEmptyStateCard(
                 IronPulseTonalSurface(
                     onClick = onAction,
                     shape = tokens.buttonShape,
-                    baseColor = Color(0xFF0A0E2B),
+                    baseColor = Color(0xFF020614),
                     isAccent = true,
                     contentColor = Color(0xFFF5F7FF),
-                    border = BorderStroke(1.1.dp, Color(0xB822D3EE)),
+                    border = BorderStroke(1.1.dp, Color(0xC222D3EE)),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
                         .let { base ->

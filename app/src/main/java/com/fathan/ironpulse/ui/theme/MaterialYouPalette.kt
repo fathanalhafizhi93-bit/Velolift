@@ -73,6 +73,8 @@ object MaterialYouColorEngine {
     const val STUDIO_SLATE_DARK_ACCENT = "#8AB4F8"
     const val STUDIO_SLATE_LIGHT_ACCENT = "#1D4ED8"
     const val GALAXY_CYAN_ACCENT = "#22D3EE"
+    const val GALAXY_COSMIC_BLUE_ACCENT = "#38BDF8"
+    const val GALAXY_SAPPHIRE_ACCENT = "#60A5FA"
     const val GALAXY_VIOLET_ACCENT = "#A78BFA"
     const val GALAXY_MAGENTA_ACCENT = "#E879F9"
 
@@ -83,7 +85,7 @@ object MaterialYouColorEngine {
         UiTheme.FRUTIGER_AERO -> "#DDF5FF"
         UiTheme.GTA_VI -> "#1B1233"
         UiTheme.CHRISTMAS_PINE -> "#0A2218"
-        UiTheme.GALAXY -> "#0C102B"
+        UiTheme.GALAXY -> "#030714"
     }
 
     fun normalizeHexColor(hex: String?, fallback: String = DEFAULT_ACCENT_COLOR): String {
@@ -731,33 +733,33 @@ object MaterialYouColorEngine {
     }
 
     /**
-     * Galaxy ("Deep Space Cosmos") palette:
-     * deep space indigo surfaces (#07091A–#222B61), luminous Starlight Cyan primary (#22D3EE),
-     * Nebula Violet secondary (#A78BFA), and Stardust Magenta tertiary (#E879F9).
+     * Galaxy ("Telescope Deep Space") palette:
+     * pitch-black void & cosmic cobalt surfaces (#020308–#0F2557), luminous Electric Cyan primary (#22D3EE),
+     * Cosmic Sky Blue secondary (#38BDF8), and Deep Sapphire tertiary (#60A5FA).
      */
     private fun buildGalaxyCosmosPalette(primaryHex: String): MaterialYouPalette {
-        val onPrimaryHex = "#031D27"
-        val primaryContainerHex = "#103952"
+        val onPrimaryHex = "#021822"
+        val primaryContainerHex = "#0A3656"
         val onPrimaryContainerHex = "#CFFAFE"
-        val secondaryHex = GALAXY_VIOLET_ACCENT
-        val onSecondaryHex = "#1C0D42"
-        val secondaryContainerHex = "#2A1F5A"
-        val onSecondaryContainerHex = "#EDE9FE"
-        val tertiaryHex = GALAXY_MAGENTA_ACCENT
-        val onTertiaryHex = "#34073D"
-        val tertiaryContainerHex = "#481654"
-        val onTertiaryContainerHex = "#FAE8FF"
+        val secondaryHex = GALAXY_COSMIC_BLUE_ACCENT
+        val onSecondaryHex = "#031B34"
+        val secondaryContainerHex = "#0D2B59"
+        val onSecondaryContainerHex = "#E0F2FE"
+        val tertiaryHex = GALAXY_SAPPHIRE_ACCENT
+        val onTertiaryHex = "#05193B"
+        val tertiaryContainerHex = "#112D66"
+        val onTertiaryContainerHex = "#DBEAFE"
 
-        val surfaceHex = "#07091A"
-        val surfaceContainerLowestHex = "#050614"
-        val surfaceContainerLowHex = "#0B0F26"
-        val surfaceContainerHex = "#111636"
-        val surfaceContainerHighHex = "#19204A"
-        val surfaceContainerHighestHex = "#222B61"
-        val onSurfaceHex = "#F5F7FF"
-        val onSurfaceVariantHex = "#C7D2FE"
-        val outlineHex = "#6355A8"
-        val outlineVariantHex = "#332B5E"
+        val surfaceHex = "#020308"
+        val surfaceContainerLowestHex = "#010206"
+        val surfaceContainerLowHex = "#040817"
+        val surfaceContainerHex = "#071029"
+        val surfaceContainerHighHex = "#0B193D"
+        val surfaceContainerHighestHex = "#102454"
+        val onSurfaceHex = "#F2F8FF"
+        val onSurfaceVariantHex = "#BAE6FD"
+        val outlineHex = "#2563EB"
+        val outlineVariantHex = "#13295E"
 
         return MaterialYouPalette(
             seed = primaryHex,

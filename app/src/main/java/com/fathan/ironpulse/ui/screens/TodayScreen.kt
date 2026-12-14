@@ -539,8 +539,8 @@ fun TodayScreen(
                 val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
                 val ctaBg by animateColorAsState(
                     targetValue = when {
-                        isGalaxy && allExercisesDone -> Color(0xFF0D1128)
-                        isGalaxy -> Color(0xFF0A0E2B)
+                        isGalaxy && allExercisesDone -> Color(0xFF040918)
+                        isGalaxy -> Color(0xFF020614)
                         allExercisesDone -> tokens.controlBg
                         else -> tokens.accentColor
                     },
@@ -558,14 +558,14 @@ fun TodayScreen(
                     label = "todayCtaContent"
                 )
                 val ctaSubColor = when {
-                    isGalaxy && allExercisesDone -> Color(0xFFA5B4FC)
+                    isGalaxy && allExercisesDone -> Color(0xFF7DD3FC)
                     isGalaxy -> Color(0xFFBAE6FD)
                     allExercisesDone -> tokens.mutedTextColor
                     else -> tokens.onAccentColor.copy(alpha = 0.84f)
                 }
                 val ctaBadgeTextColor = when {
                     allExercisesDone -> tokens.successColor
-                    isGalaxy -> Color(0xFF7DD3FC)
+                    isGalaxy -> Color(0xFF67E8F9)
                     else -> tokens.onAccentColor
                 }
                 val ctaLeadingTint = when {
@@ -581,7 +581,7 @@ fun TodayScreen(
                 val ctaBorder = if (isGalaxy) {
                     BorderStroke(
                         1.15.dp,
-                        if (allExercisesDone) Color(0x66818CF8) else Color(0xBA22D3EE)
+                        if (allExercisesDone) Color(0x6638BDF8) else Color(0xC222D3EE)
                     )
                 } else {
                     BorderStroke(

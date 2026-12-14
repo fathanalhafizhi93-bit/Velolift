@@ -816,7 +816,7 @@ class SettingsRevampAndAppLogosTest {
                 timePhase = DayTimePhase.MORNING
             ) {
                 animatedTokens = LocalIronPulseTokens.current
-                CompositionLocalProvider(LocalTabActive provides true) {
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -835,10 +835,11 @@ class SettingsRevampAndAppLogosTest {
         composeRule.waitForIdle()
         val galaxyTokens = animatedTokens!!
         assertFalse(galaxyTokens.isLightTheme)
-        assertEquals(Color(0xFF07091A), galaxyTokens.canvasBg)
+        assertEquals(Color(0xFF020308), galaxyTokens.canvasBg)
+        assertEquals(Color(0xFF07173D), galaxyTokens.canvasSecondaryBg)
         assertEquals(Color(0xFF22D3EE), galaxyTokens.palette.primary)
-        assertEquals(Color(0xFFA78BFA), galaxyTokens.palette.secondary)
-        assertEquals(Color(0xFFE879F9), galaxyTokens.palette.tertiary)
+        assertEquals(Color(0xFF38BDF8), galaxyTokens.palette.secondary)
+        assertEquals(Color(0xFF60A5FA), galaxyTokens.palette.tertiary)
         composeRule.onNodeWithTag("os_backdrop_${UiTheme.GALAXY.wireValue}").assertIsDisplayed()
         composeRule.onNodeWithTag("unified_app_logo_${AppIconStyle.COSMIC_NEBULA.wireValue}").assertIsDisplayed()
 

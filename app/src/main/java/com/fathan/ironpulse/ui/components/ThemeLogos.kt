@@ -1338,7 +1338,7 @@ fun ThemedPhaseLogoEmblem(
             listOf(Color(0xFF071E14), Color(0xFF0E3222))
         )
         UiTheme.GALAXY -> Brush.linearGradient(
-            colors = listOf(Color(0xFF090D2B), Color(0xFF181448), Color(0xFF0B193D)),
+            colors = listOf(Color(0xFF02040B), Color(0xFF081B45), Color(0xFF030B1E)),
             start = Offset.Zero,
             end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
         )
