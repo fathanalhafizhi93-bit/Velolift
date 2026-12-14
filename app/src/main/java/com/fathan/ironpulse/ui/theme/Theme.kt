@@ -80,6 +80,7 @@ import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutCtaTheme
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.MotionStyleCatalog
 import com.fathan.ironpulse.ui.components.tactilePress
@@ -232,7 +233,8 @@ data class IronPulseThemeTokens(
     val clockStyle: ClockStyle = ClockStyle.MODERN,
     val clockAnimation: ClockAnimation = ClockAnimation.SLIDE_VERTICAL,
     val animationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
-    val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN
+    val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN,
+    val workoutCtaTheme: WorkoutCtaTheme = WorkoutCtaTheme.AUTO
 ) {
     fun adaptiveShape(defaultRadius: Dp): Shape =
         if (defaultRadius >= 500.dp) RoundedCornerShape(999.dp)
@@ -1631,7 +1633,8 @@ fun IronPulseTheme(
             clockStyle = prefs.clockStyle,
             clockAnimation = prefs.clockAnimation,
             animationStyle = prefs.themeAnimationStyle,
-            appIconStyle = prefs.appIconStyle
+            appIconStyle = prefs.appIconStyle,
+            workoutCtaTheme = prefs.workoutCtaTheme
         )
     }
 

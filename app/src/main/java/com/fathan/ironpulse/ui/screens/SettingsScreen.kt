@@ -68,9 +68,9 @@ import com.fathan.ironpulse.ui.components.AboutContentCards
 import com.fathan.ironpulse.ui.components.ConfirmDeleteDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
+import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
-import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.components.VisualColorPickerDialog
 import com.fathan.ironpulse.ui.components.VisualColorPickerMode
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
@@ -104,6 +104,7 @@ enum class ThemeSettingsSubTab(
     THEME("theme_subtab_theme", "Tema", "Theme"),
     COLOR("theme_subtab_color", "Warna", "Color"),
     CLOCK("theme_subtab_clock", "Jam", "Clock"),
+    CTA_BUTTON("theme_subtab_cta", "Tombol", "Button"),
     APP_ICON("theme_subtab_icon", "Ikon", "Icon")
 }
 
@@ -374,6 +375,13 @@ fun SettingsScreen(
                                                 clockFormat = state.appPrefs.clockFormat,
                                                 onSelectStyle = { viewModel.setClockStyle(it) },
                                                 onSelectAnimation = { viewModel.setClockAnimation(it) }
+                                            )
+                                        }
+                                        ThemeSettingsSubTab.CTA_BUTTON -> {
+                                            WorkoutCtaThemePickerCard(
+                                                selectedTheme = state.appPrefs.workoutCtaTheme,
+                                                currentUiTheme = state.appPrefs.uiTheme,
+                                                onSelectTheme = { viewModel.setWorkoutCtaTheme(it) }
                                             )
                                         }
                                         ThemeSettingsSubTab.APP_ICON -> {
@@ -783,8 +791,9 @@ private fun SettingsOverviewHeroCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            UnifiedAppLogoCanvas(
-                style = state.appPrefs.appIconStyle,
+            ThemeBrandEmblem(
+                theme = tokens.uiTheme,
+                accentOverride = tokens.accentColor,
                 size = 42.dp
             )
 

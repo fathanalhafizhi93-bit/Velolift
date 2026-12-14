@@ -26,7 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +59,9 @@ import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.ResolvedWorkoutCtaVisual
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutCtaTheme
 import com.fathan.ironpulse.ui.components.DigitalLedColon
 import com.fathan.ironpulse.ui.components.DigitalLedDigitCanvas
 import com.fathan.ironpulse.ui.components.DotMatrixColon
@@ -65,6 +69,7 @@ import com.fathan.ironpulse.ui.components.DotMatrixDigitCanvas
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
+import com.fathan.ironpulse.ui.components.StartWorkoutCtaCard
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
@@ -104,7 +109,7 @@ internal fun ThemeSettingsSubTabBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ThemeSettingsSubTab.entries.forEach { tab ->
@@ -135,13 +140,13 @@ internal fun ThemeSettingsSubTabBar(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 9.dp),
+                            .padding(horizontal = 3.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = lang.t(tab.labelId, tab.labelEn),
                             fontFamily = tokens.fontPack.displayFont,
-                            fontSize = 12.5.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                             color = pillTextColor,
                             maxLines = 1,
@@ -853,6 +858,404 @@ private fun ClockStyleMiniSwatch(
 }
 
 @Composable
+internal fun WorkoutCtaThemePickerCard(
+    selectedTheme: WorkoutCtaTheme,
+    currentUiTheme: UiTheme,
+    onSelectTheme: (WorkoutCtaTheme) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+    var previewCompleted by remember { mutableStateOf(false) }
+    val resolvedVisual = remember(selectedTheme, currentUiTheme) {
+        selectedTheme.resolveVisual(currentUiTheme)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("workout_cta_picker_card")
+            .ironGlassSurface(tokens)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = lang.t("Tombol Mulai Latihan", "Start Workout Button"),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.palette.onSurface
+                )
+                Text(
+                    text = lang.t(
+                        "Tiap tema punya gaya unik · atau pilih 5 tema CTA kustom",
+                        "Each theme has a signature button · or choose 5 custom CTA styles"
+                    ),
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = tokens.palette.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "${WorkoutCtaTheme.CUSTOM_THEMES.size} ${lang.t("Kustom", "Custom")}",
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.mutedTextColor
+            )
+        }
+
+        // Live Interactive Preview Box
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("workout_cta_live_preview")
+                .clip(tokens.subtleCardShape)
+                .background(tokens.wellBg.copy(alpha = 0.85f))
+                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.72f), tokens.subtleCardShape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = lang.t("PRATINJAU LANGSUNG", "LIVE PREVIEW"),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                    color = tokens.mutedTextColor
+                )
+                val toggleBg = if (previewCompleted) tokens.successColor.copy(alpha = 0.16f) else tokens.accentColor.copy(alpha = 0.14f)
+                val toggleFg = if (previewCompleted) tokens.successColor else tokens.accentTextColor
+                IronPulseTonalSurface(
+                    onClick = { previewCompleted = !previewCompleted },
+                    shape = tokens.adaptiveShape(999.dp),
+                    baseColor = toggleBg,
+                    isAccent = false,
+                    contentColor = toggleFg,
+                    border = BorderStroke(1.dp, toggleFg.copy(alpha = 0.35f)),
+                    modifier = Modifier.testTag("workout_cta_preview_state_toggle"),
+                    visualModifier = Modifier.defaultMinSize(minHeight = 32.dp)
+                ) {
+                    Text(
+                        text = if (previewCompleted) lang.t("Mode Selesai", "Completed") else lang.t("Mode Aktif", "Active"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = toggleFg,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            StartWorkoutCtaCard(
+                title = if (previewCompleted) {
+                    lang.t("Lihat / Ubah Set Latihan", "Review Workout Sets")
+                } else {
+                    lang.t("Mulai Latihan", "Start Workout")
+                },
+                subtitle = if (previewCompleted) {
+                    lang.t("Semua set hari ini selesai", "All sets completed today")
+                } else {
+                    lang.t("5 gerakan · 16 set", "5 exercises · 16 sets")
+                },
+                completedSets = if (previewCompleted) 16 else 4,
+                totalSets = 16,
+                allExercisesDone = previewCompleted,
+                onClick = { previewCompleted = !previewCompleted },
+                visualOverride = resolvedVisual,
+                activeAnimation = !noAnim,
+                buttonTestTag = "workout_cta_preview_button",
+                compact = true
+            )
+
+            Text(
+                text = if (selectedTheme == WorkoutCtaTheme.AUTO) {
+                    lang.t(
+                        "Aktif mengikuti tema: ${currentUiTheme.titleId}",
+                        "Following active theme: ${currentUiTheme.titleEn}"
+                    )
+                } else {
+                    lang.t(
+                        "Tema CTA dipilih: ${selectedTheme.titleId}",
+                        "Selected CTA theme: ${selectedTheme.titleEn}"
+                    )
+                },
+                fontFamily = tokens.fontPack.bodyFont,
+                fontSize = 11.sp,
+                color = tokens.mutedTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // Auto / Native per-theme option
+        WorkoutCtaThemeOptionRow(
+            themeOption = WorkoutCtaTheme.AUTO,
+            previewVisual = WorkoutCtaTheme.AUTO.resolveVisual(currentUiTheme),
+            selected = selectedTheme == WorkoutCtaTheme.AUTO,
+            noAnim = noAnim,
+            onClick = { onSelectTheme(WorkoutCtaTheme.AUTO) }
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = lang.t("5 TEMA TOMBOL KUSTOM", "5 EXTRA BUTTON THEMES"),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.7.sp,
+                color = tokens.mutedTextColor
+            )
+            Text(
+                text = lang.t("Ketuk untuk terapkan", "Tap to apply"),
+                fontSize = 10.5.sp,
+                color = tokens.mutedTextColor
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WorkoutCtaTheme.CUSTOM_THEMES.forEach { style ->
+                WorkoutCtaThemeOptionRow(
+                    themeOption = style,
+                    previewVisual = style.resolveVisual(currentUiTheme),
+                    selected = selectedTheme == style,
+                    noAnim = noAnim,
+                    onClick = { onSelectTheme(style) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutCtaThemeOptionRow(
+    themeOption: WorkoutCtaTheme,
+    previewVisual: ResolvedWorkoutCtaVisual,
+    selected: Boolean,
+    noAnim: Boolean,
+    onClick: () -> Unit
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val rowBg by animateColorAsState(
+        targetValue = if (selected) {
+            lerp(tokens.wellBg, tokens.accentColor, if (tokens.isLightTheme) 0.16f else 0.18f)
+        } else {
+            tokens.wellBg
+        },
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "ctaOptionBg_${themeOption.wireValue}"
+    )
+    val rowBorder by animateColorAsState(
+        targetValue = if (selected) tokens.accentColor else tokens.subtleBorderColor,
+        animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
+        label = "ctaOptionBorder_${themeOption.wireValue}"
+    )
+
+    IronPulseTonalSurface(
+        onClick = onClick,
+        shape = tokens.subtleCardShape,
+        baseColor = rowBg,
+        isAccent = false,
+        pressedScale = 0.97f,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = rowBorder
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("workout_cta_card_${themeOption.wireValue}"),
+        visualModifier = Modifier.defaultMinSize(minHeight = 64.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            WorkoutCtaMiniSwatch(visual = previewVisual, tokens = tokens)
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = lang.t(themeOption.titleId, themeOption.titleEn),
+                        fontFamily = tokens.fontPack.displayFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (selected) tokens.accentTextColor else tokens.palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = themeOption.badgeLabel,
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.mutedTextColor
+                    )
+                }
+                Text(
+                    text = lang.t(themeOption.subtitleId, themeOption.subtitleEn),
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
+                    color = tokens.mutedTextColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (selected) {
+                ThemedIcon(
+                    icon = IronPulseIcon.CHECK_CIRCLE,
+                    contentDescription = lang.t("Aktif", "Active"),
+                    tint = tokens.accentTextColor,
+                    size = 20.dp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutCtaMiniSwatch(
+    visual: ResolvedWorkoutCtaVisual,
+    tokens: com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
+) {
+    val swatchShape = tokens.adaptiveShape(11.dp)
+    val accent = tokens.accentColor
+    Box(
+        modifier = Modifier
+            .width(60.dp)
+            .height(38.dp)
+            .clip(swatchShape)
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                onDrawBehind {
+                    when (visual) {
+                        ResolvedWorkoutCtaVisual.CYBER_HUD -> {
+                            drawRect(Color(0xFF060E1C))
+                            val c = Color(0xFF00F0FF)
+                            val a = 6.dp.toPx()
+                            val p = 3.dp.toPx()
+                            drawLine(c, Offset(p, p), Offset(p + a, p), 1.3.dp.toPx())
+                            drawLine(c, Offset(p, p), Offset(p, p + a), 1.3.dp.toPx())
+                            drawLine(c, Offset(w - p - a, h - p), Offset(w - p, h - p), 1.3.dp.toPx())
+                            drawLine(c, Offset(w - p, h - p - a), Offset(w - p, h - p), 1.3.dp.toPx())
+                        }
+                        ResolvedWorkoutCtaVisual.CARBON_STEALTH -> {
+                            drawRect(Color(0xFF10141B))
+                            val step = 5.dp.toPx()
+                            var x = -h
+                            while (x < w + h) {
+                                drawLine(Color.White.copy(alpha = 0.08f), Offset(x, 0f), Offset(x + h, h), 1.2.dp.toPx())
+                                x += step
+                            }
+                            drawRect(Color(0xFFF97316), topLeft = Offset.Zero, size = Size(3.dp.toPx(), h))
+                        }
+                        ResolvedWorkoutCtaVisual.SUNSET_GLASS -> {
+                            drawRect(
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF431637), Color(0xFF9D2B54), Color(0xFFD97736)),
+                                    start = Offset.Zero,
+                                    end = Offset(w, h)
+                                )
+                            )
+                            drawRect(Color.White.copy(alpha = 0.25f), size = Size(w, h * 0.42f))
+                        }
+                        ResolvedWorkoutCtaVisual.SPORT_KINETIC -> {
+                            drawRect(Color(0xFF141B09))
+                            val stripe = Path().apply {
+                                moveTo(w * 0.62f, 0f)
+                                lineTo(w * 0.74f, 0f)
+                                lineTo(w * 0.60f, h)
+                                lineTo(w * 0.48f, h)
+                                close()
+                            }
+                            drawPath(stripe, Color(0xFFA3E635))
+                        }
+                        ResolvedWorkoutCtaVisual.LUXE_GOLD -> {
+                            drawRect(
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF120E06), Color(0xFF281E0C)),
+                                    start = Offset.Zero,
+                                    end = Offset(w, h)
+                                )
+                            )
+                            drawLine(Color(0xFFF5D06F), Offset(6.dp.toPx(), 4.dp.toPx()), Offset(w - 6.dp.toPx(), 4.dp.toPx()), 1.2.dp.toPx())
+                            drawLine(Color(0xFFF5D06F), Offset(6.dp.toPx(), h - 4.dp.toPx()), Offset(w - 6.dp.toPx(), h - 4.dp.toPx()), 1.2.dp.toPx())
+                        }
+                        ResolvedWorkoutCtaVisual.GALAXY_NATIVE -> {
+                            drawRect(Brush.linearGradient(listOf(Color(0xFF020614), Color(0xFF081D4D))))
+                            drawCircle(Color(0xFF67E8F9), 1.6.dp.toPx(), Offset(w * 0.68f, h * 0.48f))
+                            drawLine(Color(0x9922D3EE), Offset(w * 0.88f, h * 0.24f), Offset(w * 0.68f, h * 0.48f), 1.4.dp.toPx(), StrokeCap.Round)
+                        }
+                        ResolvedWorkoutCtaVisual.SKY_GLASS_NATIVE -> {
+                            drawRect(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))))
+                            drawRect(Color.White.copy(alpha = 0.35f), size = Size(w, h * 0.46f))
+                        }
+                        ResolvedWorkoutCtaVisual.DUSK_PASTEL_NATIVE -> {
+                            drawRect(Brush.linearGradient(listOf(Color(0xFF281642), Color(0xFF7B2F68), Color(0xFFD96D68))))
+                            drawCircle(Color(0x66FBBF24), 8.dp.toPx(), Offset(w * 0.78f, h * 0.50f))
+                        }
+                        ResolvedWorkoutCtaVisual.WINTER_PINE_NATIVE -> {
+                            drawRect(Brush.linearGradient(listOf(Color(0xFF072217), Color(0xFF144532))))
+                            drawCircle(Color(0xFFFCD34D), 1.6.dp.toPx(), Offset(w * 0.78f, h * 0.34f))
+                        }
+                        ResolvedWorkoutCtaVisual.OBSIDIAN_OLED_NATIVE -> {
+                            drawRect(Color(0xFF04060A))
+                            drawCircle(accent, 1.5.dp.toPx(), Offset(w * 0.75f, h * 0.50f))
+                        }
+                        ResolvedWorkoutCtaVisual.STUDIO_SLATE_NATIVE -> {
+                            drawRect(Color(0xFF162238))
+                            drawRect(accent, topLeft = Offset.Zero, size = Size(3.5.dp.toPx(), h))
+                        }
+                        ResolvedWorkoutCtaVisual.TONAL_VELVET_NATIVE -> {
+                            drawRect(lerp(accent, Color(0xFF1D1336), 0.28f))
+                        }
+                    }
+                }
+            }
+            .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), swatchShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(24.dp)
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.78f))
+        )
+    }
+}
+
+@Composable
 internal fun AppIconPickerCard(
     selectedStyle: AppIconStyle,
     onSelectStyle: (AppIconStyle) -> Unit,
@@ -881,8 +1284,8 @@ internal fun AppIconPickerCard(
             ) {
                 Text(
                     text = lang.t(
-                        "Logo Aplikasi (${AppIconStyle.entries.size} Variasi Tema)",
-                        "App Logo (${AppIconStyle.entries.size} Theme Variations)"
+                        "Ikon Launcher (${AppIconStyle.entries.size} Variasi)",
+                        "Launcher Icon (${AppIconStyle.entries.size} Styles)"
                     ),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -890,8 +1293,8 @@ internal fun AppIconPickerCard(
                 )
                 Text(
                     text = lang.t(
-                        "Ikon launcher & header aplikasi",
-                        "Home icon & in-app header"
+                        "Khusus ikon di layar utama HP · Ikon dalam aplikasi tetap mengikuti tema",
+                        "Home screen icon only · In-app icons follow your active theme"
                     ),
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp,
@@ -900,7 +1303,7 @@ internal fun AppIconPickerCard(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Home + App",
+                text = "Launcher",
                 fontFamily = tokens.fontPack.monoFont,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,

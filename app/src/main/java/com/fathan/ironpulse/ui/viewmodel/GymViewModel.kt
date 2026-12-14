@@ -84,6 +84,7 @@ import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.model.VerificationRejectReason
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
+import com.fathan.ironpulse.model.WorkoutCtaTheme
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
@@ -1701,6 +1702,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         haptics.toggle()
         prefsStore.setAppIconStyle(style)
         com.fathan.ironpulse.util.LauncherIconManager.applyLauncherIcon(getApplication(), style)
+    }
+
+    fun setWorkoutCtaTheme(style: WorkoutCtaTheme) {
+        haptics.toggle()
+        prefsStore.setWorkoutCtaTheme(style)
     }
 
     fun setThemeAnimationStyle(style: ThemeAnimationStyle) {

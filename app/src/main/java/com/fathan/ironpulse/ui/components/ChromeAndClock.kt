@@ -141,6 +141,7 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -1088,39 +1089,39 @@ private data class GalaxyMeteorSpec(
     val windowStart: Float,
     val windowEnd: Float,
     val tailLengthDp: Float,
-    val angleDeg: Float
+    val comaRadiusDp: Float
 )
 
 private val GALAXY_METEORS = arrayOf(
     GalaxyMeteorSpec(
-        startXFrac = 0.88f,
+        startXFrac = 0.90f,
         startYFrac = 0.08f,
-        endXFrac = 0.30f,
+        endXFrac = 0.20f,
         endYFrac = 0.34f,
-        windowStart = 0.06f,
-        windowEnd = 0.27f,
-        tailLengthDp = 88f,
-        angleDeg = 155f
+        windowStart = 0.04f,
+        windowEnd = 0.34f,
+        tailLengthDp = 128f,
+        comaRadiusDp = 3.2f
     ),
     GalaxyMeteorSpec(
-        startXFrac = 0.62f,
-        startYFrac = 0.14f,
+        startXFrac = 0.72f,
+        startYFrac = 0.18f,
         endXFrac = 0.12f,
-        endYFrac = 0.39f,
-        windowStart = 0.44f,
-        windowEnd = 0.64f,
-        tailLengthDp = 72f,
-        angleDeg = 154f
+        endYFrac = 0.44f,
+        windowStart = 0.38f,
+        windowEnd = 0.68f,
+        tailLengthDp = 108f,
+        comaRadiusDp = 2.7f
     ),
     GalaxyMeteorSpec(
-        startXFrac = 0.93f,
-        startYFrac = 0.55f,
-        endXFrac = 0.44f,
-        endYFrac = 0.77f,
-        windowStart = 0.75f,
-        windowEnd = 0.95f,
-        tailLengthDp = 68f,
-        angleDeg = 155f
+        startXFrac = 0.94f,
+        startYFrac = 0.56f,
+        endXFrac = 0.32f,
+        endYFrac = 0.80f,
+        windowStart = 0.70f,
+        windowEnd = 0.96f,
+        tailLengthDp = 114f,
+        comaRadiusDp = 2.9f
     )
 )
 
@@ -1133,7 +1134,7 @@ private fun GalaxyAnimatedOverlay(
     val staticDrift = remember { mutableFloatStateOf(0.42f) }
     val staticMorph = remember { mutableFloatStateOf(0.55f) }
     val staticTwinkle = remember { mutableFloatStateOf(0.24f) }
-    val staticMeteor = remember { mutableFloatStateOf(0.16f) }
+    val staticMeteor = remember { mutableFloatStateOf(0.18f) }
 
     val nebulaDriftState: State<Float>
     val cosmosMorphState: State<Float>
@@ -1142,10 +1143,10 @@ private fun GalaxyAnimatedOverlay(
 
     if (runAnim) {
         val galaxyInfinite = rememberInfiniteTransition(label = "galaxyBackdropInfinite")
-        val driftMs = (11600f * cadenceScale).roundToInt().coerceIn(6800, 17000)
-        val morphMs = (15400f * cadenceScale).roundToInt().coerceIn(8800, 21000)
-        val twinkleMs = (5800f * cadenceScale).roundToInt().coerceIn(3400, 8800)
-        val meteorMs = (9400f * cadenceScale).roundToInt().coerceIn(5600, 14000)
+        val driftMs = (12800f * cadenceScale).roundToInt().coerceIn(7200, 18000)
+        val morphMs = (16400f * cadenceScale).roundToInt().coerceIn(9200, 22000)
+        val twinkleMs = (6200f * cadenceScale).roundToInt().coerceIn(3600, 9200)
+        val meteorMs = (9600f * cadenceScale).roundToInt().coerceIn(5800, 14500)
 
         nebulaDriftState = galaxyInfinite.animateFloat(
             initialValue = 0f,
@@ -1198,153 +1199,48 @@ private fun GalaxyAnimatedOverlay(
                 val h = size.height.coerceAtLeast(480f)
                 val maxDim = size.maxDimension.coerceAtLeast(480f)
 
-                // 1. Wide, seamlessly feathered volumetric cosmic cloud swells (all taper smoothly to Transparent)
-                val sapphireCanopyBrush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x521D4ED8),
-                        0.38f to Color(0x3411337A),
-                        0.72f to Color(0x14071A47),
-                        1.0f to Color.Transparent
-                    ),
-                    center = Offset.Zero,
-                    radius = maxDim * 0.62f
+                // Clean deep-space vertical depth + restrained corner Milky Way glow
+                val deepSpaceVertical = Brush.verticalGradient(
+                    0.0f to Color(0xFF010207),
+                    0.52f to Color(0xFF040A1E),
+                    1.0f to Color(0xFF02040D)
                 )
-                val lowerNebulaShoulderBrush = Brush.radialGradient(
+                val upperCobaltMist = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x4E0E4D92),
-                        0.36f to Color(0x2E092B64),
-                        0.74f to Color(0x10041236),
+                        0.0f to Color(0x301D4ED8),
+                        0.45f to Color(0x180B245C),
                         1.0f to Color.Transparent
                     ),
                     center = Offset.Zero,
                     radius = maxDim * 0.56f
                 )
-                val centralCobaltSpineBrush = Brush.radialGradient(
+                val lowerCyanMist = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x640284C7),
-                        0.30f to Color(0x420A3D82),
-                        0.66f to Color(0x1A061C4A),
+                        0.0f to Color(0x280284C7),
+                        0.46f to Color(0x14082654),
                         1.0f to Color.Transparent
                     ),
                     center = Offset.Zero,
-                    radius = maxDim * 0.54f
+                    radius = maxDim * 0.52f
                 )
-
-                // 2. Electric-Cyan Ionized Gas Heart & Star-Nursery Pockets
-                val nurseryUpperGlow = Brush.radialGradient(
+                val subtleAccentMist = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x62E0F9FF),
-                        0.22f to Color(0x4E22D3EE),
-                        0.56f to Color(0x220284C7),
+                        0.0f to Color(0x2222D3EE),
+                        0.42f to Color(0x0E064E78),
                         1.0f to Color.Transparent
                     ),
                     center = Offset.Zero,
                     radius = maxDim * 0.36f
                 )
-                val nurseryMidCyanGlow = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x4867E8F9),
-                        0.32f to Color(0x2A06B6D4),
-                        0.68f to Color(0x100A2E66),
-                        1.0f to Color.Transparent
-                    ),
-                    center = Offset.Zero,
-                    radius = maxDim * 0.34f
-                )
-                val nurseryLowerGlow = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x5267E8F9),
-                        0.30f to Color(0x320EA5E9),
-                        0.66f to Color(0x141D4ED8),
-                        1.0f to Color.Transparent
-                    ),
-                    center = Offset.Zero,
-                    radius = maxDim * 0.34f
-                )
-
-                // 3. Soft-feathered deep-space dark dust pockets (zero hard polygon silhouettes)
-                val softDarkDustBrush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0xC8010207),
-                        0.44f to Color(0x7402050E),
-                        0.78f to Color(0x20010206),
-                        1.0f to Color.Transparent
-                    ),
-                    center = Offset.Zero,
-                    radius = maxDim * 0.34f
-                )
-
-                // 4. Off-screen-bleeding ionized shock filaments tapered to Transparent at both ends
-                val ionizedShockRidgePrimary = Path().apply {
-                    moveTo(-w * 0.22f, h * 0.86f)
-                    cubicTo(w * 0.14f, h * 0.72f, w * 0.34f, h * 0.50f, w * 0.52f, h * 0.41f)
-                    cubicTo(w * 0.68f, h * 0.32f, w * 0.86f, h * 0.18f, w * 1.24f, h * 0.14f)
-                }
-                val ionizedShockRidgeSecondary = Path().apply {
-                    moveTo(-w * 0.14f, h * 0.94f)
-                    cubicTo(w * 0.24f, h * 0.76f, w * 0.50f, h * 0.58f, w * 0.68f, h * 0.44f)
-                    cubicTo(w * 0.84f, h * 0.33f, w * 0.98f, h * 0.30f, w * 1.26f, h * 0.28f)
-                }
-
-                val ridgePrimaryOuterBrush = Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color.Transparent,
-                        0.18f to Color(0x2A06B6D4),
-                        0.52f to Color(0x3E22D3EE),
-                        0.84f to Color(0x2A06B6D4),
-                        1.0f to Color.Transparent
-                    ),
-                    start = Offset(-w * 0.15f, h * 0.84f),
-                    end = Offset(w * 1.15f, h * 0.16f)
-                )
-                val ridgePrimaryCoreBrush = Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color.Transparent,
-                        0.22f to Color(0x5267E8F9),
-                        0.52f to Color(0x9AE0F9FF),
-                        0.80f to Color(0x5267E8F9),
-                        1.0f to Color.Transparent
-                    ),
-                    start = Offset(-w * 0.12f, h * 0.82f),
-                    end = Offset(w * 1.12f, h * 0.18f)
-                )
-                val ridgeSecondaryBrush = Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color.Transparent,
-                        0.24f to Color(0x3638BDF8),
-                        0.58f to Color(0x5A67E8F9),
-                        0.86f to Color(0x2822D3EE),
-                        1.0f to Color.Transparent
-                    ),
-                    start = Offset(-w * 0.08f, h * 0.90f),
-                    end = Offset(w * 1.18f, h * 0.28f)
-                )
-
-                val ridgeOuterStroke = 26.dp.toPx()
-                val ridgeMidStroke = 7.5.dp.toPx()
-                val ridgeCoreStroke = 1.6.dp.toPx()
 
                 val starWhite = Color(0xFFF8FAFF)
                 val starCyan = Color(0xFF67E8F9)
                 val starBlue = Color(0xFF93C5FD)
                 val starWarm = Color(0xFFFDE68A)
-                val glintStrokePx = 1.05.dp.toPx()
-                val secondaryGlintStrokePx = 0.75.dp.toPx()
-
-                val maxTailPx = 88.dp.toPx()
-                val meteorTailBrush = Brush.horizontalGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color.Transparent,
-                        0.45f to Color(0x4E22D3EE),
-                        0.82f to Color(0xBC67E8F9),
-                        1.0f to Color(0xFFF8FAFF)
-                    ),
-                    startX = -maxTailPx,
-                    endX = 0f
-                )
-                val meteorStrokePx = 1.9.dp.toPx()
-                val meteorCoreRadiusPx = 1.8.dp.toPx()
-                val meteorHaloRadiusPx = 6.5.dp.toPx()
+                val glintStrokePx = 0.95.dp.toPx()
+                val secondaryGlintStrokePx = 0.65.dp.toPx()
+                val cometTailPath = Path()
+                val cometCorePath = Path()
 
                 onDrawBehind {
                     val drift = nebulaDriftState.value
@@ -1354,184 +1250,79 @@ private fun GalaxyAnimatedOverlay(
 
                     val orbitAngle = drift * 2f * PI.toFloat()
                     val morphAngle = morph * 2f * PI.toFloat()
-                    val shiftX = cos(orbitAngle.toDouble()).toFloat() * w * 0.032f
-                    val shiftY = sin(orbitAngle.toDouble()).toFloat() * h * 0.022f
-                    val morphShiftX = sin(morphAngle.toDouble()).toFloat() * w * 0.028f
-                    val morphShiftY = cos(morphAngle.toDouble()).toFloat() * h * 0.020f
+                    val shiftX = cos(orbitAngle.toDouble()).toFloat() * w * 0.024f
+                    val shiftY = sin(orbitAngle.toDouble()).toFloat() * h * 0.016f
+                    val morphShiftX = sin(morphAngle.toDouble()).toFloat() * w * 0.020f
+                    val morphShiftY = cos(morphAngle.toDouble()).toFloat() * h * 0.014f
 
-                    // Subtle deep cosmic-blue breathing wash over pitch black void
-                    val washAlpha = 0.03f + morph * 0.045f
-                    drawRect(
-                        color = lerp(Color(0xFF02081B), Color(0xFF071C47), morph).copy(alpha = washAlpha)
-                    )
-
-                    // Layer 1: Wide, seamlessly feathered cosmic sapphire nebula swells
-                    withTransform({
-                        translate(w * 0.24f + shiftX * 0.55f, h * 0.24f + shiftY * 0.55f)
-                        rotate(degrees = -24f, pivot = Offset.Zero)
-                        scale(scaleX = 1.32f, scaleY = 0.82f, pivot = Offset.Zero)
-                    }) {
-                        drawCircle(
-                            brush = sapphireCanopyBrush,
-                            radius = maxDim * 0.62f,
-                            center = Offset.Zero,
-                            alpha = 0.84f + 0.16f * drift
-                        )
-                    }
-
-                    withTransform({
-                        translate(w * 0.50f - morphShiftX * 0.6f, h * 0.52f + shiftY * 0.45f)
-                        rotate(degrees = -34f, pivot = Offset.Zero)
-                        scale(scaleX = 1.48f, scaleY = 0.72f, pivot = Offset.Zero)
-                    }) {
-                        drawCircle(
-                            brush = centralCobaltSpineBrush,
-                            radius = maxDim * 0.54f,
-                            center = Offset.Zero,
-                            alpha = 0.82f + 0.18f * morph
-                        )
-                    }
-
-                    withTransform({
-                        translate(w * 0.78f + shiftX * 0.45f, h * 0.72f - morphShiftY * 0.5f)
-                        rotate(degrees = -18f, pivot = Offset.Zero)
-                        scale(scaleX = 1.28f, scaleY = 0.84f, pivot = Offset.Zero)
-                    }) {
-                        drawCircle(
-                            brush = lowerNebulaShoulderBrush,
-                            radius = maxDim * 0.56f,
-                            center = Offset.Zero,
-                            alpha = 0.74f + 0.20f * drift
-                        )
-                    }
+                    drawRect(brush = deepSpaceVertical, alpha = 0.72f)
 
                     if (!suppressGlow) {
-                        // Layer 2: Electric-cyan ionized gas nursery pockets
+                        // Wide, quiet cosmic clouds tucked smoothly without cluttering content
                         withTransform({
-                            translate(w * 0.74f + shiftX * 0.7f, h * 0.23f + shiftY * 0.65f)
-                            rotate(degrees = -28f, pivot = Offset.Zero)
-                            scale(scaleX = 1.24f, scaleY = 0.78f, pivot = Offset.Zero)
+                            translate(w * 0.82f + shiftX, h * 0.16f + shiftY)
+                            rotate(degrees = -22f, pivot = Offset.Zero)
+                            scale(scaleX = 1.25f, scaleY = 0.78f, pivot = Offset.Zero)
                         }) {
                             drawCircle(
-                                brush = nurseryUpperGlow,
+                                brush = upperCobaltMist,
+                                radius = maxDim * 0.56f,
+                                center = Offset.Zero,
+                                alpha = 0.76f + 0.16f * drift
+                            )
+                        }
+                        withTransform({
+                            translate(w * 0.18f - morphShiftX, h * 0.76f + morphShiftY)
+                            rotate(degrees = -20f, pivot = Offset.Zero)
+                            scale(scaleX = 1.20f, scaleY = 0.80f, pivot = Offset.Zero)
+                        }) {
+                            drawCircle(
+                                brush = lowerCyanMist,
+                                radius = maxDim * 0.52f,
+                                center = Offset.Zero,
+                                alpha = 0.74f + 0.18f * morph
+                            )
+                        }
+                        withTransform({
+                            translate(w * 0.54f + morphShiftX * 0.6f, h * 0.44f + shiftY * 0.6f)
+                        }) {
+                            drawCircle(
+                                brush = subtleAccentMist,
                                 radius = maxDim * 0.36f,
                                 center = Offset.Zero,
-                                alpha = 0.74f + 0.24f * morph
-                            )
-                        }
-
-                        withTransform({
-                            translate(w * 0.48f + morphShiftX * 0.5f, h * 0.46f + shiftY * 0.5f)
-                            rotate(degrees = -32f, pivot = Offset.Zero)
-                            scale(scaleX = 1.38f, scaleY = 0.64f, pivot = Offset.Zero)
-                        }) {
-                            drawCircle(
-                                brush = nurseryMidCyanGlow,
-                                radius = maxDim * 0.34f,
-                                center = Offset.Zero,
-                                alpha = 0.72f + 0.24f * drift
-                            )
-                        }
-
-                        withTransform({
-                            translate(w * 0.22f - morphShiftX * 0.65f, h * 0.68f - morphShiftY * 0.6f)
-                            rotate(degrees = -22f, pivot = Offset.Zero)
-                            scale(scaleX = 1.26f, scaleY = 0.76f, pivot = Offset.Zero)
-                        }) {
-                            drawCircle(
-                                brush = nurseryLowerGlow,
-                                radius = maxDim * 0.34f,
-                                center = Offset.Zero,
-                                alpha = 0.70f + 0.24f * drift
-                            )
-                        }
-
-                        // Tapered Ionized Cyan Shock Front Ribbons (outer bloom + mid cyan + ice-white filament)
-                        withTransform({
-                            translate(shiftX * 0.50f, shiftY * 0.50f)
-                        }) {
-                            drawPath(
-                                path = ionizedShockRidgePrimary,
-                                brush = ridgePrimaryOuterBrush,
-                                alpha = 0.72f + 0.24f * morph,
-                                style = Stroke(width = ridgeOuterStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                            drawPath(
-                                path = ionizedShockRidgePrimary,
-                                brush = ridgePrimaryCoreBrush,
-                                alpha = 0.54f + 0.16f * morph,
-                                style = Stroke(width = ridgeMidStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                            drawPath(
-                                path = ionizedShockRidgePrimary,
-                                brush = ridgePrimaryCoreBrush,
-                                alpha = 0.58f + 0.18f * drift,
-                                style = Stroke(width = ridgeCoreStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                            drawPath(
-                                path = ionizedShockRidgeSecondary,
-                                brush = ridgeSecondaryBrush,
-                                alpha = 0.48f + 0.16f * drift,
-                                style = Stroke(width = ridgeOuterStroke * 0.80f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                            drawPath(
-                                path = ionizedShockRidgeSecondary,
-                                brush = ridgeSecondaryBrush,
-                                alpha = 0.55f + 0.18f * drift,
-                                style = Stroke(width = ridgeMidStroke * 0.65f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                alpha = 0.62f + 0.16f * drift
                             )
                         }
                     }
 
-                    // Layer 3: Softly feathered dark cosmic dust lanes (organic depth, zero hard edges)
-                    withTransform({
-                        translate(w * 0.14f + shiftX * 0.65f, h * 0.80f + shiftY * 0.65f)
-                        rotate(degrees = 18f, pivot = Offset.Zero)
-                        scale(scaleX = 1.18f, scaleY = 0.74f, pivot = Offset.Zero)
-                    }) {
-                        drawCircle(brush = softDarkDustBrush, radius = maxDim * 0.34f, center = Offset.Zero, alpha = 0.86f)
-                    }
-                    withTransform({
-                        translate(w * 0.56f - morphShiftX * 0.55f, h * 0.37f + shiftY * 0.55f)
-                        rotate(degrees = -30f, pivot = Offset.Zero)
-                        scale(scaleX = 1.32f, scaleY = 0.42f, pivot = Offset.Zero)
-                    }) {
-                        drawCircle(brush = softDarkDustBrush, radius = maxDim * 0.34f, center = Offset.Zero, alpha = 0.70f)
-                    }
-                    withTransform({
-                        translate(w * 0.88f + shiftX * 0.55f, h * 0.46f - morphShiftY * 0.50f)
-                        rotate(degrees = -14f, pivot = Offset.Zero)
-                        scale(scaleX = 1.05f, scaleY = 0.68f, pivot = Offset.Zero)
-                    }) {
-                        drawCircle(brush = softDarkDustBrush, radius = maxDim * 0.34f, center = Offset.Zero, alpha = 0.82f)
-                    }
-
-                    // Layer 4: Multi-magnitude Starfield & Hubble Telescope Diffraction Spikes
-                    for (star in GALAXY_STARS) {
+                    // Clean, legible deep-space starfield (restrained diffraction spikes only on top hero stars)
+                    for ((idx, star) in GALAXY_STARS.withIndex()) {
+                        // Thin out dense middle-band dust so the background stays crisp and peaceful
+                        if (idx in 23..43 && idx % 2 == 1) continue
                         val sx = w * star.xFrac
                         val sy = h * star.yFrac
                         val wave = 0.5f + 0.5f * sin((twinkle * 2f * PI + star.phaseOffset).toDouble()).toFloat()
-                        val starAlpha = (star.baseAlpha * (0.38f + 0.62f * wave)).coerceIn(0.18f, 0.99f)
+                        val starAlpha = (star.baseAlpha * (0.38f + 0.62f * wave)).coerceIn(0.18f, 0.94f)
                         val starColor = when (star.tintKind) {
                             1 -> starCyan
                             2 -> starBlue
                             3 -> starWarm
                             else -> starWhite
                         }.copy(alpha = starAlpha)
-                        val rPx = star.radiusDp.dp.toPx()
+                        val rPx = (star.radiusDp * 0.92f).dp.toPx()
 
-                        if (!suppressGlow && star.diffractionLevel >= 1) {
+                        if (!suppressGlow && star.diffractionLevel == 2) {
                             drawCircle(
-                                color = starColor.copy(alpha = (starAlpha * 0.22f).coerceAtMost(0.28f)),
-                                radius = rPx * (2.6f + star.diffractionLevel * 0.7f),
+                                color = starColor.copy(alpha = (starAlpha * 0.18f).coerceAtMost(0.22f)),
+                                radius = rPx * 3.0f,
                                 center = Offset(sx, sy)
                             )
                         }
                         drawCircle(color = starColor, radius = rPx, center = Offset(sx, sy))
 
-                        if (star.diffractionLevel >= 1 && wave > 0.25f) {
-                            val spikeLen = rPx * (if (star.diffractionLevel == 2) 4.1f + wave * 1.6f else 2.8f + wave * 1.1f)
-                            val spikeColor = starColor.copy(alpha = (starAlpha * 0.85f).coerceAtMost(0.92f))
+                        if (star.diffractionLevel == 2 && wave > 0.30f) {
+                            val spikeLen = rPx * (3.4f + wave * 1.2f)
+                            val spikeColor = starColor.copy(alpha = (starAlpha * 0.75f).coerceAtMost(0.84f))
                             drawLine(
                                 color = spikeColor,
                                 start = Offset(sx - spikeLen, sy),
@@ -1546,61 +1337,114 @@ private fun GalaxyAnimatedOverlay(
                                 strokeWidth = glintStrokePx,
                                 cap = StrokeCap.Round
                             )
-                            if (star.diffractionLevel == 2) {
-                                val diagLen = spikeLen * 0.44f
-                                val diagColor = starColor.copy(alpha = (starAlpha * 0.45f).coerceAtMost(0.55f))
-                                drawLine(
-                                    color = diagColor,
-                                    start = Offset(sx - diagLen, sy - diagLen),
-                                    end = Offset(sx + diagLen, sy + diagLen),
-                                    strokeWidth = secondaryGlintStrokePx,
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = diagColor,
-                                    start = Offset(sx - diagLen, sy + diagLen),
-                                    end = Offset(sx + diagLen, sy - diagLen),
-                                    strokeWidth = secondaryGlintStrokePx,
-                                    cap = StrokeCap.Round
-                                )
-                            }
+                            val diagLen = spikeLen * 0.40f
+                            val diagColor = starColor.copy(alpha = (starAlpha * 0.36f).coerceAtMost(0.45f))
+                            drawLine(
+                                color = diagColor,
+                                start = Offset(sx - diagLen, sy - diagLen),
+                                end = Offset(sx + diagLen, sy + diagLen),
+                                strokeWidth = secondaryGlintStrokePx,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = diagColor,
+                                start = Offset(sx - diagLen, sy + diagLen),
+                                end = Offset(sx + diagLen, sy - diagLen),
+                                strokeWidth = secondaryGlintStrokePx,
+                                cap = StrokeCap.Round
+                            )
                         }
                     }
 
-                    // Layer 5: Periodic diagonal shooting stars across deep-space dark pockets
+                    // Crisp vector-aligned comets: tapered ion wake + bright inner spine + glowing coma head
                     for (meteor in GALAXY_METEORS) {
                         if (meteorT in meteor.windowStart..meteor.windowEnd) {
                             val localT = ((meteorT - meteor.windowStart) / (meteor.windowEnd - meteor.windowStart))
                                 .coerceIn(0f, 1f)
                             val fadeEnvelope = sin((localT * PI).toDouble()).toFloat().coerceIn(0f, 1f)
-                            val hx = lerpFloat(w * meteor.startXFrac, w * meteor.endXFrac, localT)
-                            val hy = lerpFloat(h * meteor.startYFrac, h * meteor.endYFrac, localT)
-                            val tailPx = meteor.tailLengthDp.dp.toPx().coerceAtMost(maxTailPx)
-                            withTransform({
-                                translate(hx, hy)
-                                rotate(degrees = meteor.angleDeg, pivot = Offset.Zero)
-                            }) {
-                                drawLine(
-                                    brush = meteorTailBrush,
-                                    start = Offset(-tailPx, 0f),
-                                    end = Offset.Zero,
-                                    strokeWidth = meteorStrokePx,
-                                    cap = StrokeCap.Round,
-                                    alpha = fadeEnvelope
+                            val startPx = Offset(w * meteor.startXFrac, h * meteor.startYFrac)
+                            val endPx = Offset(w * meteor.endXFrac, h * meteor.endYFrac)
+                            val dx = endPx.x - startPx.x
+                            val dy = endPx.y - startPx.y
+                            val pathDist = hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
+                            val ux = dx / pathDist
+                            val uy = dy / pathDist
+                            val px = -uy
+                            val py = ux
+
+                            val hx = lerpFloat(startPx.x, endPx.x, localT)
+                            val hy = lerpFloat(startPx.y, endPx.y, localT)
+                            val head = Offset(hx, hy)
+
+                            val tailPx = (meteor.tailLengthDp.dp.toPx() * (0.55f + 0.45f * fadeEnvelope))
+                                .coerceAtMost(pathDist * 0.88f)
+                            val tailEnd = Offset(hx - ux * tailPx, hy - uy * tailPx)
+                            val coreTailEnd = Offset(hx - ux * (tailPx * 0.62f), hy - uy * (tailPx * 0.62f))
+                            val comaR = meteor.comaRadiusDp.dp.toPx()
+                            val coreR = (meteor.comaRadiusDp * 0.44f).dp.toPx()
+
+                            cometTailPath.reset()
+                            cometTailPath.moveTo(tailEnd.x, tailEnd.y)
+                            cometTailPath.lineTo(hx + px * comaR, hy + py * comaR)
+                            cometTailPath.lineTo(hx + ux * (comaR * 0.7f), hy + uy * (comaR * 0.7f))
+                            cometTailPath.lineTo(hx - px * comaR, hy - py * comaR)
+                            cometTailPath.close()
+
+                            drawPath(
+                                path = cometTailPath,
+                                brush = Brush.linearGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to Color.Transparent,
+                                        0.38f to Color(0x3822D3EE).copy(alpha = 0.35f * fadeEnvelope),
+                                        0.76f to Color(0xA467E8F9).copy(alpha = 0.76f * fadeEnvelope),
+                                        1.0f to Color(0xFFE0F9FF).copy(alpha = 0.94f * fadeEnvelope)
+                                    ),
+                                    start = tailEnd,
+                                    end = head
                                 )
-                                if (!suppressGlow) {
-                                    drawCircle(
-                                        color = starCyan.copy(alpha = 0.34f * fadeEnvelope),
-                                        radius = meteorHaloRadiusPx,
-                                        center = Offset.Zero
-                                    )
-                                }
+                            )
+
+                            cometCorePath.reset()
+                            cometCorePath.moveTo(coreTailEnd.x, coreTailEnd.y)
+                            cometCorePath.lineTo(hx + px * coreR, hy + py * coreR)
+                            cometCorePath.lineTo(hx - px * coreR, hy - py * coreR)
+                            cometCorePath.close()
+
+                            drawPath(
+                                path = cometCorePath,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color(0xFFF8FAFF).copy(alpha = 0.96f * fadeEnvelope)
+                                    ),
+                                    start = coreTailEnd,
+                                    end = head
+                                )
+                            )
+
+                            if (!suppressGlow) {
                                 drawCircle(
-                                    color = starWhite.copy(alpha = 0.98f * fadeEnvelope),
-                                    radius = meteorCoreRadiusPx,
-                                    center = Offset.Zero
+                                    color = starCyan.copy(alpha = 0.34f * fadeEnvelope),
+                                    radius = comaR * 2.8f,
+                                    center = head
                                 )
                             }
+                            drawCircle(
+                                color = Color(0xFFBAE6FD).copy(alpha = 0.85f * fadeEnvelope),
+                                radius = comaR * 1.15f,
+                                center = head
+                            )
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.99f * fadeEnvelope),
+                                radius = coreR * 1.2f,
+                                center = head
+                            )
+
+                            // Subtle trailing dust flecks inside the ion wake
+                            val spark1 = Offset(hx - ux * (tailPx * 0.28f) + px * comaR * 0.45f, hy - uy * (tailPx * 0.28f) + py * comaR * 0.45f)
+                            val spark2 = Offset(hx - ux * (tailPx * 0.46f) - px * comaR * 0.35f, hy - uy * (tailPx * 0.46f) - py * comaR * 0.35f)
+                            drawCircle(color = starCyan.copy(alpha = 0.65f * fadeEnvelope), radius = 1.05.dp.toPx(), center = spark1)
+                            drawCircle(color = starWhite.copy(alpha = 0.50f * fadeEnvelope), radius = 0.85.dp.toPx(), center = spark2)
                         }
                     }
                 }
@@ -1621,27 +1465,20 @@ private data class GalaxyCtaStarSpec(
 )
 
 private val GALAXY_CTA_STARS = arrayOf(
-    GalaxyCtaStarSpec(0.06f, 0.24f, 1.05f, 0.3f, 0.78f, false, 1),
-    GalaxyCtaStarSpec(0.11f, 0.72f, 0.85f, 1.7f, 0.62f, false, 0),
-    GalaxyCtaStarSpec(0.17f, 0.38f, 1.30f, 2.5f, 0.88f, true, 1),
-    GalaxyCtaStarSpec(0.24f, 0.82f, 0.80f, 4.1f, 0.56f, false, 2),
-    GalaxyCtaStarSpec(0.31f, 0.18f, 0.90f, 0.9f, 0.64f, false, 0),
-    GalaxyCtaStarSpec(0.38f, 0.66f, 0.75f, 3.2f, 0.52f, false, 1),
-    GalaxyCtaStarSpec(0.45f, 0.28f, 0.95f, 5.0f, 0.66f, false, 2),
-    GalaxyCtaStarSpec(0.52f, 0.79f, 1.05f, 1.3f, 0.70f, false, 0),
-    GalaxyCtaStarSpec(0.58f, 0.19f, 0.85f, 3.9f, 0.60f, false, 1),
-    GalaxyCtaStarSpec(0.64f, 0.54f, 0.75f, 2.1f, 0.52f, false, 2),
-    GalaxyCtaStarSpec(0.71f, 0.22f, 1.35f, 4.6f, 0.90f, true, 0),
-    GalaxyCtaStarSpec(0.76f, 0.76f, 0.90f, 0.6f, 0.64f, false, 1),
-    GalaxyCtaStarSpec(0.83f, 0.34f, 1.00f, 2.8f, 0.72f, false, 2),
-    GalaxyCtaStarSpec(0.89f, 0.68f, 1.15f, 5.4f, 0.78f, false, 1),
-    GalaxyCtaStarSpec(0.94f, 0.22f, 0.85f, 1.1f, 0.64f, false, 0),
-    GalaxyCtaStarSpec(0.95f, 0.81f, 0.80f, 3.6f, 0.58f, false, 2)
+    GalaxyCtaStarSpec(0.08f, 0.26f, 0.95f, 0.3f, 0.72f, false, 1),
+    GalaxyCtaStarSpec(0.16f, 0.74f, 0.80f, 1.7f, 0.56f, false, 0),
+    GalaxyCtaStarSpec(0.27f, 0.28f, 1.20f, 2.5f, 0.84f, true, 1),
+    GalaxyCtaStarSpec(0.41f, 0.78f, 0.80f, 4.1f, 0.52f, false, 2),
+    GalaxyCtaStarSpec(0.56f, 0.22f, 0.85f, 0.9f, 0.60f, false, 0),
+    GalaxyCtaStarSpec(0.68f, 0.74f, 0.90f, 3.2f, 0.62f, false, 1),
+    GalaxyCtaStarSpec(0.76f, 0.24f, 1.25f, 4.6f, 0.88f, true, 0),
+    GalaxyCtaStarSpec(0.88f, 0.70f, 0.95f, 5.4f, 0.74f, false, 1),
+    GalaxyCtaStarSpec(0.94f, 0.28f, 0.80f, 1.1f, 0.60f, false, 0)
 )
 
 /**
- * Deep-space telescope viewport surface for Galaxy theme workout CTAs: renders pitch-black
- * void, cosmic-blue & electric-cyan nebula veil, dark dust silhouette, orbital arcs, and starfield.
+ * Clean deep-space viewport surface for Galaxy theme workout CTAs: calm dark cosmic gradient,
+ * restrained nebula glow, thin orbital arc, spaced stars, and a crisp tapered comet.
  */
 @Composable
 fun GalaxySpaceButtonAtmosphere(
@@ -1673,87 +1510,78 @@ fun GalaxySpaceButtonAtmosphere(
             val baseBrush = if (calmCompleted) {
                 Brush.linearGradient(
                     0.0f to Color(0xFF02040C),
-                    0.52f to Color(0xFF06132E),
+                    0.55f to Color(0xFF06132E),
                     1.0f to Color(0xFF030816),
                     start = Offset.Zero,
                     end = Offset(w, h)
                 )
             } else {
                 Brush.linearGradient(
-                    0.0f to Color(0xFF01030A),
-                    0.46f to Color(0xFF081A45),
-                    0.82f to Color(0xFF072957),
-                    1.0f to Color(0xFF020512),
+                    0.0f to Color(0xFF020512),
+                    0.48f to Color(0xFF081A45),
+                    1.0f to Color(0xFF051F47),
                     start = Offset.Zero,
                     end = Offset(w, h)
                 )
             }
             val nebulaCobalt = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color(if (calmCompleted) 0x361D4ED8 else 0x6A1D4ED8),
-                    0.52f to Color(if (calmCompleted) 0x18091B47 else 0x34091B47),
+                    0.0f to Color(if (calmCompleted) 0x261D4ED8 else 0x521D4ED8),
+                    0.56f to Color(if (calmCompleted) 0x10091B47 else 0x24091B47),
                     1.0f to Color.Transparent
                 ),
-                center = Offset(w * 0.18f, h * 0.34f),
-                radius = (w * 0.54f).coerceAtLeast(120f)
+                center = Offset(w * 0.16f, h * 0.34f),
+                radius = (w * 0.50f).coerceAtLeast(110f)
             )
             val nebulaCyan = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color(if (calmCompleted) 0x2622D3EE else 0x5E22D3EE),
-                    0.48f to Color(if (calmCompleted) 0x100284C7 else 0x2E0284C7),
+                    0.0f to Color(if (calmCompleted) 0x2022D3EE else 0x4C22D3EE),
+                    0.52f to Color(if (calmCompleted) 0x0C0284C7 else 0x220284C7),
                     1.0f to Color.Transparent
                 ),
-                center = Offset(w * 0.82f, h * 0.68f),
-                radius = (w * 0.52f).coerceAtLeast(110f)
+                center = Offset(w * 0.84f, h * 0.68f),
+                radius = (w * 0.48f).coerceAtLeast(100f)
             )
-            val ionizedCore = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to Color(if (calmCompleted) 0x1A67E8F9 else 0x3AE0F9FF),
-                    0.40f to Color(if (calmCompleted) 0x1206B6D4 else 0x2A06B6D4),
-                    1.0f to Color.Transparent
-                ),
-                center = Offset(w * 0.56f, h * 0.36f),
-                radius = (w * 0.36f).coerceAtLeast(90f)
-            )
-            val dustSilhouette = Path().apply {
-                moveTo(0f, h)
-                lineTo(0f, h * 0.68f)
-                cubicTo(w * 0.14f, h * 0.62f, w * 0.24f, h * 0.80f, w * 0.36f, h * 0.72f)
-                cubicTo(w * 0.45f, h * 0.65f, w * 0.54f, h * 0.86f, w * 0.66f, h * 0.84f)
-                lineTo(w * 0.66f, h)
-                close()
-            }
             val topRimHighlight = Brush.verticalGradient(
-                0.0f to Color(if (calmCompleted) 0x2438BDF8 else 0x4867E8F9),
-                0.35f to Color.Transparent
+                0.0f to Color(if (calmCompleted) 0x1C38BDF8 else 0x3867E8F9),
+                0.32f to Color.Transparent
             )
-            val orbitStrokePx = 1.25.dp.toPx()
-            val glintStrokePx = 0.9.dp.toPx()
+            val orbitStrokePx = 1.05.dp.toPx()
+            val glintStrokePx = 0.85.dp.toPx()
             val orbitPrimaryBrush = Brush.horizontalGradient(
                 colors = listOf(
                     Color.Transparent,
-                    Color(if (calmCompleted) 0x4822D3EE else 0xA822D3EE),
-                    Color(if (calmCompleted) 0x4C60A5FA else 0x9C38BDF8),
-                    Color.Transparent
-                )
-            )
-            val orbitSecondaryBrush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    Color(if (calmCompleted) 0x2E38BDF8 else 0x6A67E8F9),
-                    Color(if (calmCompleted) 0x3460A5FA else 0x761D4ED8),
+                    Color(if (calmCompleted) 0x3E22D3EE else 0x8E22D3EE),
+                    Color(if (calmCompleted) 0x3C60A5FA else 0x7A38BDF8),
                     Color.Transparent
                 )
             )
             val starWhite = Color(0xFFF8FAFF)
             val starCyan = Color(0xFF67E8F9)
             val starBlue = Color(0xFF93C5FD)
-            val meteorStart = Offset(w * 0.91f, h * 0.18f)
-            val meteorEnd = Offset(w * 0.74f, h * 0.42f)
+
+            val cometTail = Offset(w * 0.92f, h * 0.17f)
+            val cometHead = Offset(w * 0.71f, h * 0.43f)
+            val dx = cometHead.x - cometTail.x
+            val dy = cometHead.y - cometTail.y
+            val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
+            val px = -dy / dist
+            val py = dx / dist
+            val comaR = 2.4.dp.toPx()
+            val miniCometPath = Path().apply {
+                moveTo(cometTail.x, cometTail.y)
+                lineTo(cometHead.x + px * comaR, cometHead.y + py * comaR)
+                lineTo(cometHead.x - px * comaR, cometHead.y - py * comaR)
+                close()
+            }
             val meteorBrush = Brush.linearGradient(
-                colors = listOf(Color.Transparent, Color(0xB422D3EE), Color(0xFFF8FAFF)),
-                start = meteorStart,
-                end = meteorEnd
+                colorStops = arrayOf(
+                    0.0f to Color.Transparent,
+                    0.50f to Color(0x6422D3EE),
+                    1.0f to Color(0xFFF8FAFF)
+                ),
+                start = cometTail,
+                end = cometHead
             )
 
             onDrawBehind {
@@ -1763,54 +1591,29 @@ fun GalaxySpaceButtonAtmosphere(
 
                 drawRect(baseBrush)
                 if (!suppressGlow) {
-                    drawRect(nebulaCobalt, alpha = 0.85f + 0.15f * drift)
-                    drawRect(nebulaCyan, alpha = 0.85f - 0.15f * drift)
-                    drawRect(ionizedCore)
+                    drawRect(nebulaCobalt, alpha = 0.86f + 0.14f * drift)
+                    drawRect(nebulaCyan, alpha = 0.86f - 0.14f * drift)
                 }
-                drawPath(path = dustSilhouette, color = Color(0xAE010207))
                 drawRect(topRimHighlight)
 
-                // Sweeping elliptical orbital rings across the button interior
                 withTransform({
-                    translate(w * 0.54f, h * 0.56f)
-                    rotate(degrees = -9f, pivot = Offset.Zero)
+                    translate(w * 0.52f, h * 0.56f)
+                    rotate(degrees = -7f, pivot = Offset.Zero)
                 }) {
                     drawOval(
                         brush = orbitPrimaryBrush,
-                        topLeft = Offset(-w * 0.58f, -h * 0.38f),
-                        size = Size(w * 1.16f, h * 0.76f),
+                        topLeft = Offset(-w * 0.56f, -h * 0.36f),
+                        size = Size(w * 1.12f, h * 0.72f),
                         style = Stroke(width = orbitStrokePx, cap = StrokeCap.Round)
                     )
                 }
-                withTransform({
-                    translate(w * 0.42f, h * 0.44f)
-                    rotate(degrees = 7f, pivot = Offset.Zero)
-                }) {
-                    drawOval(
-                        brush = orbitSecondaryBrush,
-                        topLeft = Offset(-w * 0.62f, -h * 0.48f),
-                        size = Size(w * 1.24f, h * 0.96f),
-                        style = Stroke(width = orbitStrokePx * 0.85f, cap = StrokeCap.Round)
-                    )
-                }
 
-                // Micro-node along upper-right orbital arc when active
-                if (!calmCompleted) {
-                    val nodeX = w * 0.79f + drift * 2.5.dp.toPx()
-                    val nodeY = h * 0.25f - drift * 1.2.dp.toPx()
-                    if (!suppressGlow) {
-                        drawCircle(Color(0x4C22D3EE), radius = 4.8.dp.toPx(), center = Offset(nodeX, nodeY))
-                    }
-                    drawCircle(Color(0xFFE0F9FF), radius = 1.9.dp.toPx(), center = Offset(nodeX, nodeY))
-                }
-
-                // Twinkling starfield pinned inside button
-                val dimAlphaScale = if (calmCompleted) 0.58f else 1f
+                val dimAlphaScale = if (calmCompleted) 0.56f else 1f
                 for (star in GALAXY_CTA_STARS) {
                     val sx = w * star.xFrac
                     val sy = h * star.yFrac
                     val wave = 0.5f + 0.5f * sin((phaseRad + star.phase).toDouble()).toFloat()
-                    val alpha = (star.baseAlpha * (0.42f + 0.58f * wave) * dimAlphaScale).coerceIn(0.14f, 0.96f)
+                    val alpha = (star.baseAlpha * (0.42f + 0.58f * wave) * dimAlphaScale).coerceIn(0.14f, 0.94f)
                     val color = when (star.tintKind) {
                         1 -> starCyan
                         2 -> starBlue
@@ -1819,27 +1622,27 @@ fun GalaxySpaceButtonAtmosphere(
                     val rPx = star.radiusDp.dp.toPx()
                     drawCircle(color = color, radius = rPx, center = Offset(sx, sy))
                     if (star.crossGlint && !calmCompleted && wave > 0.35f) {
-                        val glen = rPx * (2.2f + wave * 1.1f)
-                        val gcol = color.copy(alpha = (alpha * 0.82f).coerceAtMost(0.90f))
+                        val glen = rPx * (2.2f + wave * 0.9f)
+                        val gcol = color.copy(alpha = (alpha * 0.78f).coerceAtMost(0.86f))
                         drawLine(gcol, Offset(sx - glen, sy), Offset(sx + glen, sy), glintStrokePx, StrokeCap.Round)
                         drawLine(gcol, Offset(sx, sy - glen), Offset(sx, sy + glen), glintStrokePx, StrokeCap.Round)
                     }
                 }
 
-                // Subtle shooting star streak in active state
                 if (!calmCompleted) {
-                    drawLine(
-                        brush = meteorBrush,
-                        start = meteorStart,
-                        end = meteorEnd,
-                        strokeWidth = 1.25.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        alpha = 0.74f + 0.22f * drift
-                    )
+                    val cometAlpha = 0.84f + 0.14f * drift
+                    drawPath(path = miniCometPath, brush = meteorBrush, alpha = cometAlpha)
+                    if (!suppressGlow) {
+                        drawCircle(
+                            color = starCyan.copy(alpha = 0.32f * cometAlpha),
+                            radius = comaR * 2.4f,
+                            center = cometHead
+                        )
+                    }
                     drawCircle(
-                        color = starWhite.copy(alpha = 0.90f),
-                        radius = 1.4.dp.toPx(),
-                        center = meteorEnd
+                        color = starWhite.copy(alpha = 0.96f),
+                        radius = 1.65.dp.toPx(),
+                        center = cometHead
                     )
                 }
             }
@@ -1903,8 +1706,7 @@ fun IronPulseTopBar(
                     emblemSize = 27.dp,
                     fontSize = 18.5.sp,
                     onClick = onLogoClick,
-                    activeTab = activeTab,
-                    iconStyleOverride = tokens.appIconStyle
+                    activeTab = activeTab
                 )
             }
 

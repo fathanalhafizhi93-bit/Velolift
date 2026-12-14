@@ -94,8 +94,6 @@ import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.ui.components.AnimatedMetricText
-import com.fathan.ironpulse.ui.components.GalaxySpaceButtonAtmosphere
-import com.fathan.ironpulse.ui.components.GpuSheenOverlay
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
@@ -103,6 +101,7 @@ import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
 import com.fathan.ironpulse.ui.components.PhaseLogoEmblem
 import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
+import com.fathan.ironpulse.ui.components.StartWorkoutCtaCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TodayMascot
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -533,61 +532,13 @@ fun TodayScreen(
         // 3. DOCKED START WORKOUT CTA DIRECTLY BENEATH FOCUS BENTO ROW
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
-                val isGalaxy = tokens.uiTheme == UiTheme.GALAXY
-                val ctaShape = tokens.adaptiveShape((tokens.cardRadius * 0.85f).coerceAtLeast(12.dp))
-                val ctaMotionSpec = LocalThemeMotionSpec.current
                 val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
-                val ctaBg by animateColorAsState(
-                    targetValue = when {
-                        isGalaxy && allExercisesDone -> Color(0xFF040918)
-                        isGalaxy -> Color(0xFF020614)
-                        allExercisesDone -> tokens.controlBg
-                        else -> tokens.accentColor
-                    },
-                    animationSpec = if (noAnim) tween(0) else tween(220),
-                    label = "todayCtaBg"
-                )
-                val ctaContentColor by animateColorAsState(
-                    targetValue = when {
-                        isGalaxy && allExercisesDone -> Color(0xFFE2E8F0)
-                        isGalaxy -> Color(0xFFF5F7FF)
-                        allExercisesDone -> tokens.palette.onSurface
-                        else -> tokens.onAccentColor
-                    },
-                    animationSpec = if (noAnim) tween(0) else tween(200),
-                    label = "todayCtaContent"
-                )
-                val ctaSubColor = when {
-                    isGalaxy && allExercisesDone -> Color(0xFF7DD3FC)
-                    isGalaxy -> Color(0xFFBAE6FD)
-                    allExercisesDone -> tokens.mutedTextColor
-                    else -> tokens.onAccentColor.copy(alpha = 0.84f)
-                }
-                val ctaBadgeTextColor = when {
-                    allExercisesDone -> tokens.successColor
-                    isGalaxy -> Color(0xFF67E8F9)
-                    else -> tokens.onAccentColor
-                }
-                val ctaLeadingTint = when {
-                    allExercisesDone -> tokens.successColor
-                    isGalaxy -> Color(0xFF22D3EE)
-                    else -> tokens.onAccentColor
-                }
-                val ctaTrailingTint = when {
-                    allExercisesDone -> tokens.mutedTextColor
-                    isGalaxy -> Color(0xFF7DD3FC)
-                    else -> tokens.onAccentColor
-                }
-                val ctaBorder = if (isGalaxy) {
-                    BorderStroke(
-                        1.15.dp,
-                        if (allExercisesDone) Color(0x6638BDF8) else Color(0xC222D3EE)
-                    )
+                val ctaSubtitle = if (allExercisesDone) {
+                    lang.t("Semua set hari ini selesai", "All sets completed today")
                 } else {
-                    BorderStroke(
-                        1.dp,
-                        if (allExercisesDone) tokens.subtleBorderColor.copy(alpha = 0.72f)
-                        else Color.White.copy(alpha = 0.30f)
+                    lang.t(
+                        "${todayEntries.size} gerakan · ${summary.totalSets} set",
+                        "${todayEntries.size} exercises · ${summary.totalSets} sets"
                     )
                 }
                 Box(
@@ -595,89 +546,15 @@ fun TodayScreen(
                         .fillMaxWidth()
                         .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
                 ) {
-                    IronPulseTonalSurface(
+                    StartWorkoutCtaCard(
+                        title = startBtnLabel,
+                        subtitle = ctaSubtitle,
+                        completedSets = summary.completedSets,
+                        totalSets = summary.totalSets,
+                        allExercisesDone = allExercisesDone,
                         onClick = { onOpenWorkout(null) },
-                        shape = ctaShape,
-                        baseColor = ctaBg,
-                        isAccent = !allExercisesDone,
-                        contentColor = ctaContentColor,
-                        border = ctaBorder,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("start_workout_cta")
-                    ) {
-                        if (isGalaxy) {
-                            GalaxySpaceButtonAtmosphere(
-                                active = tabActive && !noAnim,
-                                calmCompleted = allExercisesDone,
-                                suppressGlow = tokens.performance.noAmbientGlow,
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .testTag("start_workout_cta_galaxy_space")
-                            )
-                        }
-                        GpuSheenOverlay(
-                            active = !allExercisesDone && tabActive && !noAnim && !tokens.performance.noAmbientGlow,
-                            tint = if (isGalaxy) Color(0xFF7DD3FC) else Color.White,
-                            peakAlpha = ctaMotionSpec.sheenPeakAlpha,
-                            durationMs = ctaMotionSpec.sheenDurationMs,
-                            modifier = Modifier.matchParentSize()
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 15.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            ThemedIcon(
-                                icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.EXERCISES,
-                                contentDescription = null,
-                                tint = ctaLeadingTint,
-                                size = 22.dp
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(
-                                    text = startBtnLabel,
-                                    fontFamily = tokens.fontPack.displayFont,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = ctaContentColor
-                                )
-                                Text(
-                                    text = if (allExercisesDone) {
-                                        lang.t("Semua set hari ini selesai", "All sets completed today")
-                                    } else {
-                                        lang.t(
-                                            "${todayEntries.size} gerakan · ${summary.totalSets} set",
-                                            "${todayEntries.size} exercises · ${summary.totalSets} sets"
-                                        )
-                                    },
-                                    fontFamily = tokens.fontPack.bodyFont,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = ctaSubColor
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                AnimatedMetricText(
-                                    text = "${summary.completedSets}/${summary.totalSets}",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
-                                    color = ctaBadgeTextColor
-                                )
-                                ThemedIcon(
-                                    icon = IronPulseIcon.FORWARD,
-                                    contentDescription = null,
-                                    tint = ctaTrailingTint,
-                                    size = 18.dp
-                                )
-                            }
-                        }
-                    }
+                        activeAnimation = tabActive
+                    )
                 }
             }
         }

@@ -25,6 +25,7 @@ import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.model.WorkoutCtaTheme
 import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,7 @@ data class AppPreferences(
     val uiTheme: UiTheme = UiTheme.STUDIO_SLATE,
     val studioSlateDarkMode: Boolean = true,
     val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN,
+    val workoutCtaTheme: WorkoutCtaTheme = WorkoutCtaTheme.AUTO,
     val themeAnimationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
     val accentColorHex: String = MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT,
     val materialTintColorHex: String? = null,
@@ -81,6 +83,9 @@ class PreferencesStore(context: Context) {
             studioSlateDarkMode = prefs.getBoolean(KEY_STUDIO_SLATE_DARK_MODE, true),
             appIconStyle = AppIconStyle.fromWire(
                 prefs.getString(KEY_APP_ICON_STYLE, AppIconStyle.STEALTH_OBSIDIAN.wireValue)
+            ),
+            workoutCtaTheme = WorkoutCtaTheme.fromWire(
+                prefs.getString(KEY_WORKOUT_CTA_THEME, WorkoutCtaTheme.AUTO.wireValue)
             ),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(
                 prefs.getString(KEY_THEME_ANIMATION_STYLE, ThemeAnimationStyle.SILK_GLIDE.wireValue)
@@ -251,6 +256,15 @@ class PreferencesStore(context: Context) {
             .putString(KEY_APP_ICON_STYLE, style.wireValue)
             .apply()
         _state.value = current.copy(appIconStyle = style)
+    }
+
+    fun setWorkoutCtaTheme(style: WorkoutCtaTheme) {
+        val current = _state.value
+        if (style == current.workoutCtaTheme) return
+        prefs.edit()
+            .putString(KEY_WORKOUT_CTA_THEME, style.wireValue)
+            .apply()
+        _state.value = current.copy(workoutCtaTheme = style)
     }
 
     fun setThemeAnimationStyle(style: ThemeAnimationStyle) {
@@ -424,6 +438,7 @@ class PreferencesStore(context: Context) {
             .putString(KEY_UI_THEME, imported.uiTheme.wireValue)
             .putBoolean(KEY_STUDIO_SLATE_DARK_MODE, imported.studioSlateDarkMode)
             .putString(KEY_APP_ICON_STYLE, imported.appIconStyle.wireValue)
+            .putString(KEY_WORKOUT_CTA_THEME, imported.workoutCtaTheme.wireValue)
             .putString(KEY_THEME_ANIMATION_STYLE, imported.themeAnimationStyle.wireValue)
             .putString(KEY_ACCENT_COLOR, normalizedAccent)
             .putBoolean(KEY_HAS_EXPLICIT_ACCENT, imported.hasExplicitAccent)
@@ -626,6 +641,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_UI_THEME = "ui_theme"
         private const val KEY_STUDIO_SLATE_DARK_MODE = "studio_slate_dark_mode"
         private const val KEY_APP_ICON_STYLE = "app_icon_style"
+        private const val KEY_WORKOUT_CTA_THEME = "workout_cta_theme"
         private const val KEY_THEME_ANIMATION_STYLE = "theme_animation_style"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_MATERIAL_TINT = "material_tint"

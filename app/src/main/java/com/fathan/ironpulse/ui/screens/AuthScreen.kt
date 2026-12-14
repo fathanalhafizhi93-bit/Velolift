@@ -252,8 +252,7 @@ fun AuthScreen(
                     theme = tokens.uiTheme,
                     accentColor = tokens.accentColor,
                     emblemSize = 30.dp,
-                    fontSize = 21.sp,
-                    iconStyleOverride = tokens.appIconStyle
+                    fontSize = 21.sp
                 )
 
                 val toggleContainerShape = tokens.adaptiveShape(12.dp)

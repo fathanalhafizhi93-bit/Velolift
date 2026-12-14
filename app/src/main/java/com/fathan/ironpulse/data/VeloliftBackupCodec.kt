@@ -31,6 +31,7 @@ import com.fathan.ironpulse.model.TimerDirection
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
+import com.fathan.ironpulse.model.WorkoutCtaTheme
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
@@ -652,6 +653,7 @@ object VeloliftBackupCodec {
         put("uiTheme", p.uiTheme.wireValue)
         put("studioSlateDarkMode", p.studioSlateDarkMode)
         put("appIconStyle", p.appIconStyle.wireValue)
+        put("workoutCtaTheme", p.workoutCtaTheme.wireValue)
         put("themeAnimationStyle", p.themeAnimationStyle.wireValue)
         put("accentColorHex", p.accentColorHex)
         put("hasExplicitAccent", p.hasExplicitAccent)
@@ -694,6 +696,9 @@ object VeloliftBackupCodec {
             studioSlateDarkMode = o.optBoolean("studioSlateDarkMode", true),
             appIconStyle = AppIconStyle.fromWire(
                 o.optString("appIconStyle", AppIconStyle.STEALTH_OBSIDIAN.wireValue)
+            ),
+            workoutCtaTheme = WorkoutCtaTheme.fromWire(
+                o.optString("workoutCtaTheme", WorkoutCtaTheme.AUTO.wireValue)
             ),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(o.optString("themeAnimationStyle", ThemeAnimationStyle.SILK_GLIDE.wireValue)),
             accentColorHex = accentHex,

@@ -60,6 +60,8 @@ import androidx.compose.ui.test.hasText
 import com.fathan.ironpulse.data.GymPresets
 import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.MuscleGroup
+import com.fathan.ironpulse.model.ResolvedWorkoutCtaVisual
+import com.fathan.ironpulse.model.WorkoutCtaTheme
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
@@ -1309,5 +1311,312 @@ class SettingsRevampAndAppLogosTest {
         composeRule.runOnUiThread { currentPhase = DayTimePhase.NIGHT }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun appIconStyle_appliesOnlyToLauncherIconWhileInAppLogosFollowTheme() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+
+            composeRule.setContent {
+                val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        performance = uiState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = uiState.timePhase
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        Column {
+                            IronPulseTopBar(
+                                activeTab = AppTab.TODAY,
+                                onLogoClick = {},
+                                onOpenSettings = {},
+                                onTestAlarm = {}
+                            )
+                            SettingsScreen(
+                                state = uiState,
+                                viewModel = viewModel,
+                                contentPadding = PaddingValues(0.dp),
+                                onBack = {},
+                                onRequestNotificationPermission = {},
+                                onOpenExactAlarmSettings = {},
+                                onPickCustomRingtone = {}
+                            )
+                        }
+                    }
+                }
+            }
+
+            composeRule.runOnUiThread {
+                viewModel.chooseLocalStorageMode()
+                viewModel.setLang(AppLanguage.ID)
+                viewModel.setUiTheme(UiTheme.GTA_VI)
+                viewModel.setAppIconStyle(AppIconStyle.ROYAL_GOLD)
+            }
+            composeRule.waitForIdle()
+
+            // Launcher icon updated to Royal Gold
+            assertEquals(AppIconStyle.ROYAL_GOLD, LauncherIconManager.resolveEnabledStyle(ctx))
+            // In-app top bar & settings hero still show the GTA_VI theme emblem, NOT unified_app_logo_royal-gold
+            composeRule.onNodeWithTag("theme_brand_emblem_${UiTheme.GTA_VI.wireValue}").let {
+                // Both top bar lockup and settings hero render theme_brand_emblem_gta-vi; check top bar + hero explicitly
+                composeRule.onNode(
+                    hasTestTag("theme_brand_emblem_${UiTheme.GTA_VI.wireValue}") and
+                        hasAnyAncestor(hasTestTag("os_top_bar_${UiTheme.GTA_VI.wireValue}")),
+                    useUnmergedTree = true
+                ).assertIsDisplayed()
+                composeRule.onNode(
+                    hasTestTag("theme_brand_emblem_${UiTheme.GTA_VI.wireValue}") and
+                        hasAnyAncestor(hasTestTag("settings_overview_hero")),
+                    useUnmergedTree = true
+                ).assertIsDisplayed()
+            }
+            composeRule.onNode(
+                hasTestTag("unified_app_logo_${AppIconStyle.ROYAL_GOLD.wireValue}"),
+                useUnmergedTree = true
+            ).assertDoesNotExist()
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun workoutCtaTheme_resolvesDistinctVisualsPerThemeAndCustomPresets_withBackupRoundTrip() {
+        val nativeVisuals = UiTheme.entries.map { WorkoutCtaTheme.AUTO.resolveVisual(it) }
+        assertEquals(UiTheme.entries.size, nativeVisuals.distinct().size)
+        assertEquals(5, WorkoutCtaTheme.CUSTOM_THEMES.size)
+        assertEquals(12, ResolvedWorkoutCtaVisual.entries.size)
+
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val prefsStore = PreferencesStore(ctx)
+        prefsStore.setWorkoutCtaTheme(WorkoutCtaTheme.SPORT_KINETIC)
+        assertEquals(WorkoutCtaTheme.SPORT_KINETIC, prefsStore.state.value.workoutCtaTheme)
+        assertEquals(WorkoutCtaTheme.SPORT_KINETIC, PreferencesStore(ctx).state.value.workoutCtaTheme)
+
+        val encoded = VeloliftBackupCodec.encodeBackup(
+            VeloliftBackupPayload(
+                exportedAtMs = 1_700_000_000_000L,
+                profile = UserProfile(userId = "u_cta_test", email = "cta@velolift.app", displayName = "Raka"),
+                preferences = prefsStore.state.value.copy(workoutCtaTheme = WorkoutCtaTheme.LUXE_GOLD),
+                schedules = emptyMap(),
+                workoutHistory = emptyList()
+            )
+        )
+        val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_cta_test")
+        assertEquals(WorkoutCtaTheme.LUXE_GOLD, decoded.preferences?.workoutCtaTheme)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun todayScreen_rendersDistinctStartWorkoutCtaForAllSevenThemesAndFiveCustomCtaThemes() {
+        val defaultSchedules = GymPresets.createDefaultSchedules("u_cta_matrix").toMutableMap()
+        val activeDay = DayKey.MON
+        val activeSched = (defaultSchedules[activeDay] ?: return).copy(
+            isGymDay = true,
+            focusTitle = "Upper Power",
+            exercises = listOf(
+                ExerciseItem(
+                    id = "ex_press_matrix",
+                    name = "Bench Press",
+                    muscleGroup = MuscleGroup.DADA,
+                    equipment = "Barbell",
+                    targetSets = 2,
+                    targetReps = "8",
+                    targetWeightKg = 60.0,
+                    restSeconds = 90,
+                    notes = ""
+                )
+            )
+        )
+        defaultSchedules[activeDay] = activeSched
+        val entries = activeSched.exercises.map { ex ->
+            WorkoutLogEntry(
+                exerciseId = ex.id,
+                name = ex.name,
+                muscleGroup = ex.muscleGroup,
+                sets = listOf(
+                    WorkoutSetLog(setNumber = 1, weightKg = 60.0, reps = 8, completed = false),
+                    WorkoutSetLog(setNumber = 2, weightKg = 60.0, reps = 8, completed = false)
+                )
+            )
+        }
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u_cta_matrix",
+            dataLoading = false,
+            historyLoading = false,
+            schedules = defaultSchedules,
+            todayDayKey = activeDay,
+            effectiveTodayEntries = entries
+        )
+        val clockFlow = MutableStateFlow(1_730_000_000L)
+        val restFlow = MutableStateFlow(RestTimerDisplayState())
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        val listState = LazyListState()
+
+        var currentTheme by mutableStateOf(UiTheme.STUDIO_SLATE)
+        var currentCtaTheme by mutableStateOf(WorkoutCtaTheme.AUTO)
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = currentTheme,
+                    workoutCtaTheme = currentCtaTheme,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.NIGHT
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
+                    TodayScreen(
+                        state = uiState,
+                        listState = listState,
+                        contentPadding = PaddingValues(0.dp),
+                        clockSecondsFlow = clockFlow,
+                        restTimerFlow = restFlow,
+                        mascotEyeFlow = eyeFlow,
+                        onTapMascot = {},
+                        onReplayMascotVoice = {},
+                        onStartRestPreset = { _, _ -> },
+                        onToggleRestPauseOrStart = {},
+                        onAdjustRest = {},
+                        onResetRest = {},
+                        onOpenWorkout = {},
+                        onOpenSchedule = {},
+                        onOpenExercisesForDay = {}
+                    )
+                }
+            }
+        }
+
+        // Verify all 7 themes render distinct native CTA visuals
+        UiTheme.entries.forEach { uiTheme ->
+            composeRule.runOnUiThread {
+                currentTheme = uiTheme
+                currentCtaTheme = WorkoutCtaTheme.AUTO
+            }
+            composeRule.waitForIdle()
+            val expectedVisual = WorkoutCtaTheme.AUTO.resolveVisual(uiTheme)
+            composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
+            composeRule.onNodeWithTag("start_workout_cta_visual_${expectedVisual.wireValue}", useUnmergedTree = true)
+                .assertIsDisplayed()
+        }
+
+        // Verify all 5 custom CTA themes override cleanly
+        WorkoutCtaTheme.CUSTOM_THEMES.forEach { customCta ->
+            composeRule.runOnUiThread {
+                currentTheme = UiTheme.STUDIO_SLATE
+                currentCtaTheme = customCta
+            }
+            composeRule.waitForIdle()
+            val expectedVisual = customCta.resolveVisual(UiTheme.STUDIO_SLATE)
+            composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
+            composeRule.onNodeWithTag("start_workout_cta_visual_${expectedVisual.wireValue}", useUnmergedTree = true)
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun settingsThemeCtaTab_displaysLivePreviewAndAppliesFiveCustomCtaThemes() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+
+            composeRule.setContent {
+                val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        performance = uiState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = uiState.timePhase
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        SettingsScreen(
+                            state = uiState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBack = {},
+                            onRequestNotificationPermission = {},
+                            onOpenExactAlarmSettings = {},
+                            onPickCustomRingtone = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.runOnUiThread {
+                viewModel.chooseLocalStorageMode()
+                viewModel.setLang(AppLanguage.ID)
+                viewModel.setUiTheme(UiTheme.GALAXY)
+                viewModel.setWorkoutCtaTheme(WorkoutCtaTheme.AUTO)
+            }
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
+            composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            // Verify all 5 Theme sub-tabs (including Tombol) fit and display
+            ThemeSettingsSubTab.entries.forEach { subTab ->
+                composeRule.onNodeWithTag(subTab.testTag).assertIsDisplayed()
+            }
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.CTA_BUTTON.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("workout_cta_picker_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("workout_cta_live_preview").assertIsDisplayed()
+            composeRule.onNodeWithTag("workout_cta_preview_button").assertIsDisplayed()
+            composeRule.onNodeWithTag(
+                "workout_cta_preview_button_visual_${ResolvedWorkoutCtaVisual.GALAXY_NATIVE.wireValue}",
+                useUnmergedTree = true
+            ).assertIsDisplayed()
+
+            // Toggle preview to Completed mode and back
+            composeRule.onNodeWithTag("workout_cta_preview_state_toggle").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNode(
+                hasText("Semua set hari ini selesai") and hasAnyAncestor(hasTestTag("workout_cta_preview_button")),
+                useUnmergedTree = true
+            ).assertIsDisplayed()
+
+            // Verify every custom CTA theme is listed and updates live preview when clicked
+            WorkoutCtaTheme.CUSTOM_THEMES.forEach { ctaStyle ->
+                composeRule.onNodeWithTag("workout_cta_card_${ctaStyle.wireValue}")
+                    .performScrollTo()
+                    .performClick()
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                composeRule.waitForIdle()
+                assertEquals(ctaStyle, viewModel.uiState.value.appPrefs.workoutCtaTheme)
+
+                composeRule.onNodeWithTag("workout_cta_live_preview").performScrollTo()
+                composeRule.onNodeWithTag(
+                    "workout_cta_preview_button_visual_${ctaStyle.resolveVisual(UiTheme.GALAXY).wireValue}",
+                    useUnmergedTree = true
+                ).assertIsDisplayed()
+            }
+        } finally {
+            vmStore.clear()
+        }
     }
 }

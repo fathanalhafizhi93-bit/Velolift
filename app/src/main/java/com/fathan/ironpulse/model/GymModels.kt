@@ -493,6 +493,109 @@ enum class ThemeAnimationStyle(
     }
 }
 
+enum class ResolvedWorkoutCtaVisual(val wireValue: String) {
+    STUDIO_SLATE_NATIVE("studio-slate-native"),
+    OBSIDIAN_OLED_NATIVE("obsidian-oled-native"),
+    TONAL_VELVET_NATIVE("tonal-velvet-native"),
+    SKY_GLASS_NATIVE("sky-glass-native"),
+    DUSK_PASTEL_NATIVE("dusk-pastel-native"),
+    WINTER_PINE_NATIVE("winter-pine-native"),
+    GALAXY_NATIVE("galaxy-native"),
+    CYBER_HUD("cyber-hud"),
+    CARBON_STEALTH("carbon-stealth"),
+    SUNSET_GLASS("sunset-glass"),
+    SPORT_KINETIC("sport-kinetic"),
+    LUXE_GOLD("luxe-gold")
+}
+
+enum class WorkoutCtaTheme(
+    val wireValue: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val badgeLabel: String
+) {
+    AUTO(
+        wireValue = "auto",
+        titleId = "Ikuti Tema Aktif",
+        titleEn = "Follow Active Theme",
+        subtitleId = "Setiap tema memakai gaya tombol Mulai Latihan khasnya masing-masing",
+        subtitleEn = "Automatically switches to each theme's signature Start Workout style",
+        badgeLabel = "AUTO"
+    ),
+    CYBER_HUD(
+        wireValue = "cyber-hud",
+        titleId = "Cyber HUD",
+        titleEn = "Cyber HUD",
+        subtitleId = "Bingkai sudut reticle neon dengan garis pemindai kokpit digital",
+        subtitleEn = "Digital cockpit neon corner reticles with crisp scanner accents",
+        badgeLabel = "HUD"
+    ),
+    CARBON_STEALTH(
+        wireValue = "carbon-stealth",
+        titleId = "Carbon Stealth",
+        titleEn = "Carbon Stealth",
+        subtitleId = "Anyaman serat karbon gelap dengan tepi baja presisi",
+        subtitleEn = "Dark woven carbon fiber surface with precision steel border",
+        badgeLabel = "CARBON"
+    ),
+    SUNSET_GLASS(
+        wireValue = "sunset-glass",
+        titleId = "Sunset Glass",
+        titleEn = "Sunset Glass",
+        subtitleId = "Kaca senja lembut coral-amber dengan kilau tepi atas yang bersih",
+        subtitleEn = "Warm coral-amber frosted sunset glass with clean top highlight",
+        badgeLabel = "GLASS"
+    ),
+    SPORT_KINETIC(
+        wireValue = "sport-kinetic",
+        titleId = "Sport Kinetic",
+        titleEn = "Sport Kinetic",
+        subtitleId = "Garis kecepatan miring dinamis penuh energi atletik",
+        subtitleEn = "Dynamic diagonal speed stripes built for high-tempo gym launches",
+        badgeLabel = "SPORT"
+    ),
+    LUXE_GOLD(
+        wireValue = "luxe-gold",
+        titleId = "Luxe Gold",
+        titleEn = "Luxe Gold",
+        subtitleId = "Obsidian hangat berbingkai emas sampanye 24K berkelas",
+        subtitleEn = "Warm obsidian slate framed with brushed 24K champagne gold trim",
+        badgeLabel = "24K"
+    );
+
+    fun resolveVisual(uiTheme: UiTheme): ResolvedWorkoutCtaVisual = when (this) {
+        AUTO -> when (uiTheme) {
+            UiTheme.STUDIO_SLATE -> ResolvedWorkoutCtaVisual.STUDIO_SLATE_NATIVE
+            UiTheme.AMOLED_STEALTH -> ResolvedWorkoutCtaVisual.OBSIDIAN_OLED_NATIVE
+            UiTheme.MATERIAL_YOU -> ResolvedWorkoutCtaVisual.TONAL_VELVET_NATIVE
+            UiTheme.FRUTIGER_AERO -> ResolvedWorkoutCtaVisual.SKY_GLASS_NATIVE
+            UiTheme.GTA_VI -> ResolvedWorkoutCtaVisual.DUSK_PASTEL_NATIVE
+            UiTheme.CHRISTMAS_PINE -> ResolvedWorkoutCtaVisual.WINTER_PINE_NATIVE
+            UiTheme.GALAXY -> ResolvedWorkoutCtaVisual.GALAXY_NATIVE
+        }
+        CYBER_HUD -> ResolvedWorkoutCtaVisual.CYBER_HUD
+        CARBON_STEALTH -> ResolvedWorkoutCtaVisual.CARBON_STEALTH
+        SUNSET_GLASS -> ResolvedWorkoutCtaVisual.SUNSET_GLASS
+        SPORT_KINETIC -> ResolvedWorkoutCtaVisual.SPORT_KINETIC
+        LUXE_GOLD -> ResolvedWorkoutCtaVisual.LUXE_GOLD
+    }
+
+    companion object {
+        val CUSTOM_THEMES: List<WorkoutCtaTheme> = listOf(
+            CYBER_HUD,
+            CARBON_STEALTH,
+            SUNSET_GLASS,
+            SPORT_KINETIC,
+            LUXE_GOLD
+        )
+
+        fun fromWire(raw: String?): WorkoutCtaTheme =
+            entries.firstOrNull { it.wireValue == raw } ?: AUTO
+    }
+}
+
 @Immutable
 data class ColorPresetOption(
     val id: String,

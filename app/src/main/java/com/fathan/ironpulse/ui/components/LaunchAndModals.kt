@@ -232,8 +232,7 @@ fun VeloliftLaunchSplash(
                 ThemeBrandEmblem(
                     theme = tokens.uiTheme,
                     accentOverride = haloAccent,
-                    size = 88.dp,
-                    iconStyleOverride = tokens.appIconStyle
+                    size = 88.dp
                 )
             }
 
@@ -872,8 +871,7 @@ fun AboutContentCards(
                 ThemeBrandEmblem(
                     theme = tokens.uiTheme,
                     accentOverride = tokens.accentColor,
-                    size = 44.dp,
-                    iconStyleOverride = tokens.appIconStyle
+                    size = 44.dp
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ThemeBrandWordmark(
