@@ -279,6 +279,14 @@ enum class UiTheme(
         subtitleId = "Hijau pinus gelap, emas hangat, salju lembut & maskot topi musim dingin",
         subtitleEn = "Dark evergreen pine, warm gold, drifting snow & festive winter mascot",
         isExclusive = true
+    ),
+    GALAXY(
+        wireValue = "galaxy",
+        titleId = "Galaxy",
+        titleEn = "Galaxy",
+        subtitleId = "Luar angkasa dinamis — nebula bergeser, bintang kelap-kelip & bintang jatuh",
+        subtitleEn = "Dynamic deep space — shifting nebula clouds, twinkling stars & shooting stars",
+        isExclusive = true
     );
 
     companion object {
@@ -288,6 +296,7 @@ enum class UiTheme(
             FRUTIGER_AERO.wireValue -> FRUTIGER_AERO
             GTA_VI.wireValue -> GTA_VI
             CHRISTMAS_PINE.wireValue -> CHRISTMAS_PINE
+            GALAXY.wireValue -> GALAXY
             AMOLED_STEALTH.wireValue -> AMOLED_STEALTH
             // Default and retired themes (including matchday-pitch) route seamlessly to Studio Slate
             else -> STUDIO_SLATE
@@ -429,6 +438,15 @@ enum class AppIconStyle(
         subtitleId = "Keramik putih studio bersih dengan aksen biru kobalt",
         subtitleEn = "Crisp studio white ceramic plate with cobalt blue accent",
         badgeLabel = "LIGHT"
+    ),
+    COSMIC_NEBULA(
+        wireValue = "cosmic-nebula",
+        aliasClassName = "com.fathan.ironpulse.LauncherAliasCosmicNebula",
+        titleId = "Cosmic Nebula",
+        titleEn = "Cosmic Nebula",
+        subtitleId = "Indigo luar angkasa dengan nebula violet & inti starlight cyan",
+        subtitleEn = "Deep space indigo with nebula violet plates & starlight cyan core",
+        badgeLabel = "COSMOS"
     );
 
     companion object {
@@ -442,6 +460,7 @@ enum class AppIconStyle(
             UiTheme.FRUTIGER_AERO -> AERO_GLASS
             UiTheme.GTA_VI -> VICE_PASTEL
             UiTheme.CHRISTMAS_PINE -> EMERALD_CARBON
+            UiTheme.GALAXY -> COSMIC_NEBULA
         }
     }
 }

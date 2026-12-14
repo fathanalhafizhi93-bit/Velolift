@@ -91,8 +91,10 @@ import com.fathan.ironpulse.model.DaySchedule
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.ExerciseTrackingMode
 import com.fathan.ironpulse.model.GymModelHelpers
+import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.ui.components.AnimatedMetricText
+import com.fathan.ironpulse.ui.components.GalaxySpaceButtonAtmosphere
 import com.fathan.ironpulse.ui.components.GpuSheenOverlay
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
@@ -531,22 +533,63 @@ fun TodayScreen(
         // 3. DOCKED START WORKOUT CTA DIRECTLY BENEATH FOCUS BENTO ROW
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
+                val isGalaxy = tokens.uiTheme == UiTheme.GALAXY
                 val ctaShape = tokens.adaptiveShape((tokens.cardRadius * 0.85f).coerceAtLeast(12.dp))
                 val ctaMotionSpec = LocalThemeMotionSpec.current
                 val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
                 val ctaBg by animateColorAsState(
-                    targetValue = if (allExercisesDone) tokens.controlBg else tokens.accentColor,
+                    targetValue = when {
+                        isGalaxy && allExercisesDone -> Color(0xFF0D1128)
+                        isGalaxy -> Color(0xFF0A0E2B)
+                        allExercisesDone -> tokens.controlBg
+                        else -> tokens.accentColor
+                    },
                     animationSpec = if (noAnim) tween(0) else tween(220),
                     label = "todayCtaBg"
                 )
                 val ctaContentColor by animateColorAsState(
-                    targetValue = if (allExercisesDone) tokens.palette.onSurface else tokens.onAccentColor,
+                    targetValue = when {
+                        isGalaxy && allExercisesDone -> Color(0xFFE2E8F0)
+                        isGalaxy -> Color(0xFFF5F7FF)
+                        allExercisesDone -> tokens.palette.onSurface
+                        else -> tokens.onAccentColor
+                    },
                     animationSpec = if (noAnim) tween(0) else tween(200),
                     label = "todayCtaContent"
                 )
-                val ctaSubColor = if (allExercisesDone) tokens.mutedTextColor else tokens.onAccentColor.copy(alpha = 0.84f)
-                val ctaBadgeBg = if (allExercisesDone) tokens.successColor.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.16f)
-                val ctaBadgeTextColor = if (allExercisesDone) tokens.successColor else tokens.onAccentColor
+                val ctaSubColor = when {
+                    isGalaxy && allExercisesDone -> Color(0xFFA5B4FC)
+                    isGalaxy -> Color(0xFFBAE6FD)
+                    allExercisesDone -> tokens.mutedTextColor
+                    else -> tokens.onAccentColor.copy(alpha = 0.84f)
+                }
+                val ctaBadgeTextColor = when {
+                    allExercisesDone -> tokens.successColor
+                    isGalaxy -> Color(0xFF7DD3FC)
+                    else -> tokens.onAccentColor
+                }
+                val ctaLeadingTint = when {
+                    allExercisesDone -> tokens.successColor
+                    isGalaxy -> Color(0xFF22D3EE)
+                    else -> tokens.onAccentColor
+                }
+                val ctaTrailingTint = when {
+                    allExercisesDone -> tokens.mutedTextColor
+                    isGalaxy -> Color(0xFF7DD3FC)
+                    else -> tokens.onAccentColor
+                }
+                val ctaBorder = if (isGalaxy) {
+                    BorderStroke(
+                        1.15.dp,
+                        if (allExercisesDone) Color(0x66818CF8) else Color(0xBA22D3EE)
+                    )
+                } else {
+                    BorderStroke(
+                        1.dp,
+                        if (allExercisesDone) tokens.subtleBorderColor.copy(alpha = 0.72f)
+                        else Color.White.copy(alpha = 0.30f)
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -558,18 +601,24 @@ fun TodayScreen(
                         baseColor = ctaBg,
                         isAccent = !allExercisesDone,
                         contentColor = ctaContentColor,
-                        border = BorderStroke(
-                            1.dp,
-                            if (allExercisesDone) tokens.subtleBorderColor.copy(alpha = 0.72f)
-                            else Color.White.copy(alpha = 0.30f)
-                        ),
+                        border = ctaBorder,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("start_workout_cta")
                     ) {
+                        if (isGalaxy) {
+                            GalaxySpaceButtonAtmosphere(
+                                active = tabActive && !noAnim,
+                                calmCompleted = allExercisesDone,
+                                suppressGlow = tokens.performance.noAmbientGlow,
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .testTag("start_workout_cta_galaxy_space")
+                            )
+                        }
                         GpuSheenOverlay(
                             active = !allExercisesDone && tabActive && !noAnim && !tokens.performance.noAmbientGlow,
-                            tint = Color.White,
+                            tint = if (isGalaxy) Color(0xFF7DD3FC) else Color.White,
                             peakAlpha = ctaMotionSpec.sheenPeakAlpha,
                             durationMs = ctaMotionSpec.sheenDurationMs,
                             modifier = Modifier.matchParentSize()
@@ -584,7 +633,7 @@ fun TodayScreen(
                             ThemedIcon(
                                 icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.EXERCISES,
                                 contentDescription = null,
-                                tint = if (allExercisesDone) tokens.successColor else tokens.onAccentColor,
+                                tint = ctaLeadingTint,
                                 size = 22.dp
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -623,7 +672,7 @@ fun TodayScreen(
                                 ThemedIcon(
                                     icon = IronPulseIcon.FORWARD,
                                     contentDescription = null,
-                                    tint = if (allExercisesDone) tokens.mutedTextColor else tokens.onAccentColor,
+                                    tint = ctaTrailingTint,
                                     size = 18.dp
                                 )
                             }

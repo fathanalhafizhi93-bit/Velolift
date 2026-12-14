@@ -32,12 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
@@ -1286,7 +1288,7 @@ fun AccentAndTintSettingsCard(
 
         if (tokens.accentLocked) {
             val lockBadgeShape = when (tokens.uiTheme) {
-                UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(11.dp)
+                UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE, UiTheme.GALAXY -> RoundedCornerShape(11.dp)
                 else -> CircleShape
             }
             val lockBadgeBrush = when (tokens.uiTheme) {
@@ -1295,6 +1297,9 @@ fun AccentAndTintSettingsCard(
                 )
                 UiTheme.CHRISTMAS_PINE -> Brush.linearGradient(
                     listOf(Color(0xFFF4C452), Color(0xFF1F6A47), Color(0xFFE05A66))
+                )
+                UiTheme.GALAXY -> Brush.linearGradient(
+                    listOf(Color(0xFF0E1338), Color(0xFF8B5CF6), Color(0xFF22D3EE))
                 )
                 else -> Brush.verticalGradient(
                     0.0f to Color(0xFF66DAFF),
@@ -1305,6 +1310,7 @@ fun AccentAndTintSettingsCard(
             val lockedTitle = when (tokens.uiTheme) {
                 UiTheme.GTA_VI -> lang.t("Palet Dusk Pastel Terkunci", "Dusk Pastel Palette Locked")
                 UiTheme.CHRISTMAS_PINE -> lang.t("Palet Winter Pine Terkunci", "Winter Pine Palette Locked")
+                UiTheme.GALAXY -> lang.t("Palet Galaxy Terkunci", "Galaxy Palette Locked")
                 else -> lang.t("Palet Sky Glass Terkunci", "Sky Glass Palette Locked")
             }
             val lockedDesc = when (tokens.uiTheme) {
@@ -1315,6 +1321,10 @@ fun AccentAndTintSettingsCard(
                 UiTheme.CHRISTMAS_PINE -> lang.t(
                     "Tema Winter Pine mengunci palet emas hangat, hijau pinus gelap, dan putih salju agar atmosfer malam Natal tetap serasi. Warna kustommu tetap tersimpan untuk tema lain.",
                     "Winter Pine locks its warm gold, dark evergreen pine, and soft snow palette so the festive Christmas night stays cohesive. Your custom colors remain saved for other themes."
+                )
+                UiTheme.GALAXY -> lang.t(
+                    "Tema Galaxy mengunci palet Deep Space Indigo, Nebula Violet, dan Starlight Cyan agar latar luar angkasa yang berubah dinamis tetap serasi. Warna kustommu tetap tersimpan untuk tema lain.",
+                    "Galaxy locks its signature Deep Space Indigo, Nebula Violet, and Starlight Cyan palette so the dynamically shifting cosmos stays cohesive. Your custom colors remain saved for other themes."
                 )
                 else -> lang.t(
                     "Tema Sky Glass mengunci warna aksen biru langit agar nuansa kaca bening tetap serasi. Pilihan warna kustommu tetap aman untuk tema lainnya.",
@@ -1753,6 +1763,7 @@ private fun ThemePreviewCard(
     val isStudioSlatePreview = theme == UiTheme.STUDIO_SLATE
     val isGtaPreview = theme == UiTheme.GTA_VI
     val isChristmasPreview = theme == UiTheme.CHRISTMAS_PINE
+    val isGalaxyPreview = theme == UiTheme.GALAXY
     val isAeroNightPreview = isAeroPreview && tokens.timePhase == DayTimePhase.NIGHT
     val isSlateLightPreview = isStudioSlatePreview && !studioSlateDarkMode
     val previewAccent = resolvePreviewAccentForTheme(
@@ -1771,6 +1782,7 @@ private fun ThemePreviewCard(
         UiTheme.GTA_VI -> RoundedCornerShape(16.dp)
         UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(18.dp)
         UiTheme.FRUTIGER_AERO -> RoundedCornerShape(20.dp)
+        UiTheme.GALAXY -> RoundedCornerShape(20.dp)
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(22.dp)
     }
 
@@ -1834,6 +1846,7 @@ private fun ThemePreviewCard(
                     UiTheme.STUDIO_SLATE -> RoundedCornerShape(10.dp)
                     UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
                     UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(13.dp)
+                    UiTheme.GALAXY -> RoundedCornerShape(14.dp)
                     UiTheme.FRUTIGER_AERO -> RoundedCornerShape(15.dp)
                     UiTheme.MATERIAL_YOU -> RoundedCornerShape(16.dp)
                 }
@@ -1851,6 +1864,7 @@ private fun ThemePreviewCard(
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) Color(0xFF162A52) else Color(0xFFD6F3FF)
                                 UiTheme.GTA_VI -> Color(0xFF130D24)
                                 UiTheme.CHRISTMAS_PINE -> Color(0xFF071511)
+                                UiTheme.GALAXY -> Color(0xFF07091A)
                             }
                             val shaderBrush = when (theme) {
                                 UiTheme.AMOLED_STEALTH -> ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = matrixCellPx, subtle = false)
@@ -1858,7 +1872,8 @@ private fun ThemePreviewCard(
                                 UiTheme.STUDIO_SLATE,
                                 UiTheme.FRUTIGER_AERO,
                                 UiTheme.GTA_VI,
-                                UiTheme.CHRISTMAS_PINE -> null
+                                UiTheme.CHRISTMAS_PINE,
+                                UiTheme.GALAXY -> null
                             }
                             val finishBrush = when (theme) {
                                 UiTheme.MATERIAL_YOU -> Brush.radialGradient(
@@ -1902,6 +1917,11 @@ private fun ThemePreviewCard(
                                     0.0f to Color(0xFF06120F),
                                     0.54f to Color(0xFF0E291F),
                                     1.0f to Color(0xFF163D2E)
+                                )
+                                UiTheme.GALAXY -> Brush.verticalGradient(
+                                    0.0f to Color(0xFF050716),
+                                    0.48f to Color(0xFF14103B),
+                                    1.0f to Color(0xFF0A1438)
                                 )
                             }
                             val aeroFlareCenter = Offset(size.width * 0.78f, size.height * 0.24f)
@@ -1948,6 +1968,20 @@ private fun ThemePreviewCard(
                                     close()
                                 }
                             } else null
+                            val galaxyVioletNebula = if (isGalaxyPreview) {
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0x6C8B5CF6), Color(0x28E879F9), Color.Transparent),
+                                    center = Offset(size.width * 0.28f, size.height * 0.42f),
+                                    radius = size.width * 0.46f
+                                )
+                            } else null
+                            val galaxyCyanNebula = if (isGalaxyPreview) {
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0x5622D3EE), Color.Transparent),
+                                    center = Offset(size.width * 0.78f, size.height * 0.74f),
+                                    radius = size.width * 0.44f
+                                )
+                            } else null
                             onDrawBehind {
                                 drawRect(baseBg)
                                 if (shaderBrush != null) {
@@ -1987,6 +2021,85 @@ private fun ThemePreviewCard(
                                     drawCircle(Color(0xFFE05A66).copy(alpha = 0.86f), radius = 1.2.dp.toPx(), center = Offset(size.width * 0.82f, size.height * 0.72f))
                                     drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.72f), radius = 1.1.dp.toPx(), center = Offset(size.width * 0.24f, size.height * 0.38f))
                                     drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.56f), radius = 0.9.dp.toPx(), center = Offset(size.width * 0.62f, size.height * 0.48f))
+                                }
+                                if (isGalaxyPreview) {
+                                    if (galaxyVioletNebula != null) drawRect(galaxyVioletNebula)
+                                    if (galaxyCyanNebula != null) drawRect(galaxyCyanNebula)
+                                    // Miniature tilted Milky Way dust slash
+                                    withTransform({
+                                        translate(size.width * 0.50f, size.height * 0.56f)
+                                        rotate(degrees = -28f, pivot = Offset.Zero)
+                                    }) {
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.45f to Color(0x468B5CF6),
+                                                0.60f to Color(0x3022D3EE),
+                                                1.0f to Color.Transparent
+                                            ),
+                                            topLeft = Offset(-size.width * 0.72f, -size.height * 0.22f),
+                                            size = Size(size.width * 1.44f, size.height * 0.44f)
+                                        )
+                                    }
+                                    // Miniature Ringed Planet (lower-right sky of preview)
+                                    val pCx = size.width * 0.77f
+                                    val pCy = size.height * 0.65f
+                                    val pR = 5.5.dp.toPx()
+                                    withTransform({
+                                        translate(pCx, pCy)
+                                        rotate(degrees = -20f, pivot = Offset.Zero)
+                                    }) {
+                                        drawArc(
+                                            color = Color(0x66A78BFA),
+                                            startAngle = 180f,
+                                            sweepAngle = 180f,
+                                            useCenter = false,
+                                            topLeft = Offset(-pR * 1.85f, -pR * 0.46f),
+                                            size = Size(pR * 3.70f, pR * 0.92f),
+                                            style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
+                                        )
+                                    }
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(Color(0xFFE0F2FE), Color(0xFF4F46E5), Color(0xFF0B0E2A)),
+                                            center = Offset(pCx - pR * 0.35f, pCy - pR * 0.35f),
+                                            radius = pR * 1.4f
+                                        ),
+                                        radius = pR,
+                                        center = Offset(pCx, pCy)
+                                    )
+                                    withTransform({
+                                        translate(pCx, pCy)
+                                        rotate(degrees = -20f, pivot = Offset.Zero)
+                                    }) {
+                                        drawArc(
+                                            color = Color(0xCC7DD3FC),
+                                            startAngle = 0f,
+                                            sweepAngle = 180f,
+                                            useCenter = false,
+                                            topLeft = Offset(-pR * 1.85f, -pR * 0.46f),
+                                            size = Size(pR * 3.70f, pR * 0.92f),
+                                            style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
+                                        )
+                                    }
+                                    // Dense preview stars + shooting star
+                                    drawCircle(Color(0xFFF5F7FF).copy(alpha = 0.92f), radius = 1.1.dp.toPx(), center = Offset(size.width * 0.18f, size.height * 0.36f))
+                                    drawCircle(Color(0xFF7DD3FC).copy(alpha = 0.88f), radius = 1.2.dp.toPx(), center = Offset(size.width * 0.56f, size.height * 0.34f))
+                                    drawCircle(Color(0xFFDDD6FE).copy(alpha = 0.78f), radius = 0.9.dp.toPx(), center = Offset(size.width * 0.34f, size.height * 0.62f))
+                                    drawCircle(Color(0xFFF5F7FF).copy(alpha = 0.76f), radius = 0.85.dp.toPx(), center = Offset(size.width * 0.46f, size.height * 0.82f))
+                                    drawCircle(Color(0xFFFDE68A).copy(alpha = 0.74f), radius = 0.85.dp.toPx(), center = Offset(size.width * 0.20f, size.height * 0.78f))
+                                    drawCircle(Color(0xFFBAE6FD).copy(alpha = 0.68f), radius = 0.75.dp.toPx(), center = Offset(size.width * 0.90f, size.height * 0.38f))
+                                    drawLine(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(Color.Transparent, Color(0xAA22D3EE), Color(0xFFF8FAFF)),
+                                            start = Offset(size.width * 0.90f, size.height * 0.25f),
+                                            end = Offset(size.width * 0.66f, size.height * 0.39f)
+                                        ),
+                                        start = Offset(size.width * 0.90f, size.height * 0.25f),
+                                        end = Offset(size.width * 0.66f, size.height * 0.39f),
+                                        strokeWidth = 1.1.dp.toPx(),
+                                        cap = StrokeCap.Round
+                                    )
                                 }
                                 if (aeroFlareBrush != null) {
                                     drawCircle(
@@ -2048,6 +2161,7 @@ private fun ThemePreviewCard(
                                 UiTheme.MATERIAL_YOU -> previewAccent.copy(alpha = 0.36f)
                                 UiTheme.GTA_VI -> Color(0xCCFF5E97)
                                 UiTheme.CHRISTMAS_PINE -> Color(0xAAF4C452)
+                                UiTheme.GALAXY -> Color(0xB822D3EE)
                             },
                             previewShape
                         )
@@ -2064,6 +2178,7 @@ private fun ThemePreviewCard(
                                     UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.08f)
                                     UiTheme.GTA_VI -> Color(0xE0211339)
                                     UiTheme.CHRISTMAS_PINE -> Color(0xDC0B1F17)
+                                    UiTheme.GALAXY -> Color(0xE211163A)
                                 }
                             )
                             .padding(horizontal = 6.dp),
@@ -2081,6 +2196,7 @@ private fun ThemePreviewCard(
                                         isAeroPreview -> Color(0xFF073B66).copy(alpha = 0.65f)
                                         isGtaPreview -> Color(0xFFFF5E97).copy(alpha = 0.92f)
                                         isChristmasPreview -> Color(0xFFF4C452).copy(alpha = 0.88f)
+                                        isGalaxyPreview -> Color(0xFF22D3EE).copy(alpha = 0.92f)
                                         else -> previewAccent.copy(alpha = 0.85f)
                                     }
                                 )
@@ -2100,6 +2216,10 @@ private fun ThemePreviewCard(
                                 Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFF4C452)))
                                 Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFE05A66)))
                             }
+                            UiTheme.GALAXY -> Row(horizontalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF22D3EE)))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFA78BFA)))
+                            }
                         }
                     }
                     HorizontalDivider(
@@ -2111,6 +2231,7 @@ private fun ThemePreviewCard(
                             isStudioSlatePreview -> Color(0xFF2B2D33)
                             isGtaPreview -> Color(0x8822D3EE)
                             isChristmasPreview -> Color(0x66F4C452)
+                            isGalaxyPreview -> Color(0x70A78BFA)
                             else -> Color.White.copy(alpha = 0.10f)
                         }
                     )
@@ -2146,6 +2267,7 @@ private fun ThemePreviewCard(
                                             isStudioSlatePreview -> Color(0xFFF3F4F6).copy(alpha = 0.86f)
                                             isGtaPreview -> Color(0xFF22D3EE).copy(alpha = 0.90f)
                                             isChristmasPreview -> Color(0xFFD7F3EC).copy(alpha = 0.85f)
+                                            isGalaxyPreview -> Color(0xFFE0E7FF).copy(alpha = 0.88f)
                                             else -> Color.White.copy(alpha = 0.75f)
                                         }
                                     )
@@ -2159,6 +2281,7 @@ private fun ThemePreviewCard(
                                     isAeroPreview -> Color(0xFF005F9E)
                                     isGtaPreview -> Color(0xFFFF5E97)
                                     isChristmasPreview -> Color(0xFFF4C452)
+                                    isGalaxyPreview -> Color(0xFF22D3EE)
                                     else -> previewAccent
                                 }
                                 ThemedIcon(

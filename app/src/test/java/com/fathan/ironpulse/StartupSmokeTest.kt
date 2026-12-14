@@ -443,8 +443,8 @@ class StartupSmokeTest {
     }
 
     @Test
-    fun uiTheme_hasSixCuratedThemesWithStudioSlateDefaultAndLegacyFallback() {
-        assertEquals(6, UiTheme.entries.size)
+    fun uiTheme_hasSevenCuratedThemesWithStudioSlateDefaultAndLegacyFallback() {
+        assertEquals(7, UiTheme.entries.size)
         assertEquals(UiTheme.STUDIO_SLATE, AppPreferences().uiTheme)
         assertEquals(UiTheme.MATERIAL_YOU, UiTheme.fromWire("material-you"))
         assertEquals(UiTheme.AMOLED_STEALTH, UiTheme.fromWire("amoled-stealth"))
@@ -452,6 +452,7 @@ class StartupSmokeTest {
         assertEquals(UiTheme.FRUTIGER_AERO, UiTheme.fromWire("frutiger-aero"))
         assertEquals(UiTheme.GTA_VI, UiTheme.fromWire("gta-vi"))
         assertEquals(UiTheme.CHRISTMAS_PINE, UiTheme.fromWire("christmas-pine"))
+        assertEquals(UiTheme.GALAXY, UiTheme.fromWire("galaxy"))
         assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("matchday-pitch"))
         assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("unknown-theme"))
         assertEquals(UiTheme.STUDIO_SLATE, UiTheme.fromWire("carbon-forge"))
@@ -2447,7 +2448,7 @@ class StartupSmokeTest {
             standard
         )
         assertEquals(
-            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE),
+            listOf(UiTheme.FRUTIGER_AERO, UiTheme.GTA_VI, UiTheme.CHRISTMAS_PINE, UiTheme.GALAXY),
             exclusive
         )
 

@@ -208,6 +208,16 @@ private fun resolveThemeIconStyle(
         join = StrokeJoin.Round,
         cornerScale = 0.26f
     )
+    UiTheme.GALAXY -> ThemeIconStyle(
+        primary = tint,
+        secondary = Color(0xFFA78BFA),
+        fillWash = tint.copy(alpha = 0.16f),
+        highlight = Color(0xFF67E8F9).copy(alpha = 0.88f),
+        strokeWidth = widthPx * 0.086f,
+        cap = StrokeCap.Round,
+        join = StrokeJoin.Round,
+        cornerScale = 0.28f
+    )
 }
 
 private fun DrawScope.drawThemeIconUnderlay(
@@ -333,6 +343,31 @@ private fun DrawScope.drawThemeIconUnderlay(
                 )
             }
         }
+        UiTheme.GALAXY -> {
+            if (filledBadge) {
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0x428B5CF6), Color(0x3422D3EE)),
+                        start = Offset.Zero,
+                        end = Offset(w, h)
+                    ),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(w * 0.26f, w * 0.26f)
+                )
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0xAA22D3EE), Color(0xAAA78BFA)),
+                        start = Offset.Zero,
+                        end = Offset(w, h)
+                    ),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(w * 0.26f, w * 0.26f),
+                    style = Stroke(w * 0.05f)
+                )
+            }
+        }
     }
 }
 
@@ -373,6 +408,13 @@ private fun DrawScope.drawThemeIconOverlay(
             drawCircle(
                 color = Color(0xFFF4C452).copy(alpha = 0.90f),
                 radius = w * 0.048f,
+                center = Offset(w * 0.84f, h * 0.16f)
+            )
+        }
+        UiTheme.GALAXY -> {
+            drawCircle(
+                color = Color(0xFF22D3EE).copy(alpha = 0.92f),
+                radius = w * 0.046f,
                 center = Offset(w * 0.84f, h * 0.16f)
             )
         }

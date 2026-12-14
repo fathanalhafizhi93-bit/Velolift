@@ -163,6 +163,13 @@ fun resolveThemeFontPack(theme: UiTheme): ThemeFontPack = when (theme) {
         fontDisplayName = "Playfair + Jakarta",
         osBadgeLabel = "NOEL"
     )
+    UiTheme.GALAXY -> ThemeFontPack(
+        displayFont = SpaceGroteskFamily,
+        bodyFont = PlusJakartaSansFamily,
+        monoFont = JetBrainsMonoFamily,
+        fontDisplayName = "Space Grotesk + Jakarta",
+        osBadgeLabel = "COSMOS"
+    )
 }
 
 fun buildIronPulseTypography(theme: UiTheme): Typography {
@@ -176,6 +183,7 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         UiTheme.STUDIO_SLATE -> (-0.20).sp
         UiTheme.GTA_VI -> 0.45.sp
         UiTheme.CHRISTMAS_PINE -> 0.10.sp
+        UiTheme.GALAXY -> 0.05.sp
     }
     val labelTracking = when (theme) {
         UiTheme.AMOLED_STEALTH -> 0.2.sp
@@ -183,6 +191,7 @@ fun buildIronPulseTypography(theme: UiTheme): Typography {
         UiTheme.STUDIO_SLATE -> 0.15.sp
         UiTheme.GTA_VI -> 0.55.sp
         UiTheme.CHRISTMAS_PINE -> 0.25.sp
+        UiTheme.GALAXY -> 0.28.sp
     }
 
     return Typography(

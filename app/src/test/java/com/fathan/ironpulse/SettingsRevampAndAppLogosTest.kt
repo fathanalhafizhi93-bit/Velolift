@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -46,24 +47,44 @@ import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.ScheduleLibraryState
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import com.fathan.ironpulse.data.GymPresets
+import com.fathan.ironpulse.model.ExerciseItem
+import com.fathan.ironpulse.model.MuscleGroup
+import com.fathan.ironpulse.model.WorkoutLogEntry
+import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
+import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.MascotOrbFace
+import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
+import com.fathan.ironpulse.ui.components.ThemedPhaseLogoEmblem
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.screens.HeroAnimatedAtmosphereLayer
 import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
 import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
+import com.fathan.ironpulse.ui.screens.TodayScreen
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
+import com.fathan.ironpulse.ui.theme.LocalTabSettled
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
+import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
+import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
+import com.fathan.ironpulse.ui.viewmodel.RestTimerDisplayState
 import com.fathan.ironpulse.util.LauncherIconManager
 import com.google.firebase.FirebaseApp
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -85,9 +106,9 @@ class SettingsRevampAndAppLogosTest {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val pm = ctx.packageManager
 
-        assertEquals(14, AppIconStyle.entries.size)
-        assertEquals(14, AppIconStyle.entries.map { it.wireValue }.toSet().size)
-        assertEquals(14, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
+        assertEquals(15, AppIconStyle.entries.size)
+        assertEquals(15, AppIconStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(15, AppIconStyle.entries.map { it.aliasClassName }.toSet().size)
 
         // Every launcher alias must resolve in the manifest
         AppIconStyle.entries.forEach { style ->
@@ -99,7 +120,7 @@ class SettingsRevampAndAppLogosTest {
             }
         }
 
-        // Switching across all 14 styles enables only the target alias
+        // Switching across all 15 styles enables only the target alias
         AppIconStyle.entries.forEach { target ->
             assertTrue(LauncherIconManager.applyLauncherIcon(ctx, target))
             assertEquals(target, LauncherIconManager.resolveEnabledStyle(ctx))
@@ -488,7 +509,7 @@ class SettingsRevampAndAppLogosTest {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
 
         // 1. Metadata, wire mapping, default theme, and exclusive icon syncing
-        assertEquals(6, UiTheme.entries.size)
+        assertEquals(7, UiTheme.entries.size)
         assertTrue(!UiTheme.STUDIO_SLATE.isExclusive)
         assertTrue(UiTheme.CHRISTMAS_PINE.isExclusive)
         assertEquals(UiTheme.STUDIO_SLATE, AppPreferences().uiTheme)
@@ -738,5 +759,445 @@ class SettingsRevampAndAppLogosTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun galaxyTheme_cosmicPaletteAndDynamicBackdropRenderCleanly() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+
+        // 1. Metadata, wire mapping, exclusive lock, and Cosmic Nebula icon pairing
+        assertTrue(UiTheme.GALAXY.isExclusive)
+        assertEquals("galaxy", UiTheme.GALAXY.wireValue)
+        assertEquals(UiTheme.GALAXY, UiTheme.fromWire("galaxy"))
+        assertEquals(AppIconStyle.COSMIC_NEBULA, AppIconStyle.forTheme(UiTheme.GALAXY))
+        assertEquals("cosmic-nebula", AppIconStyle.COSMIC_NEBULA.wireValue)
+        assertEquals(AppIconStyle.COSMIC_NEBULA, AppIconStyle.fromWire("cosmic-nebula"))
+
+        // 2. Preferences & backup round-trip
+        val prefsStore = PreferencesStore(ctx)
+        prefsStore.setUiTheme(UiTheme.GALAXY)
+        prefsStore.setAppIconStyle(AppIconStyle.COSMIC_NEBULA)
+        assertEquals(UiTheme.GALAXY, prefsStore.state.value.uiTheme)
+        assertEquals(AppIconStyle.COSMIC_NEBULA, prefsStore.state.value.appIconStyle)
+        val reloaded = PreferencesStore(ctx)
+        assertEquals(UiTheme.GALAXY, reloaded.state.value.uiTheme)
+        assertEquals(AppIconStyle.COSMIC_NEBULA, reloaded.state.value.appIconStyle)
+
+        val payload = VeloliftBackupPayload(
+            exportedAtMs = 1_700_000_000_000L,
+            profile = UserProfile(userId = "u_galaxy_test", email = "raka@velolift.app", displayName = "Raka"),
+            preferences = AppPreferences(
+                uiTheme = UiTheme.GALAXY,
+                appIconStyle = AppIconStyle.COSMIC_NEBULA
+            ),
+            schedules = emptyMap(),
+            workoutHistory = emptyList()
+        )
+        val encoded = VeloliftBackupCodec.encodeBackup(payload)
+        assertTrue(encoded.contains("\"galaxy\"") && encoded.contains("\"cosmic-nebula\""))
+        val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_galaxy_test")
+        assertEquals(UiTheme.GALAXY, decoded.preferences?.uiTheme)
+        assertEquals(AppIconStyle.COSMIC_NEBULA, decoded.preferences?.appIconStyle)
+
+        // 3. Dynamic backdrop, palette tokens, emblem, and mascot in both animated and reduced-motion states
+        var animatedTokens: IronPulseThemeTokens? = null
+        var staticMode by mutableStateOf(false)
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GALAXY,
+                    appIconStyle = AppIconStyle.COSMIC_NEBULA,
+                    performance = PerformancePreferences(
+                        noAnimations = staticMode,
+                        noAmbientGlow = staticMode,
+                        staticMascot = staticMode
+                    )
+                ),
+                timePhase = DayTimePhase.MORNING
+            ) {
+                animatedTokens = LocalIronPulseTokens.current
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                    ) {
+                        AmbientPhaseBackdrop()
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ThemeBrandEmblem(theme = UiTheme.GALAXY, size = 36.dp)
+                            UnifiedAppLogoCanvas(style = AppIconStyle.COSMIC_NEBULA, size = 40.dp)
+                            MascotOrbFace(mascot = MascotUiState(), size = 64.dp, animActive = !staticMode)
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val galaxyTokens = animatedTokens!!
+        assertFalse(galaxyTokens.isLightTheme)
+        assertEquals(Color(0xFF07091A), galaxyTokens.canvasBg)
+        assertEquals(Color(0xFF22D3EE), galaxyTokens.palette.primary)
+        assertEquals(Color(0xFFA78BFA), galaxyTokens.palette.secondary)
+        assertEquals(Color(0xFFE879F9), galaxyTokens.palette.tertiary)
+        composeRule.onNodeWithTag("os_backdrop_${UiTheme.GALAXY.wireValue}").assertIsDisplayed()
+        composeRule.onNodeWithTag("unified_app_logo_${AppIconStyle.COSMIC_NEBULA.wireValue}").assertIsDisplayed()
+
+        // Verify frozen/reduced-motion render path also succeeds cleanly
+        composeRule.runOnUiThread { staticMode = true }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("os_backdrop_${UiTheme.GALAXY.wireValue}").assertIsDisplayed()
+    }
+
+    @Test
+    fun galaxyTheme_settingsPickerIconSyncAndLockedBannerEndToEnd() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+
+            composeRule.setContent {
+                val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        performance = uiState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = uiState.timePhase
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        SettingsScreen(
+                            state = uiState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBack = {},
+                            onRequestNotificationPermission = {},
+                            onOpenExactAlarmSettings = {},
+                            onPickCustomRingtone = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.runOnUiThread {
+                viewModel.chooseLocalStorageMode()
+                viewModel.setLang(AppLanguage.ID)
+                viewModel.setUiTheme(UiTheme.AMOLED_STEALTH)
+                viewModel.setAppIconStyle(AppIconStyle.STEALTH_OBSIDIAN)
+            }
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag(SettingsCategory.THEME.testTag))
+            composeRule.onNodeWithTag(SettingsCategory.THEME.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("theme_card_${UiTheme.GALAXY.wireValue}"))
+            composeRule.onNodeWithTag("theme_card_${UiTheme.GALAXY.wireValue}")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            assertEquals(UiTheme.GALAXY, viewModel.uiState.value.appPrefs.uiTheme)
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.APP_ICON.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("app_icon_card_${AppIconStyle.COSMIC_NEBULA.wireValue}")
+                .performScrollTo()
+                .performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+
+            assertEquals(AppIconStyle.COSMIC_NEBULA, viewModel.uiState.value.appPrefs.appIconStyle)
+            assertEquals(AppIconStyle.COSMIC_NEBULA, LauncherIconManager.resolveEnabledStyle(ctx))
+
+            composeRule.onNodeWithTag(ThemeSettingsSubTab.COLOR.testTag).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("accent_locked_banner"))
+            composeRule.onNodeWithText("Palet Galaxy Terkunci")
+                .performScrollTo()
+                .assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun allThemes_morningAfternoonNightPhaseEmblemsRenderDistinctlyAcrossAllTwentyOneVariants() {
+        composeRule.setContent {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                UiTheme.entries.forEach { theme ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DayTimePhase.entries.forEach { phase ->
+                            IronPulseTheme(
+                                prefs = AppPreferences(
+                                    uiTheme = theme,
+                                    studioSlateDarkMode = false,
+                                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                                ),
+                                timePhase = phase
+                            ) {
+                                ThemedPhaseLogoEmblem(
+                                    timePhase = phase,
+                                    theme = theme,
+                                    size = 44.dp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        UiTheme.entries.forEach { theme ->
+            DayTimePhase.entries.forEach { phase ->
+                composeRule.onNodeWithTag("phase_emblem_${theme.wireValue}_${phase.name.lowercase()}")
+                    .performScrollTo()
+                    .assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
+    fun studioSlateDark_morningAfternoonNightPhaseEmblemsRenderCleanly() {
+        composeRule.setContent {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DayTimePhase.entries.forEach { phase ->
+                    IronPulseTheme(
+                        prefs = AppPreferences(
+                            uiTheme = UiTheme.STUDIO_SLATE,
+                            studioSlateDarkMode = true,
+                            performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                        ),
+                        timePhase = phase
+                    ) {
+                        Box(modifier = Modifier.testTag("studio_dark_wrap_${phase.name.lowercase()}")) {
+                            ThemedPhaseLogoEmblem(
+                                timePhase = phase,
+                                theme = UiTheme.STUDIO_SLATE,
+                                size = 44.dp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        DayTimePhase.entries.forEach { phase ->
+            composeRule.onNodeWithTag("studio_dark_wrap_${phase.name.lowercase()}").assertIsDisplayed()
+            composeRule.onNodeWithTag("phase_emblem_studio-slate_${phase.name.lowercase()}").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun galaxyTheme_spaceStartWorkoutCtaAndEmptyStateCtaRenderAndTriggerClick() {
+        val defaultSchedules = GymPresets.createDefaultSchedules("u_galaxy_active").toMutableMap()
+        val activeDay = DayKey.MON
+        val activeSched = (defaultSchedules[activeDay] ?: return).copy(
+            isGymDay = true,
+            focusTitle = "Cosmic Pull",
+            exercises = listOf(
+                ExerciseItem(
+                    id = "ex_pull",
+                    name = "Weighted Pull Up",
+                    muscleGroup = MuscleGroup.PUNGGUNG,
+                    equipment = "Pull-Up Bar",
+                    targetSets = 3,
+                    targetReps = "8",
+                    targetWeightKg = 15.0,
+                    restSeconds = 90,
+                    notes = ""
+                )
+            )
+        )
+        defaultSchedules[activeDay] = activeSched
+        val pendingEntries = activeSched.exercises.map { ex ->
+            WorkoutLogEntry(
+                exerciseId = ex.id,
+                name = ex.name,
+                muscleGroup = ex.muscleGroup,
+                sets = listOf(WorkoutSetLog(setNumber = 1, weightKg = 15.0, reps = 8, completed = false))
+            )
+        }
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u_galaxy_active",
+            dataLoading = false,
+            historyLoading = false,
+            schedules = defaultSchedules,
+            todayDayKey = activeDay,
+            effectiveTodayEntries = pendingEntries
+        )
+        val clockFlow = MutableStateFlow(1_730_000_000L)
+        val restFlow = MutableStateFlow(RestTimerDisplayState())
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        val listState = LazyListState()
+        var openWorkoutCalls = 0
+        var emptyActionCalls = 0
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GALAXY,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = false, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.NIGHT
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
+                    Column {
+                        Box(modifier = Modifier.weight(1f)) {
+                            AmbientPhaseBackdrop()
+                            TodayScreen(
+                                state = uiState,
+                                listState = listState,
+                                contentPadding = PaddingValues(0.dp),
+                                clockSecondsFlow = clockFlow,
+                                restTimerFlow = restFlow,
+                                mascotEyeFlow = eyeFlow,
+                                onTapMascot = {},
+                                onReplayMascotVoice = {},
+                                onStartRestPreset = { _, _ -> },
+                                onToggleRestPauseOrStart = {},
+                                onAdjustRest = {},
+                                onResetRest = {},
+                                onOpenWorkout = { openWorkoutCalls += 1 },
+                                onOpenSchedule = {},
+                                onOpenExercisesForDay = {}
+                            )
+                        }
+                        PolishedEmptyStateCard(
+                            icon = IronPulseIcon.HISTORY,
+                            title = "Belum Ada Riwayat",
+                            description = "Catat sesi pertama Anda di mode Galaxy.",
+                            actionLabel = "Mulai Latihan",
+                            actionIcon = IronPulseIcon.EXERCISES,
+                            onAction = { emptyActionCalls += 1 },
+                            actionTestTag = "empty_state_galaxy_cta"
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("os_backdrop_galaxy").assertIsDisplayed()
+        composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
+        composeRule.onNodeWithTag("start_workout_cta_galaxy_space", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("start_workout_cta").performClick()
+        assertEquals(1, openWorkoutCalls)
+
+        composeRule.onNodeWithTag("empty_state_galaxy_cta").assertIsDisplayed()
+        composeRule.onNodeWithTag("empty_state_galaxy_cta").performClick()
+        assertEquals(1, emptyActionCalls)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun galaxyTheme_spaceStartWorkoutCtaRendersCalmCompletedState() {
+        val defaultSchedules = GymPresets.createDefaultSchedules("u_galaxy_done").toMutableMap()
+        val activeDay = DayKey.MON
+        val activeSched = (defaultSchedules[activeDay] ?: return).copy(
+            isGymDay = true,
+            focusTitle = "Cosmic Push",
+            exercises = listOf(
+                ExerciseItem(
+                    id = "ex_bench_galaxy",
+                    name = "Incline Dumbbell Press",
+                    muscleGroup = MuscleGroup.DADA,
+                    equipment = "Dumbbell",
+                    targetSets = 1,
+                    targetReps = "10",
+                    targetWeightKg = 30.0,
+                    restSeconds = 90,
+                    notes = ""
+                )
+            )
+        )
+        defaultSchedules[activeDay] = activeSched
+        val completedEntries = activeSched.exercises.map { ex ->
+            WorkoutLogEntry(
+                exerciseId = ex.id,
+                name = ex.name,
+                muscleGroup = ex.muscleGroup,
+                sets = listOf(WorkoutSetLog(setNumber = 1, weightKg = 30.0, reps = 10, completed = true))
+            )
+        }
+        val uiState = IronPulseUiState(
+            authReady = true,
+            userUid = "u_galaxy_done",
+            dataLoading = false,
+            historyLoading = false,
+            schedules = defaultSchedules,
+            todayDayKey = activeDay,
+            effectiveTodayEntries = completedEntries
+        )
+        val clockFlow = MutableStateFlow(1_730_000_000L)
+        val restFlow = MutableStateFlow(RestTimerDisplayState())
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        val listState = LazyListState()
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GALAXY,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                ),
+                timePhase = DayTimePhase.MORNING
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
+                    TodayScreen(
+                        state = uiState,
+                        listState = listState,
+                        contentPadding = PaddingValues(0.dp),
+                        clockSecondsFlow = clockFlow,
+                        restTimerFlow = restFlow,
+                        mascotEyeFlow = eyeFlow,
+                        onTapMascot = {},
+                        onReplayMascotVoice = {},
+                        onStartRestPreset = { _, _ -> },
+                        onToggleRestPauseOrStart = {},
+                        onAdjustRest = {},
+                        onResetRest = {},
+                        onOpenWorkout = {},
+                        onOpenSchedule = {},
+                        onOpenExercisesForDay = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
+        composeRule.onNodeWithTag("start_workout_cta_galaxy_space", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(
+            hasText("Semua set hari ini selesai") and hasAnyAncestor(hasTestTag("start_workout_cta")),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
     }
 }

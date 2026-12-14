@@ -61,7 +61,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
 import com.fathan.ironpulse.ui.viewmodel.WorkoutCelebrationEvent
@@ -439,35 +441,78 @@ fun PolishedEmptyStateCard(
 
         if (!actionLabel.isNullOrBlank() && onAction != null) {
             Spacer(modifier = Modifier.height(4.dp))
-            IronPulseButton(
-                onClick = onAction,
-                shape = tokens.buttonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = tokens.accentColor,
-                    contentColor = tokens.onAccentColor
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .tactilePress(pressedScale = 0.965f, disabledByPerf = noAnim)
-                    .let { base ->
-                        if (actionTestTag != null) base.testTag(actionTestTag) else base
-                    }
-            ) {
-                if (actionIcon != null) {
-                    ThemedIcon(
-                        icon = actionIcon,
-                        contentDescription = null,
-                        tint = tokens.onAccentColor,
-                        size = 18.dp
+            if (tokens.uiTheme == UiTheme.GALAXY) {
+                IronPulseTonalSurface(
+                    onClick = onAction,
+                    shape = tokens.buttonShape,
+                    baseColor = Color(0xFF0A0E2B),
+                    isAccent = true,
+                    contentColor = Color(0xFFF5F7FF),
+                    border = BorderStroke(1.1.dp, Color(0xB822D3EE)),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .let { base ->
+                            if (actionTestTag != null) base.testTag(actionTestTag) else base
+                        }
+                ) {
+                    GalaxySpaceButtonAtmosphere(
+                        active = !noAnim,
+                        calmCompleted = false,
+                        suppressGlow = tokens.performance.noAmbientGlow,
+                        modifier = Modifier.matchParentSize()
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (actionIcon != null) {
+                            ThemedIcon(
+                                icon = actionIcon,
+                                contentDescription = null,
+                                tint = Color(0xFF22D3EE),
+                                size = 18.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = actionLabel,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.5.sp,
+                            color = Color(0xFFF5F7FF)
+                        )
+                    }
                 }
-                Text(
-                    text = actionLabel,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.5.sp
-                )
+            } else {
+                IronPulseButton(
+                    onClick = onAction,
+                    shape = tokens.buttonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accentColor,
+                        contentColor = tokens.onAccentColor
+                    ),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .tactilePress(pressedScale = 0.965f, disabledByPerf = noAnim)
+                        .let { base ->
+                            if (actionTestTag != null) base.testTag(actionTestTag) else base
+                        }
+                ) {
+                    if (actionIcon != null) {
+                        ThemedIcon(
+                            icon = actionIcon,
+                            contentDescription = null,
+                            tint = tokens.onAccentColor,
+                            size = 18.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = actionLabel,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.5.sp
+                    )
+                }
             }
         }
     }

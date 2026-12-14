@@ -393,6 +393,42 @@ fun resolveMascotOrbPalette(
             cardAccent = Color(0xFFF4C452)
         )
     }
+
+    UiTheme.GALAXY -> when (phase) {
+        DayTimePhase.MORNING -> MascotOrbPalette(
+            coreStart = Color(0xFF2E2270),
+            coreMid = Color(0xFF161847),
+            coreEnd = Color(0xFF07091A),
+            lowerBounce = Color(0x6622D3EE),
+            haloPrimary = Color(0xFF22D3EE),
+            haloSecondary = Color(0xFFA78BFA),
+            borderColor = Color(0xFF7DD3FC),
+            expressionAccent = Color(0xFF67E8F9),
+            cardAccent = Color(0xFF22D3EE)
+        )
+        DayTimePhase.AFTERNOON -> MascotOrbPalette(
+            coreStart = Color(0xFF39237C),
+            coreMid = Color(0xFF1A174B),
+            coreEnd = Color(0xFF07091A),
+            lowerBounce = Color(0x62A78BFA),
+            haloPrimary = Color(0xFFA78BFA),
+            haloSecondary = Color(0xFF22D3EE),
+            borderColor = Color(0xFF22D3EE),
+            expressionAccent = Color(0xFFA5F3FC),
+            cardAccent = Color(0xFF22D3EE)
+        )
+        DayTimePhase.NIGHT -> MascotOrbPalette(
+            coreStart = Color(0xFF311B69),
+            coreMid = Color(0xFF13133C),
+            coreEnd = Color(0xFF060716),
+            lowerBounce = Color(0x5CE879F9),
+            haloPrimary = Color(0xFF8B5CF6),
+            haloSecondary = Color(0xFF22D3EE),
+            borderColor = Color(0xFFA78BFA),
+            expressionAccent = Color(0xFFE879F9),
+            cardAccent = Color(0xFFA78BFA)
+        )
+    }
 }
 
 @Composable
@@ -951,6 +987,43 @@ fun MascotOrbFace(
                         style = Stroke(sw * 0.72f)
                     )
                 }
+                UiTheme.GALAXY -> {
+                    if (!noGlow) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0x4E8B5CF6),
+                                    Color(0x3022D3EE),
+                                    Color.Transparent
+                                ),
+                                center = Offset(cx, cy),
+                                radius = haloR
+                            ),
+                            radius = haloR,
+                            center = Offset(cx, cy)
+                        )
+                    }
+                    drawArc(
+                        color = Color(0xFF22D3EE).copy(alpha = 0.88f),
+                        startAngle = -35f,
+                        sweepAngle = 150f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
+                        size = Size(r * 1.94f, r * 1.94f),
+                        style = Stroke(sw * 0.92f, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = Color(0xFFA78BFA).copy(alpha = 0.86f),
+                        startAngle = 145f,
+                        sweepAngle = 150f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
+                        size = Size(r * 1.94f, r * 1.94f),
+                        style = Stroke(sw * 0.92f, cap = StrokeCap.Round)
+                    )
+                    drawCircle(Color(0xFFF5F7FF).copy(alpha = 0.92f), sw * 0.78f, Offset(cx - r * 0.74f, cy - r * 0.70f))
+                    drawCircle(Color(0xFF22D3EE).copy(alpha = 0.88f), sw * 0.72f, Offset(cx + r * 0.74f, cy + r * 0.72f))
+                }
             }
             val rp = reactionRingProgress.value
             if (!noGlow && rp > 0.005f && rp < 0.995f) {
@@ -1116,6 +1189,7 @@ fun MascotOrbFace(
                             }
                             UiTheme.GTA_VI,
                             UiTheme.CHRISTMAS_PINE,
+                            UiTheme.GALAXY,
                             UiTheme.STUDIO_SLATE -> {
                                 drawCircle(
                                     brush = Brush.radialGradient(
@@ -1917,6 +1991,7 @@ fun MascotOrbFace(
                     UiTheme.AMOLED_STEALTH -> 0.14f
                     UiTheme.GTA_VI -> 0.28f
                     UiTheme.CHRISTMAS_PINE -> 0.28f
+                    UiTheme.GALAXY -> 0.30f
                     UiTheme.STUDIO_SLATE -> 0.12f
                 }
                 // Upper curved glass crescent highlight

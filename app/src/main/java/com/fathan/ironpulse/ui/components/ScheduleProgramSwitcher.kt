@@ -564,6 +564,7 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.STUDIO_SLATE -> RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
         UiTheme.GTA_VI -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
         UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+        UiTheme.GALAXY -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
         UiTheme.FRUTIGER_AERO -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
         UiTheme.MATERIAL_YOU -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     }
@@ -573,6 +574,7 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh
         UiTheme.GTA_VI -> Color(0xFF181A2E)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF0B251B)
+        UiTheme.GALAXY -> Color(0xFF0E1230)
         UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
     }
 
