@@ -2058,8 +2058,9 @@ internal fun HeroAnimatedAtmosphereLayer(
                 drawRect(
                     brush = Brush.verticalGradient(
                         0.0f to Color.Black,
-                        0.50f to Color.Black,
-                        0.82f to Color.Black.copy(alpha = 0.28f),
+                        0.28f to Color.Black,
+                        0.66f to Color.Black.copy(alpha = 0.42f),
+                        0.90f to Color.Black.copy(alpha = 0.08f),
                         1.0f to Color.Transparent
                     ),
                     blendMode = BlendMode.DstIn

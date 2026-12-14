@@ -16,8 +16,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -60,6 +64,7 @@ import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.IronPulseTopBar
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
@@ -71,12 +76,15 @@ import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
 import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
 import com.fathan.ironpulse.ui.screens.TodayScreen
+import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
+import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.theme.LocalTabSettled
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
+import com.fathan.ironpulse.ui.viewmodel.AppTab
 import com.fathan.ironpulse.ui.viewmodel.GymViewModel
 import com.fathan.ironpulse.ui.viewmodel.IronPulseUiState
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
@@ -801,6 +809,7 @@ class SettingsRevampAndAppLogosTest {
 
         // 3. Dynamic backdrop, palette tokens, emblem, and mascot in both animated and reduced-motion states
         var animatedTokens: IronPulseThemeTokens? = null
+        var rootContentColor: Color = Color.Black
         var staticMode by mutableStateOf(false)
         composeRule.setContent {
             IronPulseTheme(
@@ -816,6 +825,7 @@ class SettingsRevampAndAppLogosTest {
                 timePhase = DayTimePhase.MORNING
             ) {
                 animatedTokens = LocalIronPulseTokens.current
+                rootContentColor = LocalContentColor.current
                 CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
                     Box(
                         modifier = Modifier
@@ -835,10 +845,12 @@ class SettingsRevampAndAppLogosTest {
         composeRule.waitForIdle()
         val galaxyTokens = animatedTokens!!
         assertFalse(galaxyTokens.isLightTheme)
+        assertTrue(rootContentColor.luminance() > 0.7f)
+        assertTrue(galaxyTokens.onAccentColor.luminance() > 0.7f)
         assertEquals(Color(0xFF020308), galaxyTokens.canvasBg)
         assertEquals(Color(0xFF07173D), galaxyTokens.canvasSecondaryBg)
-        assertEquals(Color(0xFF22D3EE), galaxyTokens.palette.primary)
-        assertEquals(Color(0xFF38BDF8), galaxyTokens.palette.secondary)
+        assertEquals(Color(0xFF0284C7), galaxyTokens.palette.primary)
+        assertEquals(Color(0xFF22D3EE), galaxyTokens.palette.secondary)
         assertEquals(Color(0xFF60A5FA), galaxyTokens.palette.tertiary)
         composeRule.onNodeWithTag("os_backdrop_${UiTheme.GALAXY.wireValue}").assertIsDisplayed()
         composeRule.onNodeWithTag("unified_app_logo_${AppIconStyle.COSMIC_NEBULA.wireValue}").assertIsDisplayed()
@@ -1200,5 +1212,102 @@ class SettingsRevampAndAppLogosTest {
             hasText("Semua set hari ini selesai") and hasAnyAncestor(hasTestTag("start_workout_cta")),
             useUnmergedTree = true
         ).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun galaxyTheme_textContentColorAndAccentButtonsHaveLightHighContrastInk() {
+        var resolvedContentColor: Color = Color.Black
+        var resolvedAccentColor: Color = Color.Black
+        var resolvedOnAccentColor: Color = Color.Black
+        var resolvedTonalContentColor: Color = Color.Black
+        var currentPhase by mutableStateOf(DayTimePhase.MORNING)
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.GALAXY,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                ),
+                timePhase = currentPhase
+            ) {
+                val tokens = LocalIronPulseTokens.current
+                resolvedContentColor = LocalContentColor.current
+                resolvedAccentColor = tokens.accentColor
+                resolvedOnAccentColor = tokens.onAccentColor
+                CompositionLocalProvider(LocalTabActive provides true, LocalTabSettled provides true) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        AmbientPhaseBackdrop()
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(140.dp)
+                            ) {
+                                HeroAnimatedAtmosphereLayer(
+                                    modifier = Modifier.matchParentSize(),
+                                    noAnim = true,
+                                    fadeBottomEdge = true
+                                )
+                            }
+                            IronPulseTopBar(
+                                activeTab = AppTab.TODAY,
+                                onLogoClick = {},
+                                onOpenSettings = {},
+                                onTestAlarm = {}
+                            )
+                            Text(
+                                text = "Teks Tanpa Warna Eksplisit",
+                                modifier = Modifier.testTag("galaxy_default_content_text")
+                            )
+                            IronPulseTonalSurface(
+                                onClick = {},
+                                shape = tokens.buttonShape,
+                                baseColor = tokens.accentColor,
+                                isAccent = true,
+                                modifier = Modifier.testTag("galaxy_tonal_accent_pill")
+                            ) {
+                                resolvedTonalContentColor = LocalContentColor.current
+                                Text(text = "Pil Aksen")
+                            }
+                            IronPulseButton(
+                                onClick = {},
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = tokens.accentColor,
+                                    contentColor = tokens.onAccentColor
+                                ),
+                                modifier = Modifier.testTag("galaxy_primary_button")
+                            ) {
+                                Text(text = "Tombol Utama")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        assertTrue(resolvedContentColor.luminance() > 0.7f)
+        assertTrue(resolvedOnAccentColor.luminance() > 0.7f)
+        assertTrue(resolvedTonalContentColor.luminance() > 0.7f)
+        assertTrue(resolvedAccentColor.luminance() > 0.15f)
+        composeRule.onNodeWithTag("os_backdrop_galaxy").assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_atmosphere_morning", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("topbar_test_alarm_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("galaxy_default_content_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("galaxy_tonal_accent_pill").assertIsDisplayed()
+        composeRule.onNodeWithTag("galaxy_primary_button").assertIsDisplayed()
+
+        composeRule.runOnUiThread { currentPhase = DayTimePhase.AFTERNOON }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero_atmosphere_afternoon_sunrays", useUnmergedTree = true).assertIsDisplayed()
+
+        composeRule.runOnUiThread { currentPhase = DayTimePhase.NIGHT }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero_atmosphere_night_pulse", useUnmergedTree = true).assertIsDisplayed()
     }
 }

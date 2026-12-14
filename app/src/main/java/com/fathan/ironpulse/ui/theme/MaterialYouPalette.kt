@@ -72,6 +72,7 @@ object MaterialYouColorEngine {
     const val CHRISTMAS_FROST_ACCENT = "#D7F3EC"
     const val STUDIO_SLATE_DARK_ACCENT = "#8AB4F8"
     const val STUDIO_SLATE_LIGHT_ACCENT = "#1D4ED8"
+    const val GALAXY_COSMIC_PRIMARY = "#0284C7"
     const val GALAXY_CYAN_ACCENT = "#22D3EE"
     const val GALAXY_COSMIC_BLUE_ACCENT = "#38BDF8"
     const val GALAXY_SAPPHIRE_ACCENT = "#60A5FA"
@@ -285,7 +286,7 @@ object MaterialYouColorEngine {
             }
         }
         if (isGalaxy) {
-            return buildGalaxyCosmosPalette(normalizeHexColor(seedHex, GALAXY_CYAN_ACCENT))
+            return buildGalaxyCosmosPalette(normalizeHexColor(seedHex, GALAXY_COSMIC_PRIMARY))
         }
         if (isChristmas) {
             return buildChristmasPinePalette(normalizeHexColor(seedHex, CHRISTMAS_GOLD_ACCENT))
@@ -734,14 +735,14 @@ object MaterialYouColorEngine {
 
     /**
      * Galaxy ("Telescope Deep Space") palette:
-     * pitch-black void & cosmic cobalt surfaces (#020308–#0F2557), luminous Electric Cyan primary (#22D3EE),
-     * Cosmic Sky Blue secondary (#38BDF8), and Deep Sapphire tertiary (#60A5FA).
+     * pitch-black void & cosmic cobalt surfaces (#020308–#102454), luminous Cosmic Cyan-Blue primary (#0284C7)
+     * with crisp starlight-white ink (#F8FCFF), Electric Cyan secondary (#22D3EE), and Sapphire tertiary (#60A5FA).
      */
     private fun buildGalaxyCosmosPalette(primaryHex: String): MaterialYouPalette {
-        val onPrimaryHex = "#021822"
+        val onPrimaryHex = "#F8FCFF"
         val primaryContainerHex = "#0A3656"
-        val onPrimaryContainerHex = "#CFFAFE"
-        val secondaryHex = GALAXY_COSMIC_BLUE_ACCENT
+        val onPrimaryContainerHex = "#E0F7FF"
+        val secondaryHex = GALAXY_CYAN_ACCENT
         val onSecondaryHex = "#031B34"
         val secondaryContainerHex = "#0D2B59"
         val onSecondaryContainerHex = "#E0F2FE"

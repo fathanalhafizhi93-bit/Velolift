@@ -1972,49 +1972,44 @@ private fun ThemePreviewCard(
                             } else null
                             val galaxyCobaltNebula = if (isGalaxyPreview) {
                                 Brush.radialGradient(
-                                    colors = listOf(Color(0x6E1D4ED8), Color(0x2E091B47), Color.Transparent),
-                                    center = Offset(size.width * 0.34f, size.height * 0.56f),
-                                    radius = size.width * 0.52f
+                                    colors = listOf(Color(0x6E1D4ED8), Color(0x32091B47), Color.Transparent),
+                                    center = Offset(size.width * 0.30f, size.height * 0.44f),
+                                    radius = size.width * 0.62f
+                                )
+                            } else null
+                            val galaxySpineNebula = if (isGalaxyPreview) {
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0x5E0284C7), Color(0x2A0A2E66), Color.Transparent),
+                                    center = Offset(size.width * 0.56f, size.height * 0.58f),
+                                    radius = size.width * 0.56f
                                 )
                             } else null
                             val galaxyCyanNebula = if (isGalaxyPreview) {
                                 Brush.radialGradient(
-                                    colors = listOf(Color(0x6622D3EE), Color(0x280284C7), Color.Transparent),
-                                    center = Offset(size.width * 0.72f, size.height * 0.44f),
-                                    radius = size.width * 0.42f
+                                    colors = listOf(Color(0x6C22D3EE), Color(0x2A06B6D4), Color.Transparent),
+                                    center = Offset(size.width * 0.72f, size.height * 0.40f),
+                                    radius = size.width * 0.44f
                                 )
-                            } else null
-                            val galaxyPreviewPlumePath = if (isGalaxyPreview) {
-                                Path().apply {
-                                    moveTo(0f, size.height * 0.88f)
-                                    cubicTo(size.width * 0.24f, size.height * 0.64f, size.width * 0.46f, size.height * 0.48f, size.width * 0.96f, size.height * 0.28f)
-                                    lineTo(size.width, size.height * 0.56f)
-                                    cubicTo(size.width * 0.64f, size.height * 0.70f, size.width * 0.36f, size.height * 0.86f, size.width * 0.14f, size.height)
-                                    close()
-                                }
                             } else null
                             val galaxyPreviewRidgePath = if (isGalaxyPreview) {
                                 Path().apply {
-                                    moveTo(size.width * 0.14f, size.height * 0.84f)
-                                    cubicTo(size.width * 0.38f, size.height * 0.66f, size.width * 0.58f, size.height * 0.48f, size.width * 0.94f, size.height * 0.34f)
+                                    moveTo(-size.width * 0.08f, size.height * 0.96f)
+                                    cubicTo(size.width * 0.26f, size.height * 0.74f, size.width * 0.56f, size.height * 0.48f, size.width * 1.08f, size.height * 0.24f)
                                 }
                             } else null
-                            val galaxyPreviewDustLeft = if (isGalaxyPreview) {
-                                Path().apply {
-                                    moveTo(0f, size.height)
-                                    lineTo(0f, size.height * 0.62f)
-                                    cubicTo(size.width * 0.14f, size.height * 0.60f, size.width * 0.22f, size.height * 0.72f, size.width * 0.32f, size.height * 0.70f)
-                                    cubicTo(size.width * 0.36f, size.height * 0.82f, size.width * 0.26f, size.height * 0.92f, size.width * 0.20f, size.height)
-                                    close()
-                                }
+                            val galaxyDustFeatherLeft = if (isGalaxyPreview) {
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0xC6010207), Color(0x5402050E), Color.Transparent),
+                                    center = Offset(size.width * 0.14f, size.height * 0.86f),
+                                    radius = size.width * 0.34f
+                                )
                             } else null
-                            val galaxyPreviewDustRight = if (isGalaxyPreview) {
-                                Path().apply {
-                                    moveTo(size.width, size.height * 0.44f)
-                                    cubicTo(size.width * 0.86f, size.height * 0.46f, size.width * 0.76f, size.height * 0.54f, size.width * 0.70f, size.height * 0.64f)
-                                    cubicTo(size.width * 0.78f, size.height * 0.70f, size.width * 0.90f, size.height * 0.68f, size.width, size.height * 0.74f)
-                                    close()
-                                }
+                            val galaxyDustFeatherRight = if (isGalaxyPreview) {
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0xBA010207), Color(0x4E02050E), Color.Transparent),
+                                    center = Offset(size.width * 0.90f, size.height * 0.58f),
+                                    radius = size.width * 0.28f
+                                )
                             } else null
                             onDrawBehind {
                                 drawRect(baseBg)
@@ -2058,35 +2053,32 @@ private fun ThemePreviewCard(
                                 }
                                 if (isGalaxyPreview) {
                                     if (galaxyCobaltNebula != null) drawRect(galaxyCobaltNebula)
+                                    if (galaxySpineNebula != null) drawRect(galaxySpineNebula)
                                     if (galaxyCyanNebula != null) drawRect(galaxyCyanNebula)
-                                    if (galaxyPreviewPlumePath != null) {
-                                        drawPath(
-                                            path = galaxyPreviewPlumePath,
-                                            brush = Brush.linearGradient(
-                                                colors = listOf(Color(0x38091E52), Color(0x740891B2), Color(0x6822D3EE)),
-                                                start = Offset(0f, size.height),
-                                                end = Offset(size.width, size.height * 0.25f)
-                                            )
-                                        )
-                                    }
                                     if (galaxyPreviewRidgePath != null) {
-                                        drawPath(
-                                            path = galaxyPreviewRidgePath,
-                                            color = Color(0x4622D3EE),
-                                            style = Stroke(5.5.dp.toPx(), cap = StrokeCap.Round)
+                                        val ridgeGlowBrush = Brush.linearGradient(
+                                            colors = listOf(Color.Transparent, Color(0x4E22D3EE), Color(0x5267E8F9), Color.Transparent),
+                                            start = Offset(0f, size.height * 0.92f),
+                                            end = Offset(size.width, size.height * 0.28f)
+                                        )
+                                        val ridgeCoreBrush = Brush.linearGradient(
+                                            colors = listOf(Color.Transparent, Color(0x9EE0F9FF), Color(0x7822D3EE), Color.Transparent),
+                                            start = Offset(0f, size.height * 0.92f),
+                                            end = Offset(size.width, size.height * 0.28f)
                                         )
                                         drawPath(
                                             path = galaxyPreviewRidgePath,
-                                            color = Color(0xAAE0F9FF),
+                                            brush = ridgeGlowBrush,
+                                            style = Stroke(6.5.dp.toPx(), cap = StrokeCap.Round)
+                                        )
+                                        drawPath(
+                                            path = galaxyPreviewRidgePath,
+                                            brush = ridgeCoreBrush,
                                             style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
                                         )
                                     }
-                                    if (galaxyPreviewDustLeft != null) {
-                                        drawPath(galaxyPreviewDustLeft, color = Color(0xE8010207))
-                                    }
-                                    if (galaxyPreviewDustRight != null) {
-                                        drawPath(galaxyPreviewDustRight, color = Color(0xE8010207))
-                                    }
+                                    if (galaxyDustFeatherLeft != null) drawRect(galaxyDustFeatherLeft)
+                                    if (galaxyDustFeatherRight != null) drawRect(galaxyDustFeatherRight)
                                     // Telescope stars + diffraction cross + shooting star
                                     val hX = size.width * 0.74f
                                     val hY = size.height * 0.40f

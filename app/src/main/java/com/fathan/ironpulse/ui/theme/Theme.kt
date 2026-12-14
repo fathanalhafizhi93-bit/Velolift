@@ -722,11 +722,11 @@ fun Modifier.ironTonalControl(
             } else {
                 val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
                 val gradient = if (baseColor == tokens.accentColor && alpha >= 0.85f) {
-                    Brush.linearGradient(
+                    Brush.horizontalGradient(
                         listOf(
-                            Color(0xFF020614),
-                            Color(0xFF091B45),
-                            Color(0xFF062850)
+                            Color(0xFF0284C7),
+                            Color(0xFF0369A1),
+                            Color(0xFF1D4ED8)
                         )
                     )
                 } else {
@@ -1143,7 +1143,7 @@ fun IronPulseTheme(
         isAero -> MaterialYouColorEngine.AERO_SKY_ACCENT
         isGtaVi -> MaterialYouColorEngine.VICE_MAGENTA_ACCENT
         isChristmas -> MaterialYouColorEngine.CHRISTMAS_GOLD_ACCENT
-        isGalaxy -> MaterialYouColorEngine.GALAXY_CYAN_ACCENT
+        isGalaxy -> MaterialYouColorEngine.GALAXY_COSMIC_PRIMARY
         isStudioSlate && !prefs.hasExplicitAccent -> if (isSlateLight) {
             MaterialYouColorEngine.STUDIO_SLATE_LIGHT_ACCENT
         } else {
@@ -1266,15 +1266,15 @@ fun IronPulseTheme(
             isGalaxy -> PhaseThemeTokens(
                 phase = timePhase,
                 accentHex = "#22D3EE",
-                accentBrightHex = "#A78BFA",
+                accentBrightHex = "#67E8F9",
                 accent = Color(0xFF22D3EE),
-                accentBright = Color(0xFFA78BFA),
-                heroStart = Color(0xDF191F54),
-                heroMid = Color(0xD611153A),
-                heroEnd = Color(0xE807091A),
+                accentBright = Color(0xFF67E8F9),
+                heroStart = Color(0x46041438),
+                heroMid = Color(0x22030D26),
+                heroEnd = Color(0x00010207),
                 heroBorder = Color(0x8822D3EE),
-                headerBorder = Color(0x6EA78BFA),
-                glowPrimary = Color(0x388B5CF6),
+                headerBorder = Color(0x6E38BDF8),
+                glowPrimary = Color(0x360284C7),
                 glowSecondary = Color(0x2A22D3EE)
             )
             isGtaVi -> PhaseThemeTokens(
@@ -1707,8 +1707,12 @@ fun IronPulseTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = themeTypography,
-            content = content
-        )
+            typography = themeTypography
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides animatedPalette.onSurface,
+                content = content
+            )
+        }
     }
 }

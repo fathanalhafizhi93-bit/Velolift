@@ -1198,159 +1198,131 @@ private fun GalaxyAnimatedOverlay(
                 val h = size.height.coerceAtLeast(480f)
                 val maxDim = size.maxDimension.coerceAtLeast(480f)
 
-                // 1. Volumetric Bezier Nebula Plume A (sweeping lower-left -> upper-right cosmic cloud)
-                val mainGasPlumePath = Path().apply {
-                    moveTo(-w * 0.14f, h * 0.88f)
-                    cubicTo(w * 0.08f, h * 0.62f, w * 0.24f, h * 0.44f, w * 0.46f, h * 0.34f)
-                    cubicTo(w * 0.62f, h * 0.26f, w * 0.78f, h * 0.10f, w * 1.12f, h * 0.08f)
-                    lineTo(w * 1.18f, h * 0.42f)
-                    cubicTo(w * 0.90f, h * 0.48f, w * 0.72f, h * 0.56f, w * 0.54f, h * 0.68f)
-                    cubicTo(w * 0.36f, h * 0.80f, w * 0.18f, h * 0.98f, -w * 0.08f, h * 1.05f)
-                    close()
-                }
-                val mainGasPlumeBrush = Brush.linearGradient(
+                // 1. Wide, seamlessly feathered volumetric cosmic cloud swells (all taper smoothly to Transparent)
+                val sapphireCanopyBrush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x00020308),
-                        0.22f to Color(0x52091E52),
-                        0.48f to Color(0x76123C8C),
-                        0.72f to Color(0x5E0E6EA6),
-                        1.0f to Color(0x00020308)
-                    ),
-                    start = Offset(0f, h * 0.92f),
-                    end = Offset(w, h * 0.12f)
-                )
-
-                // 2. Secondary Cosmic Sapphire Plume B (upper-left canopy + lower-right tail)
-                val upperSapphirePlumePath = Path().apply {
-                    moveTo(-w * 0.10f, h * 0.12f)
-                    cubicTo(w * 0.14f, h * 0.04f, w * 0.38f, h * 0.18f, w * 0.56f, h * 0.28f)
-                    cubicTo(w * 0.44f, h * 0.42f, w * 0.22f, h * 0.48f, -w * 0.08f, h * 0.42f)
-                    close()
-                }
-                val upperSapphirePlumeBrush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x4E1D4ED8),
-                        0.52f to Color(0x2A0B245C),
-                        1.0f to Color.Transparent
-                    ),
-                    center = Offset(w * 0.22f, h * 0.24f),
-                    radius = maxDim * 0.42f
-                )
-
-                // 3. Bright Ionized Electric-Cyan Cloud Core & Shock Front Ribbons
-                val ionizedCyanCorePath = Path().apply {
-                    moveTo(w * 0.04f, h * 0.80f)
-                    cubicTo(w * 0.22f, h * 0.66f, w * 0.36f, h * 0.50f, w * 0.54f, h * 0.38f)
-                    cubicTo(w * 0.68f, h * 0.28f, w * 0.82f, h * 0.20f, w * 1.06f, h * 0.19f)
-                    cubicTo(w * 0.90f, h * 0.30f, w * 0.72f, h * 0.40f, w * 0.56f, h * 0.52f)
-                    cubicTo(w * 0.38f, h * 0.64f, w * 0.22f, h * 0.78f, w * 0.06f, h * 0.90f)
-                    close()
-                }
-                val ionizedCyanCoreBrush = Brush.linearGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x0006B6D4),
-                        0.28f to Color(0x440891B2),
-                        0.54f to Color(0x6E22D3EE),
-                        0.76f to Color(0x5238BDF8),
-                        1.0f to Color(0x000284C7)
-                    ),
-                    start = Offset(w * 0.05f, h * 0.86f),
-                    end = Offset(w * 0.96f, h * 0.18f)
-                )
-
-                val ionizedShockRidgePrimary = Path().apply {
-                    moveTo(w * 0.10f, h * 0.74f)
-                    cubicTo(w * 0.26f, h * 0.64f, w * 0.34f, h * 0.49f, w * 0.50f, h * 0.41f)
-                    cubicTo(w * 0.64f, h * 0.34f, w * 0.76f, h * 0.21f, w * 0.96f, h * 0.22f)
-                }
-                val ionizedShockRidgeSecondary = Path().apply {
-                    moveTo(w * 0.24f, h * 0.79f)
-                    cubicTo(w * 0.40f, h * 0.66f, w * 0.54f, h * 0.56f, w * 0.68f, h * 0.44f)
-                    cubicTo(w * 0.80f, h * 0.34f, w * 0.90f, h * 0.34f, w * 1.04f, h * 0.32f)
-                }
-
-                // Luminous Nebula Star-Nursery Pockets (radial cyan/ice bursts behind dust pillars)
-                val nurseryUpperGlow = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x68E0F9FF),
-                        0.22f to Color(0x5622D3EE),
-                        0.55f to Color(0x2C0284C7),
+                        0.0f to Color(0x521D4ED8),
+                        0.38f to Color(0x3411337A),
+                        0.72f to Color(0x14071A47),
                         1.0f to Color.Transparent
                     ),
                     center = Offset.Zero,
-                    radius = maxDim * 0.30f
+                    radius = maxDim * 0.62f
+                )
+                val lowerNebulaShoulderBrush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0x4E0E4D92),
+                        0.36f to Color(0x2E092B64),
+                        0.74f to Color(0x10041236),
+                        1.0f to Color.Transparent
+                    ),
+                    center = Offset.Zero,
+                    radius = maxDim * 0.56f
+                )
+                val centralCobaltSpineBrush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0x640284C7),
+                        0.30f to Color(0x420A3D82),
+                        0.66f to Color(0x1A061C4A),
+                        1.0f to Color.Transparent
+                    ),
+                    center = Offset.Zero,
+                    radius = maxDim * 0.54f
+                )
+
+                // 2. Electric-Cyan Ionized Gas Heart & Star-Nursery Pockets
+                val nurseryUpperGlow = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0x62E0F9FF),
+                        0.22f to Color(0x4E22D3EE),
+                        0.56f to Color(0x220284C7),
+                        1.0f to Color.Transparent
+                    ),
+                    center = Offset.Zero,
+                    radius = maxDim * 0.36f
+                )
+                val nurseryMidCyanGlow = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0x4867E8F9),
+                        0.32f to Color(0x2A06B6D4),
+                        0.68f to Color(0x100A2E66),
+                        1.0f to Color.Transparent
+                    ),
+                    center = Offset.Zero,
+                    radius = maxDim * 0.34f
                 )
                 val nurseryLowerGlow = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x5667E8F9),
-                        0.32f to Color(0x380EA5E9),
-                        0.68f to Color(0x181D4ED8),
+                        0.0f to Color(0x5267E8F9),
+                        0.30f to Color(0x320EA5E9),
+                        0.66f to Color(0x141D4ED8),
                         1.0f to Color.Transparent
                     ),
                     center = Offset.Zero,
-                    radius = maxDim * 0.28f
+                    radius = maxDim * 0.34f
                 )
-                val deepCobaltWash = Brush.radialGradient(
+
+                // 3. Soft-feathered deep-space dark dust pockets (zero hard polygon silhouettes)
+                val softDarkDustBrush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x461D4ED8),
-                        0.48f to Color(0x200A1D4E),
+                        0.0f to Color(0xC8010207),
+                        0.44f to Color(0x7402050E),
+                        0.78f to Color(0x20010206),
                         1.0f to Color.Transparent
                     ),
                     center = Offset.Zero,
-                    radius = maxDim * 0.44f
+                    radius = maxDim * 0.34f
                 )
 
-                // 4. Sculpted Dark Cosmic Dust Pillars & Rift Lanes (JWST/Hubble foreground occlusion)
-                val darkDustPillarLeft = Path().apply {
-                    moveTo(-w * 0.04f, h * 1.02f)
-                    lineTo(-w * 0.04f, h * 0.58f)
-                    cubicTo(w * 0.07f, h * 0.57f, w * 0.16f, h * 0.62f, w * 0.24f, h * 0.55f)
-                    cubicTo(w * 0.29f, h * 0.50f, w * 0.36f, h * 0.52f, w * 0.37f, h * 0.58f)
-                    cubicTo(w * 0.38f, h * 0.65f, w * 0.26f, h * 0.72f, w * 0.22f, h * 0.80f)
-                    cubicTo(w * 0.18f, h * 0.88f, w * 0.28f, h * 0.94f, w * 0.22f, h * 1.02f)
-                    close()
+                // 4. Off-screen-bleeding ionized shock filaments tapered to Transparent at both ends
+                val ionizedShockRidgePrimary = Path().apply {
+                    moveTo(-w * 0.22f, h * 0.86f)
+                    cubicTo(w * 0.14f, h * 0.72f, w * 0.34f, h * 0.50f, w * 0.52f, h * 0.41f)
+                    cubicTo(w * 0.68f, h * 0.32f, w * 0.86f, h * 0.18f, w * 1.24f, h * 0.14f)
                 }
-                val darkDustPillarRimLeft = Path().apply {
-                    moveTo(-w * 0.02f, h * 0.58f)
-                    cubicTo(w * 0.07f, h * 0.57f, w * 0.16f, h * 0.62f, w * 0.24f, h * 0.55f)
-                    cubicTo(w * 0.29f, h * 0.50f, w * 0.36f, h * 0.52f, w * 0.37f, h * 0.58f)
+                val ionizedShockRidgeSecondary = Path().apply {
+                    moveTo(-w * 0.14f, h * 0.94f)
+                    cubicTo(w * 0.24f, h * 0.76f, w * 0.50f, h * 0.58f, w * 0.68f, h * 0.44f)
+                    cubicTo(w * 0.84f, h * 0.33f, w * 0.98f, h * 0.30f, w * 1.26f, h * 0.28f)
                 }
 
-                val darkDustRiftCenter = Path().apply {
-                    moveTo(w * 0.38f, h * 0.46f)
-                    cubicTo(w * 0.46f, h * 0.39f, w * 0.56f, h * 0.35f, w * 0.66f, h * 0.29f)
-                    cubicTo(w * 0.72f, h * 0.26f, w * 0.77f, h * 0.28f, w * 0.72f, h * 0.34f)
-                    cubicTo(w * 0.64f, h * 0.41f, w * 0.52f, h * 0.48f, w * 0.41f, h * 0.52f)
-                    cubicTo(w * 0.35f, h * 0.53f, w * 0.33f, h * 0.49f, w * 0.38f, h * 0.46f)
-                    close()
-                }
-
-                val darkDustPillarRight = Path().apply {
-                    moveTo(w * 1.06f, h * 0.28f)
-                    cubicTo(w * 0.92f, h * 0.28f, w * 0.81f, h * 0.34f, w * 0.74f, h * 0.42f)
-                    cubicTo(w * 0.69f, h * 0.48f, w * 0.75f, h * 0.54f, w * 0.85f, h * 0.50f)
-                    cubicTo(w * 0.94f, h * 0.47f, w * 0.99f, h * 0.52f, w * 1.06f, h * 0.56f)
-                    close()
-                }
-                val darkDustPillarRimRight = Path().apply {
-                    moveTo(w * 1.02f, h * 0.28f)
-                    cubicTo(w * 0.92f, h * 0.28f, w * 0.81f, h * 0.34f, w * 0.74f, h * 0.42f)
-                    cubicTo(w * 0.69f, h * 0.48f, w * 0.75f, h * 0.54f, w * 0.85f, h * 0.50f)
-                }
-
-                val darkDustBrush = Brush.verticalGradient(
+                val ridgePrimaryOuterBrush = Brush.linearGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xEB010207),
-                        0.55f to Color(0xDE02050E),
-                        1.0f to Color(0xF2010206)
-                    )
+                        0.0f to Color.Transparent,
+                        0.18f to Color(0x2A06B6D4),
+                        0.52f to Color(0x3E22D3EE),
+                        0.84f to Color(0x2A06B6D4),
+                        1.0f to Color.Transparent
+                    ),
+                    start = Offset(-w * 0.15f, h * 0.84f),
+                    end = Offset(w * 1.15f, h * 0.16f)
+                )
+                val ridgePrimaryCoreBrush = Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.22f to Color(0x5267E8F9),
+                        0.52f to Color(0x9AE0F9FF),
+                        0.80f to Color(0x5267E8F9),
+                        1.0f to Color.Transparent
+                    ),
+                    start = Offset(-w * 0.12f, h * 0.82f),
+                    end = Offset(w * 1.12f, h * 0.18f)
+                )
+                val ridgeSecondaryBrush = Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.24f to Color(0x3638BDF8),
+                        0.58f to Color(0x5A67E8F9),
+                        0.86f to Color(0x2822D3EE),
+                        1.0f to Color.Transparent
+                    ),
+                    start = Offset(-w * 0.08f, h * 0.90f),
+                    end = Offset(w * 1.18f, h * 0.28f)
                 )
 
-                val ridgeOuterStroke = 18.dp.toPx()
-                val ridgeMidStroke = 6.dp.toPx()
+                val ridgeOuterStroke = 26.dp.toPx()
+                val ridgeMidStroke = 7.5.dp.toPx()
                 val ridgeCoreStroke = 1.6.dp.toPx()
-                val pillarRimGlowStroke = 5.dp.toPx()
-                val pillarRimCoreStroke = 1.35.dp.toPx()
 
                 val starWhite = Color(0xFFF8FAFF)
                 val starCyan = Color(0xFF67E8F9)
@@ -1382,137 +1354,156 @@ private fun GalaxyAnimatedOverlay(
 
                     val orbitAngle = drift * 2f * PI.toFloat()
                     val morphAngle = morph * 2f * PI.toFloat()
-                    val shiftX = cos(orbitAngle.toDouble()).toFloat() * w * 0.06f
-                    val shiftY = sin(orbitAngle.toDouble()).toFloat() * h * 0.04f
-                    val morphShiftX = sin(morphAngle.toDouble()).toFloat() * w * 0.05f
-                    val morphShiftY = cos(morphAngle.toDouble()).toFloat() * h * 0.035f
+                    val shiftX = cos(orbitAngle.toDouble()).toFloat() * w * 0.032f
+                    val shiftY = sin(orbitAngle.toDouble()).toFloat() * h * 0.022f
+                    val morphShiftX = sin(morphAngle.toDouble()).toFloat() * w * 0.028f
+                    val morphShiftY = cos(morphAngle.toDouble()).toFloat() * h * 0.020f
 
                     // Subtle deep cosmic-blue breathing wash over pitch black void
-                    val washAlpha = 0.04f + morph * 0.06f
+                    val washAlpha = 0.03f + morph * 0.045f
                     drawRect(
-                        color = lerp(Color(0xFF030B22), Color(0xFF082254), morph).copy(alpha = washAlpha)
+                        color = lerp(Color(0xFF02081B), Color(0xFF071C47), morph).copy(alpha = washAlpha)
                     )
 
-                    // Layer 1 & 2: Volumetric Cosmic Blue & Electric Cyan Nebula Gas Plumes
+                    // Layer 1: Wide, seamlessly feathered cosmic sapphire nebula swells
                     withTransform({
-                        translate(shiftX * 0.45f, shiftY * 0.45f)
+                        translate(w * 0.24f + shiftX * 0.55f, h * 0.24f + shiftY * 0.55f)
+                        rotate(degrees = -24f, pivot = Offset.Zero)
+                        scale(scaleX = 1.32f, scaleY = 0.82f, pivot = Offset.Zero)
                     }) {
-                        drawPath(
-                            path = mainGasPlumePath,
-                            brush = mainGasPlumeBrush,
-                            alpha = 0.88f + 0.12f * drift
+                        drawCircle(
+                            brush = sapphireCanopyBrush,
+                            radius = maxDim * 0.62f,
+                            center = Offset.Zero,
+                            alpha = 0.84f + 0.16f * drift
                         )
-                        drawPath(
-                            path = upperSapphirePlumePath,
-                            brush = upperSapphirePlumeBrush,
-                            alpha = 0.78f + 0.22f * morph
+                    }
+
+                    withTransform({
+                        translate(w * 0.50f - morphShiftX * 0.6f, h * 0.52f + shiftY * 0.45f)
+                        rotate(degrees = -34f, pivot = Offset.Zero)
+                        scale(scaleX = 1.48f, scaleY = 0.72f, pivot = Offset.Zero)
+                    }) {
+                        drawCircle(
+                            brush = centralCobaltSpineBrush,
+                            radius = maxDim * 0.54f,
+                            center = Offset.Zero,
+                            alpha = 0.82f + 0.18f * morph
                         )
-                        drawPath(
-                            path = ionizedCyanCorePath,
-                            brush = ionizedCyanCoreBrush,
-                            alpha = 0.76f + 0.24f * morph
+                    }
+
+                    withTransform({
+                        translate(w * 0.78f + shiftX * 0.45f, h * 0.72f - morphShiftY * 0.5f)
+                        rotate(degrees = -18f, pivot = Offset.Zero)
+                        scale(scaleX = 1.28f, scaleY = 0.84f, pivot = Offset.Zero)
+                    }) {
+                        drawCircle(
+                            brush = lowerNebulaShoulderBrush,
+                            radius = maxDim * 0.56f,
+                            center = Offset.Zero,
+                            alpha = 0.74f + 0.20f * drift
                         )
                     }
 
                     if (!suppressGlow) {
-                        // Deep cobalt volumetric swells
+                        // Layer 2: Electric-cyan ionized gas nursery pockets
                         withTransform({
-                            translate(w * 0.44f - morphShiftX, h * 0.50f + shiftY)
-                            scale(scaleX = 1.24f, scaleY = 0.86f, pivot = Offset.Zero)
-                        }) {
-                            drawCircle(
-                                brush = deepCobaltWash,
-                                radius = maxDim * 0.44f,
-                                center = Offset.Zero,
-                                alpha = 0.65f + 0.30f * drift
-                            )
-                        }
-
-                        // Star-Nursery luminous pockets (Upper-Right & Lower-Left)
-                        withTransform({
-                            translate(w * 0.72f + shiftX * 0.7f, h * 0.25f + shiftY * 0.7f)
+                            translate(w * 0.74f + shiftX * 0.7f, h * 0.23f + shiftY * 0.65f)
+                            rotate(degrees = -28f, pivot = Offset.Zero)
+                            scale(scaleX = 1.24f, scaleY = 0.78f, pivot = Offset.Zero)
                         }) {
                             drawCircle(
                                 brush = nurseryUpperGlow,
-                                radius = maxDim * 0.30f,
+                                radius = maxDim * 0.36f,
                                 center = Offset.Zero,
-                                alpha = 0.72f + 0.28f * morph
-                            )
-                        }
-                        withTransform({
-                            translate(w * 0.24f - morphShiftX * 0.7f, h * 0.66f - morphShiftY * 0.7f)
-                        }) {
-                            drawCircle(
-                                brush = nurseryLowerGlow,
-                                radius = maxDim * 0.28f,
-                                center = Offset.Zero,
-                                alpha = 0.68f + 0.28f * drift
+                                alpha = 0.74f + 0.24f * morph
                             )
                         }
 
-                        // Ionized Cyan Shock Front Ribbons (outer bloom + mid cyan + ice-white filament)
                         withTransform({
-                            translate(shiftX * 0.55f, shiftY * 0.55f)
+                            translate(w * 0.48f + morphShiftX * 0.5f, h * 0.46f + shiftY * 0.5f)
+                            rotate(degrees = -32f, pivot = Offset.Zero)
+                            scale(scaleX = 1.38f, scaleY = 0.64f, pivot = Offset.Zero)
+                        }) {
+                            drawCircle(
+                                brush = nurseryMidCyanGlow,
+                                radius = maxDim * 0.34f,
+                                center = Offset.Zero,
+                                alpha = 0.72f + 0.24f * drift
+                            )
+                        }
+
+                        withTransform({
+                            translate(w * 0.22f - morphShiftX * 0.65f, h * 0.68f - morphShiftY * 0.6f)
+                            rotate(degrees = -22f, pivot = Offset.Zero)
+                            scale(scaleX = 1.26f, scaleY = 0.76f, pivot = Offset.Zero)
+                        }) {
+                            drawCircle(
+                                brush = nurseryLowerGlow,
+                                radius = maxDim * 0.34f,
+                                center = Offset.Zero,
+                                alpha = 0.70f + 0.24f * drift
+                            )
+                        }
+
+                        // Tapered Ionized Cyan Shock Front Ribbons (outer bloom + mid cyan + ice-white filament)
+                        withTransform({
+                            translate(shiftX * 0.50f, shiftY * 0.50f)
                         }) {
                             drawPath(
                                 path = ionizedShockRidgePrimary,
-                                color = Color(0xFF06B6D4).copy(alpha = 0.18f + 0.08f * morph),
+                                brush = ridgePrimaryOuterBrush,
+                                alpha = 0.72f + 0.24f * morph,
                                 style = Stroke(width = ridgeOuterStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
                             drawPath(
                                 path = ionizedShockRidgePrimary,
-                                color = Color(0xFF22D3EE).copy(alpha = 0.42f + 0.14f * morph),
+                                brush = ridgePrimaryCoreBrush,
+                                alpha = 0.54f + 0.16f * morph,
                                 style = Stroke(width = ridgeMidStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
                             drawPath(
                                 path = ionizedShockRidgePrimary,
-                                color = Color(0xFFE0F9FF).copy(alpha = 0.56f + 0.18f * drift),
+                                brush = ridgePrimaryCoreBrush,
+                                alpha = 0.58f + 0.18f * drift,
                                 style = Stroke(width = ridgeCoreStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
                             drawPath(
                                 path = ionizedShockRidgeSecondary,
-                                color = Color(0xFF38BDF8).copy(alpha = 0.16f + 0.08f * drift),
-                                style = Stroke(width = ridgeOuterStroke * 0.85f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                brush = ridgeSecondaryBrush,
+                                alpha = 0.48f + 0.16f * drift,
+                                style = Stroke(width = ridgeOuterStroke * 0.80f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
                             drawPath(
                                 path = ionizedShockRidgeSecondary,
-                                color = Color(0xFF67E8F9).copy(alpha = 0.36f + 0.12f * drift),
-                                style = Stroke(width = ridgeMidStroke * 0.72f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                brush = ridgeSecondaryBrush,
+                                alpha = 0.55f + 0.18f * drift,
+                                style = Stroke(width = ridgeMidStroke * 0.65f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
                         }
                     }
 
-                    // Layer 3: Sculpted Dark Cosmic Dust Pillars & Rift Lanes occluding gas light behind them
+                    // Layer 3: Softly feathered dark cosmic dust lanes (organic depth, zero hard edges)
                     withTransform({
-                        translate(shiftX * 0.85f, shiftY * 0.85f)
+                        translate(w * 0.14f + shiftX * 0.65f, h * 0.80f + shiftY * 0.65f)
+                        rotate(degrees = 18f, pivot = Offset.Zero)
+                        scale(scaleX = 1.18f, scaleY = 0.74f, pivot = Offset.Zero)
                     }) {
-                        drawPath(path = darkDustPillarLeft, brush = darkDustBrush)
-                        drawPath(path = darkDustRiftCenter, brush = darkDustBrush, alpha = 0.88f)
-                        drawPath(path = darkDustPillarRight, brush = darkDustBrush)
-
-                        if (!suppressGlow) {
-                            // Backlit electric-cyan ionization edges on dust pillar silhouettes
-                            drawPath(
-                                path = darkDustPillarRimLeft,
-                                color = Color(0x3622D3EE),
-                                style = Stroke(width = pillarRimGlowStroke, cap = StrokeCap.Round)
-                            )
-                            drawPath(
-                                path = darkDustPillarRimLeft,
-                                color = Color(0x88A5F3FC),
-                                style = Stroke(width = pillarRimCoreStroke, cap = StrokeCap.Round)
-                            )
-                            drawPath(
-                                path = darkDustPillarRimRight,
-                                color = Color(0x3038BDF8),
-                                style = Stroke(width = pillarRimGlowStroke, cap = StrokeCap.Round)
-                            )
-                            drawPath(
-                                path = darkDustPillarRimRight,
-                                color = Color(0x7867E8F9),
-                                style = Stroke(width = pillarRimCoreStroke, cap = StrokeCap.Round)
-                            )
-                        }
+                        drawCircle(brush = softDarkDustBrush, radius = maxDim * 0.34f, center = Offset.Zero, alpha = 0.86f)
+                    }
+                    withTransform({
+                        translate(w * 0.56f - morphShiftX * 0.55f, h * 0.37f + shiftY * 0.55f)
+                        rotate(degrees = -30f, pivot = Offset.Zero)
+                        scale(scaleX = 1.32f, scaleY = 0.42f, pivot = Offset.Zero)
+                    }) {
+                        drawCircle(brush = softDarkDustBrush, radius = maxDim * 0.34f, center = Offset.Zero, alpha = 0.70f)
+                    }
+                    withTransform({
+                        translate(w * 0.88f + shiftX * 0.55f, h * 0.46f - morphShiftY * 0.50f)
+                        rotate(degrees = -14f, pivot = Offset.Zero)
+                        scale(scaleX = 1.05f, scaleY = 0.68f, pivot = Offset.Zero)
+                    }) {
+                        drawCircle(brush = softDarkDustBrush, radius = maxDim * 0.34f, center = Offset.Zero, alpha = 0.82f)
                     }
 
                     // Layer 4: Multi-magnitude Starfield & Hubble Telescope Diffraction Spikes
