@@ -518,6 +518,8 @@ internal fun SystemLocalizationAndClockCard(
 internal fun SystemDisplayAndGuideCard(
     keepScreenOnWorkout: Boolean,
     onToggleKeepScreenOn: (Boolean) -> Unit,
+    allowWorkoutRepAndTimeEdit: Boolean,
+    onToggleAllowRepTimeEdit: (Boolean) -> Unit,
     onOpenBodyWizard: () -> Unit,
     onOpenTutorial: () -> Unit,
     modifier: Modifier = Modifier
@@ -549,6 +551,19 @@ internal fun SystemDisplayAndGuideCard(
             checked = keepScreenOnWorkout,
             onCheckedChange = onToggleKeepScreenOn,
             switchModifier = Modifier.testTag("settings_keep_screen_on_switch")
+        )
+
+        HorizontalDivider(color = tokens.dividerColor)
+
+        PerformanceSwitchRow(
+            title = lang.t("Ubah Repetisi & Waktu Saat Latihan", "Edit Reps & Time During Workout"),
+            subtitle = lang.t(
+                "Nonaktif bawaan: target ikut jadwal, beban & rest tetap bisa diatur.",
+                "Off by default: reps & duration stay locked to plan; load & rest stay editable."
+            ),
+            checked = allowWorkoutRepAndTimeEdit,
+            onCheckedChange = onToggleAllowRepTimeEdit,
+            switchModifier = Modifier.testTag("settings_allow_rep_time_edit_switch")
         )
 
         HorizontalDivider(color = tokens.dividerColor)

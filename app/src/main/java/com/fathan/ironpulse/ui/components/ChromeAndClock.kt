@@ -103,6 +103,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -176,19 +177,19 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                     val baseGradient = when (tokens.uiTheme) {
                         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.linearGradient(
-                                0.0f to Color(0xFF0D2145),
-                                0.35f to Color(0xFF133A64),
-                                0.68f to Color(0xFF0F475B),
-                                1.0f to Color(0xFF0B3D3C),
+                                0.0f to Color(0xFF061329),
+                                0.36f to Color(0xFF0C234B),
+                                0.72f to Color(0xFF14366B),
+                                1.0f to Color(0xFF0A1D3D),
                                 start = Offset.Zero,
                                 end = Offset(size.width, size.height)
                             )
                         } else {
                             Brush.linearGradient(
-                                0.0f to Color(0xFF4AC7FA),
-                                0.32f to Color(0xFF8EE3FF),
-                                0.66f to Color(0xFFCFF8EE),
-                                1.0f to Color(0xFF7BE8B8),
+                                0.0f to Color(0xFF9ADDFC),
+                                0.34f to Color(0xFFC8ECFF),
+                                0.70f to Color(0xFFEAF7FF),
+                                1.0f to Color(0xFFF6FBFF),
                                 start = Offset.Zero,
                                 end = Offset(size.width, size.height)
                             )
@@ -253,15 +254,15 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         )
                         tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.radialGradient(
-                                colors = listOf(Color(0x527DD3FC), Color(0x2638BDF8), Color.Transparent),
-                                center = Offset(size.width * 0.84f, size.height * 0.11f),
-                                radius = size.width.coerceAtLeast(520f) * 0.96f
+                                colors = listOf(Color(0x427DD3FC), Color(0x1C0284C7), Color.Transparent),
+                                center = Offset(size.width * 0.82f, size.height * 0.12f),
+                                radius = size.width.coerceAtLeast(520f) * 0.92f
                             )
                         } else {
                             Brush.radialGradient(
-                                colors = listOf(Color(0xC8FFFFFF), Color(0x4C7CE8FF), Color.Transparent),
-                                center = Offset(size.width * 0.84f, size.height * 0.11f),
-                                radius = size.width.coerceAtLeast(520f) * 0.96f
+                                colors = listOf(Color(0xCCFFFFFF), Color(0x3D7DD3FC), Color.Transparent),
+                                center = Offset(size.width * 0.82f, size.height * 0.10f),
+                                radius = size.width.coerceAtLeast(520f) * 0.90f
                             )
                         }
                         tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
@@ -306,15 +307,15 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                         )
                         tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
                             Brush.radialGradient(
-                                colors = listOf(Color(0x3810B981), Color.Transparent),
-                                center = Offset(size.width * 0.14f, size.height * 0.88f),
-                                radius = size.width.coerceAtLeast(520f) * 0.90f
+                                colors = listOf(Color(0x260284C7), Color.Transparent),
+                                center = Offset(size.width * 0.16f, size.height * 0.86f),
+                                radius = size.width.coerceAtLeast(520f) * 0.88f
                             )
                         } else {
                             Brush.radialGradient(
-                                colors = listOf(Color(0x4634D399), Color.Transparent),
-                                center = Offset(size.width * 0.14f, size.height * 0.88f),
-                                radius = size.width.coerceAtLeast(520f) * 0.90f
+                                colors = listOf(Color(0x2E38BDF8), Color.Transparent),
+                                center = Offset(size.width * 0.16f, size.height * 0.86f),
+                                radius = size.width.coerceAtLeast(520f) * 0.88f
                             )
                         }
                         tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
@@ -337,19 +338,19 @@ fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
                     val aeroGlossSheen = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO && !suppressGlow) {
                         if (tokens.isAeroNight) {
                             Brush.linearGradient(
-                                0.0f to Color(0x1EE0F4FF),
-                                0.38f to Color(0x0A7DD3FC),
-                                0.72f to Color.Transparent,
+                                0.0f to Color(0x18BAE6FD),
+                                0.36f to Color(0x087DD3FC),
+                                0.68f to Color.Transparent,
                                 start = Offset.Zero,
-                                end = Offset(size.width * 0.82f, size.height * 0.56f)
+                                end = Offset(size.width * 0.78f, size.height * 0.52f)
                             )
                         } else {
                             Brush.linearGradient(
-                                0.0f to Color(0x3EFFFFFF),
-                                0.36f to Color(0x18FFFFFF),
-                                0.70f to Color.Transparent,
+                                0.0f to Color(0x44FFFFFF),
+                                0.34f to Color(0x16FFFFFF),
+                                0.68f to Color.Transparent,
                                 start = Offset.Zero,
-                                end = Offset(size.width * 0.82f, size.height * 0.56f)
+                                end = Offset(size.width * 0.78f, size.height * 0.52f)
                             )
                         }
                     } else null
@@ -434,173 +435,114 @@ private fun AeroAnimatedOverlay(
     cadenceScale: Float = 1.0f
 ) {
     val staticMid = remember { mutableFloatStateOf(0.5f) }
-    val aeroFlarePulseState: State<Float>
-    val aeroBubbleDriftState: State<Float>
+    val aeroPrismPulseState: State<Float>
     if (runAnim) {
         val aeroInfinite = rememberInfiniteTransition(label = "aeroBackdropInfinite")
-        val flareDuration = (4400f * cadenceScale).roundToInt().coerceIn(2600, 7200)
-        val driftDuration = (6800f * cadenceScale).roundToInt().coerceIn(3800, 9800)
-        aeroFlarePulseState = aeroInfinite.animateFloat(
+        val prismDuration = (5200f * cadenceScale).roundToInt().coerceIn(2800, 8200)
+        aeroPrismPulseState = aeroInfinite.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = flareDuration, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = prismDuration, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
-            label = "aeroFlarePulse"
-        )
-        aeroBubbleDriftState = aeroInfinite.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = driftDuration, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "aeroBubbleDrift"
+            label = "aeroPrismPulse"
         )
     } else {
-        aeroFlarePulseState = staticMid
-        aeroBubbleDriftState = staticMid
+        aeroPrismPulseState = staticMid
     }
 
     Spacer(
         modifier = Modifier
             .fillMaxSize()
             .drawWithCache {
-                val strokePx = 1.dp.toPx()
-                val flareCenter = Offset(size.width * 0.84f, size.height * 0.11f)
-                val halfSpan = size.width * 0.58f
-                val flareY = size.height * 0.11f
-                val streakStart = Offset(flareCenter.x - halfSpan, flareY)
-                val streakEnd = Offset(flareCenter.x + halfSpan, flareY)
-                val aeroAnamorphicStreak = Brush.horizontalGradient(
-                    0.0f to Color.Transparent,
-                    0.32f to (if (isAeroNight) Color(0x1A7DD3FC) else Color(0x28FFFFFF)),
-                    0.50f to (if (isAeroNight) Color(0x4CBCEEFF) else Color(0x70FFFFFF)),
-                    0.68f to (if (isAeroNight) Color(0x1A5EEAD4) else Color(0x28D1FAE5)),
-                    1.0f to Color.Transparent,
-                    startX = flareCenter.x - halfSpan,
-                    endX = flareCenter.x + halfSpan
-                )
-                val flareCoreBrush = Brush.radialGradient(
+                val zenithCenter = Offset(size.width * 0.84f, size.height * 0.10f)
+                val zenithHaloBrush = Brush.radialGradient(
                     colors = if (isAeroNight) {
                         listOf(
-                            Color(0xA6E0F7FF),
-                            Color(0x4438BDF8),
-                            Color(0x162DD4BF),
+                            Color(0x4AE0F4FF),
+                            Color(0x1C38BDF8),
                             Color.Transparent
                         )
                     } else {
                         listOf(
-                            Color(0xE8FFFFFF),
-                            Color(0x66C7F5FF),
-                            Color(0x246EE7B7),
+                            Color(0xB8FFFFFF),
+                            Color(0x36BAE6FD),
                             Color.Transparent
                         )
                     },
-                    center = flareCenter,
-                    radius = (size.width * 0.28f).coerceAtLeast(1f)
+                    center = zenithCenter,
+                    radius = (size.width * 0.32f).coerceAtLeast(1f)
                 )
-                val starColorBase = Color(0xFFDCF4FF)
+
+                val glassFacetPrimary = Path().apply {
+                    moveTo(size.width * 0.16f, 0f)
+                    lineTo(size.width * 0.44f, 0f)
+                    lineTo(size.width * 0.18f, size.height * 0.62f)
+                    lineTo(0f, size.height * 0.44f)
+                    close()
+                }
+                val glassFacetSecondary = Path().apply {
+                    moveTo(size.width * 0.58f, 0f)
+                    lineTo(size.width * 0.74f, 0f)
+                    lineTo(size.width * 0.46f, size.height * 0.54f)
+                    lineTo(size.width * 0.32f, size.height * 0.46f)
+                    close()
+                }
+                val facetBrushPrimary = Brush.verticalGradient(
+                    colors = if (isAeroNight) {
+                        listOf(Color(0x14BAE6FD), Color.Transparent)
+                    } else {
+                        listOf(Color(0x30FFFFFF), Color.Transparent)
+                    }
+                )
+                val facetBrushSecondary = Brush.verticalGradient(
+                    colors = if (isAeroNight) {
+                        listOf(Color(0x0E7DD3FC), Color.Transparent)
+                    } else {
+                        listOf(Color(0x22FFFFFF), Color.Transparent)
+                    }
+                )
+                val horizonRimBrush = Brush.horizontalGradient(
+                    0.0f to Color.Transparent,
+                    0.35f to (if (isAeroNight) Color(0x267DD3FC) else Color(0x52FFFFFF)),
+                    0.70f to (if (isAeroNight) Color(0x1C38BDF8) else Color(0x36BAE6FD)),
+                    1.0f to Color.Transparent
+                )
+                val starColorBase = Color(0xFFE0F4FF)
                 val starOffsets = if (isAeroNight) {
                     listOf(
-                        Offset(size.width * 0.14f, size.height * 0.09f) to 1.3.dp.toPx(),
-                        Offset(size.width * 0.32f, size.height * 0.16f) to 1.1.dp.toPx(),
-                        Offset(size.width * 0.56f, size.height * 0.10f) to 1.5.dp.toPx(),
-                        Offset(size.width * 0.71f, size.height * 0.20f) to 1.0.dp.toPx(),
-                        Offset(size.width * 0.92f, size.height * 0.24f) to 1.3.dp.toPx()
+                        Offset(size.width * 0.14f, size.height * 0.09f) to 1.2.dp.toPx(),
+                        Offset(size.width * 0.34f, size.height * 0.16f) to 1.0.dp.toPx(),
+                        Offset(size.width * 0.56f, size.height * 0.11f) to 1.3.dp.toPx(),
+                        Offset(size.width * 0.71f, size.height * 0.21f) to 0.9.dp.toPx(),
+                        Offset(size.width * 0.91f, size.height * 0.24f) to 1.1.dp.toPx()
                     )
                 } else null
 
-                val axisEnd = Offset(size.width * 0.16f, size.height * 0.60f)
-                val dx = axisEnd.x - flareCenter.x
-                val dy = axisEnd.y - flareCenter.y
-                val driftSpanPx = 14.dp.toPx()
-
-                val outerRingColor = if (isAeroNight) Color(0xFF7DD3FC) else Color.White
-                val secondRingColor = if (isAeroNight) Color(0xFF5EEAD4) else Color(0xFFA7F3D0)
-                val b1BaseColor = if (isAeroNight) Color(0xFF7DD3FC) else Color.White
-                val b2BaseColor = if (isAeroNight) Color(0xFF5EEAD4) else Color(0xFFA7F3D0)
-                val b2RimBaseColor = if (isAeroNight) Color(0xFFBAE6FD) else Color.White
-                val b3BaseColor = if (isAeroNight) Color(0xFF38BDF8) else Color(0xFF99F6E4)
-                val b4BaseColor = if (isAeroNight) Color(0xFF2DD4BF) else Color(0xFF6EE7B7)
-                val b4RimBaseColor = if (isAeroNight) Color(0xFF5EEAD4) else Color.White
-
-                val bubbleRimColor = if (isAeroNight) Color(0xFFBAE6FD).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.44f)
-                val bubbleGlintColor = if (isAeroNight) Color(0xFFE0F7FF).copy(alpha = 0.44f) else Color.White.copy(alpha = 0.62f)
-                val bubble1Rad = size.width * 0.072f
-                val bubble2Rad = size.width * 0.052f
-                val bubble3Rad = size.width * 0.036f
-                val bubble1Fill = if (isAeroNight) Color(0x1A2DD4BF) else Color(0x266EE7B7)
-                val bubble2Fill = if (isAeroNight) Color(0x1838BDF8) else Color.White.copy(alpha = 0.20f)
-                val bubble3Fill = if (isAeroNight) Color(0x167DD3FC) else Color.White.copy(alpha = 0.22f)
-                val ringStroke = Stroke(strokePx * 1.3f)
-                val unitStroke = Stroke(strokePx)
-
                 onDrawBehind {
-                    val pulse = aeroFlarePulseState.value
-                    val drift = aeroBubbleDriftState.value
-                    val pulseFactor = 0.88f + pulse * 0.24f
-                    val driftPx = (drift - 0.5f) * driftSpanPx
+                    val pulse = aeroPrismPulseState.value
+                    drawPath(path = glassFacetPrimary, brush = facetBrushPrimary, alpha = 0.80f + pulse * 0.20f)
+                    drawPath(path = glassFacetSecondary, brush = facetBrushSecondary, alpha = 0.75f + (1f - pulse) * 0.25f)
 
                     if (starOffsets != null) {
                         starOffsets.forEachIndexed { idx, (pos, rad) ->
-                            val twinkle = if (idx % 2 == 0) 0.28f + pulse * 0.22f else 0.44f - pulse * 0.16f
+                            val twinkle = if (idx % 2 == 0) 0.24f + pulse * 0.22f else 0.42f - pulse * 0.18f
                             drawCircle(color = starColorBase.copy(alpha = twinkle), radius = rad, center = pos)
                         }
                     }
 
                     drawCircle(
-                        brush = flareCoreBrush,
-                        radius = size.width * 0.27f * (0.94f + pulse * 0.12f),
-                        center = flareCenter
+                        brush = zenithHaloBrush,
+                        radius = size.width * 0.30f * (0.95f + pulse * 0.08f),
+                        center = zenithCenter
                     )
                     drawLine(
-                        brush = aeroAnamorphicStreak,
-                        start = streakStart,
-                        end = streakEnd,
-                        strokeWidth = (2.2f + pulse * 0.8f).dp.toPx(),
-                        cap = StrokeCap.Round
+                        brush = horizonRimBrush,
+                        start = Offset(0f, size.height * 0.01f),
+                        end = Offset(size.width, size.height * 0.01f),
+                        strokeWidth = 1.2.dp.toPx()
                     )
-                    drawCircle(
-                        color = outerRingColor.copy(alpha = (if (isAeroNight) 0.22f else 0.34f) * pulseFactor),
-                        radius = size.width * (0.14f + pulse * 0.015f),
-                        center = flareCenter,
-                        style = ringStroke
-                    )
-                    drawCircle(
-                        color = secondRingColor.copy(alpha = (if (isAeroNight) 0.16f else 0.30f) * pulseFactor),
-                        radius = size.width * (0.21f + pulse * 0.02f),
-                        center = flareCenter,
-                        style = unitStroke
-                    )
-
-                    val b1 = Offset(flareCenter.x + dx * 0.28f + driftPx * 0.35f, flareCenter.y + dy * 0.28f - driftPx * 0.25f)
-                    val b2 = Offset(flareCenter.x + dx * 0.50f - driftPx * 0.25f, flareCenter.y + dy * 0.50f + driftPx * 0.30f)
-                    val b3 = Offset(flareCenter.x + dx * 0.72f + driftPx * 0.45f, flareCenter.y + dy * 0.72f + driftPx * 0.20f)
-                    val b4 = Offset(flareCenter.x + dx * 0.90f - driftPx * 0.30f, flareCenter.y + dy * 0.90f - driftPx * 0.35f)
-
-                    drawCircle(b1BaseColor.copy(alpha = (if (isAeroNight) 0.11f else 0.20f) * pulseFactor), size.width * 0.042f, b1)
-                    drawCircle(b2BaseColor.copy(alpha = (if (isAeroNight) 0.14f else 0.24f) * pulseFactor), size.width * 0.068f, b2)
-                    drawCircle(b2RimBaseColor.copy(alpha = (if (isAeroNight) 0.22f else 0.36f) * pulseFactor), size.width * 0.068f, b2, style = unitStroke)
-                    drawCircle(b3BaseColor.copy(alpha = (if (isAeroNight) 0.09f else 0.18f) * pulseFactor), size.width * 0.030f, b3)
-                    drawCircle(b4BaseColor.copy(alpha = (if (isAeroNight) 0.13f else 0.22f) * pulseFactor), size.width * 0.088f, b4)
-                    drawCircle(b4RimBaseColor.copy(alpha = (if (isAeroNight) 0.20f else 0.30f) * pulseFactor), size.width * 0.088f, b4, style = unitStroke)
-
-                    val c1 = Offset(size.width * 0.14f + driftPx * 0.35f, size.height * 0.74f - driftPx * 0.9f)
-                    drawCircle(bubble1Fill, bubble1Rad, c1)
-                    drawCircle(bubbleRimColor, bubble1Rad, c1, style = unitStroke)
-                    drawCircle(bubbleGlintColor, bubble1Rad * 0.16f, Offset(c1.x - bubble1Rad * 0.34f, c1.y - bubble1Rad * 0.34f))
-
-                    val c2 = Offset(size.width * 0.87f - driftPx * 0.45f, size.height * 0.83f + driftPx * 0.7f)
-                    drawCircle(bubble2Fill, bubble2Rad, c2)
-                    drawCircle(bubbleRimColor, bubble2Rad, c2, style = unitStroke)
-                    drawCircle(bubbleGlintColor, bubble2Rad * 0.16f, Offset(c2.x - bubble2Rad * 0.34f, c2.y - bubble2Rad * 0.34f))
-
-                    val c3 = Offset(size.width * 0.22f - driftPx * 0.3f, size.height * 0.22f + driftPx * 0.8f)
-                    drawCircle(bubble3Fill, bubble3Rad, c3)
-                    drawCircle(bubbleRimColor, bubble3Rad, c3, style = unitStroke)
-                    drawCircle(bubbleGlintColor, bubble3Rad * 0.16f, Offset(c3.x - bubble3Rad * 0.34f, c3.y - bubble3Rad * 0.34f))
                 }
             }
     )
@@ -2686,8 +2628,9 @@ fun LiveFluidClockSlot(
 
     val accentBright = tokens.phaseTokens.accentBright
     val clockMainColor = when (activeStyle) {
-        ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX ->
-            lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.22f else 0.28f)
+        ClockStyle.RETRO_NIXIE -> Color(0xFFFFB24A)
+        ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX, ClockStyle.TERMINAL_MONO ->
+            lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.22f else 0.30f)
         ClockStyle.CYBER_NEON, ClockStyle.OUTLINE_STENCIL ->
             lerp(tokens.palette.onSurface, accentBright, if (tokens.isLightTheme) 0.20f else 0.28f)
         else -> tokens.palette.onSurface
@@ -2704,6 +2647,11 @@ fun LiveFluidClockSlot(
         ClockStyle.SPORTY_STACKED -> tokens.phaseTokens.accent.copy(alpha = 0.22f)
         ClockStyle.OUTLINE_STENCIL -> Color.Transparent
         ClockStyle.CHRONO_DUAL -> tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.14f else 0.18f)
+        ClockStyle.RETRO_NIXIE -> Color(0xFF1F1107)
+        ClockStyle.CLASSIC_MINIMAL -> Color.Transparent
+        ClockStyle.SPRINT_LAP -> tokens.phaseTokens.accent
+        ClockStyle.RADIAL_ORBIT -> tokens.wellBg.copy(alpha = 0.72f)
+        ClockStyle.TERMINAL_MONO -> if (tokens.isLightTheme) Color(0xFF0C1420) else Color(0xFF050A10)
     }
     val secondsBadgeBorder = when (activeStyle) {
         ClockStyle.MODERN -> BorderStroke(1.dp, accentBright.copy(alpha = 0.34f))
@@ -2717,35 +2665,47 @@ fun LiveFluidClockSlot(
         ClockStyle.SPORTY_STACKED -> BorderStroke(1.dp, accentBright.copy(alpha = 0.48f))
         ClockStyle.OUTLINE_STENCIL -> BorderStroke(1.2.dp, accentBright.copy(alpha = 0.62f))
         ClockStyle.CHRONO_DUAL -> BorderStroke(1.dp, accentBright.copy(alpha = 0.36f))
+        ClockStyle.RETRO_NIXIE -> BorderStroke(1.1.dp, Color(0xFFF59E0B).copy(alpha = 0.56f))
+        ClockStyle.CLASSIC_MINIMAL -> BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.84f))
+        ClockStyle.SPRINT_LAP -> null
+        ClockStyle.RADIAL_ORBIT -> BorderStroke(1.1.dp, accentBright.copy(alpha = 0.44f))
+        ClockStyle.TERMINAL_MONO -> BorderStroke(1.dp, accentBright.copy(alpha = 0.48f))
     }
     val colonAlpha = when {
-        (activeStyle == ClockStyle.CYBER_NEON || activeStyle == ClockStyle.DIGITAL_LED || activeStyle == ClockStyle.DOT_MATRIX) && !noAnim ->
+        (activeStyle == ClockStyle.CYBER_NEON ||
+            activeStyle == ClockStyle.DIGITAL_LED ||
+            activeStyle == ClockStyle.DOT_MATRIX ||
+            activeStyle == ClockStyle.RETRO_NIXIE ||
+            activeStyle == ClockStyle.TERMINAL_MONO) && !noAnim ->
             if (clockSeconds % 2L == 0L) 0.95f else 0.34f
-        activeStyle == ClockStyle.SERIF_EDITORIAL -> 0.54f
+        activeStyle == ClockStyle.SERIF_EDITORIAL || activeStyle == ClockStyle.CLASSIC_MINIMAL -> 0.54f
         activeStyle == ClockStyle.MODERN -> 0.62f
         else -> 0.68f
     }
-    val colonMainColor = if (
+    val colonMainColor = when {
+        activeStyle == ClockStyle.RETRO_NIXIE -> Color(0xFFFFB24A).copy(alpha = colonAlpha)
         activeStyle == ClockStyle.CYBER_NEON ||
-        activeStyle == ClockStyle.DIGITAL_LED ||
-        activeStyle == ClockStyle.DOT_MATRIX ||
-        activeStyle == ClockStyle.OUTLINE_STENCIL
-    ) {
-        accentBright.copy(alpha = colonAlpha)
-    } else {
-        clockMainColor.copy(alpha = colonAlpha)
+            activeStyle == ClockStyle.DIGITAL_LED ||
+            activeStyle == ClockStyle.DOT_MATRIX ||
+            activeStyle == ClockStyle.OUTLINE_STENCIL ||
+            activeStyle == ClockStyle.TERMINAL_MONO -> accentBright.copy(alpha = colonAlpha)
+        else -> clockMainColor.copy(alpha = colonAlpha)
     }
-    val colonSecColor = accentBright.copy(alpha = 0.76f)
+    val colonSecColor = if (activeStyle == ClockStyle.RETRO_NIXIE) {
+        Color(0xFFFFA940).copy(alpha = 0.85f)
+    } else {
+        accentBright.copy(alpha = 0.76f)
+    }
     val periodPillShape = tokens.adaptiveShape(999.dp)
     val secondsBadgeShape = remember(activeStyle, tokens.cornerScale) {
         when (activeStyle) {
-            ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL -> RoundedCornerShape(999.dp)
-            ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX ->
+            ClockStyle.MODERN, ClockStyle.SERIF_EDITORIAL, ClockStyle.RADIAL_ORBIT -> RoundedCornerShape(999.dp)
+            ClockStyle.DIGITAL_LED, ClockStyle.FLIP_3D, ClockStyle.DOT_MATRIX, ClockStyle.RETRO_NIXIE ->
                 RoundedCornerShape((7f * tokens.cornerScale).dp.coerceIn(4.dp, 10.dp))
-            ClockStyle.CYBER_NEON -> RoundedCornerShape((4f * tokens.cornerScale).dp.coerceIn(3.dp, 6.dp))
-            ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL ->
+            ClockStyle.CYBER_NEON, ClockStyle.TERMINAL_MONO -> RoundedCornerShape((4f * tokens.cornerScale).dp.coerceIn(3.dp, 6.dp))
+            ClockStyle.SPORTY_STACKED, ClockStyle.CHRONO_DUAL, ClockStyle.SPRINT_LAP ->
                 RoundedCornerShape((6f * tokens.cornerScale).dp.coerceIn(4.dp, 9.dp))
-            ClockStyle.OUTLINE_STENCIL -> RoundedCornerShape((5f * tokens.cornerScale).dp.coerceIn(3.dp, 8.dp))
+            ClockStyle.OUTLINE_STENCIL, ClockStyle.CLASSIC_MINIMAL -> RoundedCornerShape((5f * tokens.cornerScale).dp.coerceIn(3.dp, 8.dp))
         }
     }
     val flipTileBg = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.92f else 0.96f)
@@ -2785,38 +2745,46 @@ fun LiveFluidClockSlot(
             } * heroScale).dp
             val heroFontSize = when (activeStyle) {
                 ClockStyle.MODERN -> (baseHeroSize.value + 1f).sp
-                ClockStyle.SPORTY_STACKED -> (baseHeroSize.value - 2f).sp
+                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> (baseHeroSize.value - 1f).sp
                 ClockStyle.FLIP_3D -> (baseHeroSize.value + 1f).sp
-                ClockStyle.SERIF_EDITORIAL -> (baseHeroSize.value - 2f).sp
-                ClockStyle.CYBER_NEON -> (baseHeroSize.value - 9f).sp
+                ClockStyle.RETRO_NIXIE -> (baseHeroSize.value - 4f).sp
+                ClockStyle.SERIF_EDITORIAL, ClockStyle.CLASSIC_MINIMAL -> (baseHeroSize.value - 2f).sp
+                ClockStyle.CYBER_NEON, ClockStyle.RADIAL_ORBIT -> (baseHeroSize.value - 9f).sp
+                ClockStyle.TERMINAL_MONO -> (baseHeroSize.value - 11f).sp
                 ClockStyle.OUTLINE_STENCIL -> (baseHeroSize.value - 2f).sp
                 ClockStyle.CHRONO_DUAL -> (baseHeroSize.value - 3f).sp
                 ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> baseHeroSize
             }
             val heroLineHeight = when (activeStyle) {
-                ClockStyle.SPORTY_STACKED -> heroFontSize * 0.80f
+                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> heroFontSize * 0.84f
                 ClockStyle.FLIP_3D -> heroFontSize * 0.98f
-                ClockStyle.SERIF_EDITORIAL -> heroFontSize * 1.04f
+                ClockStyle.SERIF_EDITORIAL, ClockStyle.CLASSIC_MINIMAL -> heroFontSize * 1.04f
                 else -> heroFontSize * 1.02f
             }
             val heroWeight = when (activeStyle) {
                 ClockStyle.SERIF_EDITORIAL,
+                ClockStyle.CLASSIC_MINIMAL,
                 ClockStyle.FLIP_3D,
+                ClockStyle.RETRO_NIXIE,
                 ClockStyle.CYBER_NEON,
+                ClockStyle.RADIAL_ORBIT,
                 ClockStyle.SPORTY_STACKED -> FontWeight.Bold
                 ClockStyle.MODERN,
                 ClockStyle.DIGITAL_LED,
                 ClockStyle.DOT_MATRIX,
                 ClockStyle.OUTLINE_STENCIL,
-                ClockStyle.CHRONO_DUAL -> FontWeight.ExtraBold
+                ClockStyle.CHRONO_DUAL,
+                ClockStyle.SPRINT_LAP,
+                ClockStyle.TERMINAL_MONO -> FontWeight.ExtraBold
             }
             val heroLetterSpacing = when (activeStyle) {
                 ClockStyle.MODERN -> (-0.8).sp
-                ClockStyle.FLIP_3D -> 0.5.sp
-                ClockStyle.CYBER_NEON -> 1.2.sp
-                ClockStyle.SPORTY_STACKED -> 0.8.sp
+                ClockStyle.FLIP_3D, ClockStyle.RETRO_NIXIE -> 0.5.sp
+                ClockStyle.CYBER_NEON, ClockStyle.RADIAL_ORBIT -> 1.1.sp
+                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> 0.8.sp
                 ClockStyle.SERIF_EDITORIAL -> (-0.5).sp
-                ClockStyle.OUTLINE_STENCIL -> 1.0.sp
+                ClockStyle.CLASSIC_MINIMAL -> 0.4.sp
+                ClockStyle.OUTLINE_STENCIL, ClockStyle.TERMINAL_MONO -> 1.0.sp
                 ClockStyle.CHRONO_DUAL -> (-0.6).sp
                 ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> 0.sp
             }
@@ -2833,6 +2801,7 @@ fun LiveFluidClockSlot(
                 TextStyle(
                     fontFamily = clockFontFamily,
                     fontWeight = heroWeight,
+                    fontStyle = if (activeStyle == ClockStyle.SPRINT_LAP) FontStyle.Italic else FontStyle.Normal,
                     fontSize = heroFontSize,
                     lineHeight = heroLineHeight,
                     letterSpacing = heroLetterSpacing,
@@ -2842,19 +2811,25 @@ fun LiveFluidClockSlot(
                 )
             }
             val badgeSecSize = when (activeStyle) {
-                ClockStyle.SPORTY_STACKED -> (18f * heroScale).sp
-                ClockStyle.SERIF_EDITORIAL -> (14f * heroScale).sp
-                ClockStyle.CYBER_NEON -> (13f * heroScale).sp
+                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> (18f * heroScale).sp
+                ClockStyle.SERIF_EDITORIAL, ClockStyle.CLASSIC_MINIMAL -> (14f * heroScale).sp
+                ClockStyle.CYBER_NEON, ClockStyle.RADIAL_ORBIT, ClockStyle.TERMINAL_MONO -> (13f * heroScale).sp
                 else -> (15f * heroScale).sp
             }
-            val badgeSecStyle = remember(accentBright, clockFontFamily, badgeSecSize, activeStyle) {
+            val badgeSecStyle = remember(accentBright, clockFontFamily, badgeSecSize, activeStyle, tokens.onAccentColor) {
+                val secTextColor = when (activeStyle) {
+                    ClockStyle.RETRO_NIXIE -> Color(0xFFFFB24A)
+                    ClockStyle.SPRINT_LAP -> tokens.onAccentColor
+                    else -> accentBright
+                }
                 TextStyle(
                     fontFamily = clockFontFamily,
-                    fontWeight = if (activeStyle == ClockStyle.SERIF_EDITORIAL) FontWeight.SemiBold else FontWeight.Bold,
+                    fontWeight = if (activeStyle == ClockStyle.SERIF_EDITORIAL || activeStyle == ClockStyle.CLASSIC_MINIMAL) FontWeight.SemiBold else FontWeight.Bold,
+                    fontStyle = if (activeStyle == ClockStyle.SPRINT_LAP) FontStyle.Italic else FontStyle.Normal,
                     fontSize = badgeSecSize,
                     lineHeight = badgeSecSize * 1.05f,
                     fontFeatureSettings = "tnum",
-                    color = accentBright
+                    color = secTextColor
                 )
             }
 
@@ -3081,37 +3056,54 @@ fun LiveFluidClockSlot(
                     }
                 }
             } else {
-                val frameModifier = if (activeStyle == ClockStyle.CYBER_NEON) {
-                    val bracketColor = accentBright.copy(alpha = if (tokens.performance.noAmbientGlow) 0.55f else 0.88f)
-                    val hudBg = if (tokens.performance.noAmbientGlow) {
-                        tokens.wellBg.copy(alpha = 0.45f)
-                    } else {
-                        tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.08f else 0.11f)
-                    }
-                    Modifier
-                        .clip(tokens.adaptiveShape(8.dp))
-                        .background(hudBg)
-                        .drawWithCache {
-                            val strokePx = 1.6.dp.toPx()
-                            val arm = 10.dp.toPx()
-                            onDrawBehind {
-                                // Top-left HUD bracket
-                                drawLine(bracketColor, Offset(0f, 0f), Offset(arm, 0f), strokePx)
-                                drawLine(bracketColor, Offset(0f, 0f), Offset(0f, arm), strokePx)
-                                // Top-right HUD bracket
-                                drawLine(bracketColor, Offset(size.width - arm, 0f), Offset(size.width, 0f), strokePx)
-                                drawLine(bracketColor, Offset(size.width, 0f), Offset(size.width, arm), strokePx)
-                                // Bottom-left HUD bracket
-                                drawLine(bracketColor, Offset(0f, size.height), Offset(arm, size.height), strokePx)
-                                drawLine(bracketColor, Offset(0f, size.height - arm), Offset(0f, size.height), strokePx)
-                                // Bottom-right HUD bracket
-                                drawLine(bracketColor, Offset(size.width - arm, size.height), Offset(size.width, size.height), strokePx)
-                                drawLine(bracketColor, Offset(size.width, size.height - arm), Offset(size.width, size.height), strokePx)
-                            }
+                val frameModifier = when (activeStyle) {
+                    ClockStyle.CYBER_NEON -> {
+                        val bracketColor = accentBright.copy(alpha = if (tokens.performance.noAmbientGlow) 0.55f else 0.88f)
+                        val hudBg = if (tokens.performance.noAmbientGlow) {
+                            tokens.wellBg.copy(alpha = 0.45f)
+                        } else {
+                            tokens.phaseTokens.accent.copy(alpha = if (tokens.isLightTheme) 0.08f else 0.11f)
                         }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                } else {
-                    Modifier
+                        Modifier
+                            .clip(tokens.adaptiveShape(8.dp))
+                            .background(hudBg)
+                            .drawWithCache {
+                                val strokePx = 1.6.dp.toPx()
+                                val arm = 10.dp.toPx()
+                                onDrawBehind {
+                                    drawLine(bracketColor, Offset(0f, 0f), Offset(arm, 0f), strokePx)
+                                    drawLine(bracketColor, Offset(0f, 0f), Offset(0f, arm), strokePx)
+                                    drawLine(bracketColor, Offset(size.width - arm, 0f), Offset(size.width, 0f), strokePx)
+                                    drawLine(bracketColor, Offset(size.width, 0f), Offset(size.width, arm), strokePx)
+                                    drawLine(bracketColor, Offset(0f, size.height), Offset(arm, size.height), strokePx)
+                                    drawLine(bracketColor, Offset(0f, size.height - arm), Offset(0f, size.height), strokePx)
+                                    drawLine(bracketColor, Offset(size.width - arm, size.height), Offset(size.width, size.height), strokePx)
+                                    drawLine(bracketColor, Offset(size.width, size.height - arm), Offset(size.width, size.height), strokePx)
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    }
+                    ClockStyle.TERMINAL_MONO -> {
+                        val termBg = if (tokens.isLightTheme) Color(0xFF0C1420) else Color(0xFF050A10)
+                        Modifier
+                            .clip(tokens.adaptiveShape(8.dp))
+                            .background(termBg)
+                            .border(1.dp, accentBright.copy(alpha = 0.44f), tokens.adaptiveShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    }
+                    ClockStyle.SPRINT_LAP -> {
+                        Modifier
+                            .drawWithCache {
+                                val stripeColor = accentBright
+                                val trackBg = tokens.subtleBorderColor.copy(alpha = 0.36f)
+                                onDrawBehind {
+                                    drawRect(stripeColor, topLeft = Offset(0f, 4.dp.toPx()), size = Size(4.dp.toPx(), size.height - 8.dp.toPx()))
+                                    drawRect(trackBg, topLeft = Offset(10.dp.toPx(), size.height - 2.dp.toPx()), size = Size(size.width - 10.dp.toPx(), 2.dp.toPx()))
+                                }
+                            }
+                            .padding(start = 12.dp, top = 2.dp, bottom = 6.dp)
+                    }
+                    else -> Modifier
                 }
 
                 Row(
@@ -3179,6 +3171,91 @@ fun LiveFluidClockSlot(
                                 }
                             }
                         }
+                    } else if (activeStyle == ClockStyle.RETRO_NIXIE) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            val nixieBg = Brush.verticalGradient(
+                                listOf(Color(0xFF281507), Color(0xFF160B03))
+                            )
+                            val nixieBorder = Color(0xFFF59E0B).copy(alpha = 0.52f)
+                            val nixieShape = RoundedCornerShape(10.dp)
+                            for (idx in hhmm.indices) {
+                                val ch = hhmm[idx]
+                                if (ch == ':') {
+                                    Text(
+                                        text = ":",
+                                        fontFamily = clockFontFamily,
+                                        fontWeight = heroWeight,
+                                        fontSize = heroFontSize,
+                                        lineHeight = heroLineHeight,
+                                        color = colonMainColor,
+                                        modifier = Modifier.padding(start = 1.dp, end = 1.dp, bottom = 3.dp)
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(nixieShape)
+                                            .background(nixieBg)
+                                            .border(1.dp, nixieBorder, nixieShape)
+                                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        ClockDigitCell(
+                                            digit = ch,
+                                            clockAnimation = activeAnimation,
+                                            noAnimations = noAnim,
+                                            style = heroDigitStyle
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else if (activeStyle == ClockStyle.TERMINAL_MONO) {
+                        val termMainStyle = heroDigitStyle.copy(color = Color(0xFFE6F6FF))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = ">",
+                                fontFamily = clockFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = (heroFontSize.value * 0.65f).sp,
+                                color = accentBright,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                            for (idx in hhmm.indices) {
+                                val ch = hhmm[idx]
+                                if (ch == ':') {
+                                    Text(
+                                        text = ":",
+                                        fontFamily = clockFontFamily,
+                                        fontWeight = heroWeight,
+                                        fontSize = heroFontSize,
+                                        lineHeight = heroLineHeight,
+                                        color = colonMainColor,
+                                        modifier = Modifier.padding(bottom = 2.dp)
+                                    )
+                                } else {
+                                    ClockDigitCell(
+                                        digit = ch,
+                                        clockAnimation = activeAnimation,
+                                        noAnimations = noAnim,
+                                        style = termMainStyle
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "_",
+                                fontFamily = clockFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = heroFontSize,
+                                lineHeight = heroLineHeight,
+                                color = accentBright.copy(alpha = if (noAnim || clockSeconds % 2L == 0L) 0.96f else 0.25f)
+                            )
+                        }
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -3197,7 +3274,7 @@ fun LiveFluidClockSlot(
                                         modifier = Modifier.padding(
                                             start = if (activeStyle == ClockStyle.FLIP_3D) 2.dp else 0.dp,
                                             end = if (activeStyle == ClockStyle.FLIP_3D) 2.dp else 0.dp,
-                                            bottom = if (activeStyle == ClockStyle.SERIF_EDITORIAL) 5.dp else 3.dp
+                                            bottom = if (activeStyle == ClockStyle.SERIF_EDITORIAL || activeStyle == ClockStyle.CLASSIC_MINIMAL) 5.dp else 3.dp
                                         )
                                     )
                                 } else if (activeStyle == ClockStyle.FLIP_3D) {
@@ -3233,6 +3310,56 @@ fun LiveFluidClockSlot(
                         horizontalAlignment = Alignment.Start
                     ) {
                         when (activeStyle) {
+                            ClockStyle.RADIAL_ORBIT -> {
+                                val secFraction = ((clockSeconds % 60L).toFloat() + 1f) / 60f
+                                val ringSize = (46f * heroScale).dp
+                                Box(
+                                    modifier = Modifier
+                                        .size(ringSize)
+                                        .testTag(
+                                            if (clockStyleOverride == null) "today_hero_seconds_badge"
+                                            else "settings_clock_preview_seconds"
+                                        )
+                                        .drawWithCache {
+                                            val strokePx = 3.dp.toPx()
+                                            val inset = strokePx * 0.5f
+                                            val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                                            val topLeft = Offset(inset, inset)
+                                            onDrawBehind {
+                                                drawArc(
+                                                    color = accentBright.copy(alpha = 0.18f),
+                                                    startAngle = 0f,
+                                                    sweepAngle = 360f,
+                                                    useCenter = false,
+                                                    topLeft = topLeft,
+                                                    size = arcSize,
+                                                    style = Stroke(strokePx)
+                                                )
+                                                drawArc(
+                                                    color = accentBright,
+                                                    startAngle = -90f,
+                                                    sweepAngle = 360f * secFraction,
+                                                    useCenter = false,
+                                                    topLeft = topLeft,
+                                                    size = arcSize,
+                                                    style = Stroke(strokePx, cap = StrokeCap.Round)
+                                                )
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        for (idx in ss.indices) {
+                                            ClockDigitCell(
+                                                digit = ss[idx],
+                                                clockAnimation = activeAnimation,
+                                                noAnimations = noAnim,
+                                                style = badgeSecStyle
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             ClockStyle.SERIF_EDITORIAL -> {
                                 Row(
                                     modifier = Modifier
@@ -3412,24 +3539,40 @@ fun LiveFluidClockSlot(
                 else -> 38.sp
             }
             val clockFontSize = when (activeStyle) {
-                ClockStyle.SPORTY_STACKED -> (baseClockSize.value + 5f).sp
-                ClockStyle.CYBER_NEON -> (baseClockSize.value - 5f).sp
+                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> (baseClockSize.value + 5f).sp
+                ClockStyle.CYBER_NEON, ClockStyle.RADIAL_ORBIT -> (baseClockSize.value - 5f).sp
+                ClockStyle.TERMINAL_MONO -> (baseClockSize.value - 6f).sp
+                ClockStyle.RETRO_NIXIE -> (baseClockSize.value - 2f).sp
                 else -> baseClockSize
             }
-            val clockLineHeight = if (activeStyle == ClockStyle.SPORTY_STACKED) clockFontSize * 0.90f else clockFontSize * 1.08f
+            val clockLineHeight = if (activeStyle == ClockStyle.SPORTY_STACKED || activeStyle == ClockStyle.SPRINT_LAP) clockFontSize * 0.90f else clockFontSize * 1.08f
             val mainWeight = when (activeStyle) {
-                ClockStyle.SERIF_EDITORIAL, ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON, ClockStyle.SPORTY_STACKED -> FontWeight.Bold
-                ClockStyle.MODERN, ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX, ClockStyle.OUTLINE_STENCIL, ClockStyle.CHRONO_DUAL -> FontWeight.ExtraBold
+                ClockStyle.SERIF_EDITORIAL,
+                ClockStyle.CLASSIC_MINIMAL,
+                ClockStyle.FLIP_3D,
+                ClockStyle.RETRO_NIXIE,
+                ClockStyle.CYBER_NEON,
+                ClockStyle.RADIAL_ORBIT,
+                ClockStyle.SPORTY_STACKED -> FontWeight.Bold
+                ClockStyle.MODERN,
+                ClockStyle.DIGITAL_LED,
+                ClockStyle.DOT_MATRIX,
+                ClockStyle.OUTLINE_STENCIL,
+                ClockStyle.CHRONO_DUAL,
+                ClockStyle.SPRINT_LAP,
+                ClockStyle.TERMINAL_MONO -> FontWeight.ExtraBold
             }
             val mainDigitStyle = remember(clockFontSize, clockLineHeight, mainWeight, clockMainColor, clockFontFamily, activeStyle, outlineStroke) {
                 TextStyle(
                     fontFamily = clockFontFamily,
                     fontWeight = mainWeight,
+                    fontStyle = if (activeStyle == ClockStyle.SPRINT_LAP) FontStyle.Italic else FontStyle.Normal,
                     fontSize = clockFontSize,
                     lineHeight = clockLineHeight,
                     letterSpacing = when (activeStyle) {
                         ClockStyle.MODERN, ClockStyle.CHRONO_DUAL -> (-0.6).sp
-                        ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON, ClockStyle.OUTLINE_STENCIL -> 0.5.sp
+                        ClockStyle.FLIP_3D, ClockStyle.CYBER_NEON, ClockStyle.OUTLINE_STENCIL, ClockStyle.RETRO_NIXIE, ClockStyle.RADIAL_ORBIT, ClockStyle.TERMINAL_MONO -> 0.5.sp
+                        ClockStyle.CLASSIC_MINIMAL -> 0.3.sp
                         else -> (-0.4).sp
                     },
                     fontFeatureSettings = "tnum",
@@ -3437,8 +3580,11 @@ fun LiveFluidClockSlot(
                     drawStyle = if (activeStyle == ClockStyle.OUTLINE_STENCIL) outlineStroke else null
                 )
             }
-            val secondsDigitStyle = remember(mainDigitStyle, accentBright) {
-                mainDigitStyle.copy(color = accentBright, drawStyle = null)
+            val secondsDigitStyle = remember(mainDigitStyle, accentBright, activeStyle) {
+                mainDigitStyle.copy(
+                    color = if (activeStyle == ClockStyle.RETRO_NIXIE) Color(0xFFFFB24A) else accentBright,
+                    drawStyle = null
+                )
             }
 
             FlowRow(

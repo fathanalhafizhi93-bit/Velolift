@@ -379,9 +379,9 @@ fun SettingsScreen(
                                         }
                                         ThemeSettingsSubTab.CTA_BUTTON -> {
                                             WorkoutCtaThemePickerCard(
-                                                selectedTheme = state.appPrefs.workoutCtaTheme,
+                                                selectedVariant = state.appPrefs.workoutCtaVariant,
                                                 currentUiTheme = state.appPrefs.uiTheme,
-                                                onSelectTheme = { viewModel.setWorkoutCtaTheme(it) }
+                                                onSelectVariant = { viewModel.setWorkoutCtaVariant(it) }
                                             )
                                         }
                                         ThemeSettingsSubTab.APP_ICON -> {
@@ -547,6 +547,8 @@ fun SettingsScreen(
                             SystemDisplayAndGuideCard(
                                 keepScreenOnWorkout = state.appPrefs.keepScreenOnWorkout,
                                 onToggleKeepScreenOn = { viewModel.setKeepScreenOnWorkout(it) },
+                                allowWorkoutRepAndTimeEdit = state.appPrefs.allowWorkoutRepAndTimeEdit,
+                                onToggleAllowRepTimeEdit = { viewModel.setAllowWorkoutRepAndTimeEdit(it) },
                                 onOpenBodyWizard = { viewModel.openBodyWizardFromSettings() },
                                 onOpenTutorial = { viewModel.openTutorial(startWithLang = false) },
                                 modifier = Modifier
@@ -993,7 +995,7 @@ private fun SettingsCategoryRow(
     val appVersionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.6" }
+        }.getOrNull().orEmpty().ifBlank { "1.0.8" }
         "v${raw.replace('-', ' ')}"
     }
     val summary = remember(category, state, lang, appVersionLabel) {

@@ -26,6 +26,7 @@ import com.fathan.ironpulse.model.StorageMode
 import com.fathan.ironpulse.model.ThemeAnimationStyle
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.WorkoutCtaTheme
+import com.fathan.ironpulse.model.WorkoutCtaVariant
 import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,7 @@ data class AppPreferences(
     val studioSlateDarkMode: Boolean = true,
     val appIconStyle: AppIconStyle = AppIconStyle.STEALTH_OBSIDIAN,
     val workoutCtaTheme: WorkoutCtaTheme = WorkoutCtaTheme.AUTO,
+    val workoutCtaVariant: WorkoutCtaVariant = WorkoutCtaVariant.CLASSIC,
     val themeAnimationStyle: ThemeAnimationStyle = ThemeAnimationStyle.SILK_GLIDE,
     val accentColorHex: String = MaterialYouColorEngine.STUDIO_SLATE_DARK_ACCENT,
     val materialTintColorHex: String? = null,
@@ -55,6 +57,7 @@ data class AppPreferences(
     val floatingOrbYRatio: Float = 0.72f,
     val workoutFocusHudEnabled: Boolean = true,
     val keepScreenOnWorkout: Boolean = true,
+    val allowWorkoutRepAndTimeEdit: Boolean = false,
     val storageMode: StorageMode = StorageMode.UNSELECTED,
     val barbellPrefs: BarbellToolPreferences = BarbellToolPreferences(),
     val updateRepoSlug: String = "",
@@ -86,6 +89,9 @@ class PreferencesStore(context: Context) {
             ),
             workoutCtaTheme = WorkoutCtaTheme.fromWire(
                 prefs.getString(KEY_WORKOUT_CTA_THEME, WorkoutCtaTheme.AUTO.wireValue)
+            ),
+            workoutCtaVariant = WorkoutCtaVariant.fromWire(
+                prefs.getString(KEY_WORKOUT_CTA_VARIANT, WorkoutCtaVariant.CLASSIC.wireValue)
             ),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(
                 prefs.getString(KEY_THEME_ANIMATION_STYLE, ThemeAnimationStyle.SILK_GLIDE.wireValue)
@@ -121,6 +127,7 @@ class PreferencesStore(context: Context) {
             floatingOrbYRatio = prefs.getFloat(KEY_ORB_Y_RATIO, 0.72f).coerceIn(0.15f, 0.85f),
             workoutFocusHudEnabled = prefs.getBoolean(KEY_WORKOUT_FOCUS_HUD, true),
             keepScreenOnWorkout = prefs.getBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, true),
+            allowWorkoutRepAndTimeEdit = prefs.getBoolean(KEY_ALLOW_WORKOUT_REP_TIME_EDIT, false),
             storageMode = StorageMode.fromWire(prefs.getString(KEY_STORAGE_MODE, StorageMode.UNSELECTED.wireValue)),
             barbellPrefs = BarbellToolPreferences(
                 barWeightKg = prefs.getFloat(KEY_BARBELL_BAR_KG, 20f).toDouble().coerceIn(5.0, 50.0),
@@ -267,6 +274,15 @@ class PreferencesStore(context: Context) {
         _state.value = current.copy(workoutCtaTheme = style)
     }
 
+    fun setWorkoutCtaVariant(variant: WorkoutCtaVariant) {
+        val current = _state.value
+        if (variant == current.workoutCtaVariant) return
+        prefs.edit()
+            .putString(KEY_WORKOUT_CTA_VARIANT, variant.wireValue)
+            .apply()
+        _state.value = current.copy(workoutCtaVariant = variant)
+    }
+
     fun setThemeAnimationStyle(style: ThemeAnimationStyle) {
         val current = _state.value
         if (style == current.themeAnimationStyle) return
@@ -381,6 +397,11 @@ class PreferencesStore(context: Context) {
         _state.value = _state.value.copy(keepScreenOnWorkout = enabled)
     }
 
+    fun setAllowWorkoutRepAndTimeEdit(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ALLOW_WORKOUT_REP_TIME_EDIT, enabled).apply()
+        _state.value = _state.value.copy(allowWorkoutRepAndTimeEdit = enabled)
+    }
+
     fun setBarbellPreferences(barbellPrefs: BarbellToolPreferences) {
         val safeBar = barbellPrefs.barWeightKg.coerceIn(5.0, 50.0)
         val csv = BarbellPlateCalculator.encodePlatesCsv(barbellPrefs.enabledPlatesKg)
@@ -439,6 +460,7 @@ class PreferencesStore(context: Context) {
             .putBoolean(KEY_STUDIO_SLATE_DARK_MODE, imported.studioSlateDarkMode)
             .putString(KEY_APP_ICON_STYLE, imported.appIconStyle.wireValue)
             .putString(KEY_WORKOUT_CTA_THEME, imported.workoutCtaTheme.wireValue)
+            .putString(KEY_WORKOUT_CTA_VARIANT, imported.workoutCtaVariant.wireValue)
             .putString(KEY_THEME_ANIMATION_STYLE, imported.themeAnimationStyle.wireValue)
             .putString(KEY_ACCENT_COLOR, normalizedAccent)
             .putBoolean(KEY_HAS_EXPLICIT_ACCENT, imported.hasExplicitAccent)
@@ -450,6 +472,7 @@ class PreferencesStore(context: Context) {
             .putBoolean(KEY_PERF_STATIC_MASCOT, imported.performance.staticMascot)
             .putBoolean(KEY_WORKOUT_FOCUS_HUD, imported.workoutFocusHudEnabled)
             .putBoolean(KEY_KEEP_SCREEN_ON_WORKOUT, imported.keepScreenOnWorkout)
+            .putBoolean(KEY_ALLOW_WORKOUT_REP_TIME_EDIT, imported.allowWorkoutRepAndTimeEdit)
             .putFloat(KEY_BARBELL_BAR_KG, imported.barbellPrefs.barWeightKg.coerceIn(5.0, 50.0).toFloat())
             .putString(
                 KEY_BARBELL_PLATES_CSV,
@@ -642,6 +665,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_STUDIO_SLATE_DARK_MODE = "studio_slate_dark_mode"
         private const val KEY_APP_ICON_STYLE = "app_icon_style"
         private const val KEY_WORKOUT_CTA_THEME = "workout_cta_theme"
+        private const val KEY_WORKOUT_CTA_VARIANT = "workout_cta_variant"
         private const val KEY_THEME_ANIMATION_STYLE = "theme_animation_style"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_MATERIAL_TINT = "material_tint"
@@ -656,6 +680,7 @@ class PreferencesStore(context: Context) {
         private const val KEY_ORB_Y_RATIO = "floating_orb_y_ratio"
         private const val KEY_WORKOUT_FOCUS_HUD = "workout_focus_hud"
         private const val KEY_KEEP_SCREEN_ON_WORKOUT = "keep_screen_on_workout"
+        private const val KEY_ALLOW_WORKOUT_REP_TIME_EDIT = "allow_workout_rep_time_edit"
         private const val KEY_STORAGE_MODE = "storage_mode"
         private const val KEY_BARBELL_BAR_KG = "barbell_bar_kg"
         private const val KEY_BARBELL_PLATES_CSV = "barbell_plates_csv"

@@ -105,6 +105,46 @@ enum class ClockStyle(
         subtitleId = "Space Grotesk · Pemisah tajam & rel progres detik",
         subtitleEn = "Space Grotesk · Dual split tone with live second rail",
         badgeLabel = "SPLIT"
+    ),
+    RETRO_NIXIE(
+        wireValue = "retro_nixie",
+        titleId = "Retro Nixie",
+        titleEn = "Retro Nixie",
+        subtitleId = "Kapsul tabung kaca hangat bernuansa amber-oranye ala jam Nixie",
+        subtitleEn = "Warm amber glowing glass Nixie tube capsules",
+        badgeLabel = "NIXIE"
+    ),
+    CLASSIC_MINIMAL(
+        wireValue = "classic_minimal",
+        titleId = "Klasik Minimal",
+        titleEn = "Classic Minimal",
+        subtitleId = "Playfair · Tipografi Swiss klasik bersih & bingkai detik tipis",
+        subtitleEn = "Playfair · Crisp Swiss classic numerals with framed seconds",
+        badgeLabel = "CLASSIC"
+    ),
+    SPRINT_LAP(
+        wireValue = "sprint_lap",
+        titleId = "Sprint Lap",
+        titleEn = "Sprint Lap",
+        subtitleId = "Teko · Angka miring berkecepatan tinggi dengan garis lintasan atletik",
+        subtitleEn = "Teko · Forward-angled stadium scoreboard with track stripe",
+        badgeLabel = "LAP"
+    ),
+    RADIAL_ORBIT(
+        wireValue = "radial_orbit",
+        titleId = "Orbit Radial",
+        titleEn = "Radial Orbit",
+        subtitleId = "Orbitron · Angka futuristik dengan cincin detik 60-detik melingkar",
+        subtitleEn = "Orbitron · Futuristic readout with live 60-second circular arc",
+        badgeLabel = "ORBIT"
+    ),
+    TERMINAL_MONO(
+        wireValue = "terminal_mono",
+        titleId = "Terminal Mono",
+        titleEn = "Terminal Mono",
+        subtitleId = "JetBrains Mono · Konsol retro-futuristik dengan kursor detik berkedip",
+        subtitleEn = "JetBrains Mono · Retro-futuristic console readout with cursor block",
+        badgeLabel = "TERM"
     );
 
     companion object {
@@ -118,6 +158,11 @@ enum class ClockStyle(
             "dot_matrix" -> DOT_MATRIX
             "outline_stencil" -> OUTLINE_STENCIL
             "chrono_dual" -> CHRONO_DUAL
+            "retro_nixie" -> RETRO_NIXIE
+            "classic_minimal" -> CLASSIC_MINIMAL
+            "sprint_lap" -> SPRINT_LAP
+            "radial_orbit" -> RADIAL_ORBIT
+            "terminal_mono" -> TERMINAL_MONO
             else -> entries.firstOrNull { it.wireValue == raw } ?: MODERN
         }
     }
@@ -260,8 +305,8 @@ enum class UiTheme(
         wireValue = "frutiger-aero",
         titleId = "Sky Glass",
         titleEn = "Sky Glass",
-        subtitleId = "Kaca bening bernuansa langit biru cerah dan senja lembut",
-        subtitleEn = "Glossy translucent glass in bright sky blue and soft twilight",
+        subtitleId = "Kaca bening modern di atas langit bersih dengan kontras tajam",
+        subtitleEn = "Modern crystal-clear glass over clean atmospheric sky with sharp contrast",
         isExclusive = true
     ),
     GTA_VI(
@@ -318,71 +363,71 @@ enum class AppIconStyle(
         aliasClassName = "com.fathan.ironpulse.LauncherAliasStealthObsidian",
         titleId = "Obsidian OLED",
         titleEn = "Obsidian OLED",
-        subtitleId = "Hitam pekat taktis dengan aksen cyan presisi",
-        subtitleEn = "Pitch-black tactical plate with precision cyan",
-        badgeLabel = "OLED"
+        subtitleId = "Perisai heksagon taktis dengan petir cyan presisi",
+        subtitleEn = "Tactical hexagon shield with precision cyan bolt",
+        badgeLabel = "SHIELD"
     ),
     MATERIAL_VELVET(
         wireValue = "material-velvet",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasMaterialVelvet",
         titleId = "Tonal Velvet",
         titleEn = "Tonal Velvet",
-        subtitleId = "Plum tonal lembut dengan kedalaman berlapis",
-        subtitleEn = "Soft plum tonal layers with modern depth",
-        badgeLabel = "TONAL"
+        subtitleId = "Monogram pita V pahatan di atas cincin tonal berlapis",
+        subtitleEn = "Sculpted ribbon V-monogram over layered tonal rings",
+        badgeLabel = "MONO V"
     ),
     AERO_GLASS(
         wireValue = "aero-glass",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasAeroGlass",
         titleId = "Sky Glass",
         titleEn = "Sky Glass",
-        subtitleId = "Kaca biru langit berkilau dengan nuansa mint",
-        subtitleEn = "Glossy sky-blue glass with mint highlight",
-        badgeLabel = "GLASS"
+        subtitleId = "Prisma kristal faset dengan lambang barbel berlian",
+        subtitleEn = "Faceted crystal prism framing a diamond barbell crest",
+        badgeLabel = "PRISM"
     ),
     VICE_PASTEL(
         wireValue = "vice-pastel",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasVicePastel",
         titleId = "Dusk Pastel",
         titleEn = "Dusk Pastel",
-        subtitleId = "Senja Leonida GTA VI coral-pink & cyan samudra",
-        subtitleEn = "GTA VI Leonida sunset coral-pink & Vice cyan",
-        badgeLabel = "DUSK"
+        subtitleId = "Cakram matahari senja dengan sayap chevron V neon",
+        subtitleEn = "Sunset horizon disc with twin neon V-wing chevrons",
+        badgeLabel = "WINGS"
     ),
     CLASSIC_VOLT(
         wireValue = "classic-volt",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasClassicVolt",
         titleId = "Classic Volt",
         titleEn = "Classic Volt",
-        subtitleId = "Arang khas Velolift dengan aksen volt cerah",
-        subtitleEn = "Signature Velolift charcoal with crisp volt lime",
-        badgeLabel = "CORE"
+        subtitleId = "Piringan beban Olimpiade bertakik dengan hub V volt",
+        subtitleEn = "Notched Olympic weight plate with electric volt V-hub",
+        badgeLabel = "PLATE"
     ),
     TITANIUM_SILVER(
         wireValue = "titanium-silver",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasTitaniumSilver",
         titleId = "Titanium Silver",
         titleEn = "Titanium Silver",
-        subtitleId = "Pelat metalik baja perak satin dengan kilau biru es",
-        subtitleEn = "Brushed steel-silver metallic plate with cool ice glint",
-        badgeLabel = "METAL"
+        subtitleId = "Bingkai oktagonal baja CNC dengan dumbel presisi",
+        subtitleEn = "Machined CNC octagonal collar with precision dumbbell",
+        badgeLabel = "FORGED"
     ),
     CRIMSON_VOLT(
         wireValue = "crimson-volt",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasCrimsonVolt",
         titleId = "Crimson Volt",
         titleEn = "Crimson Volt",
-        subtitleId = "Merah energi intens di atas dasar arang gelap",
-        subtitleEn = "High-energy crimson scarlet on deep obsidian charcoal",
-        badgeLabel = "HEAT"
+        subtitleId = "Lambang armor bergerigi tertembus tombak petir merah",
+        subtitleEn = "Serrated armor crest pierced by a crimson energy spear",
+        badgeLabel = "BOLT"
     ),
     EMERALD_CARBON(
         wireValue = "emerald-carbon",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasEmeraldCarbon",
         titleId = "Emerald Carbon",
         titleEn = "Emerald Carbon",
-        subtitleId = "Karbon hijau zamrud presisi dengan kilau mint tajam",
-        subtitleEn = "Deep carbon pine-emerald plate with crisp mint edge",
+        subtitleId = "Perisai anyaman karbon dengan siluet kettlebell & chevron",
+        subtitleEn = "Carbon-weave shield housing a kettlebell & mint chevron",
         badgeLabel = "CARBON"
     ),
     ROYAL_GOLD(
@@ -390,63 +435,63 @@ enum class AppIconStyle(
         aliasClassName = "com.fathan.ironpulse.LauncherAliasRoyalGold",
         titleId = "Royal Gold",
         titleEn = "Royal Gold",
-        subtitleId = "Emas sampanye 24K di atas dasar obsidian hangat",
-        subtitleEn = "Champagne 24K gold plates on warm dark obsidian",
-        badgeLabel = "LUXE"
+        subtitleId = "Perisai mahkota faset dengan ukiran chevron ganda 24K",
+        subtitleEn = "Faceted crown crest engraved with 24K double chevrons",
+        badgeLabel = "CROWN"
     ),
     CYBER_SYNTHWAVE(
         wireValue = "cyber-synthwave",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasCyberSynthwave",
         titleId = "Cyber Synthwave",
         titleEn = "Cyber Synthwave",
-        subtitleId = "Magenta neon retro-futuristik dengan inti laser cyan",
-        subtitleEn = "Retro-futuristic neon magenta with laser cyan core",
-        badgeLabel = "WAVE"
+        subtitleId = "Grid perspektif neon dengan prisma segitiga & kilat cyan",
+        subtitleEn = "Neon perspective grid with laser triangle & cyan bolt",
+        badgeLabel = "SYNTH"
     ),
     SOLAR_EMBER(
         wireValue = "solar-ember",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasSolarEmber",
         titleId = "Solar Ember",
         titleEn = "Solar Ember",
-        subtitleId = "Oranye bara vulkanik dengan kilau emas menyala",
-        subtitleEn = "Volcanic ember orange plates with molten gold core",
-        badgeLabel = "SOLAR"
+        subtitleId = "Cincin tempa vulkanik dengan inti bara paron menyala",
+        subtitleEn = "Forged volcanic ring enclosing a molten anvil emblem",
+        badgeLabel = "FORGE"
     ),
     NORDIC_FROST(
         wireValue = "nordic-frost",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasNordicFrost",
         titleId = "Nordic Frost",
         titleEn = "Nordic Frost",
-        subtitleId = "Biru gletser arktik dingin dengan kilau kristal es",
-        subtitleEn = "Crisp arctic glacier blue with crystalline ice sheen",
-        badgeLabel = "FROST"
+        subtitleId = "Kristal es heksagonal dengan tombak rune V arktik",
+        subtitleEn = "Hexagonal ice crystal centered with a Nordic V-spear",
+        badgeLabel = "RUNE"
     ),
     SAKURA_BLOOM(
         wireValue = "sakura-bloom",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasSakuraBloom",
         titleId = "Sakura Bloom",
         titleEn = "Sakura Bloom",
-        subtitleId = "Merah muda bunga sakura lembut di atas midnight rose",
-        subtitleEn = "Soft cherry blossom pink over deep midnight rosewood",
-        badgeLabel = "BLOOM"
+        subtitleId = "Mandala kelopak lima sakura membingkai busur V minimalis",
+        subtitleEn = "Five-petal sakura mandala framing a minimalist V-arc",
+        badgeLabel = "PETAL"
     ),
     STUDIO_CERAMIC(
         wireValue = "studio-ceramic",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasStudioCeramic",
         titleId = "Studio Ceramic",
         titleEn = "Studio Ceramic",
-        subtitleId = "Keramik putih studio bersih dengan aksen biru kobalt",
-        subtitleEn = "Crisp studio white ceramic plate with cobalt blue accent",
-        badgeLabel = "LIGHT"
+        subtitleId = "Ubin putih arsitektural dengan bidikan & piringan kobalt",
+        subtitleEn = "Architectural ceramic tile with crosshairs & cobalt plate",
+        badgeLabel = "STUDIO"
     ),
     COSMIC_NEBULA(
         wireValue = "cosmic-nebula",
         aliasClassName = "com.fathan.ironpulse.LauncherAliasCosmicNebula",
         titleId = "Cosmic Nebula",
         titleEn = "Cosmic Nebula",
-        subtitleId = "Indigo luar angkasa dengan nebula violet & inti starlight cyan",
-        subtitleEn = "Deep space indigo with nebula violet plates & starlight cyan core",
-        badgeLabel = "COSMOS"
+        subtitleId = "Cincin orbit planet & bintang nova dengan roket chevron V",
+        subtitleEn = "Orbital planet ring & star nova with ascending V-crest",
+        badgeLabel = "ORBIT"
     );
 
     companion object {
@@ -500,12 +545,7 @@ enum class ResolvedWorkoutCtaVisual(val wireValue: String) {
     SKY_GLASS_NATIVE("sky-glass-native"),
     DUSK_PASTEL_NATIVE("dusk-pastel-native"),
     WINTER_PINE_NATIVE("winter-pine-native"),
-    GALAXY_NATIVE("galaxy-native"),
-    CYBER_HUD("cyber-hud"),
-    CARBON_STEALTH("carbon-stealth"),
-    SUNSET_GLASS("sunset-glass"),
-    SPORT_KINETIC("sport-kinetic"),
-    LUXE_GOLD("luxe-gold")
+    GALAXY_NATIVE("galaxy-native")
 }
 
 enum class WorkoutCtaTheme(
@@ -523,76 +563,115 @@ enum class WorkoutCtaTheme(
         subtitleId = "Setiap tema memakai gaya tombol Mulai Latihan khasnya masing-masing",
         subtitleEn = "Automatically switches to each theme's signature Start Workout style",
         badgeLabel = "AUTO"
-    ),
-    CYBER_HUD(
-        wireValue = "cyber-hud",
-        titleId = "Cyber HUD",
-        titleEn = "Cyber HUD",
-        subtitleId = "Bingkai sudut reticle neon dengan garis pemindai kokpit digital",
-        subtitleEn = "Digital cockpit neon corner reticles with crisp scanner accents",
-        badgeLabel = "HUD"
-    ),
-    CARBON_STEALTH(
-        wireValue = "carbon-stealth",
-        titleId = "Carbon Stealth",
-        titleEn = "Carbon Stealth",
-        subtitleId = "Anyaman serat karbon gelap dengan tepi baja presisi",
-        subtitleEn = "Dark woven carbon fiber surface with precision steel border",
-        badgeLabel = "CARBON"
-    ),
-    SUNSET_GLASS(
-        wireValue = "sunset-glass",
-        titleId = "Sunset Glass",
-        titleEn = "Sunset Glass",
-        subtitleId = "Kaca senja lembut coral-amber dengan kilau tepi atas yang bersih",
-        subtitleEn = "Warm coral-amber frosted sunset glass with clean top highlight",
-        badgeLabel = "GLASS"
-    ),
-    SPORT_KINETIC(
-        wireValue = "sport-kinetic",
-        titleId = "Sport Kinetic",
-        titleEn = "Sport Kinetic",
-        subtitleId = "Garis kecepatan miring dinamis penuh energi atletik",
-        subtitleEn = "Dynamic diagonal speed stripes built for high-tempo gym launches",
-        badgeLabel = "SPORT"
-    ),
-    LUXE_GOLD(
-        wireValue = "luxe-gold",
-        titleId = "Luxe Gold",
-        titleEn = "Luxe Gold",
-        subtitleId = "Obsidian hangat berbingkai emas sampanye 24K berkelas",
-        subtitleEn = "Warm obsidian slate framed with brushed 24K champagne gold trim",
-        badgeLabel = "24K"
     );
 
-    fun resolveVisual(uiTheme: UiTheme): ResolvedWorkoutCtaVisual = when (this) {
-        AUTO -> when (uiTheme) {
-            UiTheme.STUDIO_SLATE -> ResolvedWorkoutCtaVisual.STUDIO_SLATE_NATIVE
-            UiTheme.AMOLED_STEALTH -> ResolvedWorkoutCtaVisual.OBSIDIAN_OLED_NATIVE
-            UiTheme.MATERIAL_YOU -> ResolvedWorkoutCtaVisual.TONAL_VELVET_NATIVE
-            UiTheme.FRUTIGER_AERO -> ResolvedWorkoutCtaVisual.SKY_GLASS_NATIVE
-            UiTheme.GTA_VI -> ResolvedWorkoutCtaVisual.DUSK_PASTEL_NATIVE
-            UiTheme.CHRISTMAS_PINE -> ResolvedWorkoutCtaVisual.WINTER_PINE_NATIVE
-            UiTheme.GALAXY -> ResolvedWorkoutCtaVisual.GALAXY_NATIVE
-        }
-        CYBER_HUD -> ResolvedWorkoutCtaVisual.CYBER_HUD
-        CARBON_STEALTH -> ResolvedWorkoutCtaVisual.CARBON_STEALTH
-        SUNSET_GLASS -> ResolvedWorkoutCtaVisual.SUNSET_GLASS
-        SPORT_KINETIC -> ResolvedWorkoutCtaVisual.SPORT_KINETIC
-        LUXE_GOLD -> ResolvedWorkoutCtaVisual.LUXE_GOLD
+    fun resolveVisual(uiTheme: UiTheme): ResolvedWorkoutCtaVisual = when (uiTheme) {
+        UiTheme.STUDIO_SLATE -> ResolvedWorkoutCtaVisual.STUDIO_SLATE_NATIVE
+        UiTheme.AMOLED_STEALTH -> ResolvedWorkoutCtaVisual.OBSIDIAN_OLED_NATIVE
+        UiTheme.MATERIAL_YOU -> ResolvedWorkoutCtaVisual.TONAL_VELVET_NATIVE
+        UiTheme.FRUTIGER_AERO -> ResolvedWorkoutCtaVisual.SKY_GLASS_NATIVE
+        UiTheme.GTA_VI -> ResolvedWorkoutCtaVisual.DUSK_PASTEL_NATIVE
+        UiTheme.CHRISTMAS_PINE -> ResolvedWorkoutCtaVisual.WINTER_PINE_NATIVE
+        UiTheme.GALAXY -> ResolvedWorkoutCtaVisual.GALAXY_NATIVE
     }
 
     companion object {
-        val CUSTOM_THEMES: List<WorkoutCtaTheme> = listOf(
-            CYBER_HUD,
-            CARBON_STEALTH,
-            SUNSET_GLASS,
-            SPORT_KINETIC,
-            LUXE_GOLD
-        )
+        fun fromWire(raw: String?): WorkoutCtaTheme = AUTO
+    }
+}
 
-        fun fromWire(raw: String?): WorkoutCtaTheme =
-            entries.firstOrNull { it.wireValue == raw } ?: AUTO
+enum class WorkoutCtaVariant(
+    val wireValue: String,
+    val titleId: String,
+    val titleEn: String,
+    val subtitleId: String,
+    val subtitleEn: String,
+    val badgeLabel: String
+) {
+    CLASSIC(
+        wireValue = "classic",
+        titleId = "Classic Dock",
+        titleEn = "Classic Dock",
+        subtitleId = "Bilahan seimbang klasik dengan kilau cahaya halus melintas",
+        subtitleEn = "Balanced classic dock with smooth sweeping light sheen",
+        badgeLabel = "CLASSIC"
+    ),
+    PULSE_GLOW(
+        wireValue = "pulse-glow",
+        titleId = "Pulse Glow",
+        titleEn = "Pulse Glow",
+        subtitleId = "Kapsul penuh berdenyut lembut dengan halo ikon yang bernapas",
+        subtitleEn = "Full-pill capsule with gentle breathing aura and pulsing icon halo",
+        badgeLabel = "PULSE"
+    ),
+    PROGRESS_FILL(
+        wireValue = "progress-fill",
+        titleId = "Progress Fill",
+        titleEn = "Progress Fill",
+        subtitleId = "Lapisan progres set terisi hidup dengan bar bercahaya & persentase",
+        subtitleEn = "Live animated set-completion fill backdrop with glowing bar & %",
+        badgeLabel = "FILL"
+    ),
+    NEXT_UP_FOCUS(
+        wireValue = "next-up-focus",
+        titleId = "Next-Up Focus",
+        titleEn = "Next-Up Focus",
+        subtitleId = "Kartu dua lapis menyorot gerakan berikutnya & panah geser cepat",
+        subtitleEn = "Two-tier focus card spotlighting your next exercise & sliding arrow",
+        badgeLabel = "NEXT"
+    ),
+    KINETIC_BORDER(
+        wireValue = "kinetic-border",
+        titleId = "Kinetic Border",
+        titleEn = "Kinetic Border",
+        subtitleId = "Jejak cahaya bergerak mengelilingi tepi tombol dengan badge kokpit",
+        subtitleEn = "Orbiting edge light beam tracing the perimeter with cockpit badge",
+        badgeLabel = "ORBIT"
+    ),
+    WAVE_SURGE(
+        wireValue = "wave-surge",
+        titleId = "Wave Surge",
+        titleEn = "Wave Surge",
+        subtitleId = "Dua gelombang energi horizontal mengalir lembut di latar tombol",
+        subtitleEn = "Dual flowing energy waves across the backdrop with crisp set badge",
+        badgeLabel = "WAVE"
+    ),
+    RADAR_SWEEP(
+        wireValue = "radar-sweep",
+        titleId = "Radar Sweep",
+        titleEn = "Radar Sweep",
+        subtitleId = "Sapuan radar berputar di sekitar ikon aksi & pil target latihan",
+        subtitleEn = "Rotating radar sweep around the action badge with target pill",
+        badgeLabel = "RADAR"
+    ),
+    SPLIT_DOCK(
+        wireValue = "split-dock",
+        titleId = "Split Dock",
+        titleEn = "Split Dock",
+        subtitleId = "Kokpit dua kompartemen: aksi mulai di kiri & info berikutnya di kanan",
+        subtitleEn = "Two-compartment dock: primary launch left & next-up readout right",
+        badgeLabel = "SPLIT"
+    ),
+    SHIMMER_PRISM(
+        wireValue = "shimmer-prism",
+        titleId = "Shimmer Prism",
+        titleEn = "Shimmer Prism",
+        subtitleId = "Kilau prisma diagonal menyapu bingkai presisi dengan pil sisa set",
+        subtitleEn = "Diagonal prism shimmer across crisp frame with remaining set pill",
+        badgeLabel = "PRISM"
+    ),
+    SPARK_LAUNCH(
+        wireValue = "spark-launch",
+        titleId = "Spark Launch",
+        titleEn = "Spark Launch",
+        subtitleId = "Panah ganda meluncur ritmis dengan garis percikan energi di bawah",
+        subtitleEn = "Kinetic double-chevron slide with glowing bottom launch rail",
+        badgeLabel = "SPARK"
+    );
+
+    companion object {
+        fun fromWire(raw: String?): WorkoutCtaVariant =
+            entries.firstOrNull { it.wireValue == raw } ?: CLASSIC
     }
 }
 

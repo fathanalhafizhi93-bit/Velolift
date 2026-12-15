@@ -7,7 +7,7 @@
 **Precision Android Gym Companion with Strength & Muscle Analytics, On-Device Pulse Companion, Exact Alarms & 3D Consistency Medals**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B%20(API%2024--36)-7C3AED?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Version](https://img.shields.io/badge/Version-1.0.6%20(code%209)-A3E635?style=flat-square)](#local-build-testing--cicd)
+[![Version](https://img.shields.io/badge/Version-1.0.8%20(code%2011)-A3E635?style=flat-square)](#local-build-testing--cicd)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.05.00-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://firebase.google.com)

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -62,6 +63,7 @@ import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.ResolvedWorkoutCtaVisual
 import com.fathan.ironpulse.model.WorkoutCtaTheme
+import com.fathan.ironpulse.model.WorkoutCtaVariant
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutSetLog
 import com.fathan.ironpulse.ui.components.AmbientPhaseBackdrop
@@ -78,6 +80,7 @@ import com.fathan.ironpulse.ui.screens.SettingsCategory
 import com.fathan.ironpulse.ui.screens.SettingsScreen
 import com.fathan.ironpulse.ui.screens.ThemeSettingsSubTab
 import com.fathan.ironpulse.ui.screens.TodayScreen
+import com.fathan.ironpulse.ui.screens.WorkoutScreen
 import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
@@ -351,10 +354,10 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun clockStyle_persistenceBackupRoundTripAndLiveRenderingAcrossAllNineStyles() {
+    fun clockStyle_persistenceBackupRoundTripAndLiveRenderingAcrossAllFourteenStyles() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
-        assertEquals(9, ClockStyle.entries.size)
-        assertEquals(9, ClockStyle.entries.map { it.wireValue }.toSet().size)
+        assertEquals(14, ClockStyle.entries.size)
+        assertEquals(14, ClockStyle.entries.map { it.wireValue }.toSet().size)
         assertEquals(ClockStyle.MODERN, ClockStyle.entries.first())
         assertEquals(ClockStyle.MODERN, AppPreferences().clockStyle)
         assertEquals(8, ClockAnimation.entries.size)
@@ -371,6 +374,11 @@ class SettingsRevampAndAppLogosTest {
         assertEquals(ClockStyle.DOT_MATRIX, ClockStyle.fromWire("dot_matrix"))
         assertEquals(ClockStyle.OUTLINE_STENCIL, ClockStyle.fromWire("outline_stencil"))
         assertEquals(ClockStyle.CHRONO_DUAL, ClockStyle.fromWire("chrono_dual"))
+        assertEquals(ClockStyle.RETRO_NIXIE, ClockStyle.fromWire("retro_nixie"))
+        assertEquals(ClockStyle.CLASSIC_MINIMAL, ClockStyle.fromWire("classic_minimal"))
+        assertEquals(ClockStyle.SPRINT_LAP, ClockStyle.fromWire("sprint_lap"))
+        assertEquals(ClockStyle.RADIAL_ORBIT, ClockStyle.fromWire("radial_orbit"))
+        assertEquals(ClockStyle.TERMINAL_MONO, ClockStyle.fromWire("terminal_mono"))
 
         val prefsStore = PreferencesStore(ctx)
         ClockStyle.entries.forEach { style ->
@@ -390,17 +398,17 @@ class SettingsRevampAndAppLogosTest {
             exportedAtMs = 1_700_000_000_000L,
             profile = UserProfile(userId = "u_clock_test", email = "raka@velolift.app", displayName = "Raka"),
             preferences = AppPreferences(
-                clockStyle = ClockStyle.CHRONO_DUAL,
+                clockStyle = ClockStyle.RADIAL_ORBIT,
                 clockAnimation = ClockAnimation.ZOOM_BURST
             ),
             schedules = emptyMap(),
             workoutHistory = emptyList()
         )
         val encoded = VeloliftBackupCodec.encodeBackup(payload)
-        assertTrue(encoded.contains("\"clockStyle\"") && encoded.contains("\"chrono_dual\""))
+        assertTrue(encoded.contains("\"clockStyle\"") && encoded.contains("\"radial_orbit\""))
         assertTrue(encoded.contains("\"clockAnimation\"") && encoded.contains("\"zoom_burst\""))
         val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_clock_test")
-        assertEquals(ClockStyle.CHRONO_DUAL, decoded.preferences?.clockStyle)
+        assertEquals(ClockStyle.RADIAL_ORBIT, decoded.preferences?.clockStyle)
         assertEquals(ClockAnimation.ZOOM_BURST, decoded.preferences?.clockAnimation)
 
         val clockFlow = kotlinx.coroutines.flow.MutableStateFlow(1_733_644_800L)
@@ -418,7 +426,7 @@ class SettingsRevampAndAppLogosTest {
                                 clockSecondsFlow = clockFlow,
                                 clockFormat = ClockFormat.H24,
                                 lang = AppLanguage.ID,
-                                heroShowcase = true,
+                                heroShowcase = idx % 2 == 0,
                                 heroScale = if (idx == 0) 1.14f else 1f,
                                 clockStyleOverride = style,
                                 clockAnimationOverride = ClockAnimation.entries[idx % ClockAnimation.entries.size]
@@ -434,7 +442,7 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun settingsTheme_clockStylePickerCardSwitchesAllNineStylesEndToEnd() {
+    fun settingsTheme_clockStylePickerCardSwitchesAllFourteenStylesEndToEnd() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(ctx).isEmpty()) {
             FirebaseApp.initializeApp(ctx)
@@ -1390,34 +1398,46 @@ class SettingsRevampAndAppLogosTest {
     }
 
     @Test
-    fun workoutCtaTheme_resolvesDistinctVisualsPerThemeAndCustomPresets_withBackupRoundTrip() {
+    fun workoutCtaVariant_resolvesDistinctNativeVisualsPerThemeAndTenVariants_withBackupRoundTrip() {
         val nativeVisuals = UiTheme.entries.map { WorkoutCtaTheme.AUTO.resolveVisual(it) }
         assertEquals(UiTheme.entries.size, nativeVisuals.distinct().size)
-        assertEquals(5, WorkoutCtaTheme.CUSTOM_THEMES.size)
-        assertEquals(12, ResolvedWorkoutCtaVisual.entries.size)
+        assertEquals(1, WorkoutCtaTheme.entries.size)
+        assertEquals(10, WorkoutCtaVariant.entries.size)
+        assertEquals(7, ResolvedWorkoutCtaVisual.entries.size)
+
+        // Legacy custom wire values gracefully resolve back to AUTO
+        assertEquals(WorkoutCtaTheme.AUTO, WorkoutCtaTheme.fromWire("sport-kinetic"))
+        assertEquals(WorkoutCtaTheme.AUTO, WorkoutCtaTheme.fromWire("luxe-gold"))
 
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val prefsStore = PreferencesStore(ctx)
-        prefsStore.setWorkoutCtaTheme(WorkoutCtaTheme.SPORT_KINETIC)
-        assertEquals(WorkoutCtaTheme.SPORT_KINETIC, prefsStore.state.value.workoutCtaTheme)
-        assertEquals(WorkoutCtaTheme.SPORT_KINETIC, PreferencesStore(ctx).state.value.workoutCtaTheme)
+        WorkoutCtaVariant.entries.forEach { variant ->
+            prefsStore.setWorkoutCtaVariant(variant)
+            assertEquals(variant, prefsStore.state.value.workoutCtaVariant)
+            val reloaded = PreferencesStore(ctx).state.value
+            assertEquals(variant, reloaded.workoutCtaVariant)
+        }
 
         val encoded = VeloliftBackupCodec.encodeBackup(
             VeloliftBackupPayload(
                 exportedAtMs = 1_700_000_000_000L,
                 profile = UserProfile(userId = "u_cta_test", email = "cta@velolift.app", displayName = "Raka"),
-                preferences = prefsStore.state.value.copy(workoutCtaTheme = WorkoutCtaTheme.LUXE_GOLD),
+                preferences = prefsStore.state.value.copy(
+                    workoutCtaTheme = WorkoutCtaTheme.AUTO,
+                    workoutCtaVariant = WorkoutCtaVariant.SPLIT_DOCK
+                ),
                 schedules = emptyMap(),
                 workoutHistory = emptyList()
             )
         )
         val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_cta_test")
-        assertEquals(WorkoutCtaTheme.LUXE_GOLD, decoded.preferences?.workoutCtaTheme)
+        assertEquals(WorkoutCtaTheme.AUTO, decoded.preferences?.workoutCtaTheme)
+        assertEquals(WorkoutCtaVariant.SPLIT_DOCK, decoded.preferences?.workoutCtaVariant)
     }
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun todayScreen_rendersDistinctStartWorkoutCtaForAllSevenThemesAndFiveCustomCtaThemes() {
+    fun todayScreen_rendersDistinctNativeCtaForAllSevenThemesAndTenVariants() {
         val defaultSchedules = GymPresets.createDefaultSchedules("u_cta_matrix").toMutableMap()
         val activeDay = DayKey.MON
         val activeSched = (defaultSchedules[activeDay] ?: return).copy(
@@ -1464,13 +1484,14 @@ class SettingsRevampAndAppLogosTest {
         val listState = LazyListState()
 
         var currentTheme by mutableStateOf(UiTheme.STUDIO_SLATE)
-        var currentCtaTheme by mutableStateOf(WorkoutCtaTheme.AUTO)
+        var currentCtaVariant by mutableStateOf(WorkoutCtaVariant.CLASSIC)
 
         composeRule.setContent {
             IronPulseTheme(
                 prefs = AppPreferences(
                     uiTheme = currentTheme,
-                    workoutCtaTheme = currentCtaTheme,
+                    workoutCtaTheme = WorkoutCtaTheme.AUTO,
+                    workoutCtaVariant = currentCtaVariant,
                     lang = AppLanguage.ID,
                     performance = PerformancePreferences(noAnimations = true, staticMascot = true)
                 ),
@@ -1502,7 +1523,6 @@ class SettingsRevampAndAppLogosTest {
         UiTheme.entries.forEach { uiTheme ->
             composeRule.runOnUiThread {
                 currentTheme = uiTheme
-                currentCtaTheme = WorkoutCtaTheme.AUTO
             }
             composeRule.waitForIdle()
             val expectedVisual = WorkoutCtaTheme.AUTO.resolveVisual(uiTheme)
@@ -1511,23 +1531,30 @@ class SettingsRevampAndAppLogosTest {
                 .assertIsDisplayed()
         }
 
-        // Verify all 5 custom CTA themes override cleanly
-        WorkoutCtaTheme.CUSTOM_THEMES.forEach { customCta ->
+        // Verify all 10 CTA layout/animation variants render cleanly
+        WorkoutCtaVariant.entries.forEach { ctaVariant ->
             composeRule.runOnUiThread {
-                currentTheme = UiTheme.STUDIO_SLATE
-                currentCtaTheme = customCta
+                currentTheme = UiTheme.FRUTIGER_AERO
+                currentCtaVariant = ctaVariant
             }
             composeRule.waitForIdle()
-            val expectedVisual = customCta.resolveVisual(UiTheme.STUDIO_SLATE)
             composeRule.onNodeWithTag("start_workout_cta").assertIsDisplayed()
-            composeRule.onNodeWithTag("start_workout_cta_visual_${expectedVisual.wireValue}", useUnmergedTree = true)
+            composeRule.onNodeWithTag("start_workout_cta_variant_${ctaVariant.wireValue}", useUnmergedTree = true)
                 .assertIsDisplayed()
         }
+        composeRule.runOnUiThread {
+            currentCtaVariant = WorkoutCtaVariant.SPLIT_DOCK
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(
+            hasText("Bench Press") and hasAnyAncestor(hasTestTag("start_workout_cta")),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-    fun settingsThemeCtaTab_displaysLivePreviewAndAppliesFiveCustomCtaThemes() {
+    fun settingsThemeCtaTab_displaysLivePreviewAndAppliesTenCtaVariantsWithoutButtonThemeSection() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         if (FirebaseApp.getApps(ctx).isEmpty()) {
             FirebaseApp.initializeApp(ctx)
@@ -1565,7 +1592,7 @@ class SettingsRevampAndAppLogosTest {
                 viewModel.chooseLocalStorageMode()
                 viewModel.setLang(AppLanguage.ID)
                 viewModel.setUiTheme(UiTheme.GALAXY)
-                viewModel.setWorkoutCtaTheme(WorkoutCtaTheme.AUTO)
+                viewModel.setWorkoutCtaVariant(WorkoutCtaVariant.CLASSIC)
             }
             composeRule.waitForIdle()
 
@@ -1587,34 +1614,231 @@ class SettingsRevampAndAppLogosTest {
             composeRule.onNodeWithTag("workout_cta_picker_card").assertIsDisplayed()
             composeRule.onNodeWithTag("workout_cta_live_preview").assertIsDisplayed()
             composeRule.onNodeWithTag("workout_cta_preview_button").assertIsDisplayed()
+            composeRule.onNodeWithTag("workout_cta_variant_section").assertIsDisplayed()
+            // Custom 5 button surface themes section must be removed
+            composeRule.onNodeWithTag("workout_cta_theme_section").assertDoesNotExist()
             composeRule.onNodeWithTag(
                 "workout_cta_preview_button_visual_${ResolvedWorkoutCtaVisual.GALAXY_NATIVE.wireValue}",
                 useUnmergedTree = true
             ).assertIsDisplayed()
 
-            // Toggle preview to Completed mode and back
+            // Verify all 10 CTA layout/animation variants update ViewModel & Live Preview
+            WorkoutCtaVariant.entries.forEach { ctaVariant ->
+                composeRule.onNodeWithTag("workout_cta_variant_card_${ctaVariant.wireValue}")
+                    .performScrollTo()
+                    .performClick()
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                composeRule.waitForIdle()
+                assertEquals(ctaVariant, viewModel.uiState.value.appPrefs.workoutCtaVariant)
+
+                composeRule.onNodeWithTag("workout_cta_live_preview").performScrollTo()
+                composeRule.onNodeWithTag(
+                    "workout_cta_preview_button_variant_${ctaVariant.wireValue}",
+                    useUnmergedTree = true
+                ).assertIsDisplayed()
+            }
+
+            // Toggle preview to Completed mode
             composeRule.onNodeWithTag("workout_cta_preview_state_toggle").performClick()
             composeRule.waitForIdle()
             composeRule.onNode(
                 hasText("Semua set hari ini selesai") and hasAnyAncestor(hasTestTag("workout_cta_preview_button")),
                 useUnmergedTree = true
             ).assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
 
-            // Verify every custom CTA theme is listed and updates live preview when clicked
-            WorkoutCtaTheme.CUSTOM_THEMES.forEach { ctaStyle ->
-                composeRule.onNodeWithTag("workout_cta_card_${ctaStyle.wireValue}")
-                    .performScrollTo()
-                    .performClick()
-                org.robolectric.shadows.ShadowLooper.idleMainLooper()
-                composeRule.waitForIdle()
-                assertEquals(ctaStyle, viewModel.uiState.value.appPrefs.workoutCtaTheme)
-
-                composeRule.onNodeWithTag("workout_cta_live_preview").performScrollTo()
-                composeRule.onNodeWithTag(
-                    "workout_cta_preview_button_visual_${ctaStyle.resolveVisual(UiTheme.GALAXY).wireValue}",
-                    useUnmergedTree = true
-                ).assertIsDisplayed()
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun workoutScreen_cockpitTelemetryQuickSteppersAndStickyRestBar_workEndToEnd() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.FRUTIGER_AERO)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            val schedules = GymPresets.createDefaultSchedules("u_workout_cockpit")
+            val activeDay = viewModel.uiState.value.todayDayKey
+            val mon = schedules[DayKey.MON]!!
+            val seededSchedules = if (schedules[activeDay]?.isGymDay == true && schedules[activeDay]?.exercises?.isNotEmpty() == true) {
+                schedules
+            } else {
+                schedules + (activeDay to mon.copy(dayKey = activeDay))
             }
+            viewModel.seedSchedulesForTesting(
+                uid = "u_workout_cockpit",
+                schedules = seededSchedules
+            )
+
+            composeRule.setContent {
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = uiState.copy(authReady = true, userUid = "u_workout_cockpit")
+                IronPulseTheme(
+                    prefs = renderedState.appPrefs.copy(
+                        uiTheme = UiTheme.FRUTIGER_AERO,
+                        lang = AppLanguage.ID,
+                        performance = renderedState.appPrefs.performance.copy(noAnimations = true)
+                    ),
+                    timePhase = DayTimePhase.AFTERNOON
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        WorkoutScreen(
+                            state = renderedState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBackToToday = {},
+                            onOpenSchedule = {},
+                            onOpenExercisesForDay = {}
+                        )
+                    }
+                }
+            }
+
+            composeRule.waitForIdle()
+            val initialSet = viewModel.uiState.value.effectiveTodayEntries.first().sets.first()
+            val expectedWeightText = com.fathan.ironpulse.model.GymModelHelpers.formatWeight(
+                ((initialSet.weightKg + 5.0) * 10.0).let { kotlin.math.round(it) } / 10.0
+            )
+            val expectedRepsText = (initialSet.reps + 2).coerceAtMost(999).toString()
+
+            // Cockpit telemetry & sticky rest bar should be visible without needing inline rest card
+            composeRule.onNodeWithTag("workout_cockpit_telemetry").assertIsDisplayed()
+            composeRule.onNodeWithTag("workout_sticky_rest_bar").assertIsDisplayed()
+            composeRule.onNodeWithTag("workout_sticky_rest_preset_90").assertIsDisplayed()
+            composeRule.onNodeWithTag("hud_rest_idle_strip").assertDoesNotExist()
+            composeRule.onNodeWithTag("hud_active_target_pill").assertIsDisplayed()
+
+            // Rep & duration editing is locked by default; reps card shows read-only plan target while weight steppers remain active
+            assertEquals(false, viewModel.uiState.value.appPrefs.allowWorkoutRepAndTimeEdit)
+            composeRule.onNodeWithTag("hud_reps_locked_card").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("hud_reps_quick_p2").assertDoesNotExist()
+
+            // Weight quick +/- steppers remain editable even when reps/duration are locked
+            composeRule.onNodeWithTag("hud_weight_quick_p5").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("hud_weight_value", useUnmergedTree = true).assertTextContains(expectedWeightText)
+
+            // Unlock reps & duration via Settings preference -> quick +/- rep steppers appear and adjust reps cleanly
+            composeRule.runOnUiThread { viewModel.setAllowWorkoutRepAndTimeEdit(true) }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("hud_reps_locked_card").assertDoesNotExist()
+            composeRule.onNodeWithTag("hud_reps_quick_p2").performScrollTo().performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("hud_reps_value", useUnmergedTree = true).assertTextContains(expectedRepsText)
+
+            // Sticky rest bar starts, adjusts, pauses, and skips without scrolling
+            val restServiceController = org.robolectric.Robolectric.buildService(
+                com.fathan.ironpulse.timer.RestTimerService::class.java
+            ).create()
+            try {
+                fun pumpPendingRestServiceIntents() {
+                    val appShadow = org.robolectric.Shadows.shadowOf(ctx)
+                    while (true) {
+                        val nextIntent = appShadow.nextStartedService ?: break
+                        if (nextIntent.component?.className == com.fathan.ironpulse.timer.RestTimerService::class.java.name) {
+                            restServiceController.get().onStartCommand(nextIntent, 0, 1)
+                        }
+                    }
+                    org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                    composeRule.waitForIdle()
+                }
+
+                composeRule.onNodeWithTag("workout_sticky_rest_preset_90").performClick()
+                pumpPendingRestServiceIntents()
+
+                composeRule.onNodeWithTag("workout_sticky_rest_time").assertIsDisplayed()
+                composeRule.onNodeWithTag("workout_sticky_rest_plus_15").performClick()
+                pumpPendingRestServiceIntents()
+                composeRule.onNodeWithTag("workout_sticky_rest_minus_15").performClick()
+                pumpPendingRestServiceIntents()
+                composeRule.onNodeWithTag("workout_sticky_rest_toggle").performClick()
+                pumpPendingRestServiceIntents()
+                composeRule.onNodeWithTag("workout_sticky_rest_skip").performClick()
+                pumpPendingRestServiceIntents()
+
+                composeRule.onNodeWithTag("workout_sticky_rest_preset_90").assertIsDisplayed()
+            } finally {
+                com.fathan.ironpulse.timer.RestTimerService.stop(ctx)
+                restServiceController.destroy()
+            }
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun workoutRepAndTimeLockToggle_persistsPreferenceBackupAndLocksTimerDuration() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (FirebaseApp.getApps(ctx).isEmpty()) {
+            FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.chooseLocalStorageMode()
+
+            // Default preference is false (locked to schedule)
+            assertEquals(false, viewModel.uiState.value.appPrefs.allowWorkoutRepAndTimeEdit)
+
+            composeRule.setContent {
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                IronPulseTheme(
+                    prefs = uiState.appPrefs.copy(
+                        uiTheme = UiTheme.AMOLED_STEALTH,
+                        lang = AppLanguage.ID,
+                        performance = PerformancePreferences(noAnimations = true)
+                    )
+                ) {
+                    CompositionLocalProvider(LocalTabActive provides true) {
+                        SettingsScreen(
+                            state = uiState,
+                            viewModel = viewModel,
+                            contentPadding = PaddingValues(0.dp),
+                            onBack = {},
+                            onRequestNotificationPermission = {},
+                            onOpenExactAlarmSettings = {},
+                            onPickCustomRingtone = {},
+                            activeCategory = SettingsCategory.SYSTEM
+                        )
+                    }
+                }
+            }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings_list")
+                .performScrollToNode(hasTestTag("settings_allow_rep_time_edit_switch"))
+            composeRule.onNodeWithTag("settings_allow_rep_time_edit_switch")
+                .assertIsDisplayed()
+                .performClick()
+            composeRule.waitForIdle()
+
+            assertEquals(true, viewModel.uiState.value.appPrefs.allowWorkoutRepAndTimeEdit)
+            assertEquals(true, PreferencesStore(ctx).state.value.allowWorkoutRepAndTimeEdit)
+
+            // Verify backup round-trip preserves allowWorkoutRepAndTimeEdit
+            val encoded = VeloliftBackupCodec.encodeBackup(
+                VeloliftBackupPayload(
+                    exportedAtMs = 123456L,
+                    profile = UserProfile(userId = "u_lock", displayName = "Test", email = "test@example.com"),
+                    preferences = viewModel.uiState.value.appPrefs
+                )
+            )
+            val decoded = VeloliftBackupCodec.decodeBackup(encoded, targetUid = "u_lock")
+            assertEquals(true, decoded.preferences?.allowWorkoutRepAndTimeEdit)
         } finally {
             vmStore.clear()
         }

@@ -129,7 +129,9 @@ fun GymFocusHudStage(
     modifier: Modifier = Modifier,
     onOpenPlateCalculator: ((Double, Int) -> Unit)? = null,
     coachSuggestion: PulseLoadSuggestion? = null,
-    onApplyCoachSuggestion: ((PulseLoadSuggestion) -> Unit)? = null
+    onApplyCoachSuggestion: ((PulseLoadSuggestion) -> Unit)? = null,
+    showInlineRestCard: Boolean = true,
+    allowRepAndDurationEdit: Boolean = false
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
@@ -573,27 +575,61 @@ fun GymFocusHudStage(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(tokens.adaptiveShape(999.dp))
-                        .background(
-                            if (activeSet.completed) Color(0x1E16A34A)
-                            else tokens.accentColor.copy(alpha = 0.14f)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = if (activeSet.completed) {
-                            lang.t("Selesai", "Completed")
-                        } else if (activeSet.setNumber == firstIncompleteSet) {
-                            lang.t("Set Aktif", "Active Set")
+                    val targetChipText = if (spec != null) {
+                        if (mode == ExerciseTrackingMode.TIMER) {
+                            "${lang.t("Target", "Target")} ${GymModelHelpers.formatCompactDuration(defaultTargetDur, lang)}"
+                        } else if (usesWeight && spec.targetWeightKg > 0.0) {
+                            "${lang.t("Target", "Target")} ${GymModelHelpers.formatWeight(spec.targetWeightKg)} kg × ${spec.targetReps}"
                         } else {
-                            lang.t("Berikutnya", "Queued")
-                        },
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (activeSet.completed) doneGreen else tokens.accentTextColor
-                    )
+                            "${lang.t("Target", "Target")} ${spec.targetReps} ${lang.t("rep", "reps")}"
+                        }
+                    } else null
+                    if (targetChipText != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(tokens.adaptiveShape(999.dp))
+                                .background(tokens.controlBg)
+                                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), tokens.adaptiveShape(999.dp))
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                .testTag("hud_active_target_pill")
+                        ) {
+                            Text(
+                                text = targetChipText,
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.mutedTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(tokens.adaptiveShape(999.dp))
+                            .background(
+                                if (activeSet.completed) Color(0x1E16A34A)
+                                else tokens.accentColor.copy(alpha = 0.14f)
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = if (activeSet.completed) {
+                                lang.t("Selesai", "Completed")
+                            } else if (activeSet.setNumber == firstIncompleteSet) {
+                                lang.t("Set Aktif", "Active Set")
+                            } else {
+                                lang.t("Berikutnya", "Queued")
+                            },
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (activeSet.completed) doneGreen else tokens.accentTextColor
+                        )
+                    }
                 }
             }
 
@@ -629,6 +665,20 @@ fun GymFocusHudStage(
                                 val next = ((activeSet.weightKg + 2.5) * 10.0).roundToInt() / 10.0
                                 onUpdateSetMetrics(activeSet.setNumber, next.coerceAtMost(999.0), activeSet.reps)
                             },
+                            quickSteps = listOf(
+                                HudQuickStep("-5", "hud_weight_quick_m5") {
+                                    val next = ((activeSet.weightKg - 5.0) * 10.0).roundToInt() / 10.0
+                                    onUpdateSetMetrics(activeSet.setNumber, next.coerceAtLeast(0.0), activeSet.reps)
+                                },
+                                HudQuickStep("+1.25", "hud_weight_quick_p1_25", isAccent = true) {
+                                    val next = ((activeSet.weightKg + 1.25) * 100.0).roundToInt() / 100.0
+                                    onUpdateSetMetrics(activeSet.setNumber, next.coerceAtMost(999.0), activeSet.reps)
+                                },
+                                HudQuickStep("+5", "hud_weight_quick_p5", isAccent = true) {
+                                    val next = ((activeSet.weightKg + 5.0) * 10.0).roundToInt() / 10.0
+                                    onUpdateSetMetrics(activeSet.setNumber, next.coerceAtMost(999.0), activeSet.reps)
+                                }
+                            ),
                             onDirectEdit = { raw ->
                                 val parsed = raw.replace(',', '.').toDoubleOrNull()
                                 if (parsed != null) {
@@ -643,23 +693,43 @@ fun GymFocusHudStage(
                         )
                     }
 
-                    HudGiantStepper(
-                        label = lang.t("Durasi Target", "Target Duration"),
-                        valueText = GymModelHelpers.formatTimerClock(rowDur),
-                        decrementLabel = "-10$secUnit",
-                        incrementLabel = "+10$secUnit",
-                        onDecrement = {
-                            onUpdateSetDuration(activeSet.setNumber, (rowDur - 10).coerceAtLeast(5))
-                        },
-                        onIncrement = {
-                            onUpdateSetDuration(activeSet.setNumber, (rowDur + 10).coerceAtMost(10800))
-                        },
-                        cardTag = "hud_duration_stepper",
-                        decTag = "hud_duration_dec",
-                        incTag = "hud_duration_inc",
-                        valueTag = "hud_duration_value",
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (allowRepAndDurationEdit) {
+                        HudGiantStepper(
+                            label = lang.t("Durasi Target", "Target Duration"),
+                            valueText = GymModelHelpers.formatTimerClock(rowDur),
+                            decrementLabel = "-10$secUnit",
+                            incrementLabel = "+10$secUnit",
+                            onDecrement = {
+                                onUpdateSetDuration(activeSet.setNumber, (rowDur - 10).coerceAtLeast(5))
+                            },
+                            onIncrement = {
+                                onUpdateSetDuration(activeSet.setNumber, (rowDur + 10).coerceAtMost(10800))
+                            },
+                            quickSteps = listOf(
+                                HudQuickStep("-30$secUnit", "hud_duration_quick_m30") {
+                                    onUpdateSetDuration(activeSet.setNumber, (rowDur - 30).coerceAtLeast(5))
+                                },
+                                HudQuickStep("+30$secUnit", "hud_duration_quick_p30", isAccent = true) {
+                                    onUpdateSetDuration(activeSet.setNumber, (rowDur + 30).coerceAtMost(10800))
+                                }
+                            ),
+                            cardTag = "hud_duration_stepper",
+                            decTag = "hud_duration_dec",
+                            incTag = "hud_duration_inc",
+                            valueTag = "hud_duration_value",
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        HudLockedTargetCard(
+                            label = lang.t("Durasi Target", "Target Duration"),
+                            valueText = GymModelHelpers.formatTimerClock(rowDur),
+                            lockBadgeText = lang.t("Terkunci", "Locked"),
+                            helperText = lang.t("Ikut jadwal", "Locked to plan"),
+                            cardTag = "hud_duration_locked_card",
+                            valueTag = "hud_duration_value",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             } else {
                 Row(
@@ -680,6 +750,20 @@ fun GymFocusHudStage(
                                 val next = ((activeSet.weightKg + 2.5) * 10.0).roundToInt() / 10.0
                                 onUpdateSetMetrics(activeSet.setNumber, next.coerceAtMost(999.0), activeSet.reps)
                             },
+                            quickSteps = listOf(
+                                HudQuickStep("-5", "hud_weight_quick_m5") {
+                                    val next = ((activeSet.weightKg - 5.0) * 10.0).roundToInt() / 10.0
+                                    onUpdateSetMetrics(activeSet.setNumber, next.coerceAtLeast(0.0), activeSet.reps)
+                                },
+                                HudQuickStep("+1.25", "hud_weight_quick_p1_25", isAccent = true) {
+                                    val next = ((activeSet.weightKg + 1.25) * 100.0).roundToInt() / 100.0
+                                    onUpdateSetMetrics(activeSet.setNumber, next.coerceAtMost(999.0), activeSet.reps)
+                                },
+                                HudQuickStep("+5", "hud_weight_quick_p5", isAccent = true) {
+                                    val next = ((activeSet.weightKg + 5.0) * 10.0).roundToInt() / 10.0
+                                    onUpdateSetMetrics(activeSet.setNumber, next.coerceAtMost(999.0), activeSet.reps)
+                                }
+                            ),
                             onDirectEdit = { raw ->
                                 val parsed = raw.replace(',', '.').toDoubleOrNull()
                                 if (parsed != null) {
@@ -694,29 +778,49 @@ fun GymFocusHudStage(
                         )
                     }
 
-                    HudGiantStepper(
-                        label = lang.t("Repetisi", "Reps"),
-                        valueText = activeSet.reps.toString(),
-                        decrementLabel = "-1",
-                        incrementLabel = "+1",
-                        onDecrement = {
-                            onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, (activeSet.reps - 1).coerceAtLeast(0))
-                        },
-                        onIncrement = {
-                            onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, (activeSet.reps + 1).coerceAtMost(999))
-                        },
-                        onDirectEdit = { raw ->
-                            val parsed = raw.toIntOrNull()
-                            if (parsed != null) {
-                                onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, parsed.coerceIn(0, 999))
-                            }
-                        },
-                        cardTag = "hud_reps_stepper",
-                        decTag = "hud_reps_dec",
-                        incTag = "hud_reps_inc",
-                        valueTag = "hud_reps_value",
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (allowRepAndDurationEdit) {
+                        HudGiantStepper(
+                            label = lang.t("Repetisi", "Reps"),
+                            valueText = activeSet.reps.toString(),
+                            decrementLabel = "-1",
+                            incrementLabel = "+1",
+                            onDecrement = {
+                                onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, (activeSet.reps - 1).coerceAtLeast(0))
+                            },
+                            onIncrement = {
+                                onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, (activeSet.reps + 1).coerceAtMost(999))
+                            },
+                            quickSteps = listOf(
+                                HudQuickStep("-2", "hud_reps_quick_m2") {
+                                    onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, (activeSet.reps - 2).coerceAtLeast(0))
+                                },
+                                HudQuickStep("+2", "hud_reps_quick_p2", isAccent = true) {
+                                    onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, (activeSet.reps + 2).coerceAtMost(999))
+                                }
+                            ),
+                            onDirectEdit = { raw ->
+                                val parsed = raw.toIntOrNull()
+                                if (parsed != null) {
+                                    onUpdateSetMetrics(activeSet.setNumber, activeSet.weightKg, parsed.coerceIn(0, 999))
+                                }
+                            },
+                            cardTag = "hud_reps_stepper",
+                            decTag = "hud_reps_dec",
+                            incTag = "hud_reps_inc",
+                            valueTag = "hud_reps_value",
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        HudLockedTargetCard(
+                            label = lang.t("Repetisi", "Reps"),
+                            valueText = activeSet.reps.toString(),
+                            lockBadgeText = lang.t("Terkunci", "Locked"),
+                            helperText = lang.t("Ikut jadwal", "Locked to plan"),
+                            cardTag = "hud_reps_locked_card",
+                            valueTag = "hud_reps_value",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
@@ -785,20 +889,57 @@ fun GymFocusHudStage(
                 secUnit = secUnit,
                 onClick = { onToggleSetComplete(activeSet.setNumber) }
             )
+
+            if (allDone && index < totalExercises - 1) {
+                IronPulseTonalSurface(
+                    onClick = onNextExercise,
+                    shape = tokens.buttonShape,
+                    baseColor = doneGreen.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, doneGreen.copy(alpha = 0.40f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("hud_quick_next_exercise")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = lang.t("Lanjut ke Gerakan Berikutnya", "Next Exercise"),
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = doneGreen
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        ThemedIcon(
+                            icon = IronPulseIcon.FORWARD,
+                            contentDescription = null,
+                            tint = doneGreen,
+                            size = 16.dp
+                        )
+                    }
+                }
+            }
         }
 
         // 4. COMPACT REST STRIP (IDLE) OR CLEAN TONAL COUNTDOWN RING (ACTIVE)
-        HudRestTimerRingCard(
-            restTimerFlow = restTimerFlow,
-            restBarDismissed = restBarDismissed,
-            recommendedRestSeconds = spec?.restSeconds ?: 60,
-            secUnit = secUnit,
-            onStartRest = onStartRest,
-            onAdjustRest = onAdjustRest,
-            onToggleRestPause = onToggleRestPause,
-            onDismissRest = onDismissRest,
-            onUndismissRest = onUndismissRest
-        )
+        if (showInlineRestCard) {
+            HudRestTimerRingCard(
+                restTimerFlow = restTimerFlow,
+                restBarDismissed = restBarDismissed,
+                recommendedRestSeconds = spec?.restSeconds ?: 60,
+                secUnit = secUnit,
+                onStartRest = onStartRest,
+                onAdjustRest = onAdjustRest,
+                onToggleRestPause = onToggleRestPause,
+                onDismissRest = onDismissRest,
+                onUndismissRest = onUndismissRest
+            )
+        }
     }
 }
 
@@ -1130,6 +1271,13 @@ private fun HudRestTimerRingCard(
     }
 }
 
+private data class HudQuickStep(
+    val label: String,
+    val tag: String,
+    val isAccent: Boolean = false,
+    val onClick: () -> Unit
+)
+
 @Composable
 private fun HudGiantStepper(
     label: String,
@@ -1138,6 +1286,7 @@ private fun HudGiantStepper(
     incrementLabel: String,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
+    quickSteps: List<HudQuickStep> = emptyList(),
     onDirectEdit: ((String) -> Unit)? = null,
     cardTag: String,
     decTag: String,
@@ -1308,16 +1457,145 @@ private fun HudGiantStepper(
                     .height(48.dp)
                     .testTag(incTag)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = incrementLabel,
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.accentTextColor
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = incrementLabel,
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.accentTextColor
+                        )
+                    }
                 }
             }
+
+            if (quickSteps.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    quickSteps.forEach { step ->
+                        IronPulseTonalSurface(
+                            onClick = {
+                                editing = false
+                                step.onClick()
+                            },
+                            shape = tokens.adaptiveShape(10.dp),
+                            baseColor = if (step.isAccent) {
+                                tokens.accentColor.copy(alpha = 0.12f)
+                            } else {
+                                tokens.controlBg.copy(alpha = 0.85f)
+                            },
+                            pressedScale = 0.92f,
+                            border = BorderStroke(
+                                1.dp,
+                                if (step.isAccent) tokens.accentColor.copy(alpha = 0.25f)
+                                else tokens.subtleBorderColor.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag(step.tag),
+                            visualModifier = Modifier.height(32.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = step.label,
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (step.isAccent) tokens.accentTextColor else tokens.mutedTextColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+@Composable
+private fun HudLockedTargetCard(
+    label: String,
+    valueText: String,
+    lockBadgeText: String,
+    helperText: String,
+    cardTag: String,
+    valueTag: String,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val cardShape = tokens.adaptiveShape(16.dp)
+    Column(
+        modifier = modifier
+            .ironTonalControl(
+                tokens = tokens,
+                shape = cardShape,
+                baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.62f else 0.64f),
+                isAccent = false
+            )
+            .border(
+                width = 1.dp,
+                color = tokens.subtleBorderColor.copy(alpha = 0.52f),
+                shape = cardShape
+            )
+            .padding(14.dp)
+            .testTag(cardTag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.mutedTextColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AnimatedMetricText(
+                text = valueText,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = tokens.palette.onSurface,
+                modifier = Modifier.testTag(valueTag)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(tokens.adaptiveShape(12.dp))
+                .background(tokens.controlBg.copy(alpha = 0.72f))
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            ThemedIcon(
+                icon = IronPulseIcon.LOCK,
+                contentDescription = lockBadgeText,
+                tint = tokens.mutedTextColor,
+                size = 14.dp
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = helperText,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.mutedTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

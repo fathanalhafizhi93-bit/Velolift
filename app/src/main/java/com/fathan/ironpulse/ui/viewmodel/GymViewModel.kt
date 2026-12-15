@@ -86,6 +86,7 @@ import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.model.VerificationRejectReason
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutCtaTheme
+import com.fathan.ironpulse.model.WorkoutCtaVariant
 import com.fathan.ironpulse.model.WorkoutIntegrityEvaluator
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
@@ -1710,6 +1711,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.setWorkoutCtaTheme(style)
     }
 
+    fun setWorkoutCtaVariant(variant: WorkoutCtaVariant) {
+        haptics.toggle()
+        prefsStore.setWorkoutCtaVariant(variant)
+    }
+
     fun setThemeAnimationStyle(style: ThemeAnimationStyle) {
         haptics.toggle()
         prefsStore.setThemeAnimationStyle(style)
@@ -1814,6 +1820,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.setKeepScreenOnWorkout(enabled)
     }
 
+    fun setAllowWorkoutRepAndTimeEdit(enabled: Boolean) {
+        haptics.toggle()
+        prefsStore.setAllowWorkoutRepAndTimeEdit(enabled)
+    }
+
     fun setBarbellToolPreferences(barbellPrefs: BarbellToolPreferences) {
         haptics.toggle()
         prefsStore.setBarbellPreferences(barbellPrefs)
@@ -1825,7 +1836,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = getApplication<Application>()
         return runCatching {
             ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.6" }
+        }.getOrNull().orEmpty().ifBlank { "1.0.8" }
     }
 
     fun currentAppVersionCode(): Long {
@@ -2852,13 +2863,19 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSetMetrics(exerciseId: String, setNumber: Int, weightKg: Double, reps: Int) {
         val safeWeight = weightKg.coerceIn(0.0, 999.0)
         val safeReps = reps.coerceIn(0, 999)
+        val allowRepEdit = prefsStore.state.value.allowWorkoutRepAndTimeEdit
         viewModelScope.launch {
             mutateTodayEntries { entries ->
                 entries.map { entry ->
                     if (entry.exerciseId != exerciseId) entry
                     else entry.copy(
                         sets = entry.sets.map { s ->
-                            if (s.setNumber == setNumber) s.copy(weightKg = safeWeight, reps = safeReps) else s
+                            if (s.setNumber == setNumber) {
+                                s.copy(
+                                    weightKg = safeWeight,
+                                    reps = if (allowRepEdit) safeReps else s.reps
+                                )
+                            } else s
                         }
                     )
                 }
@@ -2876,11 +2893,12 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val entries = currentTodayEntriesSnapshot()
         val targetEntry = entries.firstOrNull { it.exerciseId == exerciseId } ?: return
         val existingSet = targetEntry.sets.firstOrNull { it.setNumber == setNumber } ?: return
+        val allowRepEdit = prefsStore.state.value.allowWorkoutRepAndTimeEdit
         updateSetMetrics(
             exerciseId = exerciseId,
             setNumber = setNumber,
             weightKg = weightKg,
-            reps = reps ?: existingSet.reps
+            reps = if (allowRepEdit) (reps ?: existingSet.reps) else existingSet.reps
         )
         val lang = prefsStore.state.value.lang
         _snackbarEvents.tryEmit(
@@ -2897,6 +2915,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         suggestion: PulseLoadSuggestion
     ) {
         haptics.setComplete()
+        val allowRepEdit = prefsStore.state.value.allowWorkoutRepAndTimeEdit
         updateSetMetrics(
             exerciseId = exerciseId,
             setNumber = setNumber,
@@ -2905,10 +2924,17 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         )
         val lang = prefsStore.state.value.lang
         _snackbarEvents.tryEmit(
-            lang.t(
-                "Saran Pulse diterapkan: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg × ${suggestion.suggestedReps}.",
-                "Pulse advice applied: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg × ${suggestion.suggestedReps}."
-            )
+            if (allowRepEdit) {
+                lang.t(
+                    "Saran Pulse diterapkan: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg × ${suggestion.suggestedReps}.",
+                    "Pulse advice applied: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg × ${suggestion.suggestedReps}."
+                )
+            } else {
+                lang.t(
+                    "Saran beban diterapkan: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg.",
+                    "Pulse load applied: ${GymModelHelpers.formatWeight(suggestion.suggestedWeightKg)} kg."
+                )
+            }
         )
     }
 
@@ -2928,6 +2954,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateSetDuration(exerciseId: String, setNumber: Int, durationSeconds: Int) {
+        if (!prefsStore.state.value.allowWorkoutRepAndTimeEdit) return
         val safeDuration = durationSeconds.coerceIn(5, 10800)
         viewModelScope.launch {
             mutateTodayEntries { entries ->

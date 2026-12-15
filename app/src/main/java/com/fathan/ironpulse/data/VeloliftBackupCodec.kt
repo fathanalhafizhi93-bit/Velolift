@@ -32,6 +32,7 @@ import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.UserProfile
 import com.fathan.ironpulse.model.WorkoutAnalyticsEvaluator
 import com.fathan.ironpulse.model.WorkoutCtaTheme
+import com.fathan.ironpulse.model.WorkoutCtaVariant
 import com.fathan.ironpulse.model.WorkoutLog
 import com.fathan.ironpulse.model.WorkoutLogEntry
 import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
@@ -654,6 +655,7 @@ object VeloliftBackupCodec {
         put("studioSlateDarkMode", p.studioSlateDarkMode)
         put("appIconStyle", p.appIconStyle.wireValue)
         put("workoutCtaTheme", p.workoutCtaTheme.wireValue)
+        put("workoutCtaVariant", p.workoutCtaVariant.wireValue)
         put("themeAnimationStyle", p.themeAnimationStyle.wireValue)
         put("accentColorHex", p.accentColorHex)
         put("hasExplicitAccent", p.hasExplicitAccent)
@@ -668,6 +670,7 @@ object VeloliftBackupCodec {
         put("staticMascot", p.performance.staticMascot)
         put("workoutFocusHudEnabled", p.workoutFocusHudEnabled)
         put("keepScreenOnWorkout", p.keepScreenOnWorkout)
+        put("allowWorkoutRepAndTimeEdit", p.allowWorkoutRepAndTimeEdit)
         put("barbellBarKg", p.barbellPrefs.barWeightKg)
         put("barbellPlatesCsv", BarbellPlateCalculator.encodePlatesCsv(p.barbellPrefs.enabledPlatesKg))
     }
@@ -700,6 +703,9 @@ object VeloliftBackupCodec {
             workoutCtaTheme = WorkoutCtaTheme.fromWire(
                 o.optString("workoutCtaTheme", WorkoutCtaTheme.AUTO.wireValue)
             ),
+            workoutCtaVariant = WorkoutCtaVariant.fromWire(
+                o.optString("workoutCtaVariant", WorkoutCtaVariant.CLASSIC.wireValue)
+            ),
             themeAnimationStyle = ThemeAnimationStyle.fromWire(o.optString("themeAnimationStyle", ThemeAnimationStyle.SILK_GLIDE.wireValue)),
             accentColorHex = accentHex,
             materialTintColorHex = rawTint,
@@ -714,6 +720,7 @@ object VeloliftBackupCodec {
             ),
             workoutFocusHudEnabled = o.optBoolean("workoutFocusHudEnabled", true),
             keepScreenOnWorkout = o.optBoolean("keepScreenOnWorkout", true),
+            allowWorkoutRepAndTimeEdit = o.optBoolean("allowWorkoutRepAndTimeEdit", false),
             barbellPrefs = BarbellToolPreferences(
                 barWeightKg = o.optDouble("barbellBarKg", 20.0).coerceIn(5.0, 50.0),
                 enabledPlatesKg = BarbellPlateCalculator.decodePlatesCsv(

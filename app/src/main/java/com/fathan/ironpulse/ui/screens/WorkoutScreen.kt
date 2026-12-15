@@ -154,9 +154,9 @@ fun WorkoutScreen(
             state = listState,
             contentPadding = PaddingValues(
                 top = contentPadding.calculateTopPadding() + 14.dp,
-                bottom = contentPadding.calculateBottomPadding() + 28.dp
+                bottom = contentPadding.calculateBottomPadding() + (if (hasExercises) 148.dp else 28.dp)
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 640.dp)
@@ -275,6 +275,23 @@ fun WorkoutScreen(
                             color = tokens.palette.onSurface
                         )
                     }
+                }
+            }
+
+            if (hasExercises) {
+                item(key = "workout_cockpit_telemetry", contentType = "telemetry") {
+                    WorkoutCockpitTelemetryStrip(
+                        completedSets = completedSets,
+                        totalSets = totalSets,
+                        doneExercises = doneExercisesCount,
+                        totalExercises = todayEntries.size,
+                        progressPct = progressPct,
+                        totalVolumeKg = totalVolumeKg,
+                        totalTimedSeconds = totalTimedSeconds,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .staggeredCardEntrance(0, active = tabActive, disabledByPerf = noAnim)
+                    )
                 }
             }
 
@@ -474,11 +491,46 @@ fun WorkoutScreen(
                                 val targetSetNum = entry.sets.firstOrNull { !it.completed }?.setNumber
                                     ?: entry.sets.firstOrNull()?.setNumber ?: 1
                                 viewModel.applyPulseLoadSuggestion(entry.exerciseId, targetSetNum, sug)
-                            }
+                            },
+                            showInlineRestCard = false,
+                            allowRepAndDurationEdit = state.appPrefs.allowWorkoutRepAndTimeEdit
                         )
                     }
                 }
             }
+        }
+
+        if (hasExercises) {
+            val activeIdx = todayEntries.indexOfFirst { it.exerciseId == selectedExerciseId }.coerceAtLeast(0)
+            val activeEntry = todayEntries[activeIdx]
+            val activeSpec = specById[activeEntry.exerciseId]
+            WorkoutStickyRestBar(
+                restTimerFlow = viewModel.restTimerDisplayFlow,
+                restBarDismissed = restBarDismissed,
+                recommendedRestSeconds = activeSpec?.restSeconds ?: 60,
+                activeExerciseName = activeEntry.name,
+                secUnit = secUnit,
+                onStartRest = { secs ->
+                    restBarDismissed = false
+                    viewModel.startManualRestTimer(secs, activeEntry.name)
+                },
+                onAdjustRest = { delta -> viewModel.adjustRestTimer(delta) },
+                onToggleRestPause = { viewModel.toggleRestPauseOrStart() },
+                onDismissRest = {
+                    restBarDismissed = true
+                    viewModel.stopRestTimer()
+                },
+                onUndismissRest = { restBarDismissed = false },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .widthIn(max = 640.dp)
+                    .padding(
+                        start = 14.dp,
+                        end = 14.dp,
+                        bottom = contentPadding.calculateBottomPadding() + 10.dp
+                    )
+                    .zIndex(10f)
+            )
         }
 
         plateCalcTarget?.let { target ->
@@ -489,7 +541,12 @@ fun WorkoutScreen(
                 barbellPrefs = state.appPrefs.barbellPrefs,
                 onUpdatePrefs = { prefs -> viewModel.setBarbellToolPreferences(prefs) },
                 onApplyToSet = { w, r ->
-                    viewModel.applyBarbellLoadToSet(target.exerciseId, target.setNumber, w, r)
+                    viewModel.applyBarbellLoadToSet(
+                        target.exerciseId,
+                        target.setNumber,
+                        w,
+                        if (state.appPrefs.allowWorkoutRepAndTimeEdit) r else null
+                    )
                     plateCalcTarget = null
                 },
                 onDismiss = { plateCalcTarget = null }
@@ -580,6 +637,7 @@ private fun HudExerciseSwitcherStrip(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val doneSetsForChip = entry.sets.count { it.completed }
                     Text(
                         text = "${idx + 1}",
                         fontFamily = tokens.fontPack.monoFont,
@@ -596,6 +654,30 @@ private fun HudExerciseSwitcherStrip(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Box(
+                        modifier = Modifier
+                            .clip(tokens.adaptiveShape(999.dp))
+                            .background(
+                                when {
+                                    isSelected -> tokens.onAccentColor.copy(alpha = 0.22f)
+                                    allDone -> doneGreen.copy(alpha = 0.16f)
+                                    else -> tokens.wellBg.copy(alpha = 0.8f)
+                                }
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "$doneSetsForChip/${entry.sets.size}",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = when {
+                                isSelected -> tokens.onAccentColor
+                                allDone -> doneGreen
+                                else -> tokens.mutedTextColor
+                            }
+                        )
+                    }
                     if (allDone) {
                         ThemedIcon(
                             icon = IronPulseIcon.CHECK_CIRCLE,
@@ -822,6 +904,403 @@ private fun SummaryStatPill(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+private fun WorkoutCockpitTelemetryStrip(
+    completedSets: Int,
+    totalSets: Int,
+    doneExercises: Int,
+    totalExercises: Int,
+    progressPct: Int,
+    totalVolumeKg: Double,
+    totalTimedSeconds: Int,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+    val animPct by animateFloatAsState(
+        targetValue = (progressPct / 100f).coerceIn(0f, 1f),
+        animationSpec = if (noAnim) tween(0) else tween(260),
+        label = "cockpitSessionProgress"
+    )
+    val accentDone = if (progressPct == 100) tokens.successColor else tokens.accentColor
+    val metricLabel = when {
+        totalVolumeKg > 0.0 -> lang.t("Volume", "Volume")
+        totalTimedSeconds > 0 -> lang.t("Durasi", "Duration")
+        else -> lang.t("Progres", "Progress")
+    }
+    val metricValue = when {
+        totalVolumeKg > 0.0 -> "${GymModelHelpers.formatWeight(totalVolumeKg)} kg"
+        totalTimedSeconds > 0 -> GymModelHelpers.formatCompactDuration(totalTimedSeconds, lang)
+        else -> "$progressPct%"
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironGlassSurface(tokens = tokens, subtle = true, radiusOverride = 16.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .testTag("workout_cockpit_telemetry"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CockpitTelemetryPill(
+                label = lang.t("Set", "Sets"),
+                value = "$completedSets/$totalSets",
+                highlight = progressPct == 100
+            )
+            CockpitTelemetryPill(
+                label = lang.t("Gerakan", "Exercises"),
+                value = "$doneExercises/$totalExercises",
+                highlight = doneExercises == totalExercises && totalExercises > 0
+            )
+            CockpitTelemetryPill(
+                label = metricLabel,
+                value = metricValue,
+                highlight = false
+            )
+        }
+        val trackShape = tokens.adaptiveShape(999.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(5.dp)
+                .clip(trackShape)
+                .background(tokens.wellBg.copy(alpha = 0.85f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(animPct.coerceAtLeast(0.015f))
+                    .height(5.dp)
+                    .clip(trackShape)
+                    .background(accentDone)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CockpitTelemetryPill(
+    label: String,
+    value: String,
+    highlight: Boolean
+) {
+    val tokens = LocalIronPulseTokens.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(
+            text = "$label:",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = tokens.mutedTextColor
+        )
+        Text(
+            text = value,
+            fontFamily = tokens.fontPack.monoFont,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (highlight) tokens.successColor else tokens.palette.onSurface
+        )
+    }
+}
+
+@Composable
+private fun WorkoutStickyRestBar(
+    restTimerFlow: StateFlow<com.fathan.ironpulse.ui.viewmodel.RestTimerDisplayState>,
+    restBarDismissed: Boolean,
+    recommendedRestSeconds: Int,
+    activeExerciseName: String,
+    secUnit: String,
+    onStartRest: (Int) -> Unit,
+    onAdjustRest: (Int) -> Unit,
+    onToggleRestPause: () -> Unit,
+    onDismissRest: () -> Unit,
+    onUndismissRest: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val noAnim = tokens.performance.noAnimations
+    val rest by restTimerFlow.collectAsStateWithLifecycle()
+
+    LaunchedEffect(rest.isActive) {
+        if (rest.isActive) onUndismissRest()
+    }
+
+    val restRunning = rest.isActive
+    val restRemaining = rest.remainingSeconds
+    val restTotal = rest.totalSeconds.coerceAtLeast(1)
+    val showActiveRest = !restBarDismissed && (restRunning || (restRemaining in 1 until restTotal))
+    val doneGreen = if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
+    val ringColor = if (restRemaining == 0) doneGreen else tokens.accentColor
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .ironGlassSurface(
+                tokens = tokens,
+                elevated = true,
+                radiusOverride = 20.dp,
+                ambientGlowColor = if (showActiveRest) ringColor else tokens.accentColor
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .testTag("workout_sticky_rest_bar"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (showActiveRest) {
+            val frac by animateFloatAsState(
+                targetValue = (restRemaining.toFloat() / restTotal.toFloat()).coerceIn(0f, 1f),
+                animationSpec = if (noAnim) tween(0) else tween(200),
+                label = "stickyRestProgress"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.TIMER,
+                        contentDescription = null,
+                        tint = ringColor,
+                        size = 18.dp
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = rest.exerciseName.ifBlank { activeExerciseName },
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.mutedTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = GymModelHelpers.formatRestDuration(restRemaining),
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (restRemaining == 0) tokens.successColor else tokens.palette.onSurface,
+                                modifier = Modifier.testTag("workout_sticky_rest_time")
+                            )
+                            Text(
+                                text = "/ ${GymModelHelpers.formatRestDuration(restTotal)}",
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 11.sp,
+                                color = tokens.mutedTextColor,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(tokens.adaptiveShape(999.dp))
+                        .background(ringColor.copy(alpha = 0.16f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = when {
+                            restRemaining == 0 -> lang.t("Selesai!", "Done!")
+                            restRunning -> lang.t("Istirahat", "Resting")
+                            else -> lang.t("Dijeda", "Paused")
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ringColor
+                    )
+                }
+            }
+
+            val trackShape = tokens.adaptiveShape(999.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(trackShape)
+                    .background(tokens.dividerColor)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(frac.coerceAtLeast(0.01f))
+                        .height(4.dp)
+                        .clip(trackShape)
+                        .background(ringColor)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IronPulseTonalSurface(
+                    onClick = { onAdjustRest(-15) },
+                    shape = tokens.buttonShape,
+                    baseColor = tokens.controlBg,
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .height(48.dp)
+                        .testTag("workout_sticky_rest_minus_15")
+                ) {
+                    Text(
+                        text = "-15$secUnit",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.palette.onSurface
+                    )
+                }
+
+                IronPulseButton(
+                    onClick = onToggleRestPause,
+                    shape = tokens.buttonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ringColor,
+                        contentColor = if (restRemaining == 0) Color(0xFF0A0B0E) else tokens.onAccentColor
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .height(48.dp)
+                        .testTag("workout_sticky_rest_toggle")
+                ) {
+                    ThemedIcon(
+                        icon = if (restRunning) IronPulseIcon.PAUSE else IronPulseIcon.PLAY,
+                        contentDescription = null,
+                        size = 17.dp
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = when {
+                            restRemaining == 0 -> lang.t("Ulang", "Restart")
+                            restRunning -> lang.t("Jeda", "Pause")
+                            else -> lang.t("Lanjut", "Resume")
+                        },
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+
+                IronPulseTonalSurface(
+                    onClick = { onAdjustRest(15) },
+                    shape = tokens.buttonShape,
+                    baseColor = tokens.controlBg,
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .height(48.dp)
+                        .testTag("workout_sticky_rest_plus_15")
+                ) {
+                    Text(
+                        text = "+15$secUnit",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = tokens.palette.onSurface
+                    )
+                }
+
+                IronPulseTonalSurface(
+                    onClick = onDismissRest,
+                    shape = tokens.buttonShape,
+                    baseColor = tokens.wellBg,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("workout_sticky_rest_skip")
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.CLOSE,
+                        contentDescription = lang.t("Lewati Istirahat", "Skip Rest"),
+                        tint = tokens.mutedTextColor,
+                        size = 18.dp
+                    )
+                }
+            }
+        } else {
+            val presets = remember(recommendedRestSeconds) {
+                listOf(recommendedRestSeconds, 45, 60, 90, 120).distinct()
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.TIMER,
+                        contentDescription = null,
+                        tint = tokens.accentColor,
+                        size = 17.dp
+                    )
+                    Text(
+                        text = lang.t("Istirahat", "Rest"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface
+                    )
+                }
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    itemsIndexed(presets) { _, secs ->
+                        val isRecommended = secs == recommendedRestSeconds
+                        IronPulseTonalSurface(
+                            onClick = { onStartRest(secs) },
+                            shape = tokens.adaptiveShape(12.dp),
+                            baseColor = if (isRecommended) {
+                                tokens.accentColor.copy(alpha = 0.18f)
+                            } else {
+                                tokens.controlBg
+                            },
+                            isAccent = isRecommended,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isRecommended) tokens.accentColor.copy(alpha = 0.45f)
+                                else tokens.subtleBorderColor.copy(alpha = 0.55f)
+                            ),
+                            modifier = Modifier.testTag("workout_sticky_rest_preset_$secs"),
+                            visualModifier = Modifier.height(38.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$secs$secUnit",
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (isRecommended) tokens.accentTextColor else tokens.palette.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

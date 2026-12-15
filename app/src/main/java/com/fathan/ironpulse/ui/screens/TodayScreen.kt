@@ -533,6 +533,12 @@ fun TodayScreen(
         if (activeSchedule?.isGymDay == true && todayEntries.isNotEmpty()) {
             item(key = "start_workout_cta", contentType = "cta") {
                 val allExercisesDone = summary.totalSets > 0 && summary.completedSets == summary.totalSets
+                val nextExercise = remember(todayEntries) {
+                    todayEntries.firstOrNull { entry -> entry.sets.any { !it.completed } }
+                }
+                val nextExerciseLabel = nextExercise?.let { entry ->
+                    lang.t("Berikutnya: ${entry.name}", "Next: ${entry.name}")
+                }
                 val ctaSubtitle = if (allExercisesDone) {
                     lang.t("Semua set hari ini selesai", "All sets completed today")
                 } else {
@@ -552,6 +558,7 @@ fun TodayScreen(
                         completedSets = summary.completedSets,
                         totalSets = summary.totalSets,
                         allExercisesDone = allExercisesDone,
+                        nextExerciseLabel = nextExerciseLabel,
                         onClick = { onOpenWorkout(null) },
                         activeAnimation = tabActive
                     )

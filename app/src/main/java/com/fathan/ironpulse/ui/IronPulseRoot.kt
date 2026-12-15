@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -168,12 +169,13 @@ fun IronPulseRoot(
         }
     }
 
+    val latestNoAnim by rememberUpdatedState(noAnim)
     LaunchedEffect(Unit) {
         if (splashHoldActive) {
-            val holdNs = if (noAnim) 180_000_000L else 950_000_000L
             val startNs = withFrameNanos { it }
-            while (true) {
+            while (splashHoldActive) {
                 val nowNs = withFrameNanos { it }
+                val holdNs = if (latestNoAnim) 180_000_000L else 2_000_000_000L
                 if (nowNs - startNs >= holdNs) break
             }
             splashHoldActive = false
@@ -854,7 +856,8 @@ fun IronPulseRoot(
                 .zIndex(100f)
         ) {
             VeloliftLaunchSplash(
-                isLoadingStatus = !state.authReady
+                isLoadingStatus = !state.authReady,
+                onSkip = { splashHoldActive = false }
             )
         }
     }

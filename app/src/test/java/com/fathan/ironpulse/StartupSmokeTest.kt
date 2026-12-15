@@ -1331,6 +1331,7 @@ class StartupSmokeTest {
                         onSaveExerciseTimer = {},
                         onAddSet = {},
                         onRemoveSet = {},
+                        allowRepAndDurationEdit = true,
                         secUnit = "d"
                     )
                 }
@@ -5077,12 +5078,14 @@ class StartupSmokeTest {
             composeRule.mainClock.advanceTimeBy(120L)
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("velolift_splash_screen").assertIsDisplayed()
+            composeRule.onNodeWithTag("velolift_splash_theme_stage_${UiTheme.FRUTIGER_AERO.wireValue}", useUnmergedTree = true).assertIsDisplayed()
             composeRule.onNodeWithTag("velolift_splash_emblem", useUnmergedTree = true).assertIsDisplayed()
             composeRule.onNodeWithTag("velolift_splash_title", useUnmergedTree = true).assertIsDisplayed()
+            composeRule.onNodeWithTag("velolift_splash_skip_button", useUnmergedTree = true).assertIsDisplayed()
             assertEquals(true, latestSplashVisible)
 
-            // Even after >1s, keep splash visible while auth state is still initializing
-            composeRule.mainClock.advanceTimeBy(1100L)
+            // Even after >2s, keep splash visible while auth state is still initializing
+            composeRule.mainClock.advanceTimeBy(2100L)
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("velolift_splash_screen").assertIsDisplayed()
 
@@ -5093,6 +5096,62 @@ class StartupSmokeTest {
             composeRule.onNodeWithTag("velolift_splash_screen").assertDoesNotExist()
             assertEquals(false, latestSplashVisible)
             composeRule.onNodeWithTag("auth_mascot_greeting_card").assertIsDisplayed()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun veloliftSplash_rendersThemeBackdropAndSkipButtonDismissesIntroImmediately() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.GALAXY)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = false, noAmbientGlow = false, staticMascot = false)
+
+            var latestSplashVisible: Boolean? = null
+
+            composeRule.mainClock.autoAdvance = false
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = null)
+
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    IronPulseRoot(
+                        state = renderedState,
+                        viewModel = viewModel,
+                        onRequestGoogleSignIn = {},
+                        onRequestNotificationPermission = {},
+                        onOpenExactAlarmSettings = {},
+                        onPickCustomRingtone = {},
+                        onSplashVisibleChanged = { latestSplashVisible = it }
+                    )
+                }
+            }
+
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(320L)
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("velolift_splash_screen").assertIsDisplayed()
+            composeRule.onNodeWithTag("velolift_splash_theme_stage_${UiTheme.GALAXY.wireValue}", useUnmergedTree = true).assertIsDisplayed()
+            composeRule.onNodeWithTag("velolift_splash_skip_button").assertIsDisplayed().performClick()
+
+            composeRule.mainClock.advanceTimeBy(400L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("velolift_splash_screen").assertDoesNotExist()
+            assertEquals(false, latestSplashVisible)
         } finally {
             composeRule.mainClock.autoAdvance = true
             vmStore.clear()
@@ -5700,7 +5759,7 @@ class StartupSmokeTest {
                 }
             }
 
-            // Dismiss launch splash hold (captures start frame first, then advances past max 950ms hold)
+            // Dismiss launch splash hold (noAnim fast path 180ms < 1100ms)
             composeRule.mainClock.advanceTimeByFrame()
             composeRule.waitForIdle()
             composeRule.mainClock.advanceTimeBy(1100L)

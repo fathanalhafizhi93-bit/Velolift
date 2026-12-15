@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,9 +61,9 @@ import com.fathan.ironpulse.model.ColorPairTemplate
 import com.fathan.ironpulse.model.DayTimeMode
 import com.fathan.ironpulse.model.DayTimePhase
 import com.fathan.ironpulse.model.GymModelHelpers
-import com.fathan.ironpulse.model.ResolvedWorkoutCtaVisual
 import com.fathan.ironpulse.model.UiTheme
 import com.fathan.ironpulse.model.WorkoutCtaTheme
+import com.fathan.ironpulse.model.WorkoutCtaVariant
 import com.fathan.ironpulse.ui.components.DigitalLedColon
 import com.fathan.ironpulse.ui.components.DigitalLedDigitCanvas
 import com.fathan.ironpulse.ui.components.DotMatrixColon
@@ -606,6 +608,42 @@ private fun ClockStyleMiniSwatch(
                 .background(tokens.controlBg)
                 .border(0.9.dp, tokens.accentTextColor.copy(alpha = 0.34f), swatchShape)
         }
+        ClockStyle.RETRO_NIXIE -> {
+            Modifier
+                .clip(swatchShape)
+                .background(Color(0xFF1A1008))
+                .border(0.9.dp, Color(0xFFF59E0B).copy(alpha = 0.56f), swatchShape)
+        }
+        ClockStyle.CLASSIC_MINIMAL -> {
+            Modifier
+                .clip(swatchShape)
+                .background(tokens.wellBg.copy(alpha = 0.96f))
+                .border(0.8.dp, tokens.subtleBorderColor.copy(alpha = 0.72f), swatchShape)
+        }
+        ClockStyle.SPRINT_LAP -> {
+            Modifier
+                .clip(swatchShape)
+                .background(tokens.controlBg)
+                .drawWithCache {
+                    val accentStripe = tokens.accentColor
+                    onDrawBehind {
+                        drawRect(accentStripe, topLeft = Offset.Zero, size = Size(4.dp.toPx(), size.height))
+                    }
+                }
+                .border(0.8.dp, tokens.accentColor.copy(alpha = 0.42f), swatchShape)
+        }
+        ClockStyle.RADIAL_ORBIT -> {
+            Modifier
+                .clip(swatchShape)
+                .background(tokens.controlBg.copy(alpha = 0.94f))
+                .border(0.9.dp, tokens.accentTextColor.copy(alpha = 0.44f), swatchShape)
+        }
+        ClockStyle.TERMINAL_MONO -> {
+            Modifier
+                .clip(swatchShape)
+                .background(if (tokens.isLightTheme) Color(0xFF0C1420) else Color(0xFF050A10))
+                .border(0.9.dp, tokens.accentTextColor.copy(alpha = 0.46f), swatchShape)
+        }
         else -> {
             Modifier
                 .clip(swatchShape)
@@ -853,23 +891,182 @@ private fun ClockStyleMiniSwatch(
                     }
                 }
             }
+            ClockStyle.RETRO_NIXIE -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    val tubeBg = Color(0xFF281608)
+                    val tubeGlow = Color(0xFFFFA940)
+                    val tubeBorder = Color(0xFFF59E0B).copy(alpha = 0.48f)
+                    listOf("0", "9", ":", "4", "5").forEach { sym ->
+                        if (sym == ":") {
+                            Text(
+                                text = ":",
+                                fontFamily = styleFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tubeGlow.copy(alpha = 0.85f)
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .width(12.dp)
+                                    .height(23.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(tubeBg)
+                                    .border(0.6.dp, tubeBorder, RoundedCornerShape(4.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = sym,
+                                    fontFamily = styleFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tubeGlow,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            ClockStyle.CLASSIC_MINIMAL -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "09:45",
+                        fontFamily = styleFont,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.3.sp,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .border(0.8.dp, tokens.subtleBorderColor, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 3.5.dp, vertical = 1.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "30",
+                            fontFamily = styleFont,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tokens.accentTextColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            ClockStyle.SPRINT_LAP -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "09:45",
+                        style = TextStyle(
+                            fontFamily = styleFont,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontStyle = FontStyle.Italic,
+                            letterSpacing = 0.5.sp,
+                            color = tokens.palette.onSurface
+                        ),
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(tokens.accentColor)
+                            .padding(horizontal = 3.5.dp, vertical = 1.dp)
+                    ) {
+                        Text(
+                            text = "30",
+                            fontFamily = styleFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = tokens.onAccentColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            ClockStyle.RADIAL_ORBIT -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "09:45",
+                        fontFamily = styleFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.palette.onSurface,
+                        maxLines = 1
+                    )
+                    val orbitAccent = tokens.accentTextColor
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .drawWithCache {
+                                val sw = 2.dp.toPx()
+                                onDrawBehind {
+                                    drawCircle(orbitAccent.copy(alpha = 0.22f), style = Stroke(sw))
+                                    drawArc(
+                                        color = orbitAccent,
+                                        startAngle = -90f,
+                                        sweepAngle = 210f,
+                                        useCenter = false,
+                                        style = Stroke(sw, cap = StrokeCap.Round)
+                                    )
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "30",
+                            fontFamily = styleFont,
+                            fontSize = 6.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = orbitAccent,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            ClockStyle.TERMINAL_MONO -> {
+                Text(
+                    text = "[09:45_]",
+                    fontFamily = styleFont,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.3.sp,
+                    color = tokens.accentTextColor,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
 
 @Composable
 internal fun WorkoutCtaThemePickerCard(
-    selectedTheme: WorkoutCtaTheme,
+    selectedVariant: WorkoutCtaVariant,
     currentUiTheme: UiTheme,
-    onSelectTheme: (WorkoutCtaTheme) -> Unit,
+    onSelectVariant: (WorkoutCtaVariant) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
     val noAnim = tokens.performance.noAnimations
     var previewCompleted by remember { mutableStateOf(false) }
-    val resolvedVisual = remember(selectedTheme, currentUiTheme) {
-        selectedTheme.resolveVisual(currentUiTheme)
+    val resolvedVisual = remember(currentUiTheme) {
+        WorkoutCtaTheme.AUTO.resolveVisual(currentUiTheme)
     }
 
     Column(
@@ -897,8 +1094,8 @@ internal fun WorkoutCtaThemePickerCard(
                 )
                 Text(
                     text = lang.t(
-                        "Tiap tema punya gaya unik · atau pilih 5 tema CTA kustom",
-                        "Each theme has a signature button · or choose 5 custom CTA styles"
+                        "Tampilan warna mengikuti tema aktif (${currentUiTheme.titleId}). Pilih salah satu dari ${WorkoutCtaVariant.entries.size} variasi bentuk & animasi CTA.",
+                        "Surface colors adapt automatically to ${currentUiTheme.titleEn}. Pick any of ${WorkoutCtaVariant.entries.size} CTA shapes & animations."
                     ),
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp,
@@ -907,11 +1104,11 @@ internal fun WorkoutCtaThemePickerCard(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "${WorkoutCtaTheme.CUSTOM_THEMES.size} ${lang.t("Kustom", "Custom")}",
+                text = "${WorkoutCtaVariant.entries.size} CTA",
                 fontFamily = tokens.fontPack.monoFont,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = tokens.mutedTextColor
+                color = tokens.accentTextColor
             )
         }
 
@@ -973,28 +1170,24 @@ internal fun WorkoutCtaThemePickerCard(
                 } else {
                     lang.t("5 gerakan · 16 set", "5 exercises · 16 sets")
                 },
-                completedSets = if (previewCompleted) 16 else 4,
+                completedSets = if (previewCompleted) 16 else 6,
                 totalSets = 16,
                 allExercisesDone = previewCompleted,
                 onClick = { previewCompleted = !previewCompleted },
                 visualOverride = resolvedVisual,
+                variantOverride = selectedVariant,
+                nextExerciseLabel = if (previewCompleted) {
+                    null
+                } else {
+                    lang.t("Berikutnya: Incline Bench Press", "Next: Incline Bench Press")
+                },
                 activeAnimation = !noAnim,
                 buttonTestTag = "workout_cta_preview_button",
                 compact = true
             )
 
             Text(
-                text = if (selectedTheme == WorkoutCtaTheme.AUTO) {
-                    lang.t(
-                        "Aktif mengikuti tema: ${currentUiTheme.titleId}",
-                        "Following active theme: ${currentUiTheme.titleEn}"
-                    )
-                } else {
-                    lang.t(
-                        "Tema CTA dipilih: ${selectedTheme.titleId}",
-                        "Selected CTA theme: ${selectedTheme.titleEn}"
-                    )
-                },
+                text = "${lang.t(selectedVariant.titleId, selectedVariant.titleEn)} · ${lang.t(currentUiTheme.titleId, currentUiTheme.titleEn)}",
                 fontFamily = tokens.fontPack.bodyFont,
                 fontSize = 11.sp,
                 color = tokens.mutedTextColor,
@@ -1003,43 +1196,42 @@ internal fun WorkoutCtaThemePickerCard(
             )
         }
 
-        // Auto / Native per-theme option
-        WorkoutCtaThemeOptionRow(
-            themeOption = WorkoutCtaTheme.AUTO,
-            previewVisual = WorkoutCtaTheme.AUTO.resolveVisual(currentUiTheme),
-            selected = selectedTheme == WorkoutCtaTheme.AUTO,
-            noAnim = noAnim,
-            onClick = { onSelectTheme(WorkoutCtaTheme.AUTO) }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // BENTUK & ANIMASI CTA (10 VARIASI)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("workout_cta_variant_section"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = lang.t("5 TEMA TOMBOL KUSTOM", "5 EXTRA BUTTON THEMES"),
-                fontFamily = tokens.fontPack.monoFont,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.7.sp,
-                color = tokens.mutedTextColor
-            )
-            Text(
-                text = lang.t("Ketuk untuk terapkan", "Tap to apply"),
-                fontSize = 10.5.sp,
-                color = tokens.mutedTextColor
-            )
-        }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = lang.t(
+                        "BENTUK & ANIMASI CTA (${WorkoutCtaVariant.entries.size} VARIASI)",
+                        "CTA SHAPE & ANIMATION (${WorkoutCtaVariant.entries.size} VARIANTS)"
+                    ),
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                    color = tokens.accentTextColor
+                )
+                Text(
+                    text = lang.t("Ketuk untuk ubah", "Tap to switch"),
+                    fontSize = 10.5.sp,
+                    color = tokens.mutedTextColor
+                )
+            }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            WorkoutCtaTheme.CUSTOM_THEMES.forEach { style ->
-                WorkoutCtaThemeOptionRow(
-                    themeOption = style,
-                    previewVisual = style.resolveVisual(currentUiTheme),
-                    selected = selectedTheme == style,
+            WorkoutCtaVariant.entries.forEach { variant ->
+                WorkoutCtaVariantOptionRow(
+                    variant = variant,
+                    selected = selectedVariant == variant,
                     noAnim = noAnim,
-                    onClick = { onSelectTheme(style) }
+                    onClick = { onSelectVariant(variant) }
                 )
             }
         }
@@ -1047,9 +1239,8 @@ internal fun WorkoutCtaThemePickerCard(
 }
 
 @Composable
-private fun WorkoutCtaThemeOptionRow(
-    themeOption: WorkoutCtaTheme,
-    previewVisual: ResolvedWorkoutCtaVisual,
+private fun WorkoutCtaVariantOptionRow(
+    variant: WorkoutCtaVariant,
     selected: Boolean,
     noAnim: Boolean,
     onClick: () -> Unit
@@ -1063,12 +1254,12 @@ private fun WorkoutCtaThemeOptionRow(
             tokens.wellBg
         },
         animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
-        label = "ctaOptionBg_${themeOption.wireValue}"
+        label = "ctaVariantBg_${variant.wireValue}"
     )
     val rowBorder by animateColorAsState(
         targetValue = if (selected) tokens.accentColor else tokens.subtleBorderColor,
         animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
-        label = "ctaOptionBorder_${themeOption.wireValue}"
+        label = "ctaVariantBorder_${variant.wireValue}"
     )
 
     IronPulseTonalSurface(
@@ -1083,7 +1274,7 @@ private fun WorkoutCtaThemeOptionRow(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("workout_cta_card_${themeOption.wireValue}"),
+            .testTag("workout_cta_variant_card_${variant.wireValue}"),
         visualModifier = Modifier.defaultMinSize(minHeight = 64.dp)
     ) {
         Row(
@@ -1093,7 +1284,7 @@ private fun WorkoutCtaThemeOptionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            WorkoutCtaMiniSwatch(visual = previewVisual, tokens = tokens)
+            WorkoutCtaVariantMiniSwatch(variant = variant, tokens = tokens)
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -1104,7 +1295,7 @@ private fun WorkoutCtaThemeOptionRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = lang.t(themeOption.titleId, themeOption.titleEn),
+                        text = lang.t(variant.titleId, variant.titleEn),
                         fontFamily = tokens.fontPack.displayFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -1113,7 +1304,7 @@ private fun WorkoutCtaThemeOptionRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = themeOption.badgeLabel,
+                        text = variant.badgeLabel,
                         fontFamily = tokens.fontPack.monoFont,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1121,7 +1312,7 @@ private fun WorkoutCtaThemeOptionRow(
                     )
                 }
                 Text(
-                    text = lang.t(themeOption.subtitleId, themeOption.subtitleEn),
+                    text = lang.t(variant.subtitleId, variant.subtitleEn),
                     fontSize = 11.5.sp,
                     lineHeight = 15.sp,
                     color = tokens.mutedTextColor,
@@ -1143,12 +1334,16 @@ private fun WorkoutCtaThemeOptionRow(
 }
 
 @Composable
-private fun WorkoutCtaMiniSwatch(
-    visual: ResolvedWorkoutCtaVisual,
+private fun WorkoutCtaVariantMiniSwatch(
+    variant: WorkoutCtaVariant,
     tokens: com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 ) {
-    val swatchShape = tokens.adaptiveShape(11.dp)
     val accent = tokens.accentColor
+    val swatchShape = when (variant) {
+        WorkoutCtaVariant.PULSE_GLOW, WorkoutCtaVariant.SHIMMER_PRISM -> CircleShape
+        WorkoutCtaVariant.KINETIC_BORDER, WorkoutCtaVariant.SPLIT_DOCK -> RoundedCornerShape(9.dp)
+        else -> RoundedCornerShape(11.dp)
+    }
     Box(
         modifier = Modifier
             .width(60.dp)
@@ -1158,101 +1353,117 @@ private fun WorkoutCtaMiniSwatch(
                 val w = size.width
                 val h = size.height
                 onDrawBehind {
-                    when (visual) {
-                        ResolvedWorkoutCtaVisual.CYBER_HUD -> {
-                            drawRect(Color(0xFF060E1C))
-                            val c = Color(0xFF00F0FF)
-                            val a = 6.dp.toPx()
-                            val p = 3.dp.toPx()
-                            drawLine(c, Offset(p, p), Offset(p + a, p), 1.3.dp.toPx())
-                            drawLine(c, Offset(p, p), Offset(p, p + a), 1.3.dp.toPx())
-                            drawLine(c, Offset(w - p - a, h - p), Offset(w - p, h - p), 1.3.dp.toPx())
-                            drawLine(c, Offset(w - p, h - p - a), Offset(w - p, h - p), 1.3.dp.toPx())
+                    drawRect(Color(0xFF0E1624))
+                    when (variant) {
+                        WorkoutCtaVariant.CLASSIC -> {
+                            drawCircle(accent.copy(alpha = 0.85f), 5.5.dp.toPx(), Offset(13.dp.toPx(), h * 0.5f))
+                            drawLine(Color.White.copy(alpha = 0.82f), Offset(24.dp.toPx(), h * 0.42f), Offset(42.dp.toPx(), h * 0.42f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = 0.42f), Offset(24.dp.toPx(), h * 0.64f), Offset(37.dp.toPx(), h * 0.64f), 2.dp.toPx(), StrokeCap.Round)
                         }
-                        ResolvedWorkoutCtaVisual.CARBON_STEALTH -> {
-                            drawRect(Color(0xFF10141B))
-                            val step = 5.dp.toPx()
-                            var x = -h
-                            while (x < w + h) {
-                                drawLine(Color.White.copy(alpha = 0.08f), Offset(x, 0f), Offset(x + h, h), 1.2.dp.toPx())
-                                x += step
-                            }
-                            drawRect(Color(0xFFF97316), topLeft = Offset.Zero, size = Size(3.dp.toPx(), h))
-                        }
-                        ResolvedWorkoutCtaVisual.SUNSET_GLASS -> {
+                        WorkoutCtaVariant.PULSE_GLOW -> {
                             drawRect(
-                                Brush.linearGradient(
-                                    colors = listOf(Color(0xFF431637), Color(0xFF9D2B54), Color(0xFFD97736)),
-                                    start = Offset.Zero,
-                                    end = Offset(w, h)
+                                brush = Brush.radialGradient(
+                                    colors = listOf(accent.copy(alpha = 0.36f), Color.Transparent),
+                                    center = Offset(w * 0.25f, h * 0.5f),
+                                    radius = w * 0.52f
                                 )
                             )
-                            drawRect(Color.White.copy(alpha = 0.25f), size = Size(w, h * 0.42f))
+                            drawCircle(accent.copy(alpha = 0.35f), 9.5.dp.toPx(), Offset(15.dp.toPx(), h * 0.5f), style = Stroke(1.3.dp.toPx()))
+                            drawCircle(accent, 5.5.dp.toPx(), Offset(15.dp.toPx(), h * 0.5f))
+                            drawLine(Color.White.copy(alpha = 0.85f), Offset(27.dp.toPx(), h * 0.5f), Offset(46.dp.toPx(), h * 0.5f), 2.6.dp.toPx(), StrokeCap.Round)
                         }
-                        ResolvedWorkoutCtaVisual.SPORT_KINETIC -> {
-                            drawRect(Color(0xFF141B09))
-                            val stripe = Path().apply {
-                                moveTo(w * 0.62f, 0f)
-                                lineTo(w * 0.74f, 0f)
-                                lineTo(w * 0.60f, h)
-                                lineTo(w * 0.48f, h)
+                        WorkoutCtaVariant.PROGRESS_FILL -> {
+                            drawRect(accent.copy(alpha = 0.22f), size = Size(w * 0.64f, h))
+                            drawRect(accent, topLeft = Offset(0f, h - 4.dp.toPx()), size = Size(w * 0.64f, 4.dp.toPx()))
+                            drawLine(Color.White.copy(alpha = 0.85f), Offset(10.dp.toPx(), h * 0.44f), Offset(34.dp.toPx(), h * 0.44f), 2.4.dp.toPx(), StrokeCap.Round)
+                        }
+                        WorkoutCtaVariant.NEXT_UP_FOCUS -> {
+                            drawRect(accent, topLeft = Offset.Zero, size = Size(3.5.dp.toPx(), h))
+                            drawRoundRect(
+                                color = accent.copy(alpha = 0.26f),
+                                topLeft = Offset(9.dp.toPx(), 6.dp.toPx()),
+                                size = Size(24.dp.toPx(), 7.dp.toPx()),
+                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                            )
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(9.dp.toPx(), 21.dp.toPx()), Offset(38.dp.toPx(), 21.dp.toPx()), 2.6.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent.copy(alpha = 0.85f), 4.dp.toPx(), Offset(49.dp.toPx(), 22.dp.toPx()))
+                        }
+                        WorkoutCtaVariant.KINETIC_BORDER -> {
+                            drawRoundRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(accent, Color.White, accent.copy(alpha = 0.25f)),
+                                    start = Offset.Zero,
+                                    end = Offset(w, h)
+                                ),
+                                cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                                style = Stroke(width = 2.4.dp.toPx())
+                            )
+                            drawLine(Color.White.copy(alpha = 0.82f), Offset(11.dp.toPx(), h * 0.5f), Offset(36.dp.toPx(), h * 0.5f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawRect(accent.copy(alpha = 0.72f), topLeft = Offset(42.dp.toPx(), h * 0.34f), size = Size(10.dp.toPx(), h * 0.32f))
+                        }
+                        WorkoutCtaVariant.WAVE_SURGE -> {
+                            val wavePath = Path().apply {
+                                moveTo(0f, h * 0.72f)
+                                cubicTo(w * 0.28f, h * 0.44f, w * 0.62f, h * 0.88f, w, h * 0.56f)
+                                lineTo(w, h)
+                                lineTo(0f, h)
                                 close()
                             }
-                            drawPath(stripe, Color(0xFFA3E635))
+                            drawPath(wavePath, accent.copy(alpha = 0.32f))
+                            drawLine(Color.White.copy(alpha = 0.86f), Offset(10.dp.toPx(), h * 0.42f), Offset(36.dp.toPx(), h * 0.42f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 4.dp.toPx(), Offset(48.dp.toPx(), h * 0.42f))
                         }
-                        ResolvedWorkoutCtaVisual.LUXE_GOLD -> {
-                            drawRect(
-                                Brush.linearGradient(
-                                    colors = listOf(Color(0xFF120E06), Color(0xFF281E0C)),
-                                    start = Offset.Zero,
-                                    end = Offset(w, h)
-                                )
+                        WorkoutCtaVariant.RADAR_SWEEP -> {
+                            val cx = 16.dp.toPx()
+                            val cy = h * 0.5f
+                            drawCircle(accent.copy(alpha = 0.26f), 11.dp.toPx(), Offset(cx, cy), style = Stroke(1.1.dp.toPx()))
+                            drawArc(
+                                color = accent.copy(alpha = 0.78f),
+                                startAngle = -35f,
+                                sweepAngle = 80f,
+                                useCenter = true,
+                                topLeft = Offset(cx - 10.dp.toPx(), cy - 10.dp.toPx()),
+                                size = Size(20.dp.toPx(), 20.dp.toPx())
                             )
-                            drawLine(Color(0xFFF5D06F), Offset(6.dp.toPx(), 4.dp.toPx()), Offset(w - 6.dp.toPx(), 4.dp.toPx()), 1.2.dp.toPx())
-                            drawLine(Color(0xFFF5D06F), Offset(6.dp.toPx(), h - 4.dp.toPx()), Offset(w - 6.dp.toPx(), h - 4.dp.toPx()), 1.2.dp.toPx())
+                            drawCircle(accent, 3.5.dp.toPx(), Offset(cx, cy))
+                            drawLine(Color.White.copy(alpha = 0.84f), Offset(31.dp.toPx(), h * 0.5f), Offset(50.dp.toPx(), h * 0.5f), 2.4.dp.toPx(), StrokeCap.Round)
                         }
-                        ResolvedWorkoutCtaVisual.GALAXY_NATIVE -> {
-                            drawRect(Brush.linearGradient(listOf(Color(0xFF020614), Color(0xFF081D4D))))
-                            drawCircle(Color(0xFF67E8F9), 1.6.dp.toPx(), Offset(w * 0.68f, h * 0.48f))
-                            drawLine(Color(0x9922D3EE), Offset(w * 0.88f, h * 0.24f), Offset(w * 0.68f, h * 0.48f), 1.4.dp.toPx(), StrokeCap.Round)
+                        WorkoutCtaVariant.SPLIT_DOCK -> {
+                            drawRect(accent.copy(alpha = 0.16f), topLeft = Offset(w * 0.56f, 0f), size = Size(w * 0.44f, h))
+                            drawLine(accent.copy(alpha = 0.65f), Offset(w * 0.56f, 4.dp.toPx()), Offset(w * 0.56f, h - 4.dp.toPx()), 1.3.dp.toPx())
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(8.dp.toPx(), h * 0.48f), Offset(w * 0.46f, h * 0.48f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawLine(accent, Offset(w * 0.64f, h * 0.42f), Offset(w * 0.88f, h * 0.42f), 2.dp.toPx(), StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = 0.5f), Offset(w * 0.64f, h * 0.64f), Offset(w * 0.84f, h * 0.64f), 1.8.dp.toPx(), StrokeCap.Round)
                         }
-                        ResolvedWorkoutCtaVisual.SKY_GLASS_NATIVE -> {
-                            drawRect(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7))))
-                            drawRect(Color.White.copy(alpha = 0.35f), size = Size(w, h * 0.46f))
+                        WorkoutCtaVariant.SHIMMER_PRISM -> {
+                            val prismPath = Path().apply {
+                                moveTo(w * 0.34f, 0f)
+                                lineTo(w * 0.54f, 0f)
+                                lineTo(w * 0.36f, h)
+                                lineTo(w * 0.16f, h)
+                                close()
+                            }
+                            drawPath(prismPath, Color.White.copy(alpha = 0.24f))
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(12.dp.toPx(), h * 0.5f), Offset(38.dp.toPx(), h * 0.5f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawRoundRect(accent.copy(alpha = 0.85f), topLeft = Offset(42.dp.toPx(), h * 0.34f), size = Size(10.dp.toPx(), h * 0.32f), cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()))
                         }
-                        ResolvedWorkoutCtaVisual.DUSK_PASTEL_NATIVE -> {
-                            drawRect(Brush.linearGradient(listOf(Color(0xFF281642), Color(0xFF7B2F68), Color(0xFFD96D68))))
-                            drawCircle(Color(0x66FBBF24), 8.dp.toPx(), Offset(w * 0.78f, h * 0.50f))
-                        }
-                        ResolvedWorkoutCtaVisual.WINTER_PINE_NATIVE -> {
-                            drawRect(Brush.linearGradient(listOf(Color(0xFF072217), Color(0xFF144532))))
-                            drawCircle(Color(0xFFFCD34D), 1.6.dp.toPx(), Offset(w * 0.78f, h * 0.34f))
-                        }
-                        ResolvedWorkoutCtaVisual.OBSIDIAN_OLED_NATIVE -> {
-                            drawRect(Color(0xFF04060A))
-                            drawCircle(accent, 1.5.dp.toPx(), Offset(w * 0.75f, h * 0.50f))
-                        }
-                        ResolvedWorkoutCtaVisual.STUDIO_SLATE_NATIVE -> {
-                            drawRect(Color(0xFF162238))
-                            drawRect(accent, topLeft = Offset.Zero, size = Size(3.5.dp.toPx(), h))
-                        }
-                        ResolvedWorkoutCtaVisual.TONAL_VELVET_NATIVE -> {
-                            drawRect(lerp(accent, Color(0xFF1D1336), 0.28f))
+                        WorkoutCtaVariant.SPARK_LAUNCH -> {
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(10.dp.toPx(), h * 0.44f), Offset(36.dp.toPx(), h * 0.44f), 2.6.dp.toPx(), StrokeCap.Round)
+                            drawLine(accent, Offset(42.dp.toPx(), h * 0.30f), Offset(48.dp.toPx(), h * 0.44f), 2.dp.toPx(), StrokeCap.Round)
+                            drawLine(accent, Offset(48.dp.toPx(), h * 0.44f), Offset(42.dp.toPx(), h * 0.58f), 2.dp.toPx(), StrokeCap.Round)
+                            drawLine(
+                                brush = Brush.horizontalGradient(listOf(Color.Transparent, accent, Color.White)),
+                                start = Offset(6.dp.toPx(), h - 4.5.dp.toPx()),
+                                end = Offset(w - 6.dp.toPx(), h - 4.5.dp.toPx()),
+                                strokeWidth = 2.4.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
                         }
                     }
                 }
             }
-            .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), swatchShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .width(24.dp)
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.78f))
-        )
-    }
+            .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), swatchShape)
+    )
 }
 
 @Composable
@@ -2294,17 +2505,17 @@ private fun ThemePreviewCard(
                                 )
                                 UiTheme.FRUTIGER_AERO -> if (isAeroNightPreview) {
                                     Brush.linearGradient(
-                                        0.0f to Color(0xFF0D2145),
-                                        0.50f to Color(0xFF133A64),
-                                        1.0f to Color(0xFF0B3D3C),
+                                        0.0f to Color(0xFF07152E),
+                                        0.55f to Color(0xFF0E2954),
+                                        1.0f to Color(0xFF153D73),
                                         start = Offset.Zero,
                                         end = Offset(size.width, size.height)
                                     )
                                 } else {
                                     Brush.linearGradient(
-                                        0.0f to Color(0xFF4AC7FA),
-                                        0.55f to Color(0xFFC8F7EE),
-                                        1.0f to Color(0xFF7BE8B8),
+                                        0.0f to Color(0xFF9ADDFC),
+                                        0.52f to Color(0xFFCDEEFF),
+                                        1.0f to Color(0xFFF3FAFF),
                                         start = Offset.Zero,
                                         end = Offset(size.width, size.height)
                                     )
@@ -2514,31 +2725,15 @@ private fun ThemePreviewCard(
                                         radius = size.width * 0.34f,
                                         center = aeroFlareCenter
                                     )
-                                    drawCircle(
-                                        color = if (isAeroNightPreview) Color(0xFF7DD3FC).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.48f),
-                                        radius = size.width * 0.16f,
-                                        center = aeroFlareCenter,
-                                        style = Stroke(0.9.dp.toPx())
-                                    )
-                                    drawCircle(
-                                        color = if (isAeroNightPreview) Color(0xFF5EEAD4).copy(alpha = 0.24f) else Color(0xFFA7F3D0).copy(alpha = 0.42f),
-                                        radius = size.width * 0.075f,
-                                        center = Offset(size.width * 0.46f, size.height * 0.54f)
-                                    )
-                                    drawCircle(
-                                        color = if (isAeroNightPreview) Color(0xFF2DD4BF).copy(alpha = 0.20f) else Color.White.copy(alpha = 0.35f),
-                                        radius = size.width * 0.095f,
-                                        center = Offset(size.width * 0.22f, size.height * 0.74f)
-                                    )
                                 }
                                 if (aeroGlossDome != null) {
                                     drawPath(
                                         path = aeroGlossDome,
                                         brush = Brush.verticalGradient(
                                             if (isAeroNightPreview) {
-                                                listOf(Color(0x52E0F4FF), Color(0x16BAE6FD))
+                                                listOf(Color(0x36E0F4FF), Color(0x0EBAE6FD))
                                             } else {
-                                                listOf(Color(0x92FFFFFF), Color(0x2CFFFFFF))
+                                                listOf(Color(0x78FFFFFF), Color(0x1CFFFFFF))
                                             }
                                         )
                                     )

@@ -102,6 +102,15 @@ import com.fathan.ironpulse.ui.viewmodel.AppTab
 import com.fathan.ironpulse.ui.viewmodel.AppUpdateState
 import com.fathan.ironpulse.ui.viewmodel.MascotEyeState
 import com.fathan.ironpulse.ui.viewmodel.MascotUiState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import com.fathan.ironpulse.model.UiTheme
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -110,54 +119,84 @@ import kotlinx.coroutines.launch
 @Composable
 fun VeloliftLaunchSplash(
     isLoadingStatus: Boolean = false,
+    onSkip: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
     val noAnim = tokens.performance.noAnimations
+    val uiTheme = tokens.uiTheme
+    val isLight = tokens.isLightTheme
 
-    val emblemScale = remember { Animatable(if (noAnim) 1f else 0.84f) }
+    val introProgress = remember { Animatable(if (noAnim) 1f else 0f) }
+    val emblemScale = remember { Animatable(if (noAnim) 1f else 0.72f) }
     val emblemAlpha = remember { Animatable(if (noAnim) 1f else 0f) }
+    val emblemRotate = remember { Animatable(if (noAnim) 0f else -8f) }
     val textAlpha = remember { Animatable(if (noAnim) 1f else 0f) }
-    val textOffsetDp = remember { Animatable(if (noAnim) 0f else 10f) }
+    val textOffsetDp = remember { Animatable(if (noAnim) 0f else 18f) }
     val barProgress = remember { Animatable(if (noAnim) 1f else 0f) }
+    val skipAlpha = remember { Animatable(if (noAnim) 1f else 0f) }
 
     LaunchedEffect(noAnim) {
         if (noAnim) {
+            introProgress.snapTo(1f)
             emblemScale.snapTo(1f)
             emblemAlpha.snapTo(1f)
+            emblemRotate.snapTo(0f)
             textAlpha.snapTo(1f)
             textOffsetDp.snapTo(0f)
             barProgress.snapTo(1f)
+            skipAlpha.snapTo(1f)
         } else {
             coroutineScope {
                 launch {
-                    emblemAlpha.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+                    introProgress.animateTo(1f, tween(1950, easing = LinearEasing))
                 }
                 launch {
-                    emblemScale.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+                    emblemAlpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
                 }
                 launch {
-                    textAlpha.animateTo(1f, tween(280, delayMillis = 80, easing = FastOutSlowInEasing))
+                    emblemScale.animateTo(
+                        1.04f,
+                        tween(480, delayMillis = 60, easing = FastOutSlowInEasing)
+                    )
+                    emblemScale.animateTo(
+                        1f,
+                        tween(260, easing = FastOutSlowInEasing)
+                    )
                 }
                 launch {
-                    textOffsetDp.animateTo(0f, tween(300, delayMillis = 80, easing = FastOutSlowInEasing))
+                    emblemRotate.animateTo(0f, tween(560, easing = FastOutSlowInEasing))
                 }
                 launch {
-                    barProgress.animateTo(1f, tween(880, easing = FastOutSlowInEasing))
+                    textAlpha.animateTo(1f, tween(420, delayMillis = 280, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    textOffsetDp.animateTo(0f, tween(460, delayMillis = 280, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    barProgress.animateTo(1f, tween(1820, delayMillis = 80, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    skipAlpha.animateTo(1f, tween(340, delayMillis = 220, easing = FastOutSlowInEasing))
                 }
             }
         }
     }
 
-    val haloAccent = remember(tokens.accentColor) {
-        if (tokens.accentColor.luminance() > 0.24f) tokens.accentColor else Color(0xFF60A5FA)
+    val spec = remember(uiTheme, isLight, tokens.accentColor, tokens.palette) {
+        resolveSplashVisualSpec(
+            theme = uiTheme,
+            isLight = isLight,
+            activeAccent = tokens.accentColor
+        )
     }
-    val wordmarkTitle = remember(haloAccent, tokens.fontPack.displayFont) {
+
+    val wordmarkTitle = remember(spec, tokens.fontPack.displayFont) {
         buildAnnotatedString {
             withStyle(
                 SpanStyle(
-                    color = Color(0xFFF5F7FA),
+                    color = spec.primaryInk,
                     fontFamily = tokens.fontPack.displayFont,
                     fontWeight = FontWeight.Bold
                 )
@@ -166,7 +205,7 @@ fun VeloliftLaunchSplash(
             }
             withStyle(
                 SpanStyle(
-                    color = haloAccent,
+                    color = spec.accentInk,
                     fontFamily = tokens.fontPack.displayFont,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -176,18 +215,22 @@ fun VeloliftLaunchSplash(
         }
     }
 
+    val themeTagline = remember(uiTheme, lang) {
+        when (uiTheme) {
+            UiTheme.AMOLED_STEALTH -> lang.t("Siluman · Presisi · Tanpa Kompromi", "Stealth · Precision · Unstoppable")
+            UiTheme.MATERIAL_YOU -> lang.t("Fokus · Progres · Konsisten", "Focus · Progress · Consistency")
+            UiTheme.FRUTIGER_AERO -> lang.t("Jernih · Ringan · Mengalir", "Crystal · Crisp · Effortless")
+            UiTheme.GTA_VI -> lang.t("Energi Senja · Ritme Cepat", "Dusk Energy · High Velocity")
+            UiTheme.CHRISTMAS_PINE -> lang.t("Tenang · Hangat · Disiplin", "Calm · Warm · Disciplined")
+            UiTheme.STUDIO_SLATE -> lang.t("Arsitektur Latihan Presisi", "Precision Training Architecture")
+            UiTheme.GALAXY -> lang.t("Menembus Batas Gravitasi", "Beyond Gravity Limits")
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF111318),
-                        Color(0xFF0D1016),
-                        Color(0xFF090B10)
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(colors = spec.bgGradient))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -198,16 +241,36 @@ fun VeloliftLaunchSplash(
             .testTag("velolift_splash_screen"),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle ambient radial halo behind logo matching #111318 launch window
+        // Theme-matched full-screen animated stage
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("velolift_splash_theme_stage_${uiTheme.wireValue}")
+        ) {
+            drawThemeSplashBackdrop(
+                theme = uiTheme,
+                isLight = isLight,
+                progress = introProgress.value,
+                accent = spec.glowPrimary,
+                secondary = spec.glowSecondary
+            )
+        }
+
+        // Ambient radial halo behind logo
         Box(
             modifier = Modifier
-                .size(280.dp)
-                .graphicsLayer { alpha = emblemAlpha.value }
+                .size(300.dp)
+                .graphicsLayer {
+                    val pulse = 0.92f + 0.10f * sin(introProgress.value * PI.toFloat())
+                    scaleX = pulse
+                    scaleY = pulse
+                    alpha = emblemAlpha.value
+                }
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            haloAccent.copy(alpha = 0.22f),
-                            haloAccent.copy(alpha = 0.06f),
+                            spec.glowPrimary.copy(alpha = if (spec.isLightSurface) 0.24f else 0.30f),
+                            spec.glowSecondary.copy(alpha = if (spec.isLightSurface) 0.10f else 0.12f),
                             Color.Transparent
                         )
                     )
@@ -224,15 +287,16 @@ fun VeloliftLaunchSplash(
                     .graphicsLayer {
                         scaleX = emblemScale.value
                         scaleY = emblemScale.value
+                        rotationZ = emblemRotate.value
                         alpha = emblemAlpha.value
                     }
                     .testTag("velolift_splash_emblem"),
                 contentAlignment = Alignment.Center
             ) {
                 ThemeBrandEmblem(
-                    theme = tokens.uiTheme,
-                    accentOverride = haloAccent,
-                    size = 88.dp
+                    theme = uiTheme,
+                    accentOverride = spec.glowPrimary,
+                    size = 96.dp
                 )
             }
 
@@ -247,8 +311,8 @@ fun VeloliftLaunchSplash(
                 Text(
                     text = wordmarkTitle,
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = 32.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    letterSpacing = (-0.6).sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.testTag("velolift_splash_title")
                 )
@@ -256,13 +320,13 @@ fun VeloliftLaunchSplash(
                     text = if (isLoadingStatus) {
                         lang.t("Menyiapkan Velolift...", "Preparing Velolift...")
                     } else {
-                        lang.t("Fokus · Progres · Konsisten", "Focus · Progress · Consistency")
+                        themeTagline
                     },
                     fontFamily = tokens.fontPack.monoFont,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 0.8.sp,
-                    color = Color(0xFF9CA3AF),
+                    color = spec.secondaryInk,
                     textAlign = TextAlign.Center
                 )
             }
@@ -271,10 +335,13 @@ fun VeloliftLaunchSplash(
 
             Box(
                 modifier = Modifier
-                    .width(96.dp)
-                    .height(3.dp)
+                    .width(124.dp)
+                    .height(4.dp)
                     .clip(tokens.adaptiveShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.10f))
+                    .background(
+                        if (spec.isLightSurface) Color(0xFF0F172A).copy(alpha = 0.12f)
+                        else Color.White.copy(alpha = 0.12f)
+                    )
             ) {
                 Box(
                     modifier = Modifier
@@ -284,9 +351,447 @@ fun VeloliftLaunchSplash(
                             transformOrigin = TransformOrigin(0f, 0.5f)
                         }
                         .clip(tokens.adaptiveShape(999.dp))
-                        .background(haloAccent)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(spec.glowSecondary, spec.glowPrimary)
+                            )
+                        )
                 )
             }
+        }
+
+        // Bottom Skip action pill (>= 48dp touch target)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 28.dp)
+                .graphicsLayer { alpha = skipAlpha.value }
+        ) {
+            Surface(
+                onClick = onSkip,
+                shape = RoundedCornerShape(999.dp),
+                color = if (spec.isLightSurface) {
+                    Color.White.copy(alpha = 0.78f)
+                } else {
+                    Color.White.copy(alpha = 0.10f)
+                },
+                border = BorderStroke(
+                    1.dp,
+                    if (spec.isLightSurface) {
+                        spec.primaryInk.copy(alpha = 0.18f)
+                    } else {
+                        Color.White.copy(alpha = 0.20f)
+                    }
+                ),
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("velolift_splash_skip_button")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        text = lang.t("Lewati", "Skip"),
+                        fontFamily = tokens.fontPack.bodyFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = spec.primaryInk
+                    )
+                    ThemedIcon(
+                        icon = IronPulseIcon.CHEVRON_RIGHT,
+                        tint = spec.accentInk,
+                        size = 14.dp,
+                        contentDescription = null
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class SplashVisualSpec(
+    val bgGradient: List<Color>,
+    val primaryInk: Color,
+    val secondaryInk: Color,
+    val accentInk: Color,
+    val glowPrimary: Color,
+    val glowSecondary: Color,
+    val isLightSurface: Boolean
+)
+
+private fun resolveSplashVisualSpec(
+    theme: UiTheme,
+    isLight: Boolean,
+    activeAccent: Color
+): SplashVisualSpec {
+    val safeAccent = if (activeAccent.luminance() > 0.22f) activeAccent else Color(0xFF60A5FA)
+    return when (theme) {
+        UiTheme.AMOLED_STEALTH -> SplashVisualSpec(
+            bgGradient = listOf(Color(0xFF000000), Color(0xFF04070C), Color(0xFF000000)),
+            primaryInk = Color(0xFFF8FAFC),
+            secondaryInk = Color(0xFF94A3B8),
+            accentInk = safeAccent,
+            glowPrimary = safeAccent,
+            glowSecondary = Color(0xFF0EA5E9),
+            isLightSurface = false
+        )
+        UiTheme.MATERIAL_YOU -> SplashVisualSpec(
+            bgGradient = listOf(Color(0xFF15121E), Color(0xFF110E19), Color(0xFF0B0911)),
+            primaryInk = Color(0xFFF5F3FF),
+            secondaryInk = Color(0xFFC4B5FD).copy(alpha = 0.78f),
+            accentInk = safeAccent,
+            glowPrimary = safeAccent,
+            glowSecondary = Color(0xFFA78BFA),
+            isLightSurface = false
+        )
+        UiTheme.FRUTIGER_AERO -> if (isLight) {
+            SplashVisualSpec(
+                bgGradient = listOf(Color(0xFFF0F9FF), Color(0xFFCFEAFF), Color(0xFF9CD4FA)),
+                primaryInk = Color(0xFF0B2545),
+                secondaryInk = Color(0xFF1E4E79),
+                accentInk = Color(0xFF0284C7),
+                glowPrimary = Color(0xFF0EA5E9),
+                glowSecondary = Color(0xFF38BDF8),
+                isLightSurface = true
+            )
+        } else {
+            SplashVisualSpec(
+                bgGradient = listOf(Color(0xFF08182E), Color(0xFF0D2749), Color(0xFF071324)),
+                primaryInk = Color(0xFFF0F9FF),
+                secondaryInk = Color(0xFFBAE6FD),
+                accentInk = Color(0xFF38BDF8),
+                glowPrimary = Color(0xFF38BDF8),
+                glowSecondary = Color(0xFF7DD3FC),
+                isLightSurface = false
+            )
+        }
+        UiTheme.GTA_VI -> SplashVisualSpec(
+            bgGradient = listOf(Color(0xFF1B0928), Color(0xFF2B1139), Color(0xFF101528)),
+            primaryInk = Color(0xFFFFF1F7),
+            secondaryInk = Color(0xFFF9A8D4),
+            accentInk = Color(0xFFFF5CA8),
+            glowPrimary = Color(0xFFFF5CA8),
+            glowSecondary = Color(0xFF22D3EE),
+            isLightSurface = false
+        )
+        UiTheme.CHRISTMAS_PINE -> SplashVisualSpec(
+            bgGradient = listOf(Color(0xFF071A13), Color(0xFF0D2A1F), Color(0xFF05120D)),
+            primaryInk = Color(0xFFECFDF5),
+            secondaryInk = Color(0xFFA7F3D0).copy(alpha = 0.85f),
+            accentInk = Color(0xFFFACC15),
+            glowPrimary = Color(0xFFFACC15),
+            glowSecondary = Color(0xFF34D399),
+            isLightSurface = false
+        )
+        UiTheme.STUDIO_SLATE -> if (isLight) {
+            SplashVisualSpec(
+                bgGradient = listOf(Color(0xFFF8FAFC), Color(0xFFEEF2F7), Color(0xFFE2E8F0)),
+                primaryInk = Color(0xFF0F172A),
+                secondaryInk = Color(0xFF475569),
+                accentInk = Color(0xFF2563EB),
+                glowPrimary = Color(0xFF2563EB),
+                glowSecondary = Color(0xFF64748B),
+                isLightSurface = true
+            )
+        } else {
+            SplashVisualSpec(
+                bgGradient = listOf(Color(0xFF111622), Color(0xFF0D111A), Color(0xFF080B12)),
+                primaryInk = Color(0xFFF8FAFC),
+                secondaryInk = Color(0xFF94A3B8),
+                accentInk = Color(0xFF60A5FA),
+                glowPrimary = Color(0xFF60A5FA),
+                glowSecondary = Color(0xFF94A3B8),
+                isLightSurface = false
+            )
+        }
+        UiTheme.GALAXY -> SplashVisualSpec(
+            bgGradient = listOf(Color(0xFF050614), Color(0xFF0B0E26), Color(0xFF04050D)),
+            primaryInk = Color(0xFFF8FAFC),
+            secondaryInk = Color(0xFFA5B4FC),
+            accentInk = Color(0xFF38BDF8),
+            glowPrimary = Color(0xFF38BDF8),
+            glowSecondary = Color(0xFFFACC15),
+            isLightSurface = false
+        )
+    }
+}
+
+private fun DrawScope.drawThemeSplashBackdrop(
+    theme: UiTheme,
+    isLight: Boolean,
+    progress: Float,
+    accent: Color,
+    secondary: Color
+) {
+    val p = progress.coerceIn(0f, 1f)
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val minDim = size.minDimension
+
+    when (theme) {
+        UiTheme.AMOLED_STEALTH -> {
+            // Tactical stealth radar concentric rings + rotating sweep wedge + scanline
+            for (i in 1..4) {
+                val radius = minDim * (0.14f * i + p * 0.05f)
+                drawCircle(
+                    color = accent.copy(alpha = (0.16f - i * 0.03f).coerceAtLeast(0.03f)),
+                    radius = radius,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+            }
+            val sweepAngle = -90f + p * 360f
+            rotate(degrees = sweepAngle, pivot = Offset(cx, cy)) {
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        0.0f to Color.Transparent,
+                        0.72f to Color.Transparent,
+                        0.96f to accent.copy(alpha = 0.22f * (1f - p * 0.35f)),
+                        1.0f to Color.Transparent,
+                        center = Offset(cx, cy)
+                    ),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = true,
+                    topLeft = Offset(cx - minDim * 0.45f, cy - minDim * 0.45f),
+                    size = Size(minDim * 0.90f, minDim * 0.90f)
+                )
+            }
+            val scanY = size.height * (0.18f + 0.64f * p)
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, accent.copy(alpha = 0.28f), Color.Transparent)
+                ),
+                start = Offset(0f, scanY),
+                end = Offset(size.width, scanY),
+                strokeWidth = 1.4.dp.toPx()
+            )
+        }
+        UiTheme.MATERIAL_YOU -> {
+            // Expanding tonal concentric waves + gentle breathing aura ring
+            for (i in 0..2) {
+                val wave = ((p * 1.4f - i * 0.25f).coerceIn(0f, 1f))
+                val radius = minDim * (0.16f + wave * 0.42f)
+                val alpha = (1f - wave) * 0.24f
+                drawCircle(
+                    color = if (i % 2 == 0) accent.copy(alpha = alpha) else secondary.copy(alpha = alpha),
+                    radius = radius,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 2.5.dp.toPx())
+                )
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.14f),
+                        secondary.copy(alpha = 0.06f),
+                        Color.Transparent
+                    ),
+                    center = Offset(cx, cy * 0.92f),
+                    radius = minDim * 0.56f
+                ),
+                radius = minDim * 0.56f,
+                center = Offset(cx, cy * 0.92f)
+            )
+        }
+        UiTheme.FRUTIGER_AERO -> {
+            // Crystal sky prism diagonal specular sheen + floating lens bubbles
+            val sheenX = size.width * (-0.3f + 1.6f * p)
+            val sheenPath = Path().apply {
+                moveTo(sheenX - size.width * 0.22f, 0f)
+                lineTo(sheenX + size.width * 0.08f, 0f)
+                lineTo(sheenX - size.width * 0.16f, size.height)
+                lineTo(sheenX - size.width * 0.46f, size.height)
+                close()
+            }
+            drawPath(
+                path = sheenPath,
+                color = Color.White.copy(alpha = if (isLight) 0.34f else 0.10f)
+            )
+            val bubbles = listOf(
+                Triple(0.22f, 0.28f, 0.07f),
+                Triple(0.78f, 0.24f, 0.09f),
+                Triple(0.82f, 0.72f, 0.11f),
+                Triple(0.18f, 0.76f, 0.08f)
+            )
+            bubbles.forEachIndexed { idx, (bx, by, br) ->
+                val driftY = (by - p * (0.04f + idx * 0.01f)) * size.height
+                val center = Offset(bx * size.width, driftY)
+                val r = minDim * br
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isLight) 0.45f else 0.16f),
+                            accent.copy(alpha = if (isLight) 0.16f else 0.10f),
+                            Color.Transparent
+                        ),
+                        center = Offset(center.x - r * 0.3f, center.y - r * 0.3f),
+                        radius = r
+                    ),
+                    radius = r,
+                    center = center
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = if (isLight) 0.50f else 0.18f),
+                    radius = r,
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
+        }
+        UiTheme.GTA_VI -> {
+            // Sunset horizon glowing disc + rising synthwave scanlines + diagonal light streaks
+            val horizonY = size.height * 0.56f
+            drawCircle(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFFFB86C).copy(alpha = 0.26f),
+                        accent.copy(alpha = 0.22f),
+                        Color.Transparent
+                    )
+                ),
+                radius = minDim * (0.28f + 0.06f * p),
+                center = Offset(cx, horizonY - minDim * 0.06f)
+            )
+            val lineCount = 12
+            for (i in 0 until lineCount) {
+                val frac = i / lineCount.toFloat()
+                val y = horizonY + frac * (size.height * 0.44f)
+                val alpha = (0.06f + frac * 0.10f) * (0.5f + 0.5f * p)
+                drawLine(
+                    color = secondary.copy(alpha = alpha),
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = (1f + frac * 1.5f).dp.toPx()
+                )
+            }
+            val streakOffset = (p * 1.2f - 0.1f) * size.width
+            drawLine(
+                color = accent.copy(alpha = 0.24f),
+                start = Offset(streakOffset - 180f, size.height * 0.20f),
+                end = Offset(streakOffset + 120f, size.height * 0.12f),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = secondary.copy(alpha = 0.24f),
+                start = Offset(size.width - streakOffset - 120f, size.height * 0.80f),
+                end = Offset(size.width - streakOffset + 180f, size.height * 0.72f),
+                strokeWidth = 2.5.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+        UiTheme.CHRISTMAS_PINE -> {
+            // Warm champagne glow + softly falling winter snowflakes
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.18f),
+                        secondary.copy(alpha = 0.08f),
+                        Color.Transparent
+                    ),
+                    center = Offset(cx, cy * 0.88f),
+                    radius = minDim * 0.55f
+                ),
+                radius = minDim * 0.55f,
+                center = Offset(cx, cy * 0.88f)
+            )
+            for (i in 0 until 18) {
+                val xFrac = ((i * 37 + 13) % 100) / 100f
+                val startY = ((i * 53 + 7) % 100) / 100f
+                val speed = 0.16f + (i % 4) * 0.05f
+                val yFrac = (startY + p * speed) % 1f
+                val sway = sin((p * 2f * PI + i).toDouble()).toFloat() * 14f
+                val r = (2.0f + (i % 3) * 1.2f).dp.toPx()
+                val isGoldFlake = i % 5 == 0
+                drawCircle(
+                    color = (if (isGoldFlake) accent else Color.White).copy(alpha = 0.35f + (i % 3) * 0.15f),
+                    radius = r,
+                    center = Offset(xFrac * size.width + sway, yFrac * size.height)
+                )
+            }
+        }
+        UiTheme.STUDIO_SLATE -> {
+            // Precision architectural grid + converging calibration crosshairs
+            val gridAlpha = (0.04f + 0.05f * p) * (if (isLight) 1.5f else 1f)
+            val gridColor = (if (isLight) Color(0xFF0F172A) else Color(0xFF94A3B8)).copy(alpha = gridAlpha)
+            val step = 44.dp.toPx()
+            var gx = cx % step
+            while (gx < size.width) {
+                drawLine(gridColor, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 0.8.dp.toPx())
+                gx += step
+            }
+            var gy = cy % step
+            while (gy < size.height) {
+                drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 0.8.dp.toPx())
+                gy += step
+            }
+            val spread = minDim * (0.34f - 0.12f * p)
+            val bracketLen = 18.dp.toPx()
+            val bracketColor = accent.copy(alpha = 0.48f)
+            val stroke = 2.dp.toPx()
+            // Top-left, top-right, bottom-left, bottom-right precision brackets
+            val corners = listOf(
+                Offset(cx - spread, cy - spread) to Offset(1f, 1f),
+                Offset(cx + spread, cy - spread) to Offset(-1f, 1f),
+                Offset(cx - spread, cy + spread) to Offset(1f, -1f),
+                Offset(cx + spread, cy + spread) to Offset(-1f, -1f)
+            )
+            corners.forEach { (pt, dir) ->
+                drawLine(bracketColor, pt, Offset(pt.x + dir.x * bracketLen, pt.y), strokeWidth = stroke)
+                drawLine(bracketColor, pt, Offset(pt.x, pt.y + dir.y * bracketLen), strokeWidth = stroke)
+            }
+        }
+        UiTheme.GALAXY -> {
+            // Twinkling cosmic starfield + sweeping orbital comet arc
+            for (i in 0 until 28) {
+                val xFrac = ((i * 41 + 19) % 100) / 100f
+                val yFrac = ((i * 67 + 11) % 100) / 100f
+                val twinkle = 0.30f + 0.65f * ((sin((p * 3f * PI + i * 0.9f).toDouble()).toFloat() + 1f) * 0.5f)
+                val starColor = when (i % 4) {
+                    0 -> secondary
+                    1 -> accent
+                    else -> Color.White
+                }
+                drawCircle(
+                    color = starColor.copy(alpha = twinkle * 0.65f),
+                    radius = (1.2f + (i % 3) * 0.8f).dp.toPx(),
+                    center = Offset(xFrac * size.width, yFrac * size.height)
+                )
+            }
+            val orbitRadius = minDim * 0.34f
+            drawCircle(
+                color = accent.copy(alpha = 0.16f),
+                radius = orbitRadius,
+                center = Offset(cx, cy),
+                style = Stroke(width = 1.2.dp.toPx())
+            )
+            val cometAngleDeg = -140f + p * 260f
+            val cometRad = cometAngleDeg * (PI / 180.0)
+            val cometX = cx + (cos(cometRad) * orbitRadius).toFloat()
+            val cometY = cy + (sin(cometRad) * orbitRadius).toFloat()
+            drawArc(
+                brush = Brush.sweepGradient(
+                    0f to Color.Transparent,
+                    0.82f to Color.Transparent,
+                    0.96f to secondary.copy(alpha = 0.55f),
+                    1f to accent.copy(alpha = 0.90f),
+                    center = Offset(cx, cy)
+                ),
+                startAngle = cometAngleDeg - 60f,
+                sweepAngle = 60f,
+                useCenter = false,
+                topLeft = Offset(cx - orbitRadius, cy - orbitRadius),
+                size = Size(orbitRadius * 2f, orbitRadius * 2f),
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawCircle(
+                color = Color.White,
+                radius = 4.dp.toPx(),
+                center = Offset(cometX, cometY)
+            )
         }
     }
 }
@@ -840,7 +1345,7 @@ fun AboutContentCards(
     val appVersionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.6" }
+        }.getOrNull().orEmpty().ifBlank { "1.0.8" }
         "v${raw.replace('-', ' ')}"
     }
 

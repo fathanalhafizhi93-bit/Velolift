@@ -141,469 +141,508 @@ fun ThemeBrandEmblem(
     }
 }
 
-private data class AppLogoPalette(
-    val bgStart: Color,
-    val bgMid: Color,
-    val bgEnd: Color,
-    val borderStart: Color,
-    val borderEnd: Color,
-    val halo: Color,
-    val contour: Color,
-    val bar: Color,
-    val barSheen: Color,
-    val collar: Color,
-    val outerCap: Color,
-    val outerCapSheen: Color,
-    val midPlate: Color,
-    val midPlateSheen: Color,
-    val innerPlate: Color,
-    val innerPlateSheen: Color,
-    val corePulse: Color,
-    val glossTopDome: Boolean = false
-)
-
-private fun paletteForAppIcon(style: AppIconStyle): AppLogoPalette = when (style) {
-    AppIconStyle.STEALTH_OBSIDIAN -> AppLogoPalette(
-        bgStart = Color(0xFF0D1726),
-        bgMid = Color(0xFF070C14),
-        bgEnd = Color(0xFF000000),
-        borderStart = Color(0xFF00E5FF),
-        borderEnd = Color(0xFF0284C7),
-        halo = Color(0x3300E5FF),
-        contour = Color(0xFF05080F),
-        bar = Color(0xFF94A3B8),
-        barSheen = Color(0xFFE2E8F0),
-        collar = Color(0xFF64748B),
-        outerCap = Color(0xFF0284C7),
-        outerCapSheen = Color(0xFF7DD3FC),
-        midPlate = Color(0xFF00E5FF),
-        midPlateSheen = Color(0xCCFFFFFF),
-        innerPlate = Color(0xFF38BDF8),
-        innerPlateSheen = Color(0x99E0F2FE),
-        corePulse = Color(0xFF00E5FF)
-    )
-    AppIconStyle.MATERIAL_VELVET -> AppLogoPalette(
-        bgStart = Color(0xFF3B2E58),
-        bgMid = Color(0xFF241C38),
-        bgEnd = Color(0xFF120E1D),
-        borderStart = Color(0xFFC4B5FD),
-        borderEnd = Color(0xFF8B5CF6),
-        halo = Color(0x36A78BFA),
-        contour = Color(0xFF120D1F),
-        bar = Color(0xFFCBD5E1),
-        barSheen = Color(0xFFF8FAFC),
-        collar = Color(0xFF94A3B8),
-        outerCap = Color(0xFF8B5CF6),
-        outerCapSheen = Color(0xFFDDD6FE),
-        midPlate = Color(0xFFC4B5FD),
-        midPlateSheen = Color(0xBBFFFFFF),
-        innerPlate = Color(0xFFDDD6FE),
-        innerPlateSheen = Color(0x88F5F3FF),
-        corePulse = Color(0xFFC4B5FD)
-    )
-    AppIconStyle.AERO_GLASS -> AppLogoPalette(
-        bgStart = Color(0xFF67E8F9),
-        bgMid = Color(0xFF0094DC),
-        bgEnd = Color(0xFF0A5C8A),
-        borderStart = Color(0xEEFFFFFF),
-        borderEnd = Color(0xFFBAE6FD),
-        halo = Color(0x45FFFFFF),
-        contour = Color(0xFF04335C),
-        bar = Color(0xFFE0F2FE),
-        barSheen = Color(0xFFFFFFFF),
-        collar = Color(0xFF7DD3FC),
-        outerCap = Color(0xFF10B981),
-        outerCapSheen = Color(0xFFA7F3D0),
-        midPlate = Color(0xFFE0F7FA),
-        midPlateSheen = Color(0xDDFFFFFF),
-        innerPlate = Color(0xFFFFFFFF),
-        innerPlateSheen = Color(0xFFBAE6FD),
-        corePulse = Color(0xFF34D399),
-        glossTopDome = true
-    )
-    AppIconStyle.VICE_PASTEL -> AppLogoPalette(
-        bgStart = Color(0xFF7B285B),
-        bgMid = Color(0xFF35144B),
-        bgEnd = Color(0xFF130D24),
-        borderStart = Color(0xFFFF5E97),
-        borderEnd = Color(0xFF22D3EE),
-        halo = Color(0x40FF5E97),
-        contour = Color(0xFF120A22),
-        bar = Color(0xFFE7D9F6),
-        barSheen = Color(0xFFFFF8FC),
-        collar = Color(0xFF22D3EE),
-        outerCap = Color(0xFFFFB067),
-        outerCapSheen = Color(0xFFFFE5B8),
-        midPlate = Color(0xFFFF5E97),
-        midPlateSheen = Color(0xCCFFE0EE),
-        innerPlate = Color(0xFFFF85B3),
-        innerPlateSheen = Color(0xAAFFF5FA),
-        corePulse = Color(0xFF22D3EE)
-    )
-    AppIconStyle.CLASSIC_VOLT -> AppLogoPalette(
-        bgStart = Color(0xFF4C1D95),
-        bgMid = Color(0xFF190933),
-        bgEnd = Color(0xFF050508),
-        borderStart = Color(0xFFC8FF2E),
-        borderEnd = Color(0xFF84CC16),
-        halo = Color(0x387C3AED),
-        contour = Color(0xFF08080F),
-        bar = Color(0xFFCBD5E1),
-        barSheen = Color(0xFFF8FAFC),
-        collar = Color(0xFF94A3B8),
-        outerCap = Color(0xFF84CC16),
-        outerCapSheen = Color(0xFFD9F99D),
-        midPlate = Color(0xFFC8FF2E),
-        midPlateSheen = Color(0xAAFFFFFF),
-        innerPlate = Color(0xFFA3E635),
-        innerPlateSheen = Color(0x88ECFCCB),
-        corePulse = Color(0xFFC8FF2E)
-    )
-    AppIconStyle.TITANIUM_SILVER -> AppLogoPalette(
-        bgStart = Color(0xFF475569),
-        bgMid = Color(0xFF1E293B),
-        bgEnd = Color(0xFF0B0F17),
-        borderStart = Color(0xFFF1F5F9),
-        borderEnd = Color(0xFF93C5FD),
-        halo = Color(0x3093C5FD),
-        contour = Color(0xFF090D16),
-        bar = Color(0xFF94A3B8),
-        barSheen = Color(0xFFF8FAFC),
-        collar = Color(0xFFCBD5E1),
-        outerCap = Color(0xFF94A3B8),
-        outerCapSheen = Color(0xFFF8FAFC),
-        midPlate = Color(0xFFE2E8F0),
-        midPlateSheen = Color(0xDDFFFFFF),
-        innerPlate = Color(0xFFCBD5E1),
-        innerPlateSheen = Color(0xAAE0F2FE),
-        corePulse = Color(0xFF93C5FD),
-        glossTopDome = true
-    )
-    AppIconStyle.CRIMSON_VOLT -> AppLogoPalette(
-        bgStart = Color(0xFF450A0A),
-        bgMid = Color(0xFF1C0507),
-        bgEnd = Color(0xFF050507),
-        borderStart = Color(0xFFF87171),
-        borderEnd = Color(0xFFDC2626),
-        halo = Color(0x3AEF4444),
-        contour = Color(0xFF0B0405),
-        bar = Color(0xFFCBD5E1),
-        barSheen = Color(0xFFF8FAFC),
-        collar = Color(0xFF94A3B8),
-        outerCap = Color(0xFFDC2626),
-        outerCapSheen = Color(0xFFFCA5A5),
-        midPlate = Color(0xFFEF4444),
-        midPlateSheen = Color(0xBBFFFFFF),
-        innerPlate = Color(0xFFFB7185),
-        innerPlateSheen = Color(0x99FFE4E6),
-        corePulse = Color(0xFFF87171)
-    )
-    AppIconStyle.EMERALD_CARBON -> AppLogoPalette(
-        bgStart = Color(0xFF064E3B),
-        bgMid = Color(0xFF05231B),
-        bgEnd = Color(0xFF040706),
-        borderStart = Color(0xFF34D399),
-        borderEnd = Color(0xFF059669),
-        halo = Color(0x3610B981),
-        contour = Color(0xFF030D0A),
-        bar = Color(0xFFCBD5E1),
-        barSheen = Color(0xFFF8FAFC),
-        collar = Color(0xFF6EE7B7),
-        outerCap = Color(0xFF059669),
-        outerCapSheen = Color(0xFFA7F3D0),
-        midPlate = Color(0xFF10B981),
-        midPlateSheen = Color(0xBBFFFFFF),
-        innerPlate = Color(0xFF34D399),
-        innerPlateSheen = Color(0x99D1FAE5),
-        corePulse = Color(0xFF6EE7B7)
-    )
-    AppIconStyle.ROYAL_GOLD -> AppLogoPalette(
-        bgStart = Color(0xFF3E2B11),
-        bgMid = Color(0xFF1D1408),
-        bgEnd = Color(0xFF090704),
-        borderStart = Color(0xFFFCE38A),
-        borderEnd = Color(0xFFD49B35),
-        halo = Color(0x38F4C452),
-        contour = Color(0xFF0C0903),
-        bar = Color(0xFFE5DCC8),
-        barSheen = Color(0xFFFFFBEB),
-        collar = Color(0xFFFBBF24),
-        outerCap = Color(0xFFD49B35),
-        outerCapSheen = Color(0xFFFEF3C7),
-        midPlate = Color(0xFFF4C452),
-        midPlateSheen = Color(0xCCFFFFFF),
-        innerPlate = Color(0xFFFDE68A),
-        innerPlateSheen = Color(0xAAFFFDF0),
-        corePulse = Color(0xFFFDE047),
-        glossTopDome = true
-    )
-    AppIconStyle.CYBER_SYNTHWAVE -> AppLogoPalette(
-        bgStart = Color(0xFF581C87),
-        bgMid = Color(0xFF280B4D),
-        bgEnd = Color(0xFF0B041B),
-        borderStart = Color(0xFFF43F9E),
-        borderEnd = Color(0xFF22D3EE),
-        halo = Color(0x3CF43F9E),
-        contour = Color(0xFF090316),
-        bar = Color(0xFFD8D0F0),
-        barSheen = Color(0xFFFDF7FF),
-        collar = Color(0xFF22D3EE),
-        outerCap = Color(0xFF9333EA),
-        outerCapSheen = Color(0xFFE9D5FF),
-        midPlate = Color(0xFFF43F9E),
-        midPlateSheen = Color(0xCCFCE7F3),
-        innerPlate = Color(0xFFFB71B8),
-        innerPlateSheen = Color(0x99FFFFFF),
-        corePulse = Color(0xFF22D3EE)
-    )
-    AppIconStyle.SOLAR_EMBER -> AppLogoPalette(
-        bgStart = Color(0xFF7C2D12),
-        bgMid = Color(0xFF321006),
-        bgEnd = Color(0xFF0D0503),
-        borderStart = Color(0xFFFB923C),
-        borderEnd = Color(0xFFEA580C),
-        halo = Color(0x3BF97316),
-        contour = Color(0xFF100502),
-        bar = Color(0xFFE5D5C8),
-        barSheen = Color(0xFFFFF7ED),
-        collar = Color(0xFFFBBF24),
-        outerCap = Color(0xFFEA580C),
-        outerCapSheen = Color(0xFFFED7AA),
-        midPlate = Color(0xFFF97316),
-        midPlateSheen = Color(0xCCFFEDD5),
-        innerPlate = Color(0xFFFB923C),
-        innerPlateSheen = Color(0xAAFFFBEB),
-        corePulse = Color(0xFFFACC15)
-    )
-    AppIconStyle.NORDIC_FROST -> AppLogoPalette(
-        bgStart = Color(0xFF1E3A5F),
-        bgMid = Color(0xFF0F213A),
-        bgEnd = Color(0xFF060E1A),
-        borderStart = Color(0xFFBAE6FD),
-        borderEnd = Color(0xFF38BDF8),
-        halo = Color(0x387DD3FC),
-        contour = Color(0xFF040A14),
-        bar = Color(0xFFE2E8F0),
-        barSheen = Color(0xFFFFFFFF),
-        collar = Color(0xFF7DD3FC),
-        outerCap = Color(0xFF0284C7),
-        outerCapSheen = Color(0xFFE0F2FE),
-        midPlate = Color(0xFF38BDF8),
-        midPlateSheen = Color(0xDDFFFFFF),
-        innerPlate = Color(0xFFBAE6FD),
-        innerPlateSheen = Color(0xBBF0F9FF),
-        corePulse = Color(0xFFE0F2FE),
-        glossTopDome = true
-    )
-    AppIconStyle.SAKURA_BLOOM -> AppLogoPalette(
-        bgStart = Color(0xFF5D2041),
-        bgMid = Color(0xFF2B1024),
-        bgEnd = Color(0xFF110610),
-        borderStart = Color(0xFFF9A8D4),
-        borderEnd = Color(0xFFF472B6),
-        halo = Color(0x36F9A8D4),
-        contour = Color(0xFF12050E),
-        bar = Color(0xFFF1E4EC),
-        barSheen = Color(0xFFFFF5FA),
-        collar = Color(0xFFFBCFE8),
-        outerCap = Color(0xFFDB2777),
-        outerCapSheen = Color(0xFFFCE7F3),
-        midPlate = Color(0xFFF472B6),
-        midPlateSheen = Color(0xCCFFF1F7),
-        innerPlate = Color(0xFFF9A8D4),
-        innerPlateSheen = Color(0xAAFFFFFF),
-        corePulse = Color(0xFFFDE68A)
-    )
-    AppIconStyle.STUDIO_CERAMIC -> AppLogoPalette(
-        bgStart = Color(0xFFFFFFFF),
-        bgMid = Color(0xFFEEF2F7),
-        bgEnd = Color(0xFFDCE3EC),
-        borderStart = Color(0xFF1D4ED8),
-        borderEnd = Color(0xFF94A3B8),
-        halo = Color(0x221D4ED8),
-        contour = Color(0xFF0F172A),
-        bar = Color(0xFF475569),
-        barSheen = Color(0xFFCBD5E1),
-        collar = Color(0xFF1D4ED8),
-        outerCap = Color(0xFF334155),
-        outerCapSheen = Color(0xFF94A3B8),
-        midPlate = Color(0xFF1D4ED8),
-        midPlateSheen = Color(0xFF93C5FD),
-        innerPlate = Color(0xFF2563EB),
-        innerPlateSheen = Color(0xFFBFDBFE),
-        corePulse = Color(0xFF60A5FA),
-        glossTopDome = true
-    )
-    AppIconStyle.COSMIC_NEBULA -> AppLogoPalette(
-        bgStart = Color(0xFF4C1D95),
-        bgMid = Color(0xFF1E1B4B),
-        bgEnd = Color(0xFF07091A),
-        borderStart = Color(0xFF22D3EE),
-        borderEnd = Color(0xFFA78BFA),
-        halo = Color(0x408B5CF6),
-        contour = Color(0xFF060818),
-        bar = Color(0xFFE0E7FF),
-        barSheen = Color(0xFFFFFFFF),
-        collar = Color(0xFF22D3EE),
-        outerCap = Color(0xFF7C3AED),
-        outerCapSheen = Color(0xFFDDD6FE),
-        midPlate = Color(0xFF22D3EE),
-        midPlateSheen = Color(0xCCFFFFFF),
-        innerPlate = Color(0xFFA78BFA),
-        innerPlateSheen = Color(0xAAEDE9FE),
-        corePulse = Color(0xFFFDE68A),
-        glossTopDome = false
-    )
+fun DrawScope.drawUnifiedAppLogo(style: AppIconStyle) {
+    when (style) {
+        AppIconStyle.STEALTH_OBSIDIAN -> drawAppIconStealthObsidian()
+        AppIconStyle.MATERIAL_VELVET -> drawAppIconMaterialVelvet()
+        AppIconStyle.AERO_GLASS -> drawAppIconAeroGlass()
+        AppIconStyle.VICE_PASTEL -> drawAppIconVicePastel()
+        AppIconStyle.CLASSIC_VOLT -> drawAppIconClassicVolt()
+        AppIconStyle.TITANIUM_SILVER -> drawAppIconTitaniumSilver()
+        AppIconStyle.CRIMSON_VOLT -> drawAppIconCrimsonVolt()
+        AppIconStyle.EMERALD_CARBON -> drawAppIconEmeraldCarbon()
+        AppIconStyle.ROYAL_GOLD -> drawAppIconRoyalGold()
+        AppIconStyle.CYBER_SYNTHWAVE -> drawAppIconCyberSynthwave()
+        AppIconStyle.SOLAR_EMBER -> drawAppIconSolarEmber()
+        AppIconStyle.NORDIC_FROST -> drawAppIconNordicFrost()
+        AppIconStyle.SAKURA_BLOOM -> drawAppIconSakuraBloom()
+        AppIconStyle.STUDIO_CERAMIC -> drawAppIconStudioCeramic()
+        AppIconStyle.COSMIC_NEBULA -> drawAppIconCosmicNebula()
+    }
 }
 
-fun DrawScope.drawUnifiedAppLogo(style: AppIconStyle) {
+private fun DrawScope.drawIconContainer(
+    bgColors: List<Color>,
+    borderColors: List<Color>,
+    borderAlpha: Float = 0.78f
+) {
     val w = size.width
     val h = size.height
     val corner = w * 0.25f
-    val p = paletteForAppIcon(style)
-
     drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(p.bgStart, p.bgMid, p.bgEnd),
-            start = Offset.Zero,
-            end = Offset(w, h)
-        ),
+        brush = Brush.linearGradient(colors = bgColors, start = Offset.Zero, end = Offset(w, h)),
         cornerRadius = CornerRadius(corner, corner)
     )
-
-    if (p.glossTopDome) {
-        val domeAlpha = if (style == AppIconStyle.STUDIO_CERAMIC) 0.28f else 0.56f
-        drawOval(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.White.copy(alpha = domeAlpha), Color.Transparent)
-            ),
-            topLeft = Offset(w * 0.12f, h * 0.05f),
-            size = Size(w * 0.76f, h * 0.42f)
-        )
-    }
-
-    drawCircle(
-        color = p.halo,
-        radius = w * 0.29f,
-        center = Offset(w * 0.5f, h * 0.5f)
-    )
-
-    // Unified -28 deg athletic dumbbell + central pulse core across all 5 styles
-    rotate(degrees = -28f, pivot = Offset(w * 0.5f, h * 0.5f)) {
-        val sx = w / 108f
-        val sy = h / 108f
-
-        // Backing contour silhouette
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(39.8f * sx, 49.4f * sy),
-            size = Size(28.4f * sx, 9.2f * sy),
-            cornerRadius = CornerRadius(2f * sx, 2f * sy)
-        )
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(25.2f * sx, 43.2f * sy),
-            size = Size(7.2f * sx, 21.6f * sy),
-            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
-        )
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(30.6f * sx, 39.2f * sy),
-            size = Size(7.2f * sx, 29.6f * sy),
-            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
-        )
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(35.8f * sx, 36.2f * sy),
-            size = Size(7.6f * sx, 35.6f * sy),
-            cornerRadius = CornerRadius(2.6f * sx, 2.6f * sy)
-        )
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(64.6f * sx, 36.2f * sy),
-            size = Size(7.6f * sx, 35.6f * sy),
-            cornerRadius = CornerRadius(2.6f * sx, 2.6f * sy)
-        )
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(70.2f * sx, 39.2f * sy),
-            size = Size(7.2f * sx, 29.6f * sy),
-            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
-        )
-        drawRoundRect(
-            color = p.contour,
-            topLeft = Offset(75.6f * sx, 43.2f * sy),
-            size = Size(7.2f * sx, 21.6f * sy),
-            cornerRadius = CornerRadius(2.4f * sx, 2.4f * sy)
-        )
-
-        // Metallic center bar + collars + signature center pulse core
-        drawRect(p.bar, topLeft = Offset(41.5f * sx, 51.4f * sy), size = Size(25.0f * sx, 5.2f * sy))
-        drawRect(p.barSheen, topLeft = Offset(41.5f * sx, 51.4f * sy), size = Size(25.0f * sx, 2.2f * sy))
-        drawRect(p.corePulse, topLeft = Offset(51.0f * sx, 52.0f * sy), size = Size(6.0f * sx, 4.0f * sy))
-        drawRect(p.collar, topLeft = Offset(42.2f * sx, 50.8f * sy), size = Size(2.4f * sx, 6.4f * sy))
-        drawRect(p.collar, topLeft = Offset(63.4f * sx, 50.8f * sy), size = Size(2.4f * sx, 6.4f * sy))
-
-        // Left & Right Outer Caps
-        listOf(27.0f, 76.4f).forEach { x ->
-            drawRoundRect(
-                color = p.outerCap,
-                topLeft = Offset(x * sx, 45.0f * sy),
-                size = Size(4.6f * sx, 18.0f * sy),
-                cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
-            )
-            drawRoundRect(
-                color = p.outerCapSheen,
-                topLeft = Offset(x * sx, 45.0f * sy),
-                size = Size(4.6f * sx, 4.2f * sy),
-                cornerRadius = CornerRadius(1.2f * sx, 1.2f * sy)
-            )
-        }
-
-        // Left & Right Mid Plates
-        listOf(31.8f, 71.4f).forEach { x ->
-            drawRoundRect(
-                color = p.midPlate,
-                topLeft = Offset(x * sx, 40.8f * sy),
-                size = Size(4.8f * sx, 26.4f * sy),
-                cornerRadius = CornerRadius(1.5f * sx, 1.5f * sy)
-            )
-            drawRoundRect(
-                color = p.midPlateSheen,
-                topLeft = Offset(x * sx, 40.8f * sy),
-                size = Size(4.8f * sx, 4.6f * sy),
-                cornerRadius = CornerRadius(1.5f * sx, 1.5f * sy)
-            )
-        }
-
-        // Left & Right Heavy Inner Plates
-        listOf(36.8f, 65.8f).forEach { x ->
-            drawRoundRect(
-                color = p.innerPlate,
-                topLeft = Offset(x * sx, 37.8f * sy),
-                size = Size(5.4f * sx, 32.4f * sy),
-                cornerRadius = CornerRadius(1.8f * sx, 1.8f * sy)
-            )
-            drawRoundRect(
-                color = p.innerPlateSheen,
-                topLeft = Offset(x * sx, 37.8f * sy),
-                size = Size(5.4f * sx, 5.2f * sy),
-                cornerRadius = CornerRadius(1.8f * sx, 1.8f * sy)
-            )
-        }
-    }
-
     drawRoundRect(
         brush = Brush.linearGradient(
-            colors = listOf(p.borderStart.copy(alpha = 0.78f), p.borderEnd.copy(alpha = 0.72f)),
+            colors = borderColors.map { it.copy(alpha = borderAlpha) },
             start = Offset.Zero,
             end = Offset(w, h)
         ),
         topLeft = Offset(w * 0.03f, h * 0.03f),
         size = Size(w * 0.94f, h * 0.94f),
-        cornerRadius = CornerRadius(corner, corner),
-        style = Stroke(width = w * 0.052f)
+        cornerRadius = CornerRadius(corner * 0.92f, corner * 0.92f),
+        style = Stroke(width = w * 0.048f)
     )
+}
+
+private fun DrawScope.drawAppIconStealthObsidian() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF0A1220), Color(0xFF03060B), Color(0xFF000000)),
+        borderColors = listOf(Color(0xFF00E5FF), Color(0xFF0284C7))
+    )
+    // Tactical reticle ticks
+    val rColor = Color(0xFF00E5FF).copy(alpha = 0.28f)
+    drawLine(rColor, Offset(w * 0.14f, h * 0.5f), Offset(w * 0.24f, h * 0.5f), strokeWidth = w * 0.022f)
+    drawLine(rColor, Offset(w * 0.76f, h * 0.5f), Offset(w * 0.86f, h * 0.5f), strokeWidth = w * 0.022f)
+    // Hexagon shield
+    val hex = Path().apply {
+        moveTo(w * 0.50f, h * 0.17f)
+        lineTo(w * 0.79f, h * 0.33f)
+        lineTo(w * 0.79f, h * 0.67f)
+        lineTo(w * 0.50f, h * 0.83f)
+        lineTo(w * 0.21f, h * 0.67f)
+        lineTo(w * 0.21f, h * 0.33f)
+        close()
+    }
+    drawPath(hex, color = Color(0xFF0D1B2A))
+    drawPath(
+        hex,
+        brush = Brush.linearGradient(listOf(Color(0xFF00E5FF), Color(0xFF0284C7))),
+        style = Stroke(width = w * 0.045f, join = StrokeJoin.Round)
+    )
+    // High-voltage lightning bolt
+    val bolt = Path().apply {
+        moveTo(w * 0.55f, h * 0.25f)
+        lineTo(w * 0.35f, h * 0.53f)
+        lineTo(w * 0.50f, h * 0.53f)
+        lineTo(w * 0.44f, h * 0.76f)
+        lineTo(w * 0.66f, h * 0.46f)
+        lineTo(w * 0.51f, h * 0.46f)
+        close()
+    }
+    drawPath(bolt, color = Color(0xFF00E5FF))
+    drawPath(bolt, color = Color(0xFFE0F2FE), style = Stroke(width = w * 0.015f))
+}
+
+private fun DrawScope.drawAppIconMaterialVelvet() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF423166), Color(0xFF281C42), Color(0xFF130D22)),
+        borderColors = listOf(Color(0xFFD8B4FE), Color(0xFF8B5CF6))
+    )
+    // Layered organic tonal rings
+    drawCircle(Color(0xFF7C3AED).copy(alpha = 0.28f), radius = w * 0.34f, center = Offset(w * 0.5f, h * 0.5f))
+    drawCircle(Color(0xFFA78BFA).copy(alpha = 0.35f), radius = w * 0.25f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(w * 0.025f))
+    // Sculpted ribbon V-monogram
+    val leftWing = Path().apply {
+        moveTo(w * 0.25f, h * 0.29f)
+        lineTo(w * 0.39f, h * 0.29f)
+        lineTo(w * 0.50f, h * 0.60f)
+        lineTo(w * 0.50f, h * 0.76f)
+        close()
+    }
+    val rightWing = Path().apply {
+        moveTo(w * 0.75f, h * 0.29f)
+        lineTo(w * 0.61f, h * 0.29f)
+        lineTo(w * 0.50f, h * 0.60f)
+        lineTo(w * 0.50f, h * 0.76f)
+        close()
+    }
+    drawPath(leftWing, color = Color(0xFFC4B5FD))
+    drawPath(rightWing, color = Color(0xFFF3E8FF))
+    drawCircle(Color(0xFF8B5CF6), radius = w * 0.06f, center = Offset(w * 0.50f, h * 0.34f))
+}
+
+private fun DrawScope.drawAppIconAeroGlass() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF075985)),
+        borderColors = listOf(Color(0xFFF8FAFC), Color(0xFFBAE6FD))
+    )
+    // Crisp crystal glass diamond prism
+    val prism = Path().apply {
+        moveTo(w * 0.50f, h * 0.16f)
+        lineTo(w * 0.84f, h * 0.50f)
+        lineTo(w * 0.50f, h * 0.84f)
+        lineTo(w * 0.16f, h * 0.50f)
+        close()
+    }
+    drawPath(
+        prism,
+        brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.52f), Color(0xFFBAE6FD).copy(alpha = 0.16f)))
+    )
+    drawPath(prism, color = Color.White.copy(alpha = 0.85f), style = Stroke(w * 0.035f))
+    // Specular glass dome top highlight
+    drawOval(
+        brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent)),
+        topLeft = Offset(w * 0.15f, h * 0.07f),
+        size = Size(w * 0.70f, h * 0.35f)
+    )
+    // Sharp white barbell crest inside crystal prism
+    drawLine(Color.White, Offset(w * 0.31f, h * 0.50f), Offset(w * 0.69f, h * 0.50f), strokeWidth = w * 0.07f, cap = StrokeCap.Round)
+    drawRoundRect(Color(0xFFE0F2FE), Offset(w * 0.25f, h * 0.37f), Size(w * 0.09f, h * 0.26f), CornerRadius(w * 0.03f))
+    drawRoundRect(Color(0xFFE0F2FE), Offset(w * 0.66f, h * 0.37f), Size(w * 0.09f, h * 0.26f), CornerRadius(w * 0.03f))
+    drawCircle(Color(0xFF38BDF8), radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.50f))
+}
+
+private fun DrawScope.drawAppIconVicePastel() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF831843), Color(0xFF3B1254), Color(0xFF120C24)),
+        borderColors = listOf(Color(0xFFFF5E97), Color(0xFF22D3EE))
+    )
+    // Retro sunset disc with horizon scanlines
+    drawCircle(
+        brush = Brush.verticalGradient(listOf(Color(0xFFFDE047), Color(0xFFFF7EB6), Color(0xFFEC4899))),
+        radius = w * 0.30f,
+        center = Offset(w * 0.50f, h * 0.48f)
+    )
+    listOf(0.51f, 0.58f, 0.65f).forEach { yFrac ->
+        drawRect(Color(0xFF230E3C), topLeft = Offset(w * 0.18f, h * yFrac), size = Size(w * 0.64f, h * 0.034f))
+    }
+    // Neon cyan twin V-wing chevrons
+    val vWing = Path().apply {
+        moveTo(w * 0.20f, h * 0.34f)
+        lineTo(w * 0.34f, h * 0.34f)
+        lineTo(w * 0.50f, h * 0.66f)
+        lineTo(w * 0.66f, h * 0.34f)
+        lineTo(w * 0.80f, h * 0.34f)
+        lineTo(w * 0.50f, h * 0.82f)
+        close()
+    }
+    drawPath(vWing, color = Color(0xFF22D3EE))
+    drawPath(vWing, color = Color.White.copy(alpha = 0.72f), style = Stroke(w * 0.02f))
+}
+
+private fun DrawScope.drawAppIconClassicVolt() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF3B1673), Color(0xFF17092E), Color(0xFF060609)),
+        borderColors = listOf(Color(0xFFC8FF2E), Color(0xFF84CC16))
+    )
+    // Olympic calibrated weight plate with outer grip notches
+    drawCircle(Color(0xFF161822), radius = w * 0.34f, center = Offset(w * 0.5f, h * 0.5f))
+    drawCircle(Color(0xFFC8FF2E), radius = w * 0.34f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(w * 0.065f))
+    drawCircle(Color(0xFF84CC16).copy(alpha = 0.45f), radius = w * 0.23f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(w * 0.025f))
+    // Four plate grip cutouts
+    drawRect(Color(0xFFC8FF2E), topLeft = Offset(w * 0.47f, h * 0.14f), size = Size(w * 0.06f, h * 0.09f))
+    drawRect(Color(0xFFC8FF2E), topLeft = Offset(w * 0.47f, h * 0.77f), size = Size(w * 0.06f, h * 0.09f))
+    // Bold angular V hub
+    val vHub = Path().apply {
+        moveTo(w * 0.33f, h * 0.36f)
+        lineTo(w * 0.44f, h * 0.36f)
+        lineTo(w * 0.50f, h * 0.55f)
+        lineTo(w * 0.56f, h * 0.36f)
+        lineTo(w * 0.67f, h * 0.36f)
+        lineTo(w * 0.50f, h * 0.70f)
+        close()
+    }
+    drawPath(vHub, color = Color(0xFFC8FF2E))
+}
+
+private fun DrawScope.drawAppIconTitaniumSilver() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF64748B), Color(0xFF1E293B), Color(0xFF0B0F17)),
+        borderColors = listOf(Color(0xFFF8FAFC), Color(0xFF93C5FD))
+    )
+    // Brushed metallic sheen band
+    drawLine(Color.White.copy(alpha = 0.14f), Offset(w * 0.12f, h * 0.85f), Offset(w * 0.85f, h * 0.12f), strokeWidth = w * 0.16f)
+    // Octagonal CNC lock-nut collar
+    val oct = Path().apply {
+        val pts = listOf(
+            0.37f to 0.16f, 0.63f to 0.16f, 0.84f to 0.37f, 0.84f to 0.63f,
+            0.63f to 0.84f, 0.37f to 0.84f, 0.16f to 0.63f, 0.16f to 0.37f
+        )
+        moveTo(w * pts[0].first, h * pts[0].second)
+        pts.drop(1).forEach { lineTo(w * it.first, h * it.second) }
+        close()
+    }
+    drawPath(oct, brush = Brush.linearGradient(listOf(Color(0xFF334155), Color(0xFF0F172A))))
+    drawPath(oct, brush = Brush.linearGradient(listOf(Color(0xFFF8FAFC), Color(0xFF93C5FD))), style = Stroke(w * 0.05f, join = StrokeJoin.Miter))
+    // Precision twin-bar dumbbell silhouette
+    drawRect(Color(0xFFE2E8F0), Offset(w * 0.34f, h * 0.455f), Size(w * 0.32f, h * 0.09f))
+    drawRoundRect(Color(0xFFF8FAFC), Offset(w * 0.27f, h * 0.34f), Size(w * 0.09f, h * 0.32f), CornerRadius(w * 0.02f))
+    drawRoundRect(Color(0xFFF8FAFC), Offset(w * 0.64f, h * 0.34f), Size(w * 0.09f, h * 0.32f), CornerRadius(w * 0.02f))
+    drawCircle(Color(0xFF60A5FA), radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.50f))
+}
+
+private fun DrawScope.drawAppIconCrimsonVolt() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF5C0A0A), Color(0xFF1F0507), Color(0xFF050507)),
+        borderColors = listOf(Color(0xFFF87171), Color(0xFFDC2626))
+    )
+    // Serrated power-armor shield
+    val shield = Path().apply {
+        moveTo(w * 0.22f, h * 0.22f)
+        lineTo(w * 0.78f, h * 0.22f)
+        lineTo(w * 0.74f, h * 0.58f)
+        lineTo(w * 0.50f, h * 0.84f)
+        lineTo(w * 0.26f, h * 0.58f)
+        close()
+    }
+    drawPath(shield, color = Color(0xFF2B090C))
+    drawPath(shield, color = Color(0xFFEF4444), style = Stroke(w * 0.045f))
+    // Jagged crimson & white lightning spear
+    val spear = Path().apply {
+        moveTo(w * 0.64f, h * 0.16f)
+        lineTo(w * 0.34f, h * 0.50f)
+        lineTo(w * 0.50f, h * 0.50f)
+        lineTo(w * 0.38f, h * 0.80f)
+        lineTo(w * 0.68f, h * 0.43f)
+        lineTo(w * 0.52f, h * 0.43f)
+        close()
+    }
+    drawPath(spear, brush = Brush.verticalGradient(listOf(Color(0xFFFECACA), Color(0xFFEF4444))))
+}
+
+private fun DrawScope.drawAppIconEmeraldCarbon() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF065F46), Color(0xFF05241B), Color(0xFF030806)),
+        borderColors = listOf(Color(0xFF34D399), Color(0xFF059669))
+    )
+    // Carbon weave diagonal stripes
+    val weave = Color(0xFF10B981).copy(alpha = 0.16f)
+    listOf(0.20f, 0.40f, 0.60f, 0.80f).forEach { f ->
+        drawLine(weave, Offset(w * f, h * 0.12f), Offset(w * 0.12f, h * f), strokeWidth = w * 0.025f)
+    }
+    // Kettlebell silhouette + emerald chevron
+    drawArc(
+        color = Color(0xFF6EE7B7),
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset(w * 0.36f, h * 0.21f),
+        size = Size(w * 0.28f, h * 0.24f),
+        style = Stroke(width = w * 0.065f, cap = StrokeCap.Round)
+    )
+    drawCircle(Color(0xFF10B981), radius = w * 0.24f, center = Offset(w * 0.50f, h * 0.58f))
+    drawCircle(Color(0xFF064E3B), radius = w * 0.16f, center = Offset(w * 0.50f, h * 0.58f))
+    val chev = Path().apply {
+        moveTo(w * 0.40f, h * 0.54f)
+        lineTo(w * 0.50f, h * 0.66f)
+        lineTo(w * 0.60f, h * 0.54f)
+    }
+    drawPath(chev, color = Color(0xFFA7F3D0), style = Stroke(w * 0.055f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.drawAppIconRoyalGold() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF422D11), Color(0xFF1D1408), Color(0xFF090704)),
+        borderColors = listOf(Color(0xFFFDE68A), Color(0xFFD49B35))
+    )
+    // Crown shield crest
+    val crest = Path().apply {
+        moveTo(w * 0.24f, h * 0.30f)
+        lineTo(w * 0.35f, h * 0.20f)
+        lineTo(w * 0.50f, h * 0.28f)
+        lineTo(w * 0.65f, h * 0.20f)
+        lineTo(w * 0.76f, h * 0.30f)
+        lineTo(w * 0.72f, h * 0.62f)
+        lineTo(w * 0.50f, h * 0.83f)
+        lineTo(w * 0.28f, h * 0.62f)
+        close()
+    }
+    drawPath(crest, color = Color(0xFF211708))
+    drawPath(crest, brush = Brush.linearGradient(listOf(Color(0xFFFEF08A), Color(0xFFD97706))), style = Stroke(w * 0.045f))
+    // Double 24K gold chevron V
+    listOf(0.41f, 0.53f).forEachIndexed { idx, yTop ->
+        val p = Path().apply {
+            moveTo(w * 0.35f, h * yTop)
+            lineTo(w * 0.50f, h * (yTop + 0.16f))
+            lineTo(w * 0.65f, h * yTop)
+        }
+        drawPath(
+            p,
+            color = if (idx == 0) Color(0xFFFEF08A) else Color(0xFFF59E0B),
+            style = Stroke(w * 0.065f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
+}
+
+private fun DrawScope.drawAppIconCyberSynthwave() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF581C87), Color(0xFF280B4D), Color(0xFF090316)),
+        borderColors = listOf(Color(0xFFF43F9E), Color(0xFF22D3EE))
+    )
+    // Perspective synth horizon grid lines
+    val gridCol = Color(0xFFF43F9E).copy(alpha = 0.28f)
+    listOf(0.66f, 0.76f, 0.86f).forEach { y ->
+        drawLine(gridCol, Offset(w * 0.10f, h * y), Offset(w * 0.90f, h * y), strokeWidth = w * 0.018f)
+    }
+    // Inverted neon laser triangle
+    val tri = Path().apply {
+        moveTo(w * 0.21f, h * 0.26f)
+        lineTo(w * 0.79f, h * 0.26f)
+        lineTo(w * 0.50f, h * 0.78f)
+        close()
+    }
+    drawPath(tri, color = Color(0xFF1B0738).copy(alpha = 0.85f))
+    drawPath(tri, brush = Brush.linearGradient(listOf(Color(0xFFF43F9E), Color(0xFF22D3EE))), style = Stroke(w * 0.052f, join = StrokeJoin.Miter))
+    // Inner laser V-bolt
+    val vPulse = Path().apply {
+        moveTo(w * 0.37f, h * 0.36f)
+        lineTo(w * 0.50f, h * 0.58f)
+        lineTo(w * 0.63f, h * 0.36f)
+    }
+    drawPath(vPulse, color = Color(0xFF22D3EE), style = Stroke(w * 0.055f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.drawAppIconSolarEmber() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF7C2D12), Color(0xFF321006), Color(0xFF0D0503)),
+        borderColors = listOf(Color(0xFFFB923C), Color(0xFFEA580C))
+    )
+    // Forged outer ring + radial ember glow
+    drawCircle(Color(0xFFF97316).copy(alpha = 0.22f), radius = w * 0.34f, center = Offset(w * 0.50f, h * 0.50f))
+    drawCircle(Color(0xFFFB923C), radius = w * 0.32f, center = Offset(w * 0.50f, h * 0.50f), style = Stroke(w * 0.045f))
+    // Ignited flame-anvil silhouette
+    val flame = Path().apply {
+        moveTo(w * 0.50f, h * 0.20f)
+        cubicTo(w * 0.68f, h * 0.34f, w * 0.72f, h * 0.52f, w * 0.64f, h * 0.68f)
+        lineTo(w * 0.36f, h * 0.68f)
+        cubicTo(w * 0.28f, h * 0.52f, w * 0.32f, h * 0.34f, w * 0.50f, h * 0.20f)
+        close()
+    }
+    drawPath(flame, brush = Brush.verticalGradient(listOf(Color(0xFFFDE047), Color(0xFFF97316), Color(0xFFDC2626))))
+    // Forged base anvil bar
+    drawRoundRect(Color(0xFFFFEDD5), Offset(w * 0.29f, h * 0.66f), Size(w * 0.42f, h * 0.11f), CornerRadius(w * 0.03f))
+}
+
+private fun DrawScope.drawAppIconNordicFrost() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF1E3A5F), Color(0xFF0F213A), Color(0xFF060E1A)),
+        borderColors = listOf(Color(0xFFBAE6FD), Color(0xFF38BDF8))
+    )
+    // Hexagonal ice facet crystal
+    val gem = Path().apply {
+        moveTo(w * 0.50f, h * 0.16f)
+        lineTo(w * 0.78f, h * 0.32f)
+        lineTo(w * 0.78f, h * 0.68f)
+        lineTo(w * 0.50f, h * 0.84f)
+        lineTo(w * 0.22f, h * 0.68f)
+        lineTo(w * 0.22f, h * 0.32f)
+        close()
+    }
+    drawPath(gem, brush = Brush.verticalGradient(listOf(Color(0xFF38BDF8).copy(alpha = 0.28f), Color(0xFF0284C7).copy(alpha = 0.15f))))
+    drawPath(gem, color = Color(0xFFBAE6FD), style = Stroke(w * 0.04f))
+    // Sharp Nordic rune-style V spear
+    val rune = Path().apply {
+        moveTo(w * 0.34f, h * 0.30f)
+        lineTo(w * 0.50f, h * 0.68f)
+        lineTo(w * 0.66f, h * 0.30f)
+    }
+    drawPath(rune, color = Color(0xFFF0F9FF), style = Stroke(w * 0.065f, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
+    drawLine(Color(0xFF7DD3FC), Offset(w * 0.50f, h * 0.24f), Offset(w * 0.50f, h * 0.76f), strokeWidth = w * 0.035f)
+}
+
+private fun DrawScope.drawAppIconSakuraBloom() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF5D2041), Color(0xFF2B1024), Color(0xFF110610)),
+        borderColors = listOf(Color(0xFFF9A8D4), Color(0xFFF472B6))
+    )
+    val cx = w * 0.50f
+    val cy = h * 0.50f
+    // 5-petal sakura mandala
+    for (i in 0 until 5) {
+        rotate(degrees = i * 72f, pivot = Offset(cx, cy)) {
+            drawOval(
+                color = Color(0xFFF472B6).copy(alpha = 0.38f),
+                topLeft = Offset(cx - w * 0.09f, cy - h * 0.33f),
+                size = Size(w * 0.18f, h * 0.28f)
+            )
+            drawOval(
+                color = Color(0xFFFBCFE8).copy(alpha = 0.75f),
+                topLeft = Offset(cx - w * 0.09f, cy - h * 0.33f),
+                size = Size(w * 0.18f, h * 0.28f),
+                style = Stroke(w * 0.022f)
+            )
+        }
+    }
+    // Minimalist V-arc core + blossom stamen gold dot
+    val arcV = Path().apply {
+        moveTo(w * 0.35f, h * 0.40f)
+        lineTo(w * 0.50f, h * 0.62f)
+        lineTo(w * 0.65f, h * 0.40f)
+    }
+    drawPath(arcV, color = Color(0xFFFFF1F7), style = Stroke(w * 0.06f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawCircle(Color(0xFFFDE68A), radius = w * 0.055f, center = Offset(cx, cy * 0.88f))
+}
+
+private fun DrawScope.drawAppIconStudioCeramic() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9), Color(0xFFDCE3EC)),
+        borderColors = listOf(Color(0xFF1D4ED8), Color(0xFF64748B)),
+        borderAlpha = 0.65f
+    )
+    // Blueprint crosshair lines
+    val grid = Color(0xFF1D4ED8).copy(alpha = 0.20f)
+    drawLine(grid, Offset(w * 0.50f, h * 0.12f), Offset(w * 0.50f, h * 0.88f), strokeWidth = w * 0.02f)
+    drawLine(grid, Offset(w * 0.12f, h * 0.50f), Offset(w * 0.88f, h * 0.50f), strokeWidth = w * 0.02f)
+    // Cobalt precision disc + clean architectural V notch
+    drawCircle(Color(0xFF1D4ED8), radius = w * 0.28f, center = Offset(w * 0.50f, h * 0.50f))
+    drawCircle(Color(0xFFF8FAFC), radius = w * 0.20f, center = Offset(w * 0.50f, h * 0.50f), style = Stroke(w * 0.025f))
+    val vCut = Path().apply {
+        moveTo(w * 0.38f, h * 0.40f)
+        lineTo(w * 0.50f, h * 0.61f)
+        lineTo(w * 0.62f, h * 0.40f)
+    }
+    drawPath(vCut, color = Color.White, style = Stroke(w * 0.065f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.drawAppIconCosmicNebula() {
+    val w = size.width
+    val h = size.height
+    drawIconContainer(
+        bgColors = listOf(Color(0xFF4C1D95), Color(0xFF1E1B4B), Color(0xFF07091A)),
+        borderColors = listOf(Color(0xFF22D3EE), Color(0xFFA78BFA))
+    )
+    // Starlight dots
+    drawCircle(Color(0xFFFDE68A), radius = w * 0.025f, center = Offset(w * 0.25f, h * 0.26f))
+    drawCircle(Color(0xFFBAE6FD), radius = w * 0.02f, center = Offset(w * 0.77f, h * 0.72f))
+    // Tilted planetary orbital ring
+    rotate(degrees = -22f, pivot = Offset(w * 0.50f, h * 0.52f)) {
+        drawOval(
+            color = Color(0xFF22D3EE).copy(alpha = 0.85f),
+            topLeft = Offset(w * 0.16f, h * 0.40f),
+            size = Size(w * 0.68f, h * 0.24f),
+            style = Stroke(w * 0.042f)
+        )
+    }
+    // Ascending rocket-chevron V crest
+    val rocketV = Path().apply {
+        moveTo(w * 0.50f, h * 0.21f)
+        lineTo(w * 0.68f, h * 0.69f)
+        lineTo(w * 0.50f, h * 0.58f)
+        lineTo(w * 0.32f, h * 0.69f)
+        close()
+    }
+    drawPath(rocketV, brush = Brush.verticalGradient(listOf(Color(0xFFFDE68A), Color(0xFFA78BFA))))
+    drawPath(rocketV, color = Color.White.copy(alpha = 0.75f), style = Stroke(w * 0.022f))
 }
 
 private fun DrawScope.drawMaterialYouEmblem(accent: Color) {
