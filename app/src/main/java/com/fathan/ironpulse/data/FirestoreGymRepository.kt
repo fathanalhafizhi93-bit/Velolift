@@ -40,6 +40,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,6 +51,8 @@ class FirestoreGymRepository(
     val db: FirebaseFirestore,
     val auth: FirebaseAuth = Firebase.auth
 ) {
+
+    private val userProfileSyncMutex = Mutex()
 
     constructor(context: Context) : this(
         db = FirebaseFirestore.getInstance(
@@ -87,7 +91,7 @@ class FirestoreGymRepository(
         auth.signOut()
     }
 
-    suspend fun ensureUserInitialized(user: FirebaseUser) {
+    suspend fun ensureUserInitialized(user: FirebaseUser) = userProfileSyncMutex.withLock {
         val uid = user.uid
         val userRef = db.collection("users").document(uid)
         val schedulesCol = userRef.collection("schedules")
@@ -399,13 +403,47 @@ class FirestoreGymRepository(
             updates["autoStartRestTimer"] = autoStartRestTimer
         }
         val path = "users/$uid"
-        try {
-            db.collection("users").document(uid).update(updates).await()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OP_UPDATE, path)
-            throw e
+        userProfileSyncMutex.withLock {
+            try {
+                db.collection("users").document(uid).update(updates).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                    val currentUser = auth.currentUser?.takeIf { it.uid == uid }
+                    val safeDisplayName = displayName?.trim()?.take(100)?.takeIf { it.isNotEmpty() }
+                        ?: currentUser?.displayName?.trim()?.take(100)?.takeIf { it.isNotEmpty() }
+                        ?: "Atlet Velolift"
+                    val safeEmail = (currentUser?.email ?: "").take(200)
+                    val createDoc = mapOf(
+                        "userId" to uid,
+                        "displayName" to safeDisplayName,
+                        "email" to safeEmail,
+                        "defaultRingtoneId" to (defaultRingtoneId?.trim()?.take(128)?.takeIf { it.isNotEmpty() } ?: "builtin_athletic_bell"),
+                        "restRingtoneId" to (restRingtoneId?.trim()?.take(128)?.takeIf { it.isNotEmpty() } ?: "builtin_kettlebell_chime"),
+                        "volume" to (volume?.coerceIn(0.0, 1.0) ?: 0.85),
+                        "notificationsEnabled" to (notificationsEnabled ?: false),
+                        "snoozeMinutes" to (snoozeMinutes?.coerceIn(1, 60) ?: 5),
+                        "autoStartRestTimer" to (autoStartRestTimer ?: true),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                    try {
+                        db.collection("users").document(uid).set(createDoc).await()
+                        return@withLock
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (setErr: Exception) {
+                        handleFirestoreError(setErr, OP_CREATE, path)
+                        throw setErr
+                    }
+                }
+                handleFirestoreError(e, OP_UPDATE, path)
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OP_UPDATE, path)
+                throw e
+            }
         }
     }
 

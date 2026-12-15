@@ -643,15 +643,6 @@ fun IronPulseRoot(
                             )
                         }
 
-                        // Snackbar Host above bottom nav
-                        SnackbarHost(
-                            hostState = snackbarHostState,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(bottom = bottomBarContentHeight + 8.dp)
-                        )
-
                         // LAYER 4: Draggable Floating Mascot Companion Orb (isolated from root recomposition)
                         MascotDockCoordinator(
                             mascot = state.mascot,
@@ -808,7 +799,9 @@ fun IronPulseRoot(
                         // In-App Update Modal (GitHub Releases)
                         val appUpdateState by viewModel.appUpdateStateFlow.collectAsStateWithLifecycle()
                         val updateDialogVisible by viewModel.updateDialogVisibleFlow.collectAsStateWithLifecycle()
-                        val safeToPresentUpdateModal = state.activeTestAlarm == null &&
+                        val safeToPresentUpdateModal = !state.showNamePrompt &&
+                            !state.tutorialOpen &&
+                            state.activeTestAlarm == null &&
                             state.cooldownAlertTarget == null &&
                             state.pendingMedalUnlock == null
                         if (updateDialogVisible && safeToPresentUpdateModal) {
@@ -838,6 +831,16 @@ fun IronPulseRoot(
                                 onDismiss = { viewModel.dismissUpdateDialog() }
                             )
                         }
+
+                        // Snackbar Host rendered above modals so cloud sync / validation messages remain visible
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(bottom = bottomBarContentHeight + 10.dp)
+                                .zIndex(90f)
+                        )
                     }
                 }
             }

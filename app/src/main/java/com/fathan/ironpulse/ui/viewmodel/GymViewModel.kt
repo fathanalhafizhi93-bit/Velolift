@@ -493,26 +493,57 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private var preHydratedUid: String? = null
     private var preHydratedCached: GymCachedSnapshot? = null
     private val pendingScheduleEdits = ConcurrentHashMap<DayKey, Pair<Long, DaySchedule>>()
+    private val pendingConfirmedNames = ConcurrentHashMap<String, String>()
     private val scheduleEditSeq = AtomicLong(0L)
     private var testUserUidOverride: String? = null
+    private var testCloudSessionUidOverride: String? = null
 
     private fun resolveActiveUid(): String? =
         _user.value?.uid
             ?: (if (prefsStore.state.value.storageMode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null)
             ?: testUserUidOverride
+            ?: testCloudSessionUidOverride
 
     private fun isLocalOnlySession(uid: String? = resolveActiveUid()): Boolean =
-        _user.value == null && (uid == LOCAL_OFFLINE_UID || testUserUidOverride != null)
+        _user.value == null &&
+            testCloudSessionUidOverride == null &&
+            (uid == LOCAL_OFFLINE_UID || testUserUidOverride != null)
 
     @VisibleForTesting
     internal fun seedSchedulesForTesting(
         uid: String,
         schedules: Map<DayKey, DaySchedule>
     ) {
+        testCloudSessionUidOverride = null
         testUserUidOverride = uid
         pendingScheduleEdits.clear()
         _schedules.value = schedules
         _dataLoading.value = false
+    }
+
+    @VisibleForTesting
+    internal fun seedCloudOnboardingSessionForTesting(
+        uid: String,
+        email: String = "athlete@example.com",
+        defaultDisplayName: String = ""
+    ) {
+        testUserUidOverride = null
+        testCloudSessionUidOverride = uid
+        prefsStore.setStorageMode(StorageMode.CLOUD)
+        prefsStore.setNameConfirmed(uid, false)
+        prefsStore.setTutorialSeen(uid, false)
+        pendingConfirmedNames.clear()
+        _authReady.value = true
+        _profile.value = UserProfile(
+            userId = uid,
+            displayName = defaultDisplayName,
+            email = email
+        )
+        _schedules.value = GymPresets.createDefaultSchedules(uid)
+        _showNamePrompt.value = true
+        _tutorialOpen.value = false
+        _dataLoading.value = false
+        _historyLoading.value = false
     }
 
     // Mascot internal timers & pools
@@ -829,7 +860,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildInitialUiState(): IronPulseUiState {
         val u = _user.value
         val mode = prefsStore.state.value.storageMode
-        val activeUid = u?.uid ?: if (mode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null
+        val activeUid = u?.uid
+            ?: (if (mode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null)
+            ?: testUserUidOverride
+            ?: testCloudSessionUidOverride
         val scheds = _schedules.value
         val todaySched = scheds[_todayDayKey.value]
         val entries = if (todaySched != null) {
@@ -899,6 +933,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val activeUid = cloud.user?.uid
             ?: (if (mode == StorageMode.LOCAL) LOCAL_OFFLINE_UID else null)
             ?: testUserUidOverride
+            ?: testCloudSessionUidOverride
         val todaySched = cloud.schedules[run.todayDayKey]
         val entries = if (todaySched != null) {
             GymModelHelpers.buildEntriesFromSchedule(
@@ -1042,7 +1077,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 _user.value = firebaseUser
                 _authReady.value = true
                 if (firebaseUser == null) {
-                    if (testUserUidOverride != null) return@collect
+                    if (testUserUidOverride != null || testCloudSessionUidOverride != null) return@collect
                     if (prefsStore.state.value.storageMode == StorageMode.LOCAL) {
                         userSyncJob?.cancel()
                         if (activeSyncedUid != LOCAL_OFFLINE_UID) {
@@ -1052,6 +1087,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     activeSyncedUid = null
                     pendingScheduleEdits.clear()
+                    pendingConfirmedNames.clear()
                     userSyncJob?.cancel()
                     _profile.value = null
                     _schedules.value = emptyMap()
@@ -1220,10 +1256,21 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                 repo.observeProfile(uid) { err ->
                     _syncError.value = "Gagal memuat profil: ${err.localizedMessage ?: "Coba lagi."}"
                 }.collect { prof ->
-                    _profile.value = prof
+                    val pendingName = pendingConfirmedNames[uid]
+                    val effectiveProf = if (prof != null && pendingName != null) {
+                        if (prof.displayName == pendingName) {
+                            pendingConfirmedNames.remove(uid, pendingName)
+                            prof
+                        } else {
+                            prof.copy(displayName = pendingName)
+                        }
+                    } else {
+                        prof
+                    }
+                    _profile.value = effectiveProf
                     syncNativeAlarmsIfReady()
                     scheduleCachePersist(uid)
-                    if (!initialGreetingFired && prof != null && !_showNamePrompt.value && !_tutorialOpen.value) {
+                    if (!initialGreetingFired && effectiveProf != null && !_showNamePrompt.value && !_tutorialOpen.value) {
                         initialGreetingFired = true
                         updateMascotSpeech(playChirp = true, speakTts = true)
                     }
@@ -1611,40 +1658,39 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         val cleaned = name.trim().take(100)
         val uid = resolveActiveUid() ?: return
         if (cleaned.isEmpty()) return
-        if (isLocalOnlySession(uid)) {
-            val baseProf = _profile.value ?: UserProfile(userId = uid, displayName = cleaned, email = "local@device")
-            _profile.value = baseProf.copy(displayName = cleaned)
-            prefsStore.setNameConfirmed(uid, true)
-            _showNamePrompt.value = false
-            scheduleCachePersist(uid, markInitialized = true)
-            if (!prefsStore.isTutorialSeen(uid)) {
-                _calculatorStandaloneMode.value = false
-                _tutorialStartWithLang.value = true
-                _tutorialOpen.value = true
-            } else if (!initialGreetingFired) {
-                initialGreetingFired = true
-                updateMascotSpeech(playChirp = true, speakTts = true)
-            }
-            return
+
+        val isLocal = isLocalOnlySession(uid)
+        val fallbackEmail = if (isLocal) "local@device" else (_user.value?.email ?: _profile.value?.email ?: "")
+        val baseProf = _profile.value ?: UserProfile(userId = uid, displayName = cleaned, email = fallbackEmail)
+        _profile.value = baseProf.copy(displayName = cleaned)
+        prefsStore.setNameConfirmed(uid, true)
+        if (!prefsStore.isTutorialSeen(uid)) {
+            _calculatorStandaloneMode.value = false
+            _tutorialStartWithLang.value = true
+            _tutorialOpen.value = true
+        } else if (!initialGreetingFired) {
+            initialGreetingFired = true
+            updateMascotSpeech(playChirp = true, speakTts = true)
         }
+        _showNamePrompt.value = false
+        scheduleCachePersist(uid, markInitialized = true)
+
+        if (isLocal) return
+
+        pendingConfirmedNames[uid] = cleaned
         viewModelScope.launch {
             try {
                 repo.updateProfile(uid = uid, displayName = cleaned)
-                prefsStore.setNameConfirmed(uid, true)
-                _showNamePrompt.value = false
-                if (!prefsStore.isTutorialSeen(uid)) {
-                    _calculatorStandaloneMode.value = false
-                    _tutorialStartWithLang.value = true
-                    _tutorialOpen.value = true
-                } else if (!initialGreetingFired) {
-                    initialGreetingFired = true
-                    updateMascotSpeech(playChirp = true, speakTts = true)
+                if (pendingConfirmedNames[uid] == cleaned && _profile.value?.displayName == cleaned) {
+                    pendingConfirmedNames.remove(uid, cleaned)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _snackbarEvents.tryEmit(
                     prefsStore.state.value.lang.t(
-                        "Gagal menyimpan nama: ${e.localizedMessage ?: "Coba lagi"}",
-                        "Failed to save name: ${e.localizedMessage ?: "Retry"}"
+                        "Nama disimpan di perangkat, sinkronisasi cloud tertunda: ${e.localizedMessage ?: "Coba lagi"}",
+                        "Name saved locally; cloud sync pending: ${e.localizedMessage ?: "Retry"}"
                     )
                 )
             }
@@ -2291,6 +2337,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         activeSyncedUid = null
         preHydratedUid = null
         preHydratedCached = null
+        pendingScheduleEdits.clear()
+        pendingConfirmedNames.clear()
         _profile.value = null
         _schedules.value = emptyMap()
         _customRingtones.value = emptyList()
@@ -3819,22 +3867,29 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         autoStartRestTimer: Boolean? = null
     ) {
         val uid = resolveActiveUid() ?: return
-        if (isLocalOnlySession(uid)) {
-            val current = _profile.value ?: UserProfile(userId = uid, displayName = displayName?.trim()?.take(100) ?: "", email = "local@device")
-            _profile.value = current.copy(
-                displayName = displayName?.trim()?.take(100)?.ifEmpty { null } ?: current.displayName,
-                defaultRingtoneId = defaultRingtoneId?.takeIf { it.isNotBlank() } ?: current.defaultRingtoneId,
-                restRingtoneId = restRingtoneId?.takeIf { it.isNotBlank() } ?: current.restRingtoneId,
-                volume = volume?.coerceIn(0.0, 1.0) ?: current.volume,
-                notificationsEnabled = notificationsEnabled ?: current.notificationsEnabled,
-                snoozeMinutes = snoozeMinutes?.coerceIn(1, 60) ?: current.snoozeMinutes,
-                autoStartRestTimer = autoStartRestTimer ?: current.autoStartRestTimer
-            )
-            syncNativeAlarmsIfReady()
-            refreshMascotDialogueOnly()
-            scheduleCachePersist(uid, markInitialized = true)
-            return
+        val isLocal = isLocalOnlySession(uid)
+        val cleanedName = displayName?.trim()?.take(100)?.ifEmpty { null }
+        if (!isLocal && cleanedName != null) {
+            pendingConfirmedNames[uid] = cleanedName
         }
+        val current = _profile.value ?: UserProfile(
+            userId = uid,
+            displayName = cleanedName ?: "",
+            email = if (isLocal) "local@device" else (_user.value?.email ?: "")
+        )
+        _profile.value = current.copy(
+            displayName = cleanedName ?: current.displayName,
+            defaultRingtoneId = defaultRingtoneId?.takeIf { it.isNotBlank() } ?: current.defaultRingtoneId,
+            restRingtoneId = restRingtoneId?.takeIf { it.isNotBlank() } ?: current.restRingtoneId,
+            volume = volume?.coerceIn(0.0, 1.0) ?: current.volume,
+            notificationsEnabled = notificationsEnabled ?: current.notificationsEnabled,
+            snoozeMinutes = snoozeMinutes?.coerceIn(1, 60) ?: current.snoozeMinutes,
+            autoStartRestTimer = autoStartRestTimer ?: current.autoStartRestTimer
+        )
+        syncNativeAlarmsIfReady()
+        refreshMascotDialogueOnly()
+        scheduleCachePersist(uid, markInitialized = true)
+        if (isLocal) return
         viewModelScope.launch {
             try {
                 repo.updateProfile(
@@ -3848,6 +3903,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
                     autoStartRestTimer = autoStartRestTimer
                 )
                 refreshMascotDialogueOnly()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _snackbarEvents.tryEmit("Gagal menyimpan pengaturan: ${e.localizedMessage ?: "Error"}")
             }

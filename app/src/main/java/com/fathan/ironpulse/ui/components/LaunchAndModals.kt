@@ -20,6 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -808,9 +812,18 @@ fun NamePromptModal(
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
     val noAnim = tokens.performance.noAnimations
-    var nameInput by remember(initialName) { mutableStateOf(initialName) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var nameInput by remember { mutableStateOf(initialName.take(100)) }
+    var hasUserEdited by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var tapBounce by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialName) {
+        if (!hasUserEdited && nameInput.isBlank() && initialName.isNotBlank()) {
+            nameInput = initialName.take(100)
+        }
+    }
 
     LaunchedEffect(tapBounce) {
         if (tapBounce) {
@@ -837,6 +850,8 @@ fun NamePromptModal(
         if (cleaned.isEmpty()) {
             errorMsg = lang.t("Masukkan nama panggilanmu terlebih dahulu.", "Please enter your name first.")
         } else {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
             onSaveName(cleaned)
         }
     }
@@ -855,11 +870,9 @@ fun NamePromptModal(
                     )
                 )
             )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {}
-            )
+            .pointerInput(Unit) {
+                detectTapGestures { }
+            }
             .testTag("name_prompt_fullscreen")
     ) {
         // Subtle focused dark studio accent halo behind Pulse (cached Brush)
@@ -1044,6 +1057,7 @@ fun NamePromptModal(
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = {
+                        hasUserEdited = true
                         nameInput = it.take(100)
                         errorMsg = null
                     },
@@ -1072,17 +1086,6 @@ fun NamePromptModal(
                         .fillMaxWidth()
                         .testTag("name_prompt_input")
                 )
-
-                if (errorMsg != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = errorMsg ?: "",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = tokens.dangerColor,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
 
             // Sticky bottom primary action button
@@ -1093,6 +1096,17 @@ fun NamePromptModal(
                     .padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (errorMsg != null) {
+                    Text(
+                        text = errorMsg ?: "",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.dangerColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("name_prompt_error")
+                    )
+                }
                 IronPulseButton(
                     onClick = submitName,
                     shape = tokens.buttonShape,

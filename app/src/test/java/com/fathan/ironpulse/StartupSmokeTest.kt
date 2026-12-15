@@ -55,11 +55,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.up
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -5795,6 +5797,125 @@ class StartupSmokeTest {
             vmStore.clear()
         }
     }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun namePromptModal_preservesEditsOnAsyncInitialNameAndShowsErrorAboveSubmitAcrossThemes() {
+        var initialName by mutableStateOf("")
+        var activeTheme by mutableStateOf(UiTheme.FRUTIGER_AERO)
+        val savedNames = mutableListOf<String>()
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = activeTheme,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                NamePromptModal(
+                    initialName = initialName,
+                    mascot = MascotUiState(),
+                    onSelectLanguage = {},
+                    onSaveName = { savedNames += it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // Blank submit displays error directly above the pinned submit button
+        composeRule.onNodeWithTag("name_prompt_submit_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("name_prompt_error").assertIsDisplayed()
+        assertTrue(savedNames.isEmpty())
+
+        // User types name, then async profile snapshot arrives with fallback name -> must NOT overwrite input
+        composeRule.onNodeWithTag("name_prompt_input").performTextInput("Budi")
+        composeRule.runOnIdle {
+            initialName = "Atlet Velolift"
+        }
+        composeRule.waitForIdle()
+
+        // Verify Frutiger Aero IronPulseButton (IronPulseTonalSurface path) submits cleanly
+        composeRule.onNodeWithTag("name_prompt_submit_button").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf("Budi"), savedNames)
+
+        // Also verify Material/Studio button path
+        composeRule.runOnIdle { activeTheme = UiTheme.AMOLED_STEALTH }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("name_prompt_submit_button").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf("Budi", "Budi"), savedNames)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun googleOnboarding_confirmNameInIronPulseRoot_opensScheduleWizardWithoutGettingStuck() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.AMOLED_STEALTH)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.seedCloudOnboardingSessionForTesting(
+                uid = "u_google_onboarding_repro",
+                email = "budi@gmail.com",
+                defaultDisplayName = ""
+            )
+
+            var latestState: IronPulseUiState? = null
+            composeRule.mainClock.autoAdvance = false
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                latestState = vmState
+                IronPulseTheme(prefs = vmState.appPrefs) {
+                    IronPulseRoot(
+                        state = vmState,
+                        viewModel = viewModel,
+                        onRequestGoogleSignIn = {},
+                        onRequestNotificationPermission = {},
+                        onOpenExactAlarmSettings = {},
+                        onPickCustomRingtone = {}
+                    )
+                }
+            }
+
+            // Dismiss fast launch splash
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(1100L)
+            composeRule.waitForIdle()
+
+            // User is on NamePromptModal after Google Sign-In
+            composeRule.onNodeWithTag("name_prompt_fullscreen").assertIsDisplayed()
+            composeRule.onNodeWithTag("name_prompt_input").performTextInput("Budi")
+            composeRule.onNodeWithTag("name_prompt_submit_button").assertIsDisplayed().performClick()
+
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(250L)
+            composeRule.waitForIdle()
+
+            // Must advance immediately to TutorialBodyWizard without getting stuck on NamePromptModal
+            composeRule.onNodeWithTag("name_prompt_fullscreen").assertDoesNotExist()
+            composeRule.onNodeWithTag("tutorial_body_wizard").assertIsDisplayed()
+            assertEquals("Budi", latestState?.profile?.displayName)
+            assertEquals(false, latestState?.showNamePrompt)
+            assertEquals(true, latestState?.tutorialOpen)
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            vmStore.clear()
+        }
+    }
 }
+
 
 
