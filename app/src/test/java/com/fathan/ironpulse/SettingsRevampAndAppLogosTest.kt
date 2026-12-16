@@ -1402,7 +1402,7 @@ class SettingsRevampAndAppLogosTest {
         val nativeVisuals = UiTheme.entries.map { WorkoutCtaTheme.AUTO.resolveVisual(it) }
         assertEquals(UiTheme.entries.size, nativeVisuals.distinct().size)
         assertEquals(1, WorkoutCtaTheme.entries.size)
-        assertEquals(10, WorkoutCtaVariant.entries.size)
+        assertEquals(15, WorkoutCtaVariant.entries.size)
         assertEquals(7, ResolvedWorkoutCtaVisual.entries.size)
 
         // Legacy custom wire values gracefully resolve back to AUTO

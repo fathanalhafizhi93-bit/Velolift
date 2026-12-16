@@ -69,6 +69,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -84,6 +85,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -2728,21 +2730,26 @@ fun LiveFluidClockSlot(
             .testTag(if (clockStyleOverride == null) "today_hero_clock" else "settings_clock_preview_live")
     ) {
         if (heroShowcase) {
+            val effectiveHeroScale = when {
+                maxWidth < 210.dp -> (heroScale * 0.86f).coerceAtLeast(0.86f)
+                maxWidth < 248.dp -> (heroScale * (maxWidth.value / 248f)).coerceIn(0.90f, heroScale)
+                else -> heroScale
+            }
             val baseHeroSize = (when {
                 maxWidth < 192.dp -> 38f
                 maxWidth < 236.dp -> 44f
                 else -> 52f
-            } * heroScale).sp
+            } * effectiveHeroScale).sp
             val ledDigitW = (when {
                 maxWidth < 192.dp -> 19f
                 maxWidth < 236.dp -> 22f
                 else -> 26f
-            } * heroScale).dp
+            } * effectiveHeroScale).dp
             val dotMatrixW = (when {
                 maxWidth < 192.dp -> 20f
                 maxWidth < 236.dp -> 23f
                 else -> 26.5f
-            } * heroScale).dp
+            } * effectiveHeroScale).dp
             val heroFontSize = when (activeStyle) {
                 ClockStyle.MODERN -> (baseHeroSize.value + 1f).sp
                 ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> (baseHeroSize.value - 1f).sp
@@ -2811,10 +2818,10 @@ fun LiveFluidClockSlot(
                 )
             }
             val badgeSecSize = when (activeStyle) {
-                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> (18f * heroScale).sp
-                ClockStyle.SERIF_EDITORIAL, ClockStyle.CLASSIC_MINIMAL -> (14f * heroScale).sp
-                ClockStyle.CYBER_NEON, ClockStyle.RADIAL_ORBIT, ClockStyle.TERMINAL_MONO -> (13f * heroScale).sp
-                else -> (15f * heroScale).sp
+                ClockStyle.SPORTY_STACKED, ClockStyle.SPRINT_LAP -> (18f * effectiveHeroScale).sp
+                ClockStyle.SERIF_EDITORIAL, ClockStyle.CLASSIC_MINIMAL -> (14f * effectiveHeroScale).sp
+                ClockStyle.CYBER_NEON, ClockStyle.RADIAL_ORBIT, ClockStyle.TERMINAL_MONO -> (13f * effectiveHeroScale).sp
+                else -> (15f * effectiveHeroScale).sp
             }
             val badgeSecStyle = remember(accentBright, clockFontFamily, badgeSecSize, activeStyle, tokens.onAccentColor) {
                 val secTextColor = when (activeStyle) {
@@ -3069,19 +3076,20 @@ fun LiveFluidClockSlot(
                             .background(hudBg)
                             .drawWithCache {
                                 val strokePx = 1.6.dp.toPx()
-                                val arm = 10.dp.toPx()
+                                val inset = 2.5.dp.toPx()
+                                val arm = 9.5.dp.toPx()
                                 onDrawBehind {
-                                    drawLine(bracketColor, Offset(0f, 0f), Offset(arm, 0f), strokePx)
-                                    drawLine(bracketColor, Offset(0f, 0f), Offset(0f, arm), strokePx)
-                                    drawLine(bracketColor, Offset(size.width - arm, 0f), Offset(size.width, 0f), strokePx)
-                                    drawLine(bracketColor, Offset(size.width, 0f), Offset(size.width, arm), strokePx)
-                                    drawLine(bracketColor, Offset(0f, size.height), Offset(arm, size.height), strokePx)
-                                    drawLine(bracketColor, Offset(0f, size.height - arm), Offset(0f, size.height), strokePx)
-                                    drawLine(bracketColor, Offset(size.width - arm, size.height), Offset(size.width, size.height), strokePx)
-                                    drawLine(bracketColor, Offset(size.width, size.height - arm), Offset(size.width, size.height), strokePx)
+                                    drawLine(bracketColor, Offset(inset, inset), Offset(inset + arm, inset), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(inset, inset), Offset(inset, inset + arm), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(size.width - inset - arm, inset), Offset(size.width - inset, inset), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(size.width - inset, inset), Offset(size.width - inset, inset + arm), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(inset, size.height - inset), Offset(inset + arm, size.height - inset), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(inset, size.height - inset - arm), Offset(inset, size.height - inset), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(size.width - inset - arm, size.height - inset), Offset(size.width - inset, size.height - inset), strokePx, StrokeCap.Square)
+                                    drawLine(bracketColor, Offset(size.width - inset, size.height - inset - arm), Offset(size.width - inset, size.height - inset), strokePx, StrokeCap.Square)
                                 }
                             }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 11.dp, vertical = 7.dp)
                     }
                     ClockStyle.TERMINAL_MONO -> {
                         val termBg = if (tokens.isLightTheme) Color(0xFF0C1420) else Color(0xFF050A10)
@@ -3097,11 +3105,11 @@ fun LiveFluidClockSlot(
                                 val stripeColor = accentBright
                                 val trackBg = tokens.subtleBorderColor.copy(alpha = 0.36f)
                                 onDrawBehind {
-                                    drawRect(stripeColor, topLeft = Offset(0f, 4.dp.toPx()), size = Size(4.dp.toPx(), size.height - 8.dp.toPx()))
+                                    drawRect(stripeColor, topLeft = Offset(0f, 3.dp.toPx()), size = Size(4.dp.toPx(), size.height - 8.dp.toPx()))
                                     drawRect(trackBg, topLeft = Offset(10.dp.toPx(), size.height - 2.dp.toPx()), size = Size(size.width - 10.dp.toPx(), 2.dp.toPx()))
                                 }
                             }
-                            .padding(start = 12.dp, top = 2.dp, bottom = 6.dp)
+                            .padding(start = 12.dp, end = 6.dp, top = 2.dp, bottom = 8.dp)
                     }
                     else -> Modifier
                 }
@@ -3111,9 +3119,10 @@ fun LiveFluidClockSlot(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(
                         when (activeStyle) {
-                            ClockStyle.FLIP_3D -> 8.dp
-                            ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> 9.dp
-                            else -> 10.dp
+                            ClockStyle.FLIP_3D -> 7.dp
+                            ClockStyle.DIGITAL_LED, ClockStyle.DOT_MATRIX -> 8.dp
+                            ClockStyle.SPRINT_LAP -> 12.dp
+                            else -> 9.dp
                         }
                     )
                 ) {
@@ -3259,7 +3268,8 @@ fun LiveFluidClockSlot(
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(if (activeStyle == ClockStyle.FLIP_3D) 3.dp else 1.dp)
+                            horizontalArrangement = Arrangement.spacedBy(if (activeStyle == ClockStyle.FLIP_3D) 3.dp else 1.dp),
+                            modifier = if (activeStyle == ClockStyle.SPRINT_LAP) Modifier.padding(end = 4.dp) else Modifier
                         ) {
                             for (idx in hhmm.indices) {
                                 val ch = hhmm[idx]
@@ -3274,7 +3284,11 @@ fun LiveFluidClockSlot(
                                         modifier = Modifier.padding(
                                             start = if (activeStyle == ClockStyle.FLIP_3D) 2.dp else 0.dp,
                                             end = if (activeStyle == ClockStyle.FLIP_3D) 2.dp else 0.dp,
-                                            bottom = if (activeStyle == ClockStyle.SERIF_EDITORIAL || activeStyle == ClockStyle.CLASSIC_MINIMAL) 5.dp else 3.dp
+                                            bottom = when (activeStyle) {
+                                                ClockStyle.SERIF_EDITORIAL, ClockStyle.CLASSIC_MINIMAL -> 5.dp
+                                                ClockStyle.FLIP_3D -> 1.dp
+                                                else -> 3.dp
+                                            }
                                         )
                                     )
                                 } else if (activeStyle == ClockStyle.FLIP_3D) {
@@ -3312,10 +3326,11 @@ fun LiveFluidClockSlot(
                         when (activeStyle) {
                             ClockStyle.RADIAL_ORBIT -> {
                                 val secFraction = ((clockSeconds % 60L).toFloat() + 1f) / 60f
-                                val ringSize = (46f * heroScale).dp
+                                val ringSize = (46f * effectiveHeroScale).dp
                                 Box(
                                     modifier = Modifier
                                         .size(ringSize)
+                                        .clip(CircleShape)
                                         .testTag(
                                             if (clockStyleOverride == null) "today_hero_seconds_badge"
                                             else "settings_clock_preview_seconds"
@@ -3348,7 +3363,10 @@ fun LiveFluidClockSlot(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.padding(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         for (idx in ss.indices) {
                                             ClockDigitCell(
                                                 digit = ss[idx],
@@ -4054,11 +4072,13 @@ private fun AnimatedDigitContainer(
             }
         }
         Box(
-            modifier = Modifier.graphicsLayer {
-                rotationX = flipAnim.value
-                cameraDistance = 12f * density
-                alpha = if (flipAnim.value < -68f) 0.25f else 1f
-            },
+            modifier = Modifier
+                .clipToBounds()
+                .graphicsLayer {
+                    rotationX = flipAnim.value
+                    cameraDistance = 12f * density
+                    alpha = if (flipAnim.value < -68f) 0.25f else 1f
+                },
             contentAlignment = Alignment.Center
         ) {
             content(digit)
@@ -4068,6 +4088,7 @@ private fun AnimatedDigitContainer(
 
     AnimatedContent(
         targetState = digit,
+        modifier = Modifier.clipToBounds(),
         transitionSpec = {
             if (noAnimations) {
                 EnterTransition.None togetherWith ExitTransition.None
@@ -4150,19 +4171,20 @@ fun TactileStepperControl(
         }
         Row(
             modifier = Modifier
-                .height(44.dp)
+                .heightIn(min = 48.dp)
                 .ironTonalControl(
                     tokens = tokens,
                     shape = tokens.inputShape,
                     baseColor = tokens.wellBg,
                     isAccent = false
                 )
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val btnShape = tokens.adaptiveShape(8.dp)
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(36.dp)
                     .tactilePress(pressedScale = 0.88f, disabledByPerf = tokens.performance.noAnimations)
                     .ironTonalControl(
@@ -4185,6 +4207,7 @@ fun TactileStepperControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .minimumInteractiveComponentSize()
                     .clickable(enabled = onDirectEdit != null) {
                         draft = valueText
                         editing = true
@@ -4224,6 +4247,7 @@ fun TactileStepperControl(
 
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(36.dp)
                     .tactilePress(pressedScale = 0.88f, disabledByPerf = tokens.performance.noAnimations)
                     .ironTonalControl(

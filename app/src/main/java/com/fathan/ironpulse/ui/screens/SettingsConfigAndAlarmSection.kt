@@ -785,7 +785,7 @@ internal fun CustomRingtoneItemCard(
                 ThemedIcon(
                     icon = if (isPreviewing) IronPulseIcon.STOP else IronPulseIcon.PLAY,
                     contentDescription = "Preview",
-                    tint = tokens.accentTextColor,
+                    tint = if (isPreviewing) tokens.onAccentColor else tokens.accentTextColor,
                     size = 18.dp
                 )
             }
@@ -807,8 +807,7 @@ internal fun CustomRingtoneItemCard(
             }
 
             IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(32.dp)
+                onClick = onDelete
             ) {
                 ThemedIcon(
                     icon = IronPulseIcon.DELETE,

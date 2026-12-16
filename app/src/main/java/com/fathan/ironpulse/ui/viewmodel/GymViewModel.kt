@@ -3319,6 +3319,140 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun copyDaySchedule(
+        sourceDay: DayKey,
+        targetDays: Set<DayKey>,
+        copyFocusAndType: Boolean = true,
+        copyAlarmSettings: Boolean = true,
+        copyExercises: Boolean = true
+    ) {
+        val uid = resolveActiveUid() ?: return
+        val targets = targetDays.filter { it != sourceDay }
+        if (targets.isEmpty()) return
+        if (!copyFocusAndType && !copyAlarmSettings && !copyExercises) return
+
+        val defaults = GymPresets.createDefaultSchedules(uid)
+        val source = _schedules.value[sourceDay] ?: defaults[sourceDay] ?: return
+        haptics.buttonTap()
+
+        val currentMap = _schedules.value
+        val updatedEntries = mutableMapOf<DayKey, DaySchedule>()
+        targets.forEach { targetDay ->
+            val current = currentMap[targetDay] ?: defaults[targetDay] ?: DaySchedule(
+                userId = uid,
+                dayKey = targetDay,
+                isGymDay = source.isGymDay,
+                alarmEnabled = source.alarmEnabled,
+                alarmTime = source.alarmTime,
+                focusTitle = source.focusTitle
+            )
+            val clonedExercises = if (copyExercises) {
+                source.exercises.mapIndexed { idx, ex ->
+                    ex.copy(id = "copy_${targetDay.key}_${idx}_${ex.id.takeLast(12)}")
+                }
+            } else {
+                current.exercises
+            }
+            val next = current.copy(
+                userId = uid,
+                isGymDay = if (copyFocusAndType) source.isGymDay else current.isGymDay,
+                focusTitle = if (copyFocusAndType) source.focusTitle else current.focusTitle,
+                alarmEnabled = if (copyAlarmSettings) source.alarmEnabled else current.alarmEnabled,
+                alarmTime = if (copyAlarmSettings) source.alarmTime else current.alarmTime,
+                ringtoneId = if (copyAlarmSettings) source.ringtoneId else current.ringtoneId,
+                exercises = clonedExercises
+            )
+            updatedEntries[targetDay] = next
+        }
+
+        val seqs = updatedEntries.mapValues { (day, sched) ->
+            val seq = scheduleEditSeq.incrementAndGet()
+            pendingScheduleEdits[day] = seq to sched
+            seq
+        }
+        val nextMap = currentMap.toMutableMap().apply {
+            putAll(updatedEntries)
+        }.toMap()
+        _schedules.value = nextMap
+        syncNativeAlarmsIfReady()
+        refreshMascotDialogueOnly()
+        scheduleCachePersist(uid)
+        if (!_applyingScheduleProfile.value) {
+            syncActiveCustomScheduleSnapshot(uid, nextMap)
+        }
+
+        val lang = prefsStore.state.value.lang
+        if (isLocalOnlySession(uid)) {
+            _snackbarEvents.tryEmit(
+                lang.t(
+                    "Jadwal berhasil disalin ke ${targets.size} hari.",
+                    "Copied schedule to ${targets.size} day(s)."
+                )
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                writeMutex.withLock {
+                    if (updatedEntries.size == 1) {
+                        val (day, next) = updatedEntries.entries.first()
+                        repo.updateSchedule(
+                            uid = uid,
+                            dayKey = day,
+                            isGymDay = next.isGymDay,
+                            alarmEnabled = next.alarmEnabled,
+                            alarmTime = next.alarmTime,
+                            focusTitle = next.focusTitle,
+                            ringtoneId = next.ringtoneId,
+                            exercises = next.exercises,
+                            fallbackSchedule = next
+                        )
+                    } else {
+                        repo.replaceAllSchedules(uid, nextMap)
+                    }
+                }
+                seqs.forEach { (day, seq) ->
+                    if (pendingScheduleEdits[day]?.first == seq) {
+                        pendingScheduleEdits.remove(day)
+                    }
+                }
+                _snackbarEvents.tryEmit(
+                    lang.t(
+                        "Jadwal berhasil disalin ke ${targets.size} hari.",
+                        "Copied schedule to ${targets.size} day(s)."
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val isNetworkPending = _isOffline.value || (
+                    e is FirebaseFirestoreException && (
+                        e.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                            e.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+                        )
+                    )
+                if (isNetworkPending) {
+                    _snackbarEvents.tryEmit(
+                        lang.t(
+                            "Disalin di perangkat; sinkronisasi cloud tertunda.",
+                            "Copied locally; cloud sync pending."
+                        )
+                    )
+                } else {
+                    seqs.forEach { (day, seq) ->
+                        if (pendingScheduleEdits[day]?.first == seq) {
+                            pendingScheduleEdits.remove(day)
+                        }
+                    }
+                    _snackbarEvents.tryEmit(
+                        "${lang.t("Gagal menyalin jadwal", "Failed to copy schedule")}: ${e.localizedMessage ?: "Error"}"
+                    )
+                }
+            }
+        }
+    }
+
     fun addTemplatesToDay(dayKey: DayKey, templates: List<PresetExerciseTemplate>) {
         val uid = resolveActiveUid() ?: return
         val current = _schedules.value[dayKey] ?: return

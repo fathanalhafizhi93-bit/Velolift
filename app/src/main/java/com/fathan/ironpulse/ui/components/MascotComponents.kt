@@ -440,9 +440,11 @@ fun MascotOrbFace(
     isTalking: Boolean = false,
     showGroundShadow: Boolean = true,
     switchPulseKey: Any? = null,
+    themeOverride: UiTheme? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
+    val theme = themeOverride ?: tokens.uiTheme
     val tabActive = LocalTabActive.current
     val tabSettled = LocalTabSettled.current
     val staticMode = tokens.performance.staticMascot || tokens.performance.noAnimations
@@ -453,9 +455,9 @@ fun MascotOrbFace(
     } else {
         remember { MascotEyeState() }
     }
-    val orbPalette = remember(tokens.uiTheme, tokens.timePhase, tokens.accentColor, tokens.palette, tokens.isLightTheme) {
+    val orbPalette = remember(theme, tokens.timePhase, tokens.accentColor, tokens.palette, tokens.isLightTheme) {
         resolveMascotOrbPalette(
-            theme = tokens.uiTheme,
+            theme = theme,
             phase = tokens.timePhase,
             accentColor = tokens.accentColor,
             palette = tokens.palette,
@@ -763,8 +765,7 @@ fun MascotOrbFace(
     val pathA = remember { Path() }
     val pathB = remember { Path() }
 
-    val theme = tokens.uiTheme
-    val accent = tokens.accentColor
+    val characterShape = remember(theme) { resolveMascotCharacterShape(theme) }
 
     Box(
         modifier = modifier
@@ -774,7 +775,7 @@ fun MascotOrbFace(
         contentAlignment = Alignment.Center
     ) {
         if (showGroundShadow) {
-            // 2.5D breathing elliptical ground shadow anchored subtly beneath the docked sphere
+            // 2.5D breathing elliptical ground shadow anchored subtly beneath the docked character
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
@@ -804,7 +805,7 @@ fun MascotOrbFace(
             }
         }
 
-        // OS-distinct outer breathing halo / bezel ring (follows breath wave with organic phase lag)
+        // Theme-distinct outer breathing halo / character stage / Saturn back ring
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -813,8 +814,8 @@ fun MascotOrbFace(
                         1f
                     } else {
                         val ringWave = sin(breathPhaseState.value - 0.55f) * 0.5f + 0.5f
-                        val ringPeak = if (isCelebration || eyeState.tapBounce) 1.24f else if (isCoach) 1.11f else 1.15f
-                        val idleRingScale = lerp(0.96f, ringPeak, ringWave)
+                        val ringPeak = if (isCelebration || eyeState.tapBounce) 1.22f else if (isCoach) 1.10f else 1.14f
+                        val idleRingScale = lerp(0.97f, ringPeak, ringWave)
                         val talkHaloPulse = 1f + talkStateWeight * (0.04f + talkApertureAnim.value * 0.08f)
                         lerp(1f, idleRingScale, idleBreathWeight.coerceAtLeast(0.65f)) * talkHaloPulse
                     }
@@ -822,275 +823,38 @@ fun MascotOrbFace(
                     scaleY = s
                 }
         ) {
-            val cx = this.size.width * 0.5f
-            val cy = this.size.height * 0.5f
-            val maxSafeR = this.size.minDimension * 0.49f
-            val r = this.size.minDimension * 0.46f
-            val haloR = minOf(r * 1.06f, maxSafeR)
-            val sw = 2.dp.toPx()
-            when (theme) {
-                UiTheme.FRUTIGER_AERO -> {
-                    // Luminous Y2K crystal water bubble aura harmonized with Morning / Afternoon / Twilight Night
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(orbPalette.haloPrimary, orbPalette.haloSecondary, Color.Transparent),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawCircle(
-                        color = orbPalette.borderColor.copy(alpha = 0.88f),
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 0.9f)
-                    )
-                }
-                UiTheme.AMOLED_STEALTH -> {
-                    // Tactical HUD segmented holographic scan arcs + ambient halo harmonized for dawn / day / night-vision
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    orbPalette.haloPrimary.copy(alpha = 0.24f),
-                                    orbPalette.haloSecondary.copy(alpha = 0.08f),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    val hudColor = orbPalette.haloPrimary.copy(alpha = 0.90f)
-                    for (start in listOf(-32f, 58f, 148f, 238f)) {
-                        drawArc(
-                            color = hudColor,
-                            startAngle = start,
-                            sweepAngle = 54f,
-                            useCenter = false,
-                            topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                            size = Size(r * 1.94f, r * 1.94f),
-                            style = Stroke(sw * 0.85f, cap = StrokeCap.Square)
-                        )
-                    }
-                }
-                UiTheme.MATERIAL_YOU -> {
-                    // Expressive M3 tonal breathing aura glow + crisp ring
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    orbPalette.haloPrimary.copy(alpha = if (tokens.isLightTheme) 0.20f else 0.28f),
-                                    orbPalette.haloSecondary.copy(alpha = 0.08f),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawCircle(
-                        color = ringBorderColor,
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw)
-                    )
-                }
-                UiTheme.GTA_VI -> {
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0x4AFF5E97),
-                                    Color(0x2E22D3EE),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawArc(
-                        color = Color(0xFFFF5E97).copy(alpha = 0.86f),
-                        startAngle = -20f,
-                        sweepAngle = 140f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                        size = Size(r * 1.94f, r * 1.94f),
-                        style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.86f),
-                        startAngle = 160f,
-                        sweepAngle = 140f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                        size = Size(r * 1.94f, r * 1.94f),
-                        style = Stroke(sw * 0.95f, cap = StrokeCap.Round)
-                    )
-                }
-                UiTheme.CHRISTMAS_PINE -> {
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0x46F4C452),
-                                    Color(0x22E05A66),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawCircle(
-                        color = orbPalette.borderColor.copy(alpha = 0.84f),
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 0.92f)
-                    )
-                    // Subtle golden ornament glints at corners
-                    drawCircle(Color(0xFFF4C452).copy(alpha = 0.88f), sw * 0.85f, Offset(cx - r * 0.72f, cy - r * 0.72f))
-                    drawCircle(Color(0xFFD7F3EC).copy(alpha = 0.82f), sw * 0.75f, Offset(cx + r * 0.74f, cy + r * 0.70f))
-                }
-                UiTheme.STUDIO_SLATE -> {
-                    // Calm minimalist thin ring with whisper-soft accent tint (no heavy neon halo)
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    orbPalette.haloPrimary.copy(alpha = if (tokens.isLightTheme) 0.10f else 0.14f),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawCircle(
-                        color = orbPalette.borderColor.copy(alpha = 0.82f),
-                        radius = r * 0.96f,
-                        center = Offset(cx, cy),
-                        style = Stroke(sw * 0.72f)
-                    )
-                }
-                UiTheme.GALAXY -> {
-                    if (!noGlow) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0x4E8B5CF6),
-                                    Color(0x3022D3EE),
-                                    Color.Transparent
-                                ),
-                                center = Offset(cx, cy),
-                                radius = haloR
-                            ),
-                            radius = haloR,
-                            center = Offset(cx, cy)
-                        )
-                    }
-                    drawArc(
-                        color = Color(0xFF22D3EE).copy(alpha = 0.88f),
-                        startAngle = -35f,
-                        sweepAngle = 150f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                        size = Size(r * 1.94f, r * 1.94f),
-                        style = Stroke(sw * 0.92f, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = Color(0xFFA78BFA).copy(alpha = 0.86f),
-                        startAngle = 145f,
-                        sweepAngle = 150f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.97f, cy - r * 0.97f),
-                        size = Size(r * 1.94f, r * 1.94f),
-                        style = Stroke(sw * 0.92f, cap = StrokeCap.Round)
-                    )
-                    drawCircle(Color(0xFFF5F7FF).copy(alpha = 0.92f), sw * 0.78f, Offset(cx - r * 0.74f, cy - r * 0.70f))
-                    drawCircle(Color(0xFF22D3EE).copy(alpha = 0.88f), sw * 0.72f, Offset(cx + r * 0.74f, cy + r * 0.72f))
-                }
-            }
-            val rp = reactionRingProgress.value
-            if (!noGlow && rp > 0.005f && rp < 0.995f) {
-                val rFade = (1f - rp).coerceIn(0f, 1f)
-                val rRad = r * lerp(0.92f, 1.36f, rp)
-                drawCircle(
-                    color = orbPalette.expressionAccent.copy(alpha = rFade * 0.68f),
-                    radius = rRad,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = sw * lerp(1.5f, 0.5f, rp))
-                )
-            }
-            val talkW = talkStateWeight
-            if (talkW > 0.02f) {
-                val voicePulse = talkApertureAnim.value.coerceIn(0f, 1f)
-                val waveRadius = r * lerp(0.96f, 1.20f, voicePulse)
-                val waveAlpha = talkW * lerp(0.18f, 0.54f, voicePulse)
-                drawCircle(
-                    color = orbPalette.expressionAccent.copy(alpha = waveAlpha),
-                    radius = waveRadius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = sw * lerp(0.8f, 1.55f, voicePulse))
-                )
-            }
-            val auraP = switchAuraProgress.value
-            if (auraP > 0.005f && auraP < 0.995f) {
-                val fade = (1f - auraP).coerceIn(0f, 1f)
-                val auraRadius = r * lerp(0.76f, 1.34f, auraP)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            orbPalette.expressionAccent.copy(alpha = fade * 0.44f),
-                            orbPalette.haloPrimary.copy(alpha = fade * 0.24f),
-                            Color.Transparent
-                        ),
-                        center = Offset(cx, cy),
-                        radius = auraRadius
-                    ),
-                    radius = auraRadius,
-                    center = Offset(cx, cy)
-                )
-                drawCircle(
-                    color = orbPalette.expressionAccent.copy(alpha = fade * 0.92f),
-                    radius = r * lerp(0.88f, 1.24f, auraP),
-                    center = Offset(cx, cy),
-                    style = Stroke(width = sw * lerp(1.9f, 0.55f, auraP))
-                )
-            }
+            drawMascotOuterStage(
+                theme = theme,
+                orbPalette = orbPalette,
+                ringBorderColor = ringBorderColor,
+                isLightTheme = tokens.isLightTheme,
+                noGlow = noGlow,
+                orbitPhaseRad = breathPhaseState.value,
+                reactionRingProgress = reactionRingProgress.value,
+                talkStateWeight = talkStateWeight,
+                talkAperture = talkApertureAnim.value,
+                switchAuraProgress = switchAuraProgress.value,
+                runAnim = runAnim
+            )
         }
 
-        // Core 2.5D glass-sphere orb chassis (GPU graphicsLayer: bob + organic breath + talk pulse + squash/stretch + switch spin + head tilt)
+        // Core 2.5D character chassis (distinct silhouette + breath + squash/stretch + switch spin + head tilt)
         Box(
             modifier = Modifier
-                .size(size * 0.875f)
+                .size(size * 0.84f)
                 .graphicsLayer {
                     val phase = breathPhaseState.value
                     val breathW = idleBreathWeight
                     val inhaleWave = if (runAnim) sin(phase) * breathW else 0f
                     val crossWave = if (runAnim) sin(phase - 0.42f) * breathW else 0f
-                    val breathAmpX = if (isClosedCalmPose) 0.022f else if (isCoach) 0.014f else 0.019f
-                    val breathAmpY = if (isClosedCalmPose) 0.030f else if (isCoach) 0.020f else 0.027f
+                    val breathAmpX = if (theme == UiTheme.MATERIAL_YOU) 0.026f else if (isClosedCalmPose) 0.022f else if (isCoach) 0.014f else 0.019f
+                    val breathAmpY = if (theme == UiTheme.MATERIAL_YOU) 0.034f else if (isClosedCalmPose) 0.030f else if (isCoach) 0.020f else 0.027f
                     val blinkSquash = if (runAnim && !isClosedEyeExpression) smoothBlinkState.value.coerceIn(0f, 1f) else 0f
                     val breathScaleX = (1f + crossWave * breathAmpX) * (1f + blinkSquash * 0.024f)
                     val breathScaleY = (1f + inhaleWave * breathAmpY) * (1f - blinkSquash * 0.028f)
-                    val bobAmpDp = if (isCoach) 1.8f else 2.4f
+                    val bobAmpDp = if (theme == UiTheme.GALAXY) 2.8f else if (isCoach) 1.7f else 2.3f
                     val bobDp = if (runAnim) sin(phase - 0.28f) * bobAmpDp * breathW else 0f
-                    val swayAmp = if (isCoach) 0.55f else 1.1f
+                    val swayAmp = if (theme == UiTheme.STUDIO_SLATE) 0.7f else if (isCoach) 0.55f else 1.1f
                     val sway = if (isClosedEyeExpression || !runAnim) 0f else sin(idleSwayPhaseState.value) * swayAmp * breathW
                     val talkBounceScale = 1f + talkApertureAnim.value * 0.020f * talkStateWeight
                     translationY = (bobDp + talkHeadNodAnim.value) * density.density
@@ -1106,144 +870,32 @@ fun MascotOrbFace(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(characterShape)
                     .drawBehind {
-                        val cx = this.size.width * 0.5f
-                        val cy = this.size.height * 0.5f
-                        val r = this.size.minDimension * 0.5f
-                        when (theme) {
-                            UiTheme.FRUTIGER_AERO -> {
-                                // 2.5D Glossy Aqua Crystal Water-Droplet Sphere
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to orbPalette.coreStart,
-                                            0.56f to orbPalette.coreMid,
-                                            1.0f to orbPalette.coreEnd
-                                        ),
-                                        center = Offset(cx * 0.78f, cy * 0.68f),
-                                        radius = r * 1.18f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                        center = Offset(cx * 1.04f, cy * 1.62f),
-                                        radius = r * 0.88f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                            }
-                            UiTheme.AMOLED_STEALTH -> {
-                                // 2.5D Obsidian Tactical Glass Sphere with subtle internal depth & cyan/phase caustic
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to orbPalette.coreStart,
-                                            0.52f to orbPalette.coreMid,
-                                            1.0f to orbPalette.coreEnd
-                                        ),
-                                        center = Offset(cx * 0.76f, cy * 0.66f),
-                                        radius = r * 1.18f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                        center = Offset(cx * 1.05f, cy * 1.56f),
-                                        radius = r * 0.90f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                            }
-                            UiTheme.MATERIAL_YOU -> {
-                                // 2.5D Expressive M3 frosted crystal sphere tuned to Morning / Afternoon / Night
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to orbPalette.coreStart,
-                                            0.58f to orbPalette.coreMid,
-                                            1.0f to orbPalette.coreEnd
-                                        ),
-                                        center = Offset(cx * 0.78f, cy * 0.66f),
-                                        radius = r * 1.18f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                        center = Offset(cx * 1.04f, cy * 1.56f),
-                                        radius = r * 0.88f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                            }
-                            UiTheme.GTA_VI,
-                            UiTheme.CHRISTMAS_PINE,
-                            UiTheme.GALAXY,
-                            UiTheme.STUDIO_SLATE -> {
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to orbPalette.coreStart,
-                                            0.56f to orbPalette.coreMid,
-                                            1.0f to orbPalette.coreEnd
-                                        ),
-                                        center = Offset(cx * 0.78f, cy * 0.66f),
-                                        radius = r * 1.18f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(orbPalette.lowerBounce, Color.Transparent),
-                                        center = Offset(cx * 1.06f, cy * 1.55f),
-                                        radius = r * 0.92f
-                                    ),
-                                    radius = r,
-                                    center = Offset(cx, cy)
-                                )
-                            }
-                        }
-                        // Spherical limb darkening + Fresnel rim light for convincing 3D curvature
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colorStops = arrayOf(
-                                    0.62f to Color.Transparent,
-                                    0.90f to Color.Black.copy(alpha = 0.28f),
-                                    1.0f to orbPalette.borderColor.copy(alpha = 0.36f)
-                                ),
-                                center = Offset(cx, cy),
-                                radius = r
-                            ),
-                            radius = r,
-                            center = Offset(cx, cy)
+                        drawMascotCharacterChassisBackdrop(
+                            theme = theme,
+                            orbPalette = orbPalette,
+                            isLightTheme = tokens.isLightTheme,
+                            animPhase = breathPhaseState.value,
+                            runAnim = runAnim,
+                            pathA = pathA
                         )
                     }
                     .border(
-                        width = if (theme == UiTheme.FRUTIGER_AERO) 2.2.dp else 2.dp,
-                        color = orbPalette.borderColor,
-                        shape = CircleShape
+                        width = if (theme == UiTheme.FRUTIGER_AERO) 2.2.dp else 1.9.dp,
+                        color = if (theme == UiTheme.STUDIO_SLATE && tokens.isLightTheme) Color(0xFF475569) else orbPalette.borderColor,
+                        shape = characterShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
             Canvas(
                 modifier = Modifier
-                    .size(size * 0.72f)
+                    .size(size * 0.70f)
                     .graphicsLayer {
                         val parallaxPx = this.size.width * 0.048f
+                        val dropletDropY = if (theme == UiTheme.FRUTIGER_AERO) this.size.height * 0.075f else 0f
                         translationX = (glanceXState.value * parallaxPx) + (headTiltState.value * 0.14f * this.density)
-                        translationY = glanceYState.value * parallaxPx * 0.85f
+                        translationY = (glanceYState.value * parallaxPx * 0.85f) + dropletDropY
                         scaleX = 1f - kotlin.math.abs(glanceXState.value) * 0.03f
                     }
             ) {
@@ -2023,73 +1675,20 @@ fun MascotOrbFace(
             }
             }
 
-            // Exclusive theme mascot costumes (rendered unclipped atop the sphere, matching its exact breath/bob motion)
-            if (theme == UiTheme.CHRISTMAS_PINE) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = this.size.width
-                    val h = this.size.height
-                    // Festive Crimson Santa / Winter Knit Hat crowning the orb above eyebrows
-                    pathA.reset()
-                    pathA.moveTo(w * 0.16f, h * 0.20f)
-                    pathA.cubicTo(
-                        w * 0.26f, -h * 0.06f,
-                        w * 0.56f, -h * 0.14f,
-                        w * 0.78f, -h * 0.02f
-                    )
-                    pathA.cubicTo(
-                        w * 0.87f, h * 0.03f,
-                        w * 0.88f, h * 0.11f,
-                        w * 0.84f, h * 0.20f
-                    )
-                    pathA.close()
-                    drawPath(
-                        path = pathA,
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFFE63946), Color(0xFFB91C1C)),
-                            start = Offset(w * 0.25f, -h * 0.05f),
-                            end = Offset(w * 0.78f, h * 0.20f)
-                        )
-                    )
-                    drawPath(
-                        path = pathA,
-                        color = Color(0xFFF4C452).copy(alpha = 0.55f),
-                        style = Stroke(width = w * 0.022f, join = StrokeJoin.Round)
-                    )
-
-                    // Fluffy Snow Trim Band across upper forehead
-                    pathB.reset()
-                    pathB.moveTo(w * 0.12f, h * 0.21f)
-                    pathB.quadraticTo(w * 0.50f, h * 0.13f, w * 0.88f, h * 0.21f)
-                    drawPath(
-                        path = pathB,
-                        color = Color(0xFFEAFBF6),
-                        style = Stroke(width = h * 0.105f, cap = StrokeCap.Round)
-                    )
-                    drawPath(
-                        path = pathB,
-                        color = Color(0xFFB7E4D8).copy(alpha = 0.75f),
-                        style = Stroke(width = h * 0.024f, cap = StrokeCap.Round)
-                    )
-
-                    // Fluffy White Pom-Pom + tiny warm gold holly star
-                    drawCircle(
-                        color = Color(0xFFF7FFFC),
-                        radius = w * 0.088f,
-                        center = Offset(w * 0.86f, h * 0.03f)
-                    )
-                    drawCircle(
-                        color = Color(0xFFD7F3EC),
-                        radius = w * 0.088f,
-                        center = Offset(w * 0.86f, h * 0.03f),
-                        style = Stroke(width = w * 0.018f)
-                    )
-                    drawCircle(
-                        color = Color(0xFFF4C452),
-                        radius = w * 0.034f,
-                        center = Offset(w * 0.72f, h * 0.16f)
-                    )
-                }
-            }
+            // Theme-distinct character accessories, costumes, glasses, visors, scarf & Saturn front ring
+            MascotCharacterAccessoryForeground(
+                theme = theme,
+                orbPalette = orbPalette,
+                phaseColor = phaseColor,
+                isLightTheme = tokens.isLightTheme,
+                animPhase = breathPhaseState.value,
+                swayPhase = idleSwayPhaseState.value,
+                runAnim = runAnim,
+                isClosedEyeExpression = isClosedEyeExpression,
+                expr = expr,
+                pathA = pathA,
+                pathB = pathB
+            )
         }
     }
 }

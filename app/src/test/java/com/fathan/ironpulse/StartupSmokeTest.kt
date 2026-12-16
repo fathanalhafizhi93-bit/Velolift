@@ -246,12 +246,24 @@ class StartupSmokeTest {
         }
 
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("auth_split_showcase_card").assertIsDisplayed()
         composeRule.onNodeWithTag("auth_mascot_greeting_card").assertIsDisplayed()
         composeRule.onNodeWithTag("auth_mascot_orb", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Halo! Saya Pulse").assertIsDisplayed()
         composeRule.onNodeWithText("300+ Gerakan & Anatomi").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Medali Bulanan").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Alarm & Ringtone").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Peta Otot & Target Set Presisi").performScrollTo().assertIsDisplayed()
+
+        // Interactive feature preview tabs switch live preview content
+        composeRule.onNodeWithTag("auth_feature_tab_1").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Streak Mingguan & Medali Bulanan").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("auth_feature_tab_2").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Pengingat Hari Gym Otomatis").performScrollTo().assertIsDisplayed()
+
         val installedVer = installedVersionName()
         composeRule.onNodeWithText("v$installedVer").assertDoesNotExist()
         composeRule.onNodeWithText(installedVer).assertDoesNotExist()
@@ -265,6 +277,9 @@ class StartupSmokeTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Siap Bangun Kebiasaan!").assertIsDisplayed()
 
+        composeRule.onNodeWithTag("local_storage_mode_button")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithTag("google_sign_in_button")
             .performScrollTo()
             .assertIsDisplayed()
@@ -633,6 +648,7 @@ class StartupSmokeTest {
     fun authScreen_displaysSignInErrorMessageWhenAuthErrorProvided() {
         val eyeFlow = MutableStateFlow(MascotEyeState())
         val errorMessage = "Pemilihan akun Google terhenti. Pastikan koneksi & Google Play Services aktif."
+        var localFallbackTapped = false
         composeRule.setContent {
             IronPulseTheme(
                 prefs = AppPreferences(
@@ -645,6 +661,7 @@ class StartupSmokeTest {
                     authError = errorMessage,
                     onSelectLang = {},
                     onSignInClick = {},
+                    onUseLocalStorageClick = { localFallbackTapped = true },
                     mascot = MascotUiState(),
                     mascotEyeFlow = eyeFlow
                 )
@@ -655,6 +672,12 @@ class StartupSmokeTest {
         composeRule.onNodeWithText(errorMessage)
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_error_local_fallback_btn")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.waitForIdle()
+        assertTrue(localFallbackTapped)
     }
 
     @Test
@@ -4695,10 +4718,19 @@ class StartupSmokeTest {
             }
 
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("schedule_list")
-                .performScrollToNode(hasTestTag("schedule_day_card_mon"))
-            composeRule.onNodeWithTag("schedule_toggle_gym_day_mon").assertIsDisplayed()
-            composeRule.onNodeWithTag("schedule_open_exercises_mon").assertIsDisplayed()
+            composeRule.onNodeWithTag("schedule_day_selector_strip")
+                .performScrollToNode(hasTestTag("schedule_day_selector_mon"))
+            composeRule.onNodeWithTag("schedule_day_selector_mon").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("schedule_day_card_mon")
+                .performScrollTo()
+                .assertIsDisplayed()
+            composeRule.onNodeWithTag("schedule_toggle_gym_day_mon")
+                .performScrollTo()
+                .assertIsDisplayed()
+            composeRule.onNodeWithTag("schedule_open_exercises_mon")
+                .performScrollTo()
+                .assertIsDisplayed()
             assertTrue(viewModel.uiState.value.schedules[DayKey.MON]?.isGymDay == true)
 
             // Toggle Monday Gym Day -> Rest Day
@@ -4718,9 +4750,11 @@ class StartupSmokeTest {
             assertTrue(viewModel.uiState.value.schedules[DayKey.MON]?.isGymDay == true)
             composeRule.onNodeWithTag("schedule_open_exercises_mon").assertIsDisplayed()
 
-            // Scroll to Wednesday (default Rest Day) and toggle it to Hari Gym
-            composeRule.onNodeWithTag("schedule_list")
-                .performScrollToNode(hasTestTag("schedule_day_card_wed"))
+            // Select Wednesday (default Rest Day) via top selector strip and toggle it to Hari Gym
+            composeRule.onNodeWithTag("schedule_day_selector_strip")
+                .performScrollToNode(hasTestTag("schedule_day_selector_wed"))
+            composeRule.onNodeWithTag("schedule_day_selector_wed").performClick()
+            composeRule.waitForIdle()
             assertFalse(viewModel.uiState.value.schedules[DayKey.WED]?.isGymDay ?: true)
             composeRule.onNodeWithTag("schedule_toggle_gym_day_wed")
                 .performScrollTo()
@@ -4800,8 +4834,10 @@ class StartupSmokeTest {
             }
 
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("schedule_list")
-                .performScrollToNode(hasTestTag("schedule_day_card_fri"))
+            composeRule.onNodeWithTag("schedule_day_selector_strip")
+                .performScrollToNode(hasTestTag("schedule_day_selector_fri"))
+            composeRule.onNodeWithTag("schedule_day_selector_fri").performClick()
+            composeRule.waitForIdle()
             composeRule.onNodeWithTag("schedule_open_exercises_fri")
                 .performScrollTo()
                 .assertIsDisplayed()
@@ -4812,6 +4848,80 @@ class StartupSmokeTest {
             assertEquals(DayKey.FRI, viewModel.uiState.value.selectedExerciseDayKey)
             composeRule.onNodeWithTag("exercises_day_card").assertIsDisplayed()
             composeRule.onNodeWithTag("exercises_day_chip_fri").assertIsDisplayed()
+        } finally {
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun scheduleTab_quickPresetsAndCopySchedule_workCleanly() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(ctx)
+        }
+        val vmStore = ViewModelStore()
+        try {
+            val viewModel = ViewModelProvider(
+                vmStore,
+                ViewModelProvider.AndroidViewModelFactory(ctx)
+            )[GymViewModel::class.java]
+            viewModel.setUiTheme(UiTheme.STUDIO_SLATE)
+            viewModel.setLang(AppLanguage.ID)
+            viewModel.setPerformance(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+            viewModel.seedSchedulesForTesting(
+                uid = "u_sched_copy",
+                schedules = GymPresets.createDefaultSchedules("u_sched_copy")
+            )
+            viewModel.selectTab(AppTab.SCHEDULE)
+
+            composeRule.setContent {
+                val vmState by viewModel.uiState.collectAsStateWithLifecycle()
+                val renderedState = vmState.copy(authReady = true, userUid = "u_sched_copy")
+                IronPulseTheme(prefs = renderedState.appPrefs) {
+                    ScheduleScreen(
+                        state = renderedState,
+                        viewModel = viewModel,
+                        contentPadding = PaddingValues(0.dp),
+                        onOpenExercisesForDay = {}
+                    )
+                }
+            }
+
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("schedule_day_selector_strip")
+                .performScrollToNode(hasTestTag("schedule_day_selector_mon"))
+            composeRule.onNodeWithTag("schedule_day_selector_mon").performClick()
+            composeRule.waitForIdle()
+
+            // Tap quick focus preset & quick time preset
+            composeRule.onNodeWithTag("schedule_focus_preset_upper")
+                .performScrollTo()
+                .performClick()
+            composeRule.onNodeWithTag("schedule_time_preset_0530")
+                .performScrollTo()
+                .performClick()
+            composeRule.waitForIdle()
+
+            assertEquals("Upper Body", viewModel.uiState.value.schedules[DayKey.MON]?.focusTitle)
+            assertEquals("05:30", viewModel.uiState.value.schedules[DayKey.MON]?.alarmTime)
+
+            // Copy Monday configuration to Wednesday
+            composeRule.onNodeWithTag("schedule_copy_to_btn")
+                .performScrollTo()
+                .performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("schedule_copy_dialog").assertIsDisplayed()
+            composeRule.onNodeWithTag("schedule_copy_target_wed")
+                .performScrollTo()
+                .performClick()
+            composeRule.onNodeWithTag("schedule_copy_confirm_btn").performClick()
+            composeRule.waitForIdle()
+
+            val wedAfterCopy = viewModel.uiState.value.schedules[DayKey.WED]
+            assertTrue(wedAfterCopy?.isGymDay == true)
+            assertEquals("Upper Body", wedAfterCopy?.focusTitle)
+            assertEquals("05:30", wedAfterCopy?.alarmTime)
         } finally {
             vmStore.clear()
         }

@@ -1006,7 +1006,11 @@ private fun TodayCockpitRadialRing(
                     center = Offset(cx, cy)
                 )
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = if (tokens.isLightTheme) {
+                        tokens.palette.surfaceContainerLowest.copy(alpha = 0.96f)
+                    } else {
+                        Color.White.copy(alpha = 0.92f)
+                    },
                     radius = strokePx * 0.30f,
                     center = Offset(cx, cy)
                 )
@@ -1416,10 +1420,7 @@ private fun RestTimerHeroCard(
                     if (!restRunning && !isPausedMidway && !isFinished) {
                         IconButton(
                             onClick = onCollapse,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .minimumInteractiveComponentSize()
-                                .testTag("today_rest_collapse_button")
+                            modifier = Modifier.testTag("today_rest_collapse_button")
                         ) {
                             ThemedIcon(
                                 icon = IronPulseIcon.EXPAND_LESS,

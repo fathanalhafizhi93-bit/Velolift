@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,14 +73,18 @@ import com.fathan.ironpulse.ui.components.DotMatrixDigitCanvas
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
+import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.StartWorkoutCtaCard
 import com.fathan.ironpulse.ui.components.ThemeBrandEmblem
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.UnifiedAppLogoCanvas
 import com.fathan.ironpulse.ui.components.VisualPickColorPill
+import com.fathan.ironpulse.ui.components.createChevronRailShape
+import com.fathan.ironpulse.ui.components.createTicketPassShape
 import com.fathan.ironpulse.ui.components.drawFilledPalmSilhouette
 import com.fathan.ironpulse.ui.components.resolvePreviewAccentForTheme
 import com.fathan.ironpulse.ui.components.tactilePress
+import com.fathan.ironpulse.ui.viewmodel.MascotUiState
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.MaterialYouColorEngine
@@ -728,8 +734,7 @@ private fun ClockStyleMiniSwatch(
                             modifier = Modifier
                                 .clip(miniFlipShape)
                                 .background(tokens.wellBg)
-                                .border(0.7.dp, tokens.subtleBorderColor, miniFlipShape)
-                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                                .border(0.7.dp, tokens.subtleBorderColor, miniFlipShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -737,14 +742,22 @@ private fun ClockStyleMiniSwatch(
                                 fontFamily = styleFont,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = tokens.palette.onSurface
+                                color = tokens.palette.onSurface,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                             )
                             Box(
                                 modifier = Modifier
-                                    .width(22.dp)
-                                    .height(1.dp)
-                                    .background(Color.Black.copy(alpha = if (tokens.isLightTheme) 0.18f else 0.48f))
-                            )
+                                    .matchParentSize()
+                                    .padding(horizontal = 1.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(Color.Black.copy(alpha = if (tokens.isLightTheme) 0.18f else 0.48f))
+                                )
+                            }
                         }
                     }
                 }
@@ -977,7 +990,8 @@ private fun ClockStyleMiniSwatch(
                             letterSpacing = 0.5.sp,
                             color = tokens.palette.onSurface
                         ),
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.padding(end = 3.dp)
                     )
                     Box(
                         modifier = Modifier
@@ -1339,130 +1353,298 @@ private fun WorkoutCtaVariantMiniSwatch(
     tokens: com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 ) {
     val accent = tokens.accentColor
-    val swatchShape = when (variant) {
-        WorkoutCtaVariant.PULSE_GLOW, WorkoutCtaVariant.SHIMMER_PRISM -> CircleShape
-        WorkoutCtaVariant.KINETIC_BORDER, WorkoutCtaVariant.SPLIT_DOCK -> RoundedCornerShape(9.dp)
-        else -> RoundedCornerShape(11.dp)
+    val onAccent = if (accent.luminance() > 0.44f) Color(0xFF07101E) else Color.White
+    val swatchShape = remember(variant) {
+        when (variant) {
+            WorkoutCtaVariant.PULSE_GLOW, WorkoutCtaVariant.CHRONO_PILL -> CircleShape
+            WorkoutCtaVariant.KINETIC_BORDER -> CutCornerShape(7.dp)
+            WorkoutCtaVariant.SHIMMER_PRISM -> RoundedCornerShape(
+                topStart = 14.dp,
+                bottomEnd = 14.dp,
+                topEnd = 4.dp,
+                bottomStart = 4.dp
+            )
+            WorkoutCtaVariant.TICKET_STUB -> createTicketPassShape(stubFraction = 0.68f)
+            WorkoutCtaVariant.CHEVRON_RAIL -> createChevronRailShape()
+            WorkoutCtaVariant.SPARK_LAUNCH -> RoundedCornerShape(7.dp)
+            WorkoutCtaVariant.WAVE_SURGE -> RoundedCornerShape(14.dp)
+            else -> RoundedCornerShape(10.dp)
+        }
     }
+    val usesCustomCompositeFrame = variant == WorkoutCtaVariant.RADAR_SWEEP ||
+        variant == WorkoutCtaVariant.SPLIT_DOCK ||
+        variant == WorkoutCtaVariant.PULSE_GLOW ||
+        variant == WorkoutCtaVariant.MONOLITH_STACK ||
+        variant == WorkoutCtaVariant.CHRONO_PILL
+
     Box(
         modifier = Modifier
-            .width(60.dp)
+            .width(62.dp)
             .height(38.dp)
-            .clip(swatchShape)
+            .then(
+                if (usesCustomCompositeFrame) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(swatchShape)
+                        .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), swatchShape)
+                }
+            )
             .drawWithCache {
                 val w = size.width
                 val h = size.height
                 onDrawBehind {
-                    drawRect(Color(0xFF0E1624))
+                    if (!usesCustomCompositeFrame) {
+                        drawRect(Color(0xFF0E1624))
+                    }
                     when (variant) {
                         WorkoutCtaVariant.CLASSIC -> {
-                            drawCircle(accent.copy(alpha = 0.85f), 5.5.dp.toPx(), Offset(13.dp.toPx(), h * 0.5f))
-                            drawLine(Color.White.copy(alpha = 0.82f), Offset(24.dp.toPx(), h * 0.42f), Offset(42.dp.toPx(), h * 0.42f), 2.5.dp.toPx(), StrokeCap.Round)
-                            drawLine(Color.White.copy(alpha = 0.42f), Offset(24.dp.toPx(), h * 0.64f), Offset(37.dp.toPx(), h * 0.64f), 2.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent.copy(alpha = 0.88f), 5.5.dp.toPx(), Offset(13.dp.toPx(), h * 0.48f))
+                            drawLine(Color.White.copy(alpha = 0.86f), Offset(24.dp.toPx(), h * 0.40f), Offset(46.dp.toPx(), h * 0.40f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = 0.42f), Offset(24.dp.toPx(), h * 0.60f), Offset(39.dp.toPx(), h * 0.60f), 2.dp.toPx(), StrokeCap.Round)
+                            drawRect(accent, topLeft = Offset(0f, h - 2.5.dp.toPx()), size = Size(w * 0.58f, 2.5.dp.toPx()))
                         }
                         WorkoutCtaVariant.PULSE_GLOW -> {
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(accent.copy(alpha = 0.36f), Color.Transparent),
-                                    center = Offset(w * 0.25f, h * 0.5f),
-                                    radius = w * 0.52f
-                                )
+                            val pw = w * 0.82f
+                            val px = (w - pw) * 0.5f
+                            val ph = h * 0.74f
+                            val py = (h - ph) * 0.5f
+                            drawRoundRect(
+                                color = accent.copy(alpha = 0.34f),
+                                topLeft = Offset(px - 2.dp.toPx(), py - 2.dp.toPx()),
+                                size = Size(pw + 4.dp.toPx(), ph + 4.dp.toPx()),
+                                cornerRadius = CornerRadius(ph * 0.6f),
+                                style = Stroke(1.3.dp.toPx())
                             )
-                            drawCircle(accent.copy(alpha = 0.35f), 9.5.dp.toPx(), Offset(15.dp.toPx(), h * 0.5f), style = Stroke(1.3.dp.toPx()))
-                            drawCircle(accent, 5.5.dp.toPx(), Offset(15.dp.toPx(), h * 0.5f))
-                            drawLine(Color.White.copy(alpha = 0.85f), Offset(27.dp.toPx(), h * 0.5f), Offset(46.dp.toPx(), h * 0.5f), 2.6.dp.toPx(), StrokeCap.Round)
+                            drawRoundRect(
+                                color = Color(0xFF0E1624),
+                                topLeft = Offset(px, py),
+                                size = Size(pw, ph),
+                                cornerRadius = CornerRadius(ph * 0.5f)
+                            )
+                            drawRoundRect(
+                                color = accent.copy(alpha = 0.65f),
+                                topLeft = Offset(px, py),
+                                size = Size(pw, ph),
+                                cornerRadius = CornerRadius(ph * 0.5f),
+                                style = Stroke(1.dp.toPx())
+                            )
+                            drawCircle(accent, 3.6.dp.toPx(), Offset(w * 0.5f, py + ph * 0.36f))
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(w * 0.30f, py + ph * 0.68f), Offset(w * 0.70f, py + ph * 0.68f), 2.2.dp.toPx(), StrokeCap.Round)
                         }
                         WorkoutCtaVariant.PROGRESS_FILL -> {
-                            drawRect(accent.copy(alpha = 0.22f), size = Size(w * 0.64f, h))
-                            drawRect(accent, topLeft = Offset(0f, h - 4.dp.toPx()), size = Size(w * 0.64f, 4.dp.toPx()))
-                            drawLine(Color.White.copy(alpha = 0.85f), Offset(10.dp.toPx(), h * 0.44f), Offset(34.dp.toPx(), h * 0.44f), 2.4.dp.toPx(), StrokeCap.Round)
+                            drawRect(accent, size = Size(w * 0.62f, h))
+                            drawLine(onAccent, Offset(8.dp.toPx(), h * 0.42f), Offset(28.dp.toPx(), h * 0.42f), 2.6.dp.toPx(), StrokeCap.Round)
+                            drawLine(onAccent.copy(alpha = 0.65f), Offset(8.dp.toPx(), h * 0.64f), Offset(22.dp.toPx(), h * 0.64f), 2.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 4.5.dp.toPx(), Offset(w * 0.81f, h * 0.50f))
                         }
                         WorkoutCtaVariant.NEXT_UP_FOCUS -> {
-                            drawRect(accent, topLeft = Offset.Zero, size = Size(3.5.dp.toPx(), h))
-                            drawRoundRect(
-                                color = accent.copy(alpha = 0.26f),
-                                topLeft = Offset(9.dp.toPx(), 6.dp.toPx()),
-                                size = Size(24.dp.toPx(), 7.dp.toPx()),
-                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                            )
-                            drawLine(Color.White.copy(alpha = 0.88f), Offset(9.dp.toPx(), 21.dp.toPx()), Offset(38.dp.toPx(), 21.dp.toPx()), 2.6.dp.toPx(), StrokeCap.Round)
-                            drawCircle(accent.copy(alpha = 0.85f), 4.dp.toPx(), Offset(49.dp.toPx(), 22.dp.toPx()))
+                            val topH = h * 0.40f
+                            drawRect(accent.copy(alpha = 0.30f), topLeft = Offset.Zero, size = Size(w, topH))
+                            drawRect(accent, topLeft = Offset.Zero, size = Size(4.dp.toPx(), topH))
+                            drawLine(Color.White.copy(alpha = 0.90f), Offset(9.dp.toPx(), topH * 0.5f), Offset(40.dp.toPx(), topH * 0.5f), 2.1.dp.toPx(), StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = 0.86f), Offset(9.dp.toPx(), h * 0.70f), Offset(38.dp.toPx(), h * 0.70f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 4.2.dp.toPx(), Offset(w - 11.dp.toPx(), h * 0.70f))
                         }
                         WorkoutCtaVariant.KINETIC_BORDER -> {
-                            drawRoundRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(accent, Color.White, accent.copy(alpha = 0.25f)),
-                                    start = Offset.Zero,
-                                    end = Offset(w, h)
-                                ),
-                                cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-                                style = Stroke(width = 2.4.dp.toPx())
+                            drawRect(Color(0xFF04070D))
+                            val c = 7.dp.toPx()
+                            val p = Path().apply {
+                                moveTo(c, 1.5f); lineTo(w - c, 1.5f); lineTo(w - 1.5f, c)
+                                lineTo(w - 1.5f, h - c); lineTo(w - c, h - 1.5f); lineTo(c, h - 1.5f)
+                                lineTo(1.5f, h - c); lineTo(1.5f, c); close()
+                            }
+                            drawPath(
+                                path = p,
+                                brush = Brush.linearGradient(listOf(accent, Color.White, accent.copy(alpha = 0.30f))),
+                                style = Stroke(width = 2.2.dp.toPx())
                             )
-                            drawLine(Color.White.copy(alpha = 0.82f), Offset(11.dp.toPx(), h * 0.5f), Offset(36.dp.toPx(), h * 0.5f), 2.5.dp.toPx(), StrokeCap.Round)
-                            drawRect(accent.copy(alpha = 0.72f), topLeft = Offset(42.dp.toPx(), h * 0.34f), size = Size(10.dp.toPx(), h * 0.32f))
+                            drawLine(accent, Offset(10.dp.toPx(), h * 0.62f), Offset(13.5.dp.toPx(), h * 0.38f), 1.8.dp.toPx(), StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(18.dp.toPx(), h * 0.5f), Offset(42.dp.toPx(), h * 0.5f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 3.dp.toPx(), Offset(w - 10.dp.toPx(), h * 0.5f))
                         }
                         WorkoutCtaVariant.WAVE_SURGE -> {
                             val wavePath = Path().apply {
-                                moveTo(0f, h * 0.72f)
-                                cubicTo(w * 0.28f, h * 0.44f, w * 0.62f, h * 0.88f, w, h * 0.56f)
+                                moveTo(0f, h * 0.58f)
+                                cubicTo(w * 0.30f, h * 0.28f, w * 0.66f, h * 0.82f, w, h * 0.44f)
                                 lineTo(w, h)
                                 lineTo(0f, h)
                                 close()
                             }
-                            drawPath(wavePath, accent.copy(alpha = 0.32f))
-                            drawLine(Color.White.copy(alpha = 0.86f), Offset(10.dp.toPx(), h * 0.42f), Offset(36.dp.toPx(), h * 0.42f), 2.5.dp.toPx(), StrokeCap.Round)
-                            drawCircle(accent, 4.dp.toPx(), Offset(48.dp.toPx(), h * 0.42f))
+                            drawPath(wavePath, accent.copy(alpha = 0.44f))
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.18f),
+                                topLeft = Offset(w * 0.24f, h * 0.28f),
+                                size = Size(w * 0.52f, h * 0.44f),
+                                cornerRadius = CornerRadius(8.dp.toPx())
+                            )
+                            drawLine(Color.White, Offset(w * 0.34f, h * 0.50f), Offset(w * 0.66f, h * 0.50f), 2.2.dp.toPx(), StrokeCap.Round)
                         }
                         WorkoutCtaVariant.RADAR_SWEEP -> {
+                            val barH = h * 0.66f
+                            val barY = (h - barH) * 0.5f
+                            val barX = 14.dp.toPx()
+                            drawRoundRect(
+                                color = Color(0xFF0E1624),
+                                topLeft = Offset(barX, barY),
+                                size = Size(w - barX, barH),
+                                cornerRadius = CornerRadius(9.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = accent.copy(alpha = 0.50f),
+                                topLeft = Offset(barX, barY),
+                                size = Size(w - barX, barH),
+                                cornerRadius = CornerRadius(9.dp.toPx()),
+                                style = Stroke(1.dp.toPx())
+                            )
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(31.dp.toPx(), h * 0.46f), Offset(w - 8.dp.toPx(), h * 0.46f), 2.3.dp.toPx(), StrokeCap.Round)
                             val cx = 16.dp.toPx()
                             val cy = h * 0.5f
-                            drawCircle(accent.copy(alpha = 0.26f), 11.dp.toPx(), Offset(cx, cy), style = Stroke(1.1.dp.toPx()))
+                            val rad = 14.5.dp.toPx()
+                            drawCircle(Color(0xFF07111E), rad, Offset(cx, cy))
                             drawArc(
-                                color = accent.copy(alpha = 0.78f),
+                                color = accent.copy(alpha = 0.72f),
                                 startAngle = -35f,
-                                sweepAngle = 80f,
+                                sweepAngle = 82f,
                                 useCenter = true,
-                                topLeft = Offset(cx - 10.dp.toPx(), cy - 10.dp.toPx()),
-                                size = Size(20.dp.toPx(), 20.dp.toPx())
+                                topLeft = Offset(cx - rad + 2.dp.toPx(), cy - rad + 2.dp.toPx()),
+                                size = Size((rad - 2.dp.toPx()) * 2f, (rad - 2.dp.toPx()) * 2f)
                             )
-                            drawCircle(accent, 3.5.dp.toPx(), Offset(cx, cy))
-                            drawLine(Color.White.copy(alpha = 0.84f), Offset(31.dp.toPx(), h * 0.5f), Offset(50.dp.toPx(), h * 0.5f), 2.4.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, rad, Offset(cx, cy), style = Stroke(1.6.dp.toPx()))
+                            drawCircle(accent, 3.8.dp.toPx(), Offset(cx, cy))
                         }
                         WorkoutCtaVariant.SPLIT_DOCK -> {
-                            drawRect(accent.copy(alpha = 0.16f), topLeft = Offset(w * 0.56f, 0f), size = Size(w * 0.44f, h))
-                            drawLine(accent.copy(alpha = 0.65f), Offset(w * 0.56f, 4.dp.toPx()), Offset(w * 0.56f, h - 4.dp.toPx()), 1.3.dp.toPx())
-                            drawLine(Color.White.copy(alpha = 0.88f), Offset(8.dp.toPx(), h * 0.48f), Offset(w * 0.46f, h * 0.48f), 2.5.dp.toPx(), StrokeCap.Round)
-                            drawLine(accent, Offset(w * 0.64f, h * 0.42f), Offset(w * 0.88f, h * 0.42f), 2.dp.toPx(), StrokeCap.Round)
-                            drawLine(Color.White.copy(alpha = 0.5f), Offset(w * 0.64f, h * 0.64f), Offset(w * 0.84f, h * 0.64f), 1.8.dp.toPx(), StrokeCap.Round)
+                            val gap = 4.dp.toPx()
+                            val leftW = w * 0.44f
+                            val rightX = leftW + gap
+                            drawRoundRect(
+                                color = accent,
+                                topLeft = Offset.Zero,
+                                size = Size(leftW, h),
+                                cornerRadius = CornerRadius(8.dp.toPx())
+                            )
+                            drawLine(onAccent, Offset(6.dp.toPx(), h * 0.5f), Offset(leftW - 6.dp.toPx(), h * 0.5f), 2.6.dp.toPx(), StrokeCap.Round)
+                            drawRoundRect(
+                                color = Color(0xFF0E1624),
+                                topLeft = Offset(rightX, 0f),
+                                size = Size(w - rightX, h),
+                                cornerRadius = CornerRadius(8.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = accent.copy(alpha = 0.50f),
+                                topLeft = Offset(rightX, 0f),
+                                size = Size(w - rightX, h),
+                                cornerRadius = CornerRadius(8.dp.toPx()),
+                                style = Stroke(1.dp.toPx())
+                            )
+                            drawLine(accent, Offset(rightX + 5.dp.toPx(), h * 0.38f), Offset(w - 5.dp.toPx(), h * 0.38f), 2.dp.toPx(), StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = 0.60f), Offset(rightX + 5.dp.toPx(), h * 0.62f), Offset(w - 8.dp.toPx(), h * 0.62f), 1.8.dp.toPx(), StrokeCap.Round)
                         }
                         WorkoutCtaVariant.SHIMMER_PRISM -> {
-                            val prismPath = Path().apply {
-                                moveTo(w * 0.34f, 0f)
-                                lineTo(w * 0.54f, 0f)
-                                lineTo(w * 0.36f, h)
-                                lineTo(w * 0.16f, h)
+                            val wedge = Path().apply {
+                                moveTo(0f, 0f)
+                                lineTo(w * 0.28f, 0f)
+                                lineTo(w * 0.14f, h)
+                                lineTo(0f, h)
                                 close()
                             }
-                            drawPath(prismPath, Color.White.copy(alpha = 0.24f))
-                            drawLine(Color.White.copy(alpha = 0.88f), Offset(12.dp.toPx(), h * 0.5f), Offset(38.dp.toPx(), h * 0.5f), 2.5.dp.toPx(), StrokeCap.Round)
-                            drawRoundRect(accent.copy(alpha = 0.85f), topLeft = Offset(42.dp.toPx(), h * 0.34f), size = Size(10.dp.toPx(), h * 0.32f), cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()))
+                            drawPath(wedge, accent.copy(alpha = 0.48f))
+                            val prismBeam = Path().apply {
+                                moveTo(w * 0.44f, 0f)
+                                lineTo(w * 0.62f, 0f)
+                                lineTo(w * 0.42f, h)
+                                lineTo(w * 0.24f, h)
+                                close()
+                            }
+                            drawPath(prismBeam, Color.White.copy(alpha = 0.22f))
+                            drawLine(Color.White.copy(alpha = 0.90f), Offset(16.dp.toPx(), h * 0.5f), Offset(43.dp.toPx(), h * 0.5f), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 4.dp.toPx(), Offset(w - 9.dp.toPx(), h * 0.5f))
                         }
                         WorkoutCtaVariant.SPARK_LAUNCH -> {
-                            drawLine(Color.White.copy(alpha = 0.88f), Offset(10.dp.toPx(), h * 0.44f), Offset(36.dp.toPx(), h * 0.44f), 2.6.dp.toPx(), StrokeCap.Round)
-                            drawLine(accent, Offset(42.dp.toPx(), h * 0.30f), Offset(48.dp.toPx(), h * 0.44f), 2.dp.toPx(), StrokeCap.Round)
-                            drawLine(accent, Offset(48.dp.toPx(), h * 0.44f), Offset(42.dp.toPx(), h * 0.58f), 2.dp.toPx(), StrokeCap.Round)
+                            val splitX = w * 0.70f
+                            drawRect(accent, topLeft = Offset(splitX, 0f), size = Size(w - splitX, h))
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(9.dp.toPx(), h * 0.44f), Offset(splitX - 8.dp.toPx(), h * 0.44f), 2.6.dp.toPx(), StrokeCap.Round)
+                            drawLine(onAccent, Offset(splitX + 6.dp.toPx(), h * 0.34f), Offset(w - 6.dp.toPx(), h * 0.50f), 2.dp.toPx(), StrokeCap.Round)
+                            drawLine(onAccent, Offset(w - 6.dp.toPx(), h * 0.50f), Offset(splitX + 6.dp.toPx(), h * 0.66f), 2.dp.toPx(), StrokeCap.Round)
                             drawLine(
                                 brush = Brush.horizontalGradient(listOf(Color.Transparent, accent, Color.White)),
-                                start = Offset(6.dp.toPx(), h - 4.5.dp.toPx()),
-                                end = Offset(w - 6.dp.toPx(), h - 4.5.dp.toPx()),
-                                strokeWidth = 2.4.dp.toPx(),
+                                start = Offset(4.dp.toPx(), h - 3.dp.toPx()),
+                                end = Offset(splitX - 3.dp.toPx(), h - 3.dp.toPx()),
+                                strokeWidth = 2.2.dp.toPx(),
                                 cap = StrokeCap.Round
                             )
+                        }
+                        WorkoutCtaVariant.RADIAL_GAUGE -> {
+                            val cx = w * 0.5f
+                            val cy = h * 0.58f
+                            val rad = 15.dp.toPx()
+                            drawArc(Color.White.copy(alpha = 0.16f), 180f, 180f, false, Offset(cx - rad, cy - rad), Size(rad * 2f, rad * 2f), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                            drawArc(accent, 180f, 128f, false, Offset(cx - rad, cy - rad), Size(rad * 2f, rad * 2f), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                            drawCircle(accent, 2.5.dp.toPx(), Offset(cx, cy - 2.dp.toPx()))
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(12.dp.toPx(), h * 0.78f), Offset(w - 12.dp.toPx(), h * 0.78f), 2.3.dp.toPx(), StrokeCap.Round)
+                        }
+                        WorkoutCtaVariant.TICKET_STUB -> {
+                            val spineW = 6.dp.toPx()
+                            drawRect(accent, Offset.Zero, Size(spineW, h))
+                            val stubX = w * 0.68f
+                            drawRect(accent.copy(alpha = 0.16f), Offset(stubX, 0f), Size(w - stubX, h))
+                            drawLine(
+                                color = accent.copy(alpha = 0.75f),
+                                start = Offset(stubX, 4.dp.toPx()),
+                                end = Offset(stubX, h - 4.dp.toPx()),
+                                strokeWidth = 1.2.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f), 0f)
+                            )
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(10.dp.toPx(), h * 0.48f), Offset(stubX - 7.dp.toPx(), h * 0.48f), 2.4.dp.toPx(), StrokeCap.Round)
+                            for (i in 0 until 4) {
+                                val bx = stubX + 4.dp.toPx() + i * 3.dp.toPx()
+                                drawLine(Color.White.copy(alpha = 0.75f), Offset(bx, h * 0.28f), Offset(bx, h * 0.72f), 1.3.dp.toPx())
+                            }
+                        }
+                        WorkoutCtaVariant.CHRONO_PILL -> {
+                            val tabW = w * 0.60f
+                            val tabX = (w - tabW) * 0.5f
+                            drawRoundRect(accent, Offset(tabX, 1.dp.toPx()), Size(tabW, 8.dp.toPx()), CornerRadius(4.dp.toPx()))
+                            val capY = 7.dp.toPx()
+                            val capH = h - capY - 1.dp.toPx()
+                            drawRoundRect(Color(0xFF0E1624), Offset(0f, capY), Size(w, capH), CornerRadius(capH * 0.5f))
+                            drawRoundRect(accent.copy(alpha = 0.60f), Offset(0f, capY), Size(w, capH), CornerRadius(capH * 0.5f), style = Stroke(1.dp.toPx()))
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(11.dp.toPx(), capY + capH * 0.42f), Offset(w - 20.dp.toPx(), capY + capH * 0.42f), 2.4.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 4.dp.toPx(), Offset(w - 11.dp.toPx(), capY + capH * 0.45f))
+                            for (i in 0..6) {
+                                val tx = 14.dp.toPx() + i * 5.5.dp.toPx()
+                                drawLine(accent.copy(alpha = 0.75f), Offset(tx, h - 5.dp.toPx()), Offset(tx, h - 2.dp.toPx()), 1.1.dp.toPx())
+                            }
+                        }
+                        WorkoutCtaVariant.CHEVRON_RAIL -> {
+                            drawLine(Color.White.copy(alpha = 0.88f), Offset(8.dp.toPx(), h * 0.36f), Offset(32.dp.toPx(), h * 0.36f), 2.4.dp.toPx(), StrokeCap.Round)
+                            for (i in 0 until 5) {
+                                val bx = 8.dp.toPx() + i * 7.2.dp.toPx()
+                                drawRoundRect(
+                                    color = if (i < 3) accent else Color.White.copy(alpha = 0.18f),
+                                    topLeft = Offset(bx, h * 0.62f),
+                                    size = Size(5.5.dp.toPx(), 4.5.dp.toPx()),
+                                    cornerRadius = CornerRadius(1.5.dp.toPx())
+                                )
+                            }
+                            drawLine(accent, Offset(w - 15.dp.toPx(), h * 0.28f), Offset(w - 9.dp.toPx(), h * 0.42f), 1.9.dp.toPx(), StrokeCap.Round)
+                            drawLine(accent, Offset(w - 9.dp.toPx(), h * 0.42f), Offset(w - 15.dp.toPx(), h * 0.56f), 1.9.dp.toPx(), StrokeCap.Round)
+                        }
+                        WorkoutCtaVariant.MONOLITH_STACK -> {
+                            val d2W = w * 0.76f
+                            drawRoundRect(accent.copy(alpha = 0.22f), Offset((w - d2W) * 0.5f, h - 5.dp.toPx()), Size(d2W, 5.dp.toPx()), CornerRadius(4.dp.toPx()))
+                            val d1W = w * 0.88f
+                            drawRoundRect(accent.copy(alpha = 0.42f), Offset((w - d1W) * 0.5f, h - 9.dp.toPx()), Size(d1W, 7.dp.toPx()), CornerRadius(6.dp.toPx()))
+                            val topH = h - 9.dp.toPx()
+                            drawRoundRect(Color(0xFF0E1624), Offset.Zero, Size(w, topH), CornerRadius(8.dp.toPx()))
+                            drawRect(accent, Offset(1.dp.toPx(), 0f), Size(w - 2.dp.toPx(), 3.dp.toPx()))
+                            drawRoundRect(accent.copy(alpha = 0.55f), Offset.Zero, Size(w, topH), CornerRadius(8.dp.toPx()), style = Stroke(1.dp.toPx()))
+                            drawLine(Color.White.copy(alpha = 0.90f), Offset(9.dp.toPx(), topH * 0.55f), Offset(38.dp.toPx(), topH * 0.55f), 2.4.dp.toPx(), StrokeCap.Round)
+                            drawCircle(accent, 4.dp.toPx(), Offset(w - 11.dp.toPx(), topH * 0.55f))
                         }
                     }
                 }
             }
-            .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), swatchShape)
     )
 }
 
@@ -2970,6 +3152,14 @@ private fun ThemePreviewCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                MascotOrbFace(
+                    mascot = MascotUiState(),
+                    size = 34.dp,
+                    animActive = false,
+                    showGroundShadow = false,
+                    themeOverride = theme
+                )
 
                 if (selected) {
                     ThemedIcon(

@@ -592,24 +592,24 @@ enum class WorkoutCtaVariant(
         wireValue = "classic",
         titleId = "Classic Dock",
         titleEn = "Classic Dock",
-        subtitleId = "Bilahan seimbang klasik dengan kilau cahaya halus melintas",
-        subtitleEn = "Balanced classic dock with smooth sweeping light sheen",
+        subtitleId = "Bilahan seimbang klasik dengan trek progres tipis di dasar",
+        subtitleEn = "Balanced classic dock with clean bottom micro-progress rail",
         badgeLabel = "CLASSIC"
     ),
     PULSE_GLOW(
         wireValue = "pulse-glow",
         titleId = "Pulse Glow",
         titleEn = "Pulse Glow",
-        subtitleId = "Kapsul penuh berdenyut lembut dengan halo ikon yang bernapas",
-        subtitleEn = "Full-pill capsule with gentle breathing aura and pulsing icon halo",
+        subtitleId = "Kapsul penuh berpusat dengan cincin aura inti yang bernapas",
+        subtitleEn = "Centered full-pill capsule with breathing core halo rings",
         badgeLabel = "PULSE"
     ),
     PROGRESS_FILL(
         wireValue = "progress-fill",
         titleId = "Progress Fill",
         titleEn = "Progress Fill",
-        subtitleId = "Lapisan progres set terisi hidup dengan bar bercahaya & persentase",
-        subtitleEn = "Live animated set-completion fill backdrop with glowing bar & %",
+        subtitleId = "Tangki progres meniskus hidup dengan persentase besar di kanan",
+        subtitleEn = "Live meniscus fluid-fill backdrop with oversized % readout",
         badgeLabel = "FILL"
     ),
     NEXT_UP_FOCUS(
@@ -617,56 +617,96 @@ enum class WorkoutCtaVariant(
         titleId = "Next-Up Focus",
         titleEn = "Next-Up Focus",
         subtitleId = "Kartu dua lapis menyorot gerakan berikutnya & panah geser cepat",
-        subtitleEn = "Two-tier focus card spotlighting your next exercise & sliding arrow",
+        subtitleEn = "Two-tier spotlight card featuring next exercise & sliding arrow",
         badgeLabel = "NEXT"
     ),
     KINETIC_BORDER(
         wireValue = "kinetic-border",
         titleId = "Kinetic Border",
         titleEn = "Kinetic Border",
-        subtitleId = "Jejak cahaya bergerak mengelilingi tepi tombol dengan badge kokpit",
-        subtitleEn = "Orbiting edge light beam tracing the perimeter with cockpit badge",
+        subtitleId = "Bentuk oktagon bertepi potong dengan sapuan cahaya mengorbit",
+        subtitleEn = "Beveled octagon silhouette with orbiting perimeter light beam",
         badgeLabel = "ORBIT"
     ),
     WAVE_SURGE(
         wireValue = "wave-surge",
         titleId = "Wave Surge",
         titleEn = "Wave Surge",
-        subtitleId = "Dua gelombang energi horizontal mengalir lembut di latar tombol",
-        subtitleEn = "Dual flowing energy waves across the backdrop with crisp set badge",
+        subtitleId = "Gelombang energi ganda mengalir dengan gelembung naik & badge apung",
+        subtitleEn = "Dual flowing energy waves with rising bubbles & floating counter",
         badgeLabel = "WAVE"
     ),
     RADAR_SWEEP(
         wireValue = "radar-sweep",
         titleId = "Radar Sweep",
         titleEn = "Radar Sweep",
-        subtitleId = "Sapuan radar berputar di sekitar ikon aksi & pil target latihan",
-        subtitleEn = "Rotating radar sweep around the action badge with target pill",
+        subtitleId = "Cakram radar aktif dengan baji sapuan & bidik target di kanan",
+        subtitleEn = "Active sonar dial with rotating sweep wedge & right target reticle",
         badgeLabel = "RADAR"
     ),
     SPLIT_DOCK(
         wireValue = "split-dock",
         titleId = "Split Dock",
         titleEn = "Split Dock",
-        subtitleId = "Kokpit dua kompartemen: aksi mulai di kiri & info berikutnya di kanan",
-        subtitleEn = "Two-compartment dock: primary launch left & next-up readout right",
+        subtitleId = "Dua modul terpisah fisik: tombol mulai di kiri & kartu berikutnya di kanan",
+        subtitleEn = "Two physically separated pods: launch pod left & next-up card right",
         badgeLabel = "SPLIT"
     ),
     SHIMMER_PRISM(
         wireValue = "shimmer-prism",
         titleId = "Shimmer Prism",
         titleEn = "Shimmer Prism",
-        subtitleId = "Kilau prisma diagonal menyapu bingkai presisi dengan pil sisa set",
-        subtitleEn = "Diagonal prism shimmer across crisp frame with remaining set pill",
+        subtitleId = "Siluet prisma asimetris berkilau diagonal dengan lencana berlian",
+        subtitleEn = "Asymmetric prism silhouette with diagonal sheen & diamond badge",
         badgeLabel = "PRISM"
     ),
     SPARK_LAUNCH(
         wireValue = "spark-launch",
         titleId = "Spark Launch",
         titleEn = "Spark Launch",
-        subtitleId = "Panah ganda meluncur ritmis dengan garis percikan energi di bawah",
-        subtitleEn = "Kinetic double-chevron slide with glowing bottom launch rail",
+        subtitleId = "Rel percikan berkecepatan tinggi dengan blok panah kejar di ujung",
+        subtitleEn = "High-speed bottom spark runner with kinetic chevron end-cap",
         badgeLabel = "SPARK"
+    ),
+    RADIAL_GAUGE(
+        wireValue = "radial-gauge",
+        titleId = "Radial Gauge",
+        titleEn = "Radial Gauge",
+        subtitleId = "Dial busur 240° interaktif di kanan membungkus ikon mulai & persen",
+        subtitleEn = "Interactive 240° arc dial on the right wrapping play icon & %",
+        badgeLabel = "DIAL"
+    ),
+    TICKET_STUB(
+        wireValue = "ticket-stub",
+        titleId = "Ticket Pass",
+        titleEn = "Ticket Pass",
+        subtitleId = "Siluet kartu tiket gym berlekuk dengan garis sobek & stub progres",
+        subtitleEn = "Perforated gym-pass ticket silhouette with tear line & stub readout",
+        badgeLabel = "PASS"
+    ),
+    CHRONO_PILL(
+        wireValue = "chrono-pill",
+        titleId = "Chrono Pill",
+        titleEn = "Chrono Pill",
+        subtitleId = "Dua tingkat kapsul krono dengan strip telemetri hidup di puncak",
+        subtitleEn = "Two-tier stopwatch capsule topped by a live telemetry ticker",
+        badgeLabel = "CHRONO"
+    ),
+    CHEVRON_RAIL(
+        wireValue = "chevron-rail",
+        titleId = "Chevron Rail",
+        titleEn = "Chevron Rail",
+        subtitleId = "Jalur balok segmen progres & tiga panah maju berkejaran di kanan",
+        subtitleEn = "Segmented block progress rail & triple chasing launch chevrons",
+        badgeLabel = "RAIL"
+    ),
+    MONOLITH_STACK(
+        wireValue = "monolith-stack",
+        titleId = "Monolith Deck",
+        titleEn = "Monolith Deck",
+        subtitleId = "Siluet dek bertumpuk 3D dengan kartu mengambang & trek progres",
+        subtitleEn = "3D stacked deck silhouette with lifted launch card & progress rail",
+        badgeLabel = "DECK"
     );
 
     companion object {

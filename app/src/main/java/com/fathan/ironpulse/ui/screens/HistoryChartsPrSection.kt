@@ -461,8 +461,9 @@ private fun VolumeTrendCard(
                     )
                     if (isSel) {
                         val capCornerPx = (3.dp * tokens.cornerScale).coerceIn(1.5.dp, 4.dp).toPx()
+                        val capTint = if (tokens.isLightTheme) tokens.palette.surfaceContainerLowest else Color.White
                         drawRoundRect(
-                            color = Color.White.copy(alpha = 0.38f * barReveal),
+                            color = capTint.copy(alpha = 0.55f * barReveal),
                             topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
                             size = Size((barW - 2.dp.toPx()).coerceAtLeast(2f), 2.5.dp.toPx().coerceAtMost(barH)),
                             cornerRadius = CornerRadius(capCornerPx, capCornerPx)
@@ -1293,8 +1294,9 @@ private fun ExerciseProgressCard(
                                     center = c
                                 )
                                 if (isSel) {
+                                    val dotCore = if (tokens.isLightTheme) tokens.palette.surfaceContainerLowest else Color.White
                                     drawCircle(
-                                        color = Color.White.copy(alpha = 0.85f),
+                                        color = dotCore.copy(alpha = 0.90f),
                                         radius = 2.dp.toPx(),
                                         center = c
                                     )

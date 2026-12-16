@@ -203,6 +203,45 @@ class MascotCoachAndSettingsTest {
 
     @Test
     @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun mascotOrbFace_rendersAllSevenThemeCharactersWithoutErrors() {
+        val eyeFlow = MutableStateFlow(MascotEyeState())
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.MATERIAL_YOU,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                CompositionLocalProvider(LocalTabActive provides true) {
+                    androidx.compose.foundation.layout.Column {
+                        UiTheme.entries.forEach { theme ->
+                            MascotOrbFace(
+                                mascot = MascotUiState(
+                                    activeLine = MascotSpeechLine(
+                                        "id_${theme.wireValue}",
+                                        "Hi",
+                                        "Sub",
+                                        MascotExpression.IMPRESSED
+                                    )
+                                ),
+                                eyeStateFlow = eyeFlow,
+                                animActive = false,
+                                themeOverride = theme
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        UiTheme.entries.forEach { theme ->
+            composeRule.onNodeWithTag("mascot_orb_${theme.wireValue}").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
     fun historyScreen_switchesBetweenCalendarChartsPrAndMuscleAnalytics() {
         val sampleLogs = listOf(
             WorkoutLog(
