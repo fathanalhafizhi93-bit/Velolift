@@ -1876,6 +1876,11 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
         prefsStore.setBarbellPreferences(barbellPrefs)
     }
 
+    fun toggleFavoriteExercise(exerciseName: String) {
+        haptics.buttonTap()
+        prefsStore.toggleFavoriteExercise(exerciseName)
+    }
+
     // --- In-App Updates (GitHub Releases) ---
 
     fun currentAppVersionName(): String {

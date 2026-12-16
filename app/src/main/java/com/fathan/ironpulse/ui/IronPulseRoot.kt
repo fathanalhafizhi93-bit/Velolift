@@ -682,7 +682,8 @@ fun IronPulseRoot(
                             }
                         ) {
                             val selectedDay = state.selectedExerciseDayKey
-                            val dayExercises = state.schedules[selectedDay]?.exercises ?: emptyList()
+                            val daySchedule = state.schedules[selectedDay]
+                            val dayExercises = daySchedule?.exercises ?: emptyList()
                             ExerciseLibraryFullScreen(
                                 lang = lang,
                                 selectedDayLabel = selectedDay.label(lang),
@@ -695,7 +696,11 @@ fun IronPulseRoot(
                                     viewModel.addTemplatesToDay(selectedDay, tmpls)
                                     showExerciseLibraryScreen = false
                                 },
-                                onDismiss = { showExerciseLibraryScreen = false }
+                                onDismiss = { showExerciseLibraryScreen = false },
+                                selectedDayFocusTitle = daySchedule?.focusTitle.orEmpty(),
+                                selectedDayMuscleGroups = dayExercises.map { it.muscleGroup },
+                                favoriteExerciseNames = state.appPrefs.favoriteExerciseNames,
+                                onToggleFavorite = { name -> viewModel.toggleFavoriteExercise(name) }
                             )
                         }
 

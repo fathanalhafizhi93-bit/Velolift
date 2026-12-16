@@ -63,7 +63,8 @@ data class AppPreferences(
     val updateRepoSlug: String = "",
     val autoCheckUpdates: Boolean = true,
     val lastUpdateCheckAtMs: Long = 0L,
-    val skippedUpdateTag: String? = null
+    val skippedUpdateTag: String? = null,
+    val favoriteExerciseNames: Set<String> = emptySet()
 )
 
 class PreferencesStore(context: Context) {
@@ -138,7 +139,11 @@ class PreferencesStore(context: Context) {
             updateRepoSlug = prefs.getString(KEY_UPDATE_REPO_SLUG, "").orEmpty().trim(),
             autoCheckUpdates = prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true),
             lastUpdateCheckAtMs = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L).coerceAtLeast(0L),
-            skippedUpdateTag = prefs.getString(KEY_SKIPPED_UPDATE_TAG, null)?.takeIf { it.isNotBlank() }
+            skippedUpdateTag = prefs.getString(KEY_SKIPPED_UPDATE_TAG, null)?.takeIf { it.isNotBlank() },
+            favoriteExerciseNames = (prefs.getStringSet(KEY_FAVORITE_EXERCISES, emptySet()) ?: emptySet())
+                .map { it.trim().lowercase(java.util.Locale.ROOT) }
+                .filter { it.isNotEmpty() }
+                .toSet()
         )
     }
 
@@ -412,6 +417,19 @@ class PreferencesStore(context: Context) {
             .putString(KEY_BARBELL_PLATES_CSV, csv)
             .apply()
         _state.value = _state.value.copy(barbellPrefs = normalized)
+    }
+
+    fun toggleFavoriteExercise(exerciseName: String) {
+        val normalized = exerciseName.trim().lowercase(java.util.Locale.ROOT)
+        if (normalized.isEmpty()) return
+        val current = _state.value
+        val next = if (normalized in current.favoriteExerciseNames) {
+            current.favoriteExerciseNames - normalized
+        } else {
+            current.favoriteExerciseNames + normalized
+        }
+        prefs.edit().putStringSet(KEY_FAVORITE_EXERCISES, next.toSet()).apply()
+        _state.value = current.copy(favoriteExerciseNames = next)
     }
 
     fun setUpdateRepoSlug(slug: String) {
@@ -688,5 +706,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
         private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
         private const val KEY_SKIPPED_UPDATE_TAG = "skipped_update_tag"
+        private const val KEY_FAVORITE_EXERCISES = "favorite_exercise_names"
     }
 }

@@ -102,9 +102,12 @@ import com.fathan.ironpulse.model.JointComfortPreference
 import com.fathan.ironpulse.model.MedalTier
 import com.fathan.ironpulse.model.MedalUnlockEvent
 import com.fathan.ironpulse.model.MonthlyMedalEvaluator
+import com.fathan.ironpulse.data.PresetExerciseTemplate
+import com.fathan.ironpulse.model.BodyAtlasFilterResolver
 import com.fathan.ironpulse.model.MuscleAnatomyResolver
 import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.MuscleRegion
+import com.fathan.ironpulse.model.muscleGroup
 import com.fathan.ironpulse.model.PerformancePreferences
 import com.fathan.ironpulse.model.PerformancePresetId
 import com.fathan.ironpulse.model.RingtoneStorageMode
@@ -157,6 +160,7 @@ import com.fathan.ironpulse.ui.components.TodayMascot
 import com.fathan.ironpulse.ui.components.TutorialSpotlightRegistry
 import com.fathan.ironpulse.ui.components.VisualColorPickerDialog
 import com.fathan.ironpulse.ui.components.VisualColorPickerMode
+import com.fathan.ironpulse.ui.components.detectBodyAtlasRegionTap
 import com.fathan.ironpulse.ui.components.isClosedEyeExpression
 import com.fathan.ironpulse.ui.components.resolveMascotOrbPalette
 import com.fathan.ironpulse.ui.components.staggeredCardEntrance
@@ -4239,7 +4243,8 @@ class StartupSmokeTest {
 
         composeRule.onNodeWithTag("exercise_anatomy_detail_dialog").assertIsDisplayed()
         composeRule.onNodeWithTag("muscle_anatomy_canvas").assertIsDisplayed()
-        composeRule.onNodeWithText("Pilih Gerakan").assertIsDisplayed()
+        composeRule.onNodeWithTag("detail_instant_add_btn").assertIsDisplayed()
+        composeRule.onNodeWithText("Tambahkan Sekarang").assertIsDisplayed()
     }
 
     @Test
@@ -6024,6 +6029,127 @@ class StartupSmokeTest {
             composeRule.mainClock.autoAdvance = true
             vmStore.clear()
         }
+    }
+
+    @Test
+    fun bodyAtlasFilterResolver_andHitDetection_mapFocusKeywordsAndBodyZones() {
+        val pushGroups = BodyAtlasFilterResolver.resolveRecommendedGroups("Push (Dada & Bahu)", emptyList())
+        assertTrue(MuscleGroup.DADA in pushGroups)
+        assertTrue(MuscleGroup.BAHU in pushGroups)
+        assertTrue(MuscleGroup.LENGAN in pushGroups)
+
+        val legGroups = BodyAtlasFilterResolver.resolveRecommendedGroups("Leg Day & Glutes", emptyList())
+        assertTrue(MuscleGroup.KAKI in legGroups)
+
+        val idBackGroups = BodyAtlasFilterResolver.resolveRecommendedGroups("Punggung & Bicep", emptyList())
+        assertTrue(MuscleGroup.PUNGGUNG in idBackGroups)
+        assertTrue(MuscleGroup.LENGAN in idBackGroups)
+
+        val fallbackGroups = BodyAtlasFilterResolver.resolveRecommendedGroups("Custom Day", listOf(MuscleGroup.CORE))
+        assertEquals(setOf(MuscleGroup.CORE), fallbackGroups)
+
+        // Check dual-side symmetric hit-testing on 400x300 canvas with 24px gap
+        val canvasW = 400f
+        val canvasH = 300f
+        val gap = 24f
+        val chestTapLeftSide = detectBodyAtlasRegionTap(Offset(94f, 78f), canvasW, canvasH, gap)
+        assertTrue("Expected chest region from anterior tap, got $chestTapLeftSide", chestTapLeftSide == MuscleRegion.MID_CHEST || chestTapLeftSide == MuscleRegion.UPPER_CHEST)
+
+        val rearBackTapRightSide = detectBodyAtlasRegionTap(Offset(306f, 96f), canvasW, canvasH, gap)
+        assertTrue("Expected back region from posterior tap, got $rearBackTapRightSide", rearBackTapRightSide == MuscleRegion.MID_BACK || rearBackTapRightSide == MuscleRegion.LATS || rearBackTapRightSide == MuscleRegion.TRAPS)
+    }
+
+    @Test
+    fun preferencesStore_toggleFavoriteExercise_persistsNormalizedNames() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val store = PreferencesStore(ctx)
+        store.applyBackupPreferences(AppPreferences())
+
+        store.toggleFavoriteExercise("  Barbell Bench Press ")
+        assertTrue("barbell bench press" in store.state.value.favoriteExerciseNames)
+        assertTrue("barbell bench press" in PreferencesStore(ctx).state.value.favoriteExerciseNames)
+
+        store.toggleFavoriteExercise("Barbell Bench Press")
+        assertTrue("barbell bench press" !in store.state.value.favoriteExerciseNames)
+        assertTrue("barbell bench press" !in PreferencesStore(ctx).state.value.favoriteExerciseNames)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun exerciseAtlasScreen_supportsAtlasFiltersFavoritesInstantAddAndLiveTargetEditor() {
+        var singleAdded by mutableStateOf<PresetExerciseTemplate?>(null)
+        var favorites by mutableStateOf(setOf<String>())
+
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.STUDIO_SLATE,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, staticMascot = true)
+                )
+            ) {
+                ExerciseLibraryFullScreen(
+                    lang = AppLanguage.ID,
+                    selectedDayLabel = "Senin",
+                    existingNames = emptySet(),
+                    remainingSlots = 12,
+                    selectedDayFocusTitle = "Push",
+                    selectedDayMuscleGroups = listOf(MuscleGroup.DADA, MuscleGroup.BAHU),
+                    favoriteExerciseNames = favorites,
+                    onToggleFavorite = { name ->
+                        val norm = name.trim().lowercase()
+                        favorites = if (norm in favorites) favorites - norm else favorites + norm
+                    },
+                    onAddSingle = { singleAdded = it },
+                    onAddBatch = {},
+                    onDismiss = {}
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("interactive_body_atlas").assertIsDisplayed()
+        composeRule.onNodeWithTag("body_atlas_interactive_canvas").assertIsDisplayed()
+
+        // Tap MuscleGroup chip for Legs inside Atlas -> verify Leg sub-region chips appear and leg movement shows
+        composeRule.onNodeWithTag("atlas_muscle_chip_KAKI").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("atlas_region_chip_QUADS").assertIsDisplayed()
+        composeRule.onNodeWithTag("atlas_reset_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        // Toggle Today's Focus collection
+        composeRule.onNodeWithTag("library_collection_today_focus").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("library_collection_all").performClick()
+        composeRule.waitForIdle()
+
+        // Search for Barbell Bench Press, bookmark favorite, and check Favorites collection
+        composeRule.onNodeWithTag("exercise_library_search").performTextInput("Barbell Bench Press")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("library_favorite_btn_Barbell Bench Press").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue("barbell bench press" in favorites)
+
+        composeRule.onNodeWithTag("library_collection_favorites").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("atlas_exercise_card_Barbell Bench Press").assertIsDisplayed()
+
+        // Open detail modal, tweak sets & load, then instant add with modified targets
+        composeRule.onNodeWithTag("library_detail_btn_Barbell Bench Press").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("exercise_anatomy_detail_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("detail_target_customizer").assertIsDisplayed()
+        composeRule.onNodeWithTag("detail_sets_plus").performClick()
+        composeRule.onNodeWithTag("detail_weight_plus").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_instant_add_btn").performClick()
+        composeRule.waitForIdle()
+
+        val added = singleAdded
+        assertTrue("Expected modified Barbell Bench Press via detail instant add", added != null && added.name == "Barbell Bench Press")
+        assertEquals(5, added!!.targetSets)
+        assertEquals(62.5, added.targetWeightKg, 0.01)
     }
 }
 

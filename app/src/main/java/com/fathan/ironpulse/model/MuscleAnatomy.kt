@@ -352,3 +352,86 @@ object MuscleAnatomyResolver {
         )
     }
 }
+
+fun MuscleRegion.muscleGroup(): MuscleGroup = when (this) {
+    MuscleRegion.UPPER_CHEST, MuscleRegion.MID_CHEST -> MuscleGroup.DADA
+    MuscleRegion.TRAPS, MuscleRegion.LATS, MuscleRegion.MID_BACK, MuscleRegion.LOWER_BACK -> MuscleGroup.PUNGGUNG
+    MuscleRegion.FRONT_DELTS, MuscleRegion.SIDE_DELTS, MuscleRegion.REAR_DELTS -> MuscleGroup.BAHU
+    MuscleRegion.QUADS, MuscleRegion.ADDUCTORS, MuscleRegion.TIBIALIS,
+    MuscleRegion.GLUTES, MuscleRegion.HAMSTRINGS, MuscleRegion.CALVES -> MuscleGroup.KAKI
+    MuscleRegion.BICEPS, MuscleRegion.TRICEPS, MuscleRegion.FOREARMS -> MuscleGroup.LENGAN
+    MuscleRegion.ABS, MuscleRegion.OBLIQUES -> MuscleGroup.CORE
+}
+
+/**
+ * Resolves today's training focus title and existing day exercises into targeted muscle groups
+ * for smart quick-collection recommendations inside the Exercise Atlas.
+ */
+object BodyAtlasFilterResolver {
+    fun resolveRecommendedGroups(
+        focusTitle: String,
+        existingMuscleGroups: List<MuscleGroup>
+    ): Set<MuscleGroup> {
+        val f = focusTitle.lowercase(Locale.ROOT)
+        val fromTitle = mutableSetOf<MuscleGroup>()
+
+        if (f.contains("push") || f.contains("dorong")) {
+            fromTitle += listOf(MuscleGroup.DADA, MuscleGroup.BAHU, MuscleGroup.LENGAN)
+        }
+        if (f.contains("pull") || f.contains("tarik")) {
+            fromTitle += listOf(MuscleGroup.PUNGGUNG, MuscleGroup.LENGAN, MuscleGroup.BAHU)
+        }
+        if (f.contains("upper") || f.contains("atas")) {
+            fromTitle += listOf(MuscleGroup.DADA, MuscleGroup.PUNGGUNG, MuscleGroup.BAHU, MuscleGroup.LENGAN)
+        }
+        if (f.contains("lower") || f.contains("bawah") || f.contains("leg") || f.contains("kaki")) {
+            fromTitle += listOf(MuscleGroup.KAKI, MuscleGroup.CORE)
+        }
+        if (f.contains("chest") || f.contains("dada") || f.contains("pec")) {
+            fromTitle += MuscleGroup.DADA
+        }
+        if (f.contains("back") || f.contains("punggung") || f.contains("lat")) {
+            fromTitle += MuscleGroup.PUNGGUNG
+        }
+        if (f.contains("shoulder") || f.contains("bahu") || f.contains("delt")) {
+            fromTitle += MuscleGroup.BAHU
+        }
+        if (f.contains("arm") || f.contains("lengan") || f.contains("bicep") || f.contains("bisep") ||
+            f.contains("tricep") || f.contains("trisep")
+        ) {
+            fromTitle += MuscleGroup.LENGAN
+        }
+        if (f.contains("core") || f.contains("abs") || f.contains("perut")) {
+            fromTitle += MuscleGroup.CORE
+        }
+        if (f.contains("cardio") || f.contains("kardio") || f.contains("hiit") || f.contains("conditioning") ||
+            f.contains("endurance") || f.contains("stamina")
+        ) {
+            fromTitle += MuscleGroup.KARDIO
+        }
+        if (f.contains("full") || f.contains("seluruh") || f.contains("total")) {
+            fromTitle += listOf(MuscleGroup.DADA, MuscleGroup.PUNGGUNG, MuscleGroup.KAKI, MuscleGroup.BAHU, MuscleGroup.CORE)
+        }
+
+        if (fromTitle.isNotEmpty()) return fromTitle
+        if (existingMuscleGroups.isNotEmpty()) return existingMuscleGroups.toSet()
+        return setOf(MuscleGroup.DADA, MuscleGroup.PUNGGUNG, MuscleGroup.KAKI)
+    }
+
+    fun regionsForMuscleGroup(group: MuscleGroup): List<MuscleRegion> = when (group) {
+        MuscleGroup.DADA -> listOf(MuscleRegion.UPPER_CHEST, MuscleRegion.MID_CHEST)
+        MuscleGroup.PUNGGUNG -> listOf(MuscleRegion.LATS, MuscleRegion.MID_BACK, MuscleRegion.TRAPS, MuscleRegion.LOWER_BACK)
+        MuscleGroup.BAHU -> listOf(MuscleRegion.FRONT_DELTS, MuscleRegion.SIDE_DELTS, MuscleRegion.REAR_DELTS)
+        MuscleGroup.KAKI -> listOf(
+            MuscleRegion.QUADS,
+            MuscleRegion.HAMSTRINGS,
+            MuscleRegion.GLUTES,
+            MuscleRegion.ADDUCTORS,
+            MuscleRegion.CALVES,
+            MuscleRegion.TIBIALIS
+        )
+        MuscleGroup.LENGAN -> listOf(MuscleRegion.BICEPS, MuscleRegion.TRICEPS, MuscleRegion.FOREARMS)
+        MuscleGroup.CORE -> listOf(MuscleRegion.ABS, MuscleRegion.OBLIQUES)
+        MuscleGroup.KARDIO -> listOf(MuscleRegion.QUADS, MuscleRegion.CALVES, MuscleRegion.ABS)
+    }
+}
