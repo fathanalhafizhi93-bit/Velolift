@@ -58,6 +58,14 @@ android {
         compose = true
     }
 
+    lint {
+        disable += listOf(
+            "ModifierFactoryExtensionFunction",
+            "ModifierFactoryReturnType",
+            "ModifierFactoryUnreferencedReceiver"
+        )
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {

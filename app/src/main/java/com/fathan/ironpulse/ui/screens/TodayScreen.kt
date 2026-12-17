@@ -1047,13 +1047,14 @@ private fun TodayLongDateLabel(
     monoFont: FontFamily
 ) {
     val tabActive = LocalTabActive.current
+    val initialMinuteBucket = remember(clockSecondsFlow) { clockSecondsFlow.value / 60L }
     val minuteBucketFlow = remember(clockSecondsFlow) {
         clockSecondsFlow.map { it / 60L }.distinctUntilChanged()
     }
     val minuteBucket = if (tabActive) {
-        minuteBucketFlow.collectAsStateWithLifecycle(initialValue = clockSecondsFlow.value / 60L).value
+        minuteBucketFlow.collectAsStateWithLifecycle(initialValue = initialMinuteBucket).value
     } else {
-        remember(clockSecondsFlow) { clockSecondsFlow.value / 60L }
+        initialMinuteBucket
     }
     val formatted = remember(minuteBucket, lang) {
         GymModelHelpers.formatLongTodayDate(Date(minuteBucket * 60_000L), lang)
@@ -1078,13 +1079,14 @@ private fun NextAlarmStatusBar(
 ) {
     val tokens = LocalIronPulseTokens.current
     val tabActive = LocalTabActive.current
+    val initialHalfMinuteBucket = remember(clockSecondsFlow) { clockSecondsFlow.value / 30L }
     val halfMinuteFlow = remember(clockSecondsFlow) {
         clockSecondsFlow.map { it / 30L }.distinctUntilChanged()
     }
     val halfMinuteBucket = if (tabActive) {
-        halfMinuteFlow.collectAsStateWithLifecycle(initialValue = clockSecondsFlow.value / 30L).value
+        halfMinuteFlow.collectAsStateWithLifecycle(initialValue = initialHalfMinuteBucket).value
     } else {
-        remember(clockSecondsFlow) { clockSecondsFlow.value / 30L }
+        initialHalfMinuteBucket
     }
     val nextAlarm = remember(schedules, halfMinuteBucket, lang) {
         GymModelHelpers.computeNextAlarm(schedules, lang)

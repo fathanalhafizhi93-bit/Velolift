@@ -352,16 +352,28 @@ fun HistoryScreen(
                                 }
                             },
                             label = "historyMonthTitle"
-                        ) { _ ->
+                        ) { targetMonthKey ->
+                            val targetYear = targetMonthKey / 12
+                            val targetMonth = targetMonthKey % 12
+                            val targetMonthTitle = remember(targetMonthKey, lang) {
+                                val cal = Calendar.getInstance().apply {
+                                    set(Calendar.YEAR, targetYear)
+                                    set(Calendar.MONTH, targetMonth)
+                                    set(Calendar.DAY_OF_MONTH, 1)
+                                }
+                                val loc = if (lang == AppLanguage.EN) Locale.US else Locale.forLanguageTag("id-ID")
+                                SimpleDateFormat("MMMM yyyy", loc).format(cal.time)
+                            }
+                            val isTargetCurrentMonth = targetYear == currentYear && targetMonth == currentMonth
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = monthTitle,
+                                    text = targetMonthTitle,
                                     fontFamily = tokens.fontPack.displayFont,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = tokens.palette.onSurface
                                 )
-                                if (!isViewingCurrentMonth) {
+                                if (!isTargetCurrentMonth) {
                                     Text(
                                         text = lang.t("Kembali ke Bulan Ini", "Back to This Month"),
                                         fontSize = 11.sp,

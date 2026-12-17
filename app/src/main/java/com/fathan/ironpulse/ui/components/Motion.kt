@@ -346,6 +346,7 @@ private class StaggeredCardEntranceNode(
     private var revealedForActiveSession = false
     private var activeSlideYDp = 20f
     private var activeSlideXDp = 0f
+    private var initializedOnAttach = false
 
     private fun snapRevealedNow() {
         animJob?.cancel()
@@ -404,29 +405,32 @@ private class StaggeredCardEntranceNode(
     }
 
     override fun onAttach() {
-        if (currentValueOf(LocalSuppressTabCardFade)) {
-            snapRevealedNow()
-            return
-        }
-        if (active && !revealedForActiveSession) {
-            triggerReveal()
-        } else if (!active) {
-            coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                alphaAnim.snapTo(0f)
-                offsetFractionAnim.snapTo(1f)
-            }
-        }
+        initializedOnAttach = false
     }
 
     override fun onDetach() {
         animJob?.cancel()
         animJob = null
+        initializedOnAttach = false
     }
 
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints
     ): MeasureResult {
+        if (!initializedOnAttach) {
+            initializedOnAttach = true
+            if (currentValueOf(LocalSuppressTabCardFade)) {
+                snapRevealedNow()
+            } else if (active && !revealedForActiveSession) {
+                triggerReveal()
+            } else if (!active) {
+                coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    alphaAnim.snapTo(0f)
+                    offsetFractionAnim.snapTo(1f)
+                }
+            }
+        }
         val placeable = measurable.measure(constraints)
         val a = alphaAnim.value.coerceIn(0f, 1f)
         val tFrac = offsetFractionAnim.value
@@ -483,25 +487,34 @@ private class FluidModalEntranceNode :
     CompositionLocalConsumerModifierNode {
     private val scaleAnim = Animatable(0.93f)
     private val alphaAnim = Animatable(0f)
+    private var entranceStarted = false
 
     override fun onAttach() {
-        val spec = currentValueOf(LocalThemeMotionSpec)
-        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            scaleAnim.snapTo(spec.modalStartScale)
-            alphaAnim.snapTo(0f)
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                scaleAnim.animateTo(1f, spec.modalSpring)
-            }
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                alphaAnim.animateTo(1f, tween(spec.modalFadeMs, easing = FastOutSlowInEasing))
-            }
-        }
+        entranceStarted = false
+    }
+
+    override fun onDetach() {
+        entranceStarted = false
     }
 
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints
     ): MeasureResult {
+        if (!entranceStarted) {
+            entranceStarted = true
+            val spec = currentValueOf(LocalThemeMotionSpec)
+            coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                scaleAnim.snapTo(spec.modalStartScale)
+                alphaAnim.snapTo(0f)
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    scaleAnim.animateTo(1f, spec.modalSpring)
+                }
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    alphaAnim.animateTo(1f, tween(spec.modalFadeMs, easing = FastOutSlowInEasing))
+                }
+            }
+        }
         val placeable = measurable.measure(constraints)
         val s = scaleAnim.value
         val a = alphaAnim.value

@@ -361,13 +361,14 @@ private fun LiveClockPreviewBadge(
     accentColor: Color
 ) {
     val tabActive = LocalTabActive.current
+    val initialMinuteBucket = remember(clockSecondsFlow) { clockSecondsFlow.value / 60L }
     val minuteBucketFlow = remember(clockSecondsFlow) {
         clockSecondsFlow.map { it / 60L }.distinctUntilChanged()
     }
     val minuteBucket = if (tabActive) {
-        minuteBucketFlow.collectAsStateWithLifecycle(initialValue = clockSecondsFlow.value / 60L).value
+        minuteBucketFlow.collectAsStateWithLifecycle(initialValue = initialMinuteBucket).value
     } else {
-        remember(clockSecondsFlow) { clockSecondsFlow.value / 60L }
+        initialMinuteBucket
     }
     val livePreviewTime = remember(minuteBucket, clockFormat, lang) {
         GymModelHelpers.formatAlarmTime(
