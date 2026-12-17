@@ -995,7 +995,7 @@ private fun SettingsCategoryRow(
     val appVersionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.8" }
+        }.getOrNull().orEmpty().ifBlank { "1.0.9" }
         "v${raw.replace('-', ' ')}"
     }
     val summary = remember(category, state, lang, appVersionLabel) {

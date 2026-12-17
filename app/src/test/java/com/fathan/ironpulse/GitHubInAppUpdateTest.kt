@@ -399,8 +399,8 @@ class GitHubInAppUpdateTest {
         ).assertIsDisplayed()
         composeRule.onNodeWithTag("update_dialog_cancel_download_button").assertIsDisplayed()
 
-        // Confirm current codebase PackageInfo reflects bumped 1.0.8 / code 11
-        assertEquals("1.0.8", vm.currentAppVersionName())
-        assertEquals(11L, vm.currentAppVersionCode())
+        // Confirm current codebase PackageInfo reflects bumped 1.0.9 / code 12
+        assertEquals("1.0.9", vm.currentAppVersionName())
+        assertEquals(12L, vm.currentAppVersionCode())
     }
 }

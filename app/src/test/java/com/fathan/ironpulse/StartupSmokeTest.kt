@@ -6151,6 +6151,95 @@ class StartupSmokeTest {
         assertEquals(5, added!!.targetSets)
         assertEquals(62.5, added.targetWeightKg, 0.01)
     }
+
+    @Test
+    @Config(qualifiers = "w840dp-h1000dp-xxhdpi")
+    fun motionLoginScreen_rendersLivingAuraAutoCyclingAndWideSplitLayout() {
+        var localClicked = false
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.setContent {
+                IronPulseTheme(
+                    prefs = AppPreferences(
+                        uiTheme = UiTheme.GALAXY,
+                        lang = AppLanguage.ID,
+                        performance = PerformancePreferences(noAnimations = false, noAmbientGlow = false, staticMascot = false)
+                    )
+                ) {
+                    AuthScreen(
+                        authLoading = false,
+                        authError = null,
+                        onSelectLang = {},
+                        onSignInClick = {},
+                        onUseLocalStorageClick = { localClicked = true },
+                        mascot = MascotUiState()
+                    )
+                }
+            }
+
+            // Advance past staggered entrance choreography (~600ms)
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.mainClock.advanceTimeBy(750L)
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithTag("auth_living_aura_backdrop").assertIsDisplayed()
+            composeRule.onNodeWithTag("auth_split_showcase_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("auth_feature_cycle_progress").assertIsDisplayed()
+            composeRule.onNodeWithText("Peta Otot & Target Set Presisi").assertIsDisplayed()
+
+            // Advance clock beyond 4.4s auto-cycle interval -> should auto-advance to Tab 1
+            composeRule.mainClock.advanceTimeBy(4600L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("Streak Mingguan & Medali Bulanan").assertIsDisplayed()
+
+            // Manual tap on Tab 2 jumps directly and pauses auto-cycle cleanly
+            composeRule.onNodeWithTag("auth_feature_tab_2").performClick()
+            composeRule.mainClock.advanceTimeBy(400L)
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("Pengingat Hari Gym Otomatis").assertIsDisplayed()
+
+            // Primary Local CTA triggers cleanly
+            composeRule.onNodeWithTag("local_storage_mode_button").assertIsDisplayed().performClick()
+            assertTrue(localClicked)
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xxhdpi")
+    fun motionLoginScreen_respectsNoAnimationsAndShowsAnimatedErrorFallback() {
+        var fallbackClicked = false
+        composeRule.setContent {
+            IronPulseTheme(
+                prefs = AppPreferences(
+                    uiTheme = UiTheme.STUDIO_SLATE,
+                    studioSlateDarkMode = false,
+                    lang = AppLanguage.ID,
+                    performance = PerformancePreferences(noAnimations = true, noAmbientGlow = true, staticMascot = true)
+                )
+            ) {
+                AuthScreen(
+                    authLoading = false,
+                    authError = "Login Google dibatalkan sementara.",
+                    onSelectLang = {},
+                    onSignInClick = {},
+                    onUseLocalStorageClick = { fallbackClicked = true },
+                    mascot = MascotUiState()
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("auth_living_aura_backdrop").assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_mascot_greeting_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_feature_tab_1").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Streak Mingguan & Medali Bulanan").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("auth_error_local_fallback_btn").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(fallbackClicked)
+    }
 }
 
 
