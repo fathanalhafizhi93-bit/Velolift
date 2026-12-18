@@ -57,9 +57,9 @@ fun PulseLoadSuggestionPill(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(tokens.adaptiveShape(14.dp))
-            .background(tint.copy(alpha = 0.11f))
-            .border(1.dp, tint.copy(alpha = 0.34f), tokens.adaptiveShape(14.dp))
+            .clip(tokens.cardShape)
+            .background(tint.copy(alpha = 0.09f))
+            .border(1.dp, tint.copy(alpha = 0.35f), tokens.cardShape)
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("hud_coach_suggestion_pill"),
         verticalAlignment = Alignment.CenterVertically,
@@ -67,9 +67,9 @@ fun PulseLoadSuggestionPill(
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(tokens.adaptiveCircleOrBoxShape())
-                .background(tint.copy(alpha = 0.18f)),
+                .size(36.dp)
+                .clip(tokens.adaptiveShape(8.dp))
+                .background(tint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(
@@ -106,8 +106,8 @@ fun PulseLoadSuggestionPill(
         IronPulseTonalSurface(
             onClick = onApply,
             enabled = !alreadyApplied,
-            shape = tokens.adaptiveShape(11.dp),
-            baseColor = if (alreadyApplied) tokens.successColor.copy(alpha = 0.18f) else tint,
+            shape = tokens.buttonShape,
+            baseColor = if (alreadyApplied) tokens.successColor.copy(alpha = 0.16f) else tint,
             isAccent = !alreadyApplied,
             border = null,
             modifier = Modifier
@@ -156,12 +156,14 @@ fun PulseCoachCard(
             .ironGlassSurface(
                 tokens = tokens,
                 elevated = true,
-                ambientGlowColor = if (noGlow) null else tokens.accentColor
+                radiusOverride = tokens.cardRadius,
+                ambientGlowColor = null,
+                borderOverride = tokens.dividerColor
             )
             .animateContentSize(animationSpec = tween(if (noAnim) 0 else 200))
-            .padding(18.dp)
+            .padding(16.dp)
             .testTag("pulse_coach_card"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Header row
         Row(
@@ -172,8 +174,9 @@ fun PulseCoachCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(tokens.adaptiveCircleOrBoxShape())
-                    .background(tokens.accentColor.copy(alpha = 0.16f)),
+                    .clip(tokens.adaptiveShape(8.dp))
+                    .background(tokens.accentColor.copy(alpha = 0.14f))
+                    .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 ThemedIcon(
@@ -195,9 +198,9 @@ fun PulseCoachCard(
 
             Box(
                 modifier = Modifier
-                    .clip(tokens.adaptiveShape(999.dp))
-                    .background(tokens.accentColor.copy(alpha = 0.16f))
-                    .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(999.dp))
+                    .clip(tokens.adaptiveShape(6.dp))
+                    .background(tokens.accentColor.copy(alpha = 0.14f))
+                    .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(6.dp))
                     .padding(horizontal = 10.dp, vertical = 5.dp)
                     .testTag("pulse_coach_momentum_badge")
             ) {
@@ -215,9 +218,9 @@ fun PulseCoachCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(tokens.adaptiveShape(14.dp))
+                .clip(tokens.cardShape)
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), tokens.adaptiveShape(14.dp))
+                .border(1.dp, tokens.dividerColor, tokens.cardShape)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -240,9 +243,9 @@ fun PulseCoachCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(tokens.adaptiveShape(14.dp))
+                .clip(tokens.cardShape)
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), tokens.adaptiveShape(14.dp))
+                .border(1.dp, tokens.dividerColor, tokens.cardShape)
                 .padding(vertical = 10.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -277,9 +280,9 @@ fun PulseCoachCard(
                 report.plateauLifts.forEach { lift ->
                     Row(
                         modifier = Modifier
-                            .clip(tokens.adaptiveShape(999.dp))
-                            .background(tokens.warningColor.copy(alpha = 0.14f))
-                            .border(1.dp, tokens.warningColor.copy(alpha = 0.38f), tokens.adaptiveShape(999.dp))
+                            .clip(tokens.adaptiveShape(6.dp))
+                            .background(tokens.warningColor.copy(alpha = 0.12f))
+                            .border(1.dp, tokens.warningColor.copy(alpha = 0.38f), tokens.adaptiveShape(6.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)

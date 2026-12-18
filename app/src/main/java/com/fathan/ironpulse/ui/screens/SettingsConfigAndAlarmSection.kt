@@ -20,11 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,9 +47,12 @@ import com.fathan.ironpulse.model.RingtoneStorageMode
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
+import com.fathan.ironpulse.ui.components.IronPulseSlider
+import com.fathan.ironpulse.ui.components.IronPulseToggle
 import com.fathan.ironpulse.ui.components.MascotOrbFace
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
@@ -131,7 +129,7 @@ internal fun MascotPersonalitySettingsCard(
                     label = "personaCardBg_${personality.wireValue}"
                 )
                 val cardBorderColor by animateColorAsState(
-                    targetValue = if (isSelected) tokens.accentColor else tokens.surfaceBorderColor,
+                    targetValue = if (isSelected) tokens.accentColor else tokens.dividerColor,
                     animationSpec = tween(if (noAnim) 0 else 220),
                     label = "personaCardBorder_${personality.wireValue}"
                 )
@@ -179,7 +177,7 @@ internal fun MascotPersonalitySettingsCard(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .size(22.dp)
-                                        .clip(tokens.adaptiveCircleOrBoxShape())
+                                        .clip(tokens.adaptiveShape(4.dp))
                                         .background(tokens.accentColor),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -281,7 +279,7 @@ internal fun PerformanceSettingsCard(
                     label = "perfPresetBg_${preset.name}"
                 )
                 val presetBorderColor by animateColorAsState(
-                    targetValue = if (isSelected) tokens.accentColor else Color.Transparent,
+                    targetValue = if (isSelected) tokens.accentColor else tokens.dividerColor,
                     animationSpec = tween(durationMillis = if (noAnim) 0 else IronPulseMotion.DURATION_FAST_MS),
                     label = "perfPresetBorder_${preset.name}"
                 )
@@ -291,15 +289,12 @@ internal fun PerformanceSettingsCard(
                     baseColor = presetBaseColor,
                     isAccent = false,
                     pressedScale = 0.96f,
-                    border = if (isSelected) {
-                        BorderStroke(1.2.dp, presetBorderColor)
-                    } else {
-                        null
-                    },
-                    modifier = Modifier.weight(1f)
+                    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, presetBorderColor),
+                    modifier = Modifier.weight(1f),
+                    visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
@@ -324,7 +319,7 @@ internal fun PerformanceSettingsCard(
             }
         }
 
-        HorizontalDivider(color = tokens.subtleBorderColor)
+        HorizontalDivider(color = tokens.dividerColor)
 
         PerformanceSwitchRow(
             title = lang.t("Tanpa Animasi Gerak", "Disable Animations"),
@@ -368,13 +363,9 @@ internal fun PerformanceSwitchRow(
             Text(text = title, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = tokens.palette.onSurface)
             Text(text = subtitle, fontSize = 11.5.sp, color = tokens.palette.onSurfaceVariant)
         }
-        Switch(
+        IronPulseToggle(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = tokens.onAccentColor,
-                checkedTrackColor = tokens.accentColor
-            ),
             modifier = switchModifier
         )
     }
@@ -419,14 +410,11 @@ internal fun AlarmAudioSettingsCard(
             )
         }
 
-        Slider(
+        IronPulseSlider(
             value = volumeFloat,
             onValueChange = { viewModel.updateProfile(volume = it.toDouble()) },
             valueRange = 0.1f..1.0f,
-            colors = SliderDefaults.colors(
-                thumbColor = tokens.accentColor,
-                activeTrackColor = tokens.accentColor
-            )
+            modifier = Modifier.fillMaxWidth()
         )
 
         HorizontalDivider(color = tokens.dividerColor)
@@ -460,15 +448,16 @@ internal fun AlarmAudioSettingsCard(
                     baseColor = chipBg,
                     isAccent = active,
                     pressedScale = 0.96f,
-                    border = null,
-                    modifier = Modifier.weight(1f)
+                    border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.dividerColor),
+                    modifier = Modifier.weight(1f),
+                    visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(
                         text = if (lang == AppLanguage.EN) "$mins Min" else "$mins Menit",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = chipText,
-                        modifier = Modifier.padding(vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -536,23 +525,20 @@ internal fun AlarmFeedbackSettingsCard(
                     shape = tokens.buttonShape,
                     baseColor = tokens.wellBg,
                     pressedScale = 0.94f,
-                    border = null
+                    border = BorderStroke(1.dp, tokens.dividerColor),
+                    visualModifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
                 ) {
                     Text(
                         text = lang.t("Uji", "Test"),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.accentTextColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
-                Switch(
+                IronPulseToggle(
                     checked = state.appPrefs.hapticsEnabled,
-                    onCheckedChange = { viewModel.setHapticsEnabled(it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = tokens.onAccentColor,
-                        checkedTrackColor = tokens.accentColor
-                    )
+                    onCheckedChange = { viewModel.setHapticsEnabled(it) }
                 )
             }
         }
@@ -638,7 +624,8 @@ internal fun AlarmDiagnosticsCard(
                         containerColor = tokens.accentColor,
                         contentColor = tokens.onAccentColor
                     ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Text(lang.t("Izinkan", "Allow"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
@@ -673,8 +660,9 @@ internal fun AlarmDiagnosticsCard(
             IronPulseOutlinedButton(
                 onClick = onOpenExactAlarmSettings,
                 shape = tokens.buttonShape,
-                border = BorderStroke(1.dp, tokens.surfaceBorderColor),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                border = BorderStroke(1.dp, tokens.dividerColor),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             ) {
                 Text(lang.t("Atur", "Manage"), fontSize = 12.sp, color = tokens.palette.onSurface)
             }
@@ -687,7 +675,7 @@ internal fun AlarmDiagnosticsCard(
                 containerColor = tokens.accentColor,
                 contentColor = tokens.onAccentColor
             ),
-            modifier = Modifier.fillMaxWidth().height(46.dp)
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             ThemedIcon(IronPulseIcon.ALARM, contentDescription = null, size = 18.dp)
             Spacer(modifier = Modifier.width(8.dp))
@@ -731,8 +719,8 @@ internal fun RingtoneManagerHeaderCard(
             onClick = onPickCustomRingtone,
             enabled = !uploading,
             shape = tokens.buttonShape,
-            border = BorderStroke(1.dp, tokens.accentTextColor.copy(alpha = 0.55f)),
-            modifier = Modifier.fillMaxWidth().height(46.dp)
+            border = BorderStroke(1.dp, tokens.accentTextColor.copy(alpha = 0.65f)),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             if (uploading) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = tokens.accentTextColor)
@@ -777,10 +765,11 @@ internal fun CustomRingtoneItemCard(
         ) {
             IronPulseTonalSurface(
                 onClick = onPreview,
-                shape = tokens.adaptiveCircleOrBoxShape(),
-                baseColor = tokens.accentColor.copy(alpha = 0.18f),
+                shape = tokens.buttonShape,
+                baseColor = if (isPreviewing) tokens.accentColor else tokens.wellBg,
                 isAccent = isPreviewing,
-                visualModifier = Modifier.size(36.dp)
+                border = BorderStroke(1.dp, if (isPreviewing) tokens.accentColor else tokens.dividerColor),
+                visualModifier = Modifier.size(38.dp)
             ) {
                 ThemedIcon(
                     icon = if (isPreviewing) IronPulseIcon.STOP else IronPulseIcon.PLAY,
@@ -806,7 +795,7 @@ internal fun CustomRingtoneItemCard(
                 )
             }
 
-            IconButton(
+            IronPulseIconButton(
                 onClick = onDelete
             ) {
                 ThemedIcon(
@@ -866,10 +855,11 @@ internal fun BuiltinRingtoneItemCard(
         ) {
             IronPulseTonalSurface(
                 onClick = onPreview,
-                shape = tokens.adaptiveCircleOrBoxShape(),
-                baseColor = tokens.accentColor.copy(alpha = 0.18f),
+                shape = tokens.buttonShape,
+                baseColor = if (isPreviewing) tokens.accentColor else tokens.wellBg,
                 isAccent = isPreviewing,
-                visualModifier = Modifier.size(36.dp)
+                border = BorderStroke(1.dp, if (isPreviewing) tokens.accentColor else tokens.dividerColor),
+                visualModifier = Modifier.size(38.dp)
             ) {
                 ThemedIcon(
                     icon = if (isPreviewing) IronPulseIcon.STOP else IronPulseIcon.PLAY,
@@ -941,11 +931,12 @@ private fun RingtoneAssignChip(
         baseColor = if (active) lerp(tokens.wellBg, tokens.accentColor, 0.16f) else tokens.wellBg,
         isAccent = false,
         pressedScale = 0.95f,
-        border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.surfaceBorderColor),
-        modifier = modifier
+        border = BorderStroke(1.dp, if (active) tokens.accentColor else tokens.dividerColor),
+        modifier = modifier,
+        visualModifier = Modifier.defaultMinSize(minHeight = 44.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {

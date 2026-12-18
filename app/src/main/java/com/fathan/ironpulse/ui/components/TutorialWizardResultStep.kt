@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +55,7 @@ import com.fathan.ironpulse.model.ExerciseItem
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.WorkoutRecommendationCalculator
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
@@ -261,7 +261,7 @@ internal fun WizardSchedulePlanStep(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Switch(
+                    IronPulseToggle(
                         checked = daySchedule.isGymDay,
                         onCheckedChange = { onToggleDayIsGym(selectedDay) },
                         modifier = Modifier.testTag("wizard_toggle_day_gym")
@@ -456,6 +456,7 @@ internal fun WizardExercisePickerDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 560.dp)
+                .fluidModalEntrance(disabledByPerf = noAnim)
                 .clip(tokens.adaptiveShape(22.dp))
                 .background(Color(0xFF0C1221))
                 .border(1.2.dp, Color(0xFF2B3856), tokens.adaptiveShape(22.dp))
@@ -475,13 +476,7 @@ internal fun WizardExercisePickerDialog(
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFFF4F7FF)
                 )
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(tokens.adaptiveCircleOrBoxShape())
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
+                IronPulseIconButton(onClick = onDismiss) {
                     ThemedIcon(IronPulseIcon.CLOSE, lang.t("Tutup", "Close"), tint = Color(0xFF9FB0CC), size = 18.dp)
                 }
             }

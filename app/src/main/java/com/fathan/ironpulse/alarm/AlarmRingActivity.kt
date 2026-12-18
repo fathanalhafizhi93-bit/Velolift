@@ -37,14 +37,11 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Snooze
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +61,7 @@ import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.ui.theme.IronPulseButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import com.fathan.ironpulse.ui.theme.IronPulseTheme
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironTonalControl
@@ -303,7 +301,7 @@ class AlarmRingActivity : ComponentActivity() {
                                     )
                                 }
 
-                                TextButton(
+                                IronPulseTextButton(
                                     onClick = {
                                         stopAlarmEffects()
                                         finish()

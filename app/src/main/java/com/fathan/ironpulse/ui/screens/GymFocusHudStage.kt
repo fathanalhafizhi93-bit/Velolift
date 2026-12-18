@@ -21,12 +21,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,8 +37,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -192,446 +193,605 @@ fun GymFocusHudStage(
 
     val doneGreen = if (tokens.isLightTheme) Color(0xFF15803D) else Color(0xFF4ADE80)
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .testTag("gym_focus_hud_stage"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .testTag("gym_focus_hud_stage")
     ) {
-        // 1. CLEAN EXERCISE HEADER CARD (Prev/Next + Big Title + Merged Summary & Form Drawer)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .ironGlassSurface(
-                    tokens = tokens,
-                    elevated = true,
-                    ambientGlowColor = if (allDone) doneGreen else tokens.accentColor
-                )
-                .then(if (noAnim) Modifier else Modifier.animateContentSize(IronPulseMotion.FluidCardSpring))
-                .padding(18.dp)
-                .testTag("hud_exercise_header_card"),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val hasPrev = index > 0 && totalExercises > 1
-                IronPulseTonalSurface(
-                    onClick = onPrevExercise,
-                    enabled = hasPrev,
-                    shape = tokens.adaptiveShape(14.dp),
-                    baseColor = if (hasPrev) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
-                    glossAlphaMultiplier = if (hasPrev) 1f else 0.35f,
-                    border = null,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("hud_prev_exercise")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        ThemedIcon(
-                            icon = IronPulseIcon.CHEVRON_LEFT,
-                            contentDescription = lang.t("Latihan sebelumnya", "Previous exercise"),
-                            tint = if (hasPrev) tokens.palette.onSurface else tokens.mutedTextColor.copy(alpha = 0.35f),
-                            size = 22.dp
-                        )
-                    }
-                }
+        val isWideStage = maxWidth >= 700.dp
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val statusTint by animateColorAsState(
-                        targetValue = if (allDone) doneGreen else tokens.accentTextColor,
-                        animationSpec = if (noAnim) tween(0) else tween(220),
-                        label = "hudHeaderStatusTint"
-                    )
-                    Text(
-                        text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')} · $doneCount/${entry.sets.size} ${lang.t("Set", "Sets")}",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusTint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = entry.name,
-                        fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 23.sp,
-                        lineHeight = 27.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.3).sp,
-                        color = tokens.palette.onSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("hud_exercise_title")
-                    )
-                }
-
-                val hasNext = index < totalExercises - 1 && totalExercises > 1
-                IronPulseTonalSurface(
-                    onClick = onNextExercise,
-                    enabled = hasNext,
-                    shape = tokens.adaptiveShape(14.dp),
-                    baseColor = if (hasNext) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
-                    glossAlphaMultiplier = if (hasNext) 1f else 0.35f,
-                    border = null,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("hud_next_exercise")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        ThemedIcon(
-                            icon = IronPulseIcon.CHEVRON_RIGHT,
-                            contentDescription = lang.t("Latihan berikutnya", "Next exercise"),
-                            tint = if (hasNext) tokens.palette.onSurface else tokens.mutedTextColor.copy(alpha = 0.35f),
-                            size = 22.dp
-                        )
-                    }
-                }
-            }
-
-            // Smooth spring completion progress bar for active exercise sets
-            val targetSetFraction = if (entry.sets.isEmpty()) 0f else (doneCount.toFloat() / entry.sets.size.toFloat()).coerceIn(0f, 1f)
-            val animSetFraction by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = targetSetFraction,
-                animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.72f, stiffness = 460f),
-                label = "hudSetProgress"
-            )
-            val hudBarShape = tokens.adaptiveShape(999.dp)
-            Box(
+        @Composable
+        fun HeaderSection() {
+            // 1. CLEAN EXERCISE HEADER CARD (Prev/Next + Title + Summary & Form Drawer)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(hudBarShape)
-                    .background(tokens.wellBg.copy(alpha = 0.85f))
+                    .ironGlassSurface(
+                        tokens = tokens,
+                        elevated = true,
+                        radiusOverride = tokens.cardRadius,
+                        ambientGlowColor = null,
+                        borderOverride = if (allDone) doneGreen.copy(alpha = 0.45f) else tokens.dividerColor
+                    )
+                    .then(if (noAnim) Modifier else Modifier.animateContentSize(IronPulseMotion.FluidCardSpring))
+                    .padding(16.dp)
+                    .testTag("hud_exercise_header_card"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(animSetFraction.coerceAtLeast(0.02f))
-                        .height(5.dp)
-                        .clip(hudBarShape)
-                        .background(if (allDone) doneGreen else tokens.accentColor)
-                )
-            }
-
-            // Merged compact summary strip + form cue toggle
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(tokens.adaptiveShape(12.dp))
-                    .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.7f else 0.65f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .testTag("hud_summary_line"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = summaryParts,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = tokens.palette.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!spec?.notes.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val hasPrev = index > 0 && totalExercises > 1
                     IronPulseTonalSurface(
-                        onClick = onToggleNotes,
-                        shape = tokens.adaptiveShape(999.dp),
-                        baseColor = tokens.controlBg,
-                        border = null,
-                        modifier = Modifier.testTag("hud_notes_toggle"),
-                        visualModifier = Modifier.heightIn(min = 32.dp)
+                        onClick = onPrevExercise,
+                        enabled = hasPrev,
+                        shape = tokens.buttonShape,
+                        baseColor = if (hasPrev) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
+                        glossAlphaMultiplier = if (hasPrev) 1f else 0.35f,
+                        border = BorderStroke(1.dp, tokens.dividerColor),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("hud_prev_exercise")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = lang.t("Teknik", "Form"),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = tokens.palette.onSurface
-                            )
+                        Box(contentAlignment = Alignment.Center) {
                             ThemedIcon(
-                                icon = if (notesExpanded) IronPulseIcon.EXPAND_LESS else IronPulseIcon.EXPAND_MORE,
-                                contentDescription = null,
-                                tint = tokens.mutedTextColor,
-                                size = 14.dp
+                                icon = IronPulseIcon.CHEVRON_LEFT,
+                                contentDescription = lang.t("Latihan sebelumnya", "Previous exercise"),
+                                tint = if (hasPrev) tokens.palette.onSurface else tokens.mutedTextColor.copy(alpha = 0.35f),
+                                size = 22.dp
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        val statusTint by animateColorAsState(
+                            targetValue = if (allDone) doneGreen else tokens.accentTextColor,
+                            animationSpec = if (noAnim) tween(0) else tween(220),
+                            label = "hudHeaderStatusTint"
+                        )
+                        Text(
+                            text = "${(index + 1).toString().padStart(2, '0')} / ${totalExercises.toString().padStart(2, '0')} · $doneCount/${entry.sets.size} ${lang.t("Set", "Sets")}",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = statusTint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = entry.name,
+                            fontFamily = tokens.fontPack.displayFont,
+                            fontSize = 22.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.3).sp,
+                            color = tokens.palette.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("hud_exercise_title")
+                        )
+                    }
+
+                    val hasNext = index < totalExercises - 1 && totalExercises > 1
+                    IronPulseTonalSurface(
+                        onClick = onNextExercise,
+                        enabled = hasNext,
+                        shape = tokens.buttonShape,
+                        baseColor = if (hasNext) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
+                        glossAlphaMultiplier = if (hasNext) 1f else 0.35f,
+                        border = BorderStroke(1.dp, tokens.dividerColor),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("hud_next_exercise")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.CHEVRON_RIGHT,
+                                contentDescription = lang.t("Latihan berikutnya", "Next exercise"),
+                                tint = if (hasNext) tokens.palette.onSurface else tokens.mutedTextColor.copy(alpha = 0.35f),
+                                size = 22.dp
                             )
                         }
                     }
                 }
-            }
 
-            AnimatedVisibility(
-                visible = notesExpanded && !spec?.notes.isNullOrBlank(),
-                enter = if (noAnim) EnterTransition.None else expandVertically(IronPulseMotion.FluidCardSpring) + fadeIn(tween(180)),
-                exit = if (noAnim) ExitTransition.None else shrinkVertically(IronPulseMotion.FluidCardSpring) + fadeOut(tween(140))
-            ) {
+                // Crisp progress rule for active exercise sets
+                val targetSetFraction = if (entry.sets.isEmpty()) 0f else (doneCount.toFloat() / entry.sets.size.toFloat()).coerceIn(0f, 1f)
+                val animSetFraction by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = targetSetFraction,
+                    animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.72f, stiffness = 460f),
+                    label = "hudSetProgress"
+                )
+                val hudBarShape = tokens.adaptiveShape(2.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(tokens.adaptiveShape(12.dp))
-                        .background(tokens.wellBg)
-                        .padding(12.dp)
-                        .testTag("hud_notes_drawer")
+                        .height(4.dp)
+                        .clip(hudBarShape)
+                        .background(tokens.dividerColor)
                 ) {
-                    Text(
-                        text = spec?.notes ?: "",
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                        color = tokens.palette.onSurface.copy(alpha = 0.9f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animSetFraction.coerceAtLeast(0.02f))
+                            .height(4.dp)
+                            .clip(hudBarShape)
+                            .background(if (allDone) doneGreen else tokens.accentColor)
                     )
                 }
-            }
-        }
 
-        // 2. BORDERLESS SET SELECTOR PILLS + ADD / REMOVE SET
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("hud_set_selector_row"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LazyRow(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(entry.sets, key = { it.setNumber }) { s ->
-                    val isSelected = s.setNumber == activeSet.setNumber
-                    val bgColor by animateColorAsState(
-                        targetValue = when {
-                            isSelected && s.completed -> Color(0xFF16A34A)
-                            isSelected -> tokens.accentColor
-                            s.completed -> Color(0x1E16A34A)
-                            else -> tokens.controlBg
-                        },
-                        animationSpec = if (noAnim) tween(0) else tween(200),
-                        label = "hudSetPillBg"
+                // Merged compact summary strip + 48.dp form cue toggle
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(tokens.cardShape)
+                        .background(tokens.wellBg)
+                        .border(1.dp, tokens.dividerColor, tokens.cardShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("hud_summary_line"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = summaryParts,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = tokens.palette.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                    val labelColor by animateColorAsState(
-                        targetValue = when {
-                            isSelected && s.completed -> Color.White
-                            isSelected -> tokens.onAccentColor
-                            s.completed -> doneGreen
-                            else -> tokens.palette.onSurface
-                        },
-                        animationSpec = if (noAnim) tween(0) else tween(180),
-                        label = "hudSetPillFg"
-                    )
-
-                    val pillPopScale by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (isSelected) 1.04f else 1f,
-                        animationSpec = if (noAnim) tween(0) else spring(dampingRatio = 0.56f, stiffness = 580f),
-                        label = "hudSetPillScale"
-                    )
-
-                    IronPulseTonalSurface(
-                        onClick = {
-                            selectedSetNumber = s.setNumber
-                            if (mode == ExerciseTrackingMode.TIMER) {
-                                onSelectExerciseTimerSet(s.setNumber)
-                            }
-                        },
-                        shape = tokens.adaptiveShape(14.dp),
-                        baseColor = bgColor,
-                        isAccent = isSelected,
-                        pressedScale = 0.94f,
-                        border = BorderStroke(
-                            1.dp,
-                            when {
-                                isSelected -> Color.White.copy(alpha = 0.36f)
-                                s.completed -> doneGreen.copy(alpha = 0.32f)
-                                else -> tokens.subtleBorderColor.copy(alpha = 0.55f)
-                            }
-                        ),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .graphicsLayer {
-                                scaleX = pillPopScale
-                                scaleY = pillPopScale
-                            }
-                            .then(if (noAnim) Modifier else Modifier.animateItem())
-                            .testTag("hud_set_pill_${s.setNumber}")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    if (!spec?.notes.isNullOrBlank()) {
+                        IronPulseTonalSurface(
+                            onClick = onToggleNotes,
+                            shape = tokens.buttonShape,
+                            baseColor = tokens.controlBg,
+                            border = BorderStroke(1.dp, tokens.dividerColor),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("hud_notes_toggle"),
+                            visualModifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text(
-                                text = "S${s.setNumber}",
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = labelColor
-                            )
-                            AnimatedVisibility(
-                                visible = s.completed,
-                                enter = if (noAnim) EnterTransition.None else fadeIn(tween(150)),
-                                exit = if (noAnim) ExitTransition.None else fadeOut(tween(120))
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
+                                Text(
+                                    text = lang.t("Teknik", "Form"),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.palette.onSurface
+                                )
                                 ThemedIcon(
-                                    icon = IronPulseIcon.CHECK_CIRCLE,
-                                    contentDescription = lang.t("Selesai", "Done"),
-                                    tint = labelColor,
-                                    size = 15.dp
+                                    icon = if (notesExpanded) IronPulseIcon.EXPAND_LESS else IronPulseIcon.EXPAND_MORE,
+                                    contentDescription = null,
+                                    tint = tokens.mutedTextColor,
+                                    size = 14.dp
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            IronPulseTonalSurface(
-                onClick = onRemoveSet,
-                enabled = entry.sets.size > 1,
-                shape = tokens.adaptiveShape(14.dp),
-                baseColor = if (entry.sets.size > 1) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
-                glossAlphaMultiplier = if (entry.sets.size > 1) 1f else 0.35f,
-                border = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("hud_remove_set")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.REMOVE,
-                        contentDescription = lang.t("Kurangi Set", "Remove Set"),
-                        tint = if (entry.sets.size > 1) tokens.palette.onSurface else tokens.mutedTextColor.copy(alpha = 0.35f),
-                        size = 20.dp
-                    )
-                }
-            }
-
-            IronPulseTonalSurface(
-                onClick = onAddSet,
-                enabled = entry.sets.size < 12,
-                shape = tokens.adaptiveShape(14.dp),
-                baseColor = if (entry.sets.size < 12) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg.copy(alpha = 0.45f),
-                glossAlphaMultiplier = if (entry.sets.size < 12) 1f else 0.35f,
-                border = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("hud_add_set")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.ADD,
-                        contentDescription = lang.t("Tambah Set", "Add Set"),
-                        tint = if (entry.sets.size < 12) tokens.accentTextColor else tokens.mutedTextColor.copy(alpha = 0.35f),
-                        size = 20.dp
-                    )
-                }
-            }
-        }
-
-        // 3. FOCUSED ACTIVE SET CARD (CLEAN TONAL STEPPERS + PRIMARY CTA)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .ironGlassSurface(
-                    tokens = tokens,
-                    elevated = true,
-                    ambientGlowColor = if (activeSet.completed) doneGreen else tokens.accentColor
-                )
-                .padding(18.dp)
-                .testTag("hud_active_set_card"),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                AnimatedVisibility(
+                    visible = notesExpanded && !spec?.notes.isNullOrBlank(),
+                    enter = if (noAnim) EnterTransition.None else expandVertically(IronPulseMotion.FluidCardSpring) + fadeIn(tween(180)),
+                    exit = if (noAnim) ExitTransition.None else shrinkVertically(IronPulseMotion.FluidCardSpring) + fadeOut(tween(140))
                 ) {
-                    Text(
-                        text = "SET #${activeSet.setNumber}",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (activeSet.completed) doneGreen else tokens.accentTextColor
-                    )
-                    Text(
-                        text = "/ ${entry.sets.size}",
-                        fontFamily = tokens.fontPack.monoFont,
-                        fontSize = 13.sp,
-                        color = tokens.mutedTextColor
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val targetChipText = if (spec != null) {
-                        if (mode == ExerciseTrackingMode.TIMER) {
-                            "${lang.t("Target", "Target")} ${GymModelHelpers.formatCompactDuration(defaultTargetDur, lang)}"
-                        } else if (usesWeight && spec.targetWeightKg > 0.0) {
-                            "${lang.t("Target", "Target")} ${GymModelHelpers.formatWeight(spec.targetWeightKg)} kg × ${spec.targetReps}"
-                        } else {
-                            "${lang.t("Target", "Target")} ${spec.targetReps} ${lang.t("rep", "reps")}"
-                        }
-                    } else null
-                    if (targetChipText != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(tokens.adaptiveShape(999.dp))
-                                .background(tokens.controlBg)
-                                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f), tokens.adaptiveShape(999.dp))
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
-                                .testTag("hud_active_target_pill")
-                        ) {
-                            Text(
-                                text = targetChipText,
-                                fontFamily = tokens.fontPack.monoFont,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tokens.mutedTextColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
                     Box(
                         modifier = Modifier
-                            .clip(tokens.adaptiveShape(999.dp))
-                            .background(
-                                if (activeSet.completed) Color(0x1E16A34A)
-                                else tokens.accentColor.copy(alpha = 0.14f)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .fillMaxWidth()
+                            .clip(tokens.cardShape)
+                            .background(tokens.wellBg)
+                            .border(1.dp, tokens.dividerColor, tokens.cardShape)
+                            .padding(12.dp)
+                            .testTag("hud_notes_drawer")
                     ) {
                         Text(
-                            text = if (activeSet.completed) {
-                                lang.t("Selesai", "Completed")
-                            } else if (activeSet.setNumber == firstIncompleteSet) {
-                                lang.t("Set Aktif", "Active Set")
-                            } else {
-                                lang.t("Berikutnya", "Queued")
-                            },
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (activeSet.completed) doneGreen else tokens.accentTextColor
+                            text = spec?.notes ?: "",
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp,
+                            color = tokens.palette.onSurface.copy(alpha = 0.9f)
                         )
                     }
                 }
             }
+        }
+
+        @Composable
+        fun InlineSetTableSection() {
+            // 2. DENSE INLINE SET LEDGER TABLE + ADD / REMOVE SET
+            val targetCellText = remember(spec, mode, usesWeight, defaultTargetDur, lang) {
+                when {
+                    spec == null -> "--"
+                    mode == ExerciseTrackingMode.TIMER -> GymModelHelpers.formatCompactDuration(defaultTargetDur, lang)
+                    usesWeight && spec.targetWeightKg > 0.0 -> "${GymModelHelpers.formatWeight(spec.targetWeightKg)}×${spec.targetReps}"
+                    else -> "${spec.targetReps} ${lang.t("rep", "reps")}"
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .ironGlassSurface(
+                        tokens = tokens,
+                        radiusOverride = tokens.cardRadius,
+                        borderOverride = tokens.dividerColor
+                    )
+                    .testTag("hud_set_selector_row")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = lang.t("DAFTAR SET", "SET LEDGER"),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.9.sp,
+                            color = tokens.accentTextColor
+                        )
+                        Text(
+                            text = lang.t(
+                                "$doneCount dari ${entry.sets.size} set selesai · ketuk baris untuk pilih",
+                                "$doneCount of ${entry.sets.size} sets done · tap row to select"
+                            ),
+                            fontSize = 11.5.sp,
+                            color = tokens.mutedTextColor
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IronPulseTonalSurface(
+                            onClick = onRemoveSet,
+                            enabled = entry.sets.size > 1,
+                            shape = tokens.buttonShape,
+                            baseColor = if (entry.sets.size > 1) tokens.controlBg else tokens.wellBg.copy(alpha = 0.45f),
+                            glossAlphaMultiplier = if (entry.sets.size > 1) 1f else 0.35f,
+                            border = BorderStroke(1.dp, tokens.dividerColor),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("hud_remove_set")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                ThemedIcon(
+                                    icon = IronPulseIcon.REMOVE,
+                                    contentDescription = lang.t("Kurangi Set", "Remove Set"),
+                                    tint = if (entry.sets.size > 1) tokens.palette.onSurface else tokens.mutedTextColor.copy(alpha = 0.35f),
+                                    size = 20.dp
+                                )
+                            }
+                        }
+
+                        IronPulseTonalSurface(
+                            onClick = onAddSet,
+                            enabled = entry.sets.size < 12,
+                            shape = tokens.buttonShape,
+                            baseColor = if (entry.sets.size < 12) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg.copy(alpha = 0.45f),
+                            glossAlphaMultiplier = if (entry.sets.size < 12) 1f else 0.35f,
+                            border = BorderStroke(
+                                1.dp,
+                                if (entry.sets.size < 12) tokens.accentColor.copy(alpha = 0.40f) else tokens.dividerColor
+                            ),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("hud_add_set")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                ThemedIcon(
+                                    icon = IronPulseIcon.ADD,
+                                    contentDescription = lang.t("Tambah Set", "Add Set"),
+                                    tint = if (entry.sets.size < 12) tokens.accentTextColor else tokens.mutedTextColor.copy(alpha = 0.35f),
+                                    size = 20.dp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = tokens.dividerColor)
+
+                // Column Headers
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tokens.wellBg)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SET",
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.mutedTextColor,
+                        modifier = Modifier.width(44.dp)
+                    )
+                    Text(
+                        text = lang.t("TARGET", "TARGET"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.mutedTextColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (usesWeight) {
+                        Text(
+                            text = lang.t("BEBAN", "LOAD"),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.mutedTextColor,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(0.9f)
+                        )
+                    }
+                    Text(
+                        text = if (mode == ExerciseTrackingMode.TIMER) lang.t("WAKTU", "TIME") else lang.t("REP", "REPS"),
+                        fontFamily = tokens.fontPack.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.mutedTextColor,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(0.8f)
+                    )
+                    Box(modifier = Modifier.width(34.dp), contentAlignment = Alignment.CenterEnd) {
+                        Text(
+                            text = lang.t("CEK", "OK"),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.mutedTextColor
+                        )
+                    }
+                }
+
+                // Inline Set Rows
+                entry.sets.forEach { s ->
+                    val isSelected = s.setNumber == activeSet.setNumber
+                    val rowBg by animateColorAsState(
+                        targetValue = when {
+                            isSelected -> tokens.accentColor.copy(alpha = 0.11f)
+                            s.completed -> Color(0x1016A34A)
+                            else -> Color.Transparent
+                        },
+                        animationSpec = if (noAnim) tween(0) else tween(180),
+                        label = "hudSetRowBg"
+                    )
+                    val indicatorColor = when {
+                        isSelected && s.completed -> doneGreen
+                        isSelected -> tokens.accentColor
+                        s.completed -> doneGreen.copy(alpha = 0.55f)
+                        else -> Color.Transparent
+                    }
+                    val rowDur = if (s.durationSeconds > 0) s.durationSeconds else defaultTargetDur
+
+                    HorizontalDivider(color = tokens.dividerColor.copy(alpha = 0.7f))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .heightIn(min = 48.dp)
+                            .background(rowBg)
+                            .clickable {
+                                selectedSetNumber = s.setNumber
+                                if (mode == ExerciseTrackingMode.TIMER) {
+                                    onSelectExerciseTimerSet(s.setNumber)
+                                }
+                            }
+                            .testTag("hud_set_pill_${s.setNumber}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .fillMaxHeight()
+                                .background(indicatorColor)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 11.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(44.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = "S${s.setNumber}",
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = when {
+                                        isSelected -> tokens.accentTextColor
+                                        s.completed -> doneGreen
+                                        else -> tokens.palette.onSurface
+                                    }
+                                )
+                            }
+                            Text(
+                                text = targetCellText,
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = tokens.mutedTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (usesWeight) {
+                                Text(
+                                    text = "${GymModelHelpers.formatWeight(s.weightKg)} kg",
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tokens.palette.onSurface,
+                                    textAlign = TextAlign.End,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(0.9f)
+                                )
+                            }
+                            Text(
+                                text = if (mode == ExerciseTrackingMode.TIMER) {
+                                    GymModelHelpers.formatTimerClock(rowDur)
+                                } else {
+                                    "${s.reps} ${lang.t("rep", "rep")}"
+                                },
+                                fontFamily = tokens.fontPack.monoFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = tokens.palette.onSurface,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                                modifier = Modifier.weight(0.8f)
+                            )
+                            Box(
+                                modifier = Modifier.width(34.dp),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                if (s.completed) {
+                                    ThemedIcon(
+                                        icon = IronPulseIcon.CHECK_CIRCLE,
+                                        contentDescription = lang.t("Selesai", "Done"),
+                                        tint = doneGreen,
+                                        size = 18.dp
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(tokens.adaptiveShape(4.dp))
+                                            .border(
+                                                1.5.dp,
+                                                if (isSelected) tokens.accentColor else tokens.dividerColor,
+                                                tokens.adaptiveShape(4.dp)
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        @Composable
+        fun ActiveSetSection() {
+            // 3. FOCUSED ACTIVE SET CARD (CLEAN TONAL STEPPERS + PRIMARY CTA)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .ironGlassSurface(
+                        tokens = tokens,
+                        elevated = true,
+                        radiusOverride = tokens.cardRadius,
+                        ambientGlowColor = null,
+                        borderOverride = if (activeSet.completed) doneGreen.copy(alpha = 0.45f) else tokens.dividerColor
+                    )
+                    .padding(16.dp)
+                    .testTag("hud_active_set_card"),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "SET #${activeSet.setNumber}",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (activeSet.completed) doneGreen else tokens.accentTextColor
+                        )
+                        Text(
+                            text = "/ ${entry.sets.size}",
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 13.sp,
+                            color = tokens.mutedTextColor
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val targetChipText = if (spec != null) {
+                            if (mode == ExerciseTrackingMode.TIMER) {
+                                "${lang.t("Target", "Target")} ${GymModelHelpers.formatCompactDuration(defaultTargetDur, lang)}"
+                            } else if (usesWeight && spec.targetWeightKg > 0.0) {
+                                "${lang.t("Target", "Target")} ${GymModelHelpers.formatWeight(spec.targetWeightKg)} kg × ${spec.targetReps}"
+                            } else {
+                                "${lang.t("Target", "Target")} ${spec.targetReps} ${lang.t("rep", "reps")}"
+                            }
+                        } else null
+                        if (targetChipText != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(tokens.adaptiveShape(6.dp))
+                                    .background(tokens.controlBg)
+                                    .border(1.dp, tokens.dividerColor, tokens.adaptiveShape(6.dp))
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    .testTag("hud_active_target_pill")
+                            ) {
+                                Text(
+                                    text = targetChipText,
+                                    fontFamily = tokens.fontPack.monoFont,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.mutedTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(tokens.adaptiveShape(6.dp))
+                                .background(
+                                    if (activeSet.completed) Color(0x1E16A34A)
+                                    else tokens.accentColor.copy(alpha = 0.14f)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = if (activeSet.completed) {
+                                    lang.t("Selesai", "Completed")
+                                } else if (activeSet.setNumber == firstIncompleteSet) {
+                                    lang.t("Set Aktif", "Active Set")
+                                } else {
+                                    lang.t("Berikutnya", "Queued")
+                                },
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (activeSet.completed) doneGreen else tokens.accentTextColor
+                            )
+                        }
+                    }
+                }
 
             if (mode == ExerciseTrackingMode.TIMER) {
                 HudExerciseTimerStage(
@@ -827,9 +987,9 @@ fun GymFocusHudStage(
             if (usesWeight && onOpenPlateCalculator != null) {
                 IronPulseTonalSurface(
                     onClick = { onOpenPlateCalculator(activeSet.weightKg, activeSet.reps) },
-                    shape = tokens.adaptiveShape(12.dp),
+                    shape = tokens.buttonShape,
                     baseColor = tokens.controlBg,
-                    border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.55f)),
+                    border = BorderStroke(1.dp, tokens.dividerColor),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
@@ -925,20 +1085,65 @@ fun GymFocusHudStage(
                 }
             }
         }
+    }
 
-        // 4. COMPACT REST STRIP (IDLE) OR CLEAN TONAL COUNTDOWN RING (ACTIVE)
-        if (showInlineRestCard) {
-            HudRestTimerRingCard(
-                restTimerFlow = restTimerFlow,
-                restBarDismissed = restBarDismissed,
-                recommendedRestSeconds = spec?.restSeconds ?: 60,
-                secUnit = secUnit,
-                onStartRest = onStartRest,
-                onAdjustRest = onAdjustRest,
-                onToggleRestPause = onToggleRestPause,
-                onDismissRest = onDismissRest,
-                onUndismissRest = onUndismissRest
-            )
+        if (isWideStage) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                HeaderSection()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1.05f),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        InlineSetTableSection()
+                        if (showInlineRestCard) {
+                            HudRestTimerRingCard(
+                                restTimerFlow = restTimerFlow,
+                                restBarDismissed = restBarDismissed,
+                                recommendedRestSeconds = spec?.restSeconds ?: 60,
+                                secUnit = secUnit,
+                                onStartRest = onStartRest,
+                                onAdjustRest = onAdjustRest,
+                                onToggleRestPause = onToggleRestPause,
+                                onDismissRest = onDismissRest,
+                                onUndismissRest = onUndismissRest
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.weight(0.95f)) {
+                        ActiveSetSection()
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                HeaderSection()
+                InlineSetTableSection()
+                ActiveSetSection()
+                if (showInlineRestCard) {
+                    HudRestTimerRingCard(
+                        restTimerFlow = restTimerFlow,
+                        restBarDismissed = restBarDismissed,
+                        recommendedRestSeconds = spec?.restSeconds ?: 60,
+                        secUnit = secUnit,
+                        onStartRest = onStartRest,
+                        onAdjustRest = onAdjustRest,
+                        onToggleRestPause = onToggleRestPause,
+                        onDismissRest = onDismissRest,
+                        onUndismissRest = onUndismissRest
+                    )
+                }
+            }
         }
     }
 }
@@ -985,9 +1190,11 @@ private fun HudRestTimerRingCard(
                 .ironGlassSurface(
                     tokens = tokens,
                     elevated = restRunning,
-                    ambientGlowColor = ringColor
+                    radiusOverride = tokens.cardRadius,
+                    ambientGlowColor = null,
+                    borderOverride = if (restRunning) ringColor.copy(alpha = 0.55f) else tokens.dividerColor
                 )
-                .padding(18.dp)
+                .padding(16.dp)
                 .testTag("hud_rest_ring_card"),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1020,7 +1227,7 @@ private fun HudRestTimerRingCard(
 
                 Box(
                     modifier = Modifier
-                        .clip(tokens.adaptiveShape(999.dp))
+                        .clip(tokens.adaptiveShape(6.dp))
                         .background(ringColor.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
@@ -1037,15 +1244,15 @@ private fun HudRestTimerRingCard(
                 }
             }
 
-            // Clean Circular Countdown Ring
+            // Clean Circular Countdown Ring (crisp flat stroke)
             Box(
                 modifier = Modifier
-                    .size(144.dp)
+                    .size(140.dp)
                     .testTag("hud_rest_ring_visual"),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokePx = 10.dp.toPx()
+                    val strokePx = 9.dp.toPx()
                     val inset = strokePx * 0.5f
                     val arcSize = Size(size.width - strokePx, size.height - strokePx)
                     val arcTopLeft = Offset(inset, inset)
@@ -1058,17 +1265,6 @@ private fun HudRestTimerRingCard(
                         size = arcSize,
                         style = Stroke(width = strokePx)
                     )
-                    if (!tokens.performance.noAmbientGlow && restRunning && frac > 0.02f) {
-                        drawArc(
-                            color = ringColor.copy(alpha = 0.22f),
-                            startAngle = -90f,
-                            sweepAngle = 360f * frac,
-                            useCenter = false,
-                            topLeft = arcTopLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokePx * 2.0f, cap = StrokeCap.Round)
-                        )
-                    }
                     drawArc(
                         color = ringColor,
                         startAngle = -90f,
@@ -1212,7 +1408,11 @@ private fun HudRestTimerRingCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens)
+                .ironGlassSurface(
+                    tokens = tokens,
+                    radiusOverride = tokens.cardRadius,
+                    borderOverride = tokens.dividerColor
+                )
                 .padding(horizontal = 16.dp, vertical = 14.dp)
                 .testTag("hud_rest_idle_strip"),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1244,10 +1444,13 @@ private fun HudRestTimerRingCard(
                     val isRecommended = secs == recommendedRestSeconds
                     IronPulseTonalSurface(
                         onClick = { onStartRest(secs) },
-                        shape = tokens.adaptiveShape(12.dp),
+                        shape = tokens.buttonShape,
                         baseColor = if (isRecommended) tokens.accentColor.copy(alpha = 0.16f) else tokens.controlBg,
                         isAccent = isRecommended,
-                        border = null,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isRecommended) tokens.accentColor.copy(alpha = 0.45f) else tokens.dividerColor
+                        ),
                         modifier = Modifier
                             .height(48.dp)
                             .testTag("hud_rest_preset_$secs")
@@ -1314,21 +1517,21 @@ private fun HudGiantStepper(
         }
     }
 
-    val stepperShape = tokens.adaptiveShape(16.dp)
+    val stepperShape = tokens.cardShape
     Column(
         modifier = modifier
             .ironTonalControl(
                 tokens = tokens,
                 shape = stepperShape,
-                baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.78f else 0.80f),
+                baseColor = tokens.wellBg,
                 isAccent = false
             )
             .border(
                 width = 1.dp,
-                color = tokens.subtleBorderColor.copy(alpha = 0.68f),
+                color = tokens.dividerColor,
                 shape = stepperShape
             )
-            .padding(14.dp)
+            .padding(12.dp)
             .testTag(cardTag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1480,22 +1683,23 @@ private fun HudGiantStepper(
                                 editing = false
                                 step.onClick()
                             },
-                            shape = tokens.adaptiveShape(10.dp),
+                            shape = tokens.buttonShape,
                             baseColor = if (step.isAccent) {
-                                tokens.accentColor.copy(alpha = 0.12f)
+                                tokens.accentColor.copy(alpha = 0.14f)
                             } else {
-                                tokens.controlBg.copy(alpha = 0.85f)
+                                tokens.controlBg
                             },
-                            pressedScale = 0.92f,
+                            pressedScale = 0.94f,
                             border = BorderStroke(
                                 1.dp,
-                                if (step.isAccent) tokens.accentColor.copy(alpha = 0.25f)
-                                else tokens.subtleBorderColor.copy(alpha = 0.45f)
+                                if (step.isAccent) tokens.accentColor.copy(alpha = 0.35f)
+                                else tokens.dividerColor
                             ),
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .testTag(step.tag),
-                            visualModifier = Modifier.height(32.dp)
+                            visualModifier = Modifier.height(48.dp)
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1504,7 +1708,7 @@ private fun HudGiantStepper(
                                 Text(
                                     text = step.label,
                                     fontFamily = tokens.fontPack.monoFont,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (step.isAccent) tokens.accentTextColor else tokens.mutedTextColor,
                                     maxLines = 1,
@@ -1529,21 +1733,21 @@ private fun HudLockedTargetCard(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    val cardShape = tokens.adaptiveShape(16.dp)
+    val cardShape = tokens.cardShape
     Column(
         modifier = modifier
             .ironTonalControl(
                 tokens = tokens,
                 shape = cardShape,
-                baseColor = tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.62f else 0.64f),
+                baseColor = tokens.wellBg,
                 isAccent = false
             )
             .border(
                 width = 1.dp,
-                color = tokens.subtleBorderColor.copy(alpha = 0.52f),
+                color = tokens.dividerColor,
                 shape = cardShape
             )
-            .padding(14.dp)
+            .padding(12.dp)
             .testTag(cardTag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1575,8 +1779,9 @@ private fun HudLockedTargetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(tokens.adaptiveShape(12.dp))
-                .background(tokens.controlBg.copy(alpha = 0.72f))
+                .clip(tokens.buttonShape)
+                .background(tokens.controlBg)
+                .border(1.dp, tokens.dividerColor, tokens.buttonShape)
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -1641,8 +1846,8 @@ private fun HudExerciseTimerStage(
         label = "hudTimerStageBg"
     )
 
-    val timerStageShape = tokens.adaptiveShape(16.dp)
-    val timerPillShape = tokens.adaptiveShape(999.dp)
+    val timerStageShape = tokens.cardShape
+    val timerPillShape = tokens.buttonShape
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1652,6 +1857,7 @@ private fun HudExerciseTimerStage(
                 baseColor = stageBgColor,
                 isAccent = false
             )
+            .border(1.dp, tokens.dividerColor, timerStageShape)
             .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1665,6 +1871,7 @@ private fun HudExerciseTimerStage(
                     baseColor = tokens.controlBg,
                     isAccent = false
                 )
+                .border(1.dp, tokens.dividerColor, timerPillShape)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -1676,7 +1883,7 @@ private fun HudExerciseTimerStage(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 48.dp)
                         .tactilePress(pressedScale = 0.96f, disabledByPerf = noAnim)
                         .then(
                             if (active) {
@@ -1716,7 +1923,7 @@ private fun HudExerciseTimerStage(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(timerPillShape)
+                .clip(tokens.adaptiveShape(2.dp))
                 .background(tokens.dividerColor)
         ) {
             Box(

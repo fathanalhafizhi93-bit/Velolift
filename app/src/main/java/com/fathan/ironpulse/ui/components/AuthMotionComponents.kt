@@ -181,9 +181,7 @@ fun AuthLivingAuraBackdrop(
     noAnim: Boolean,
     noGlow: Boolean
 ) {
-    val backdropBitmap = rememberScaledResourceBitmap(R.drawable.gym_arena_backdrop, 1024)
     val accent = tokens.accentColor
-    val secondaryGlow = tokens.phaseTokens.accentBright
     val isLight = tokens.isLightTheme
 
     Box(
@@ -192,132 +190,38 @@ fun AuthLivingAuraBackdrop(
             .background(tokens.canvasBg)
             .testTag("auth_living_aura_backdrop")
     ) {
-        if (backdropBitmap != null) {
-            Image(
-                bitmap = backdropBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(if (isLight) 0.07f else 0.25f)
-            )
-        }
-
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
 
-            // Atmospheric vertical veil for crisp contrast over backdrop photo
+            // Subtle tonal header band at top
             drawRect(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        tokens.canvasBg.copy(alpha = 0.66f),
-                        tokens.canvasBg.copy(alpha = 0.88f),
-                        tokens.canvasBg.copy(alpha = 0.98f)
-                    )
-                )
+                color = accent.copy(alpha = if (isLight) 0.045f else 0.06f),
+                topLeft = Offset.Zero,
+                size = Size(w, h * 0.28f)
             )
 
-            // Subtle architectural vertical lines
-            val gridColor = tokens.subtleBorderColor.copy(alpha = if (isLight) 0.18f else 0.12f)
-            val step = 44.dp.toPx()
+            // Crisp architectural hairline grid
+            val gridColor = tokens.subtleBorderColor.copy(alpha = if (isLight) 0.24f else 0.16f)
+            val step = 48.dp.toPx()
             var gx = step * 0.5f
             while (gx < w) {
-                drawLine(gridColor, Offset(gx, 0f), Offset(gx, h * 0.55f), 0.6.dp.toPx())
+                drawLine(gridColor, Offset(gx, 0f), Offset(gx, h * 0.62f), 0.65.dp.toPx())
                 gx += step
             }
-
-            // Breathing dual radial gradient aura
-            val driftX = if (!noAnim && !noGlow) sin(ambientPhaseRad) * w * 0.075f else 0f
-            val driftY = if (!noAnim && !noGlow) cos(ambientPhaseRad * 0.7f) * h * 0.045f else 0f
-            if (!noGlow) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accent.copy(alpha = if (isLight) 0.18f else 0.29f),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * 0.22f + driftX, h * 0.20f + driftY),
-                        radius = w * 0.72f
-                    ),
-                    radius = w * 0.72f,
-                    center = Offset(w * 0.22f + driftX, h * 0.20f + driftY)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            secondaryGlow.copy(alpha = if (isLight) 0.14f else 0.22f),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * 0.82f - driftX, h * 0.68f - driftY),
-                        radius = w * 0.66f
-                    ),
-                    radius = w * 0.66f,
-                    center = Offset(w * 0.82f - driftX, h * 0.68f - driftY)
-                )
-            }
-
-            // Rhythmic dual pulse lines across upper-mid backdrop
-            val wave1Path = Path()
-            val wave2Path = Path()
-            val steps = 36
-            val baseWaveY1 = h * 0.27f
-            val baseWaveY2 = h * 0.31f
-            val waveAmp1 = 14.dp.toPx()
-            val waveAmp2 = 9.dp.toPx()
-            for (i in 0..steps) {
-                val frac = i / steps.toFloat()
-                val px = w * frac
-                val envelope = sin(frac * PI.toFloat())
-                val y1 = baseWaveY1 + sin(frac * 2.6f * PI.toFloat() + pulseWavePhaseRad) * waveAmp1 * envelope
-                val y2 = baseWaveY2 + cos(frac * 2.1f * PI.toFloat() - pulseWavePhaseRad * 0.85f) * waveAmp2 * envelope
-                if (i == 0) {
-                    wave1Path.moveTo(px, y1)
-                    wave2Path.moveTo(px, y2)
-                } else {
-                    wave1Path.lineTo(px, y1)
-                    wave2Path.lineTo(px, y2)
-                }
-            }
-            drawPath(
-                path = wave1Path,
-                color = accent.copy(alpha = if (isLight) 0.22f else 0.34f),
-                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+            // Precision horizontal registration rule
+            drawLine(
+                color = accent.copy(alpha = if (isLight) 0.24f else 0.30f),
+                start = Offset(0f, h * 0.28f),
+                end = Offset(w, h * 0.28f),
+                strokeWidth = 1.dp.toPx()
             )
-            drawPath(
-                path = wave2Path,
-                color = secondaryGlow.copy(alpha = if (isLight) 0.14f else 0.22f),
-                style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round)
-            )
-
-            // Soft drifting luminous particles
-            if (!noGlow) {
-                AUTH_AMBIENT_PARTICLES.forEach { p ->
-                    val phase = ambientPhaseRad * p.driftSpeed + p.phaseOffset
-                    val px = (p.baseX * w + sin(phase) * 16.dp.toPx()).coerceIn(8f, w - 8f)
-                    val py = (p.baseY * h + cos(phase * 0.85f) * 20.dp.toPx()).coerceIn(8f, h - 8f)
-                    val twinkle = if (noAnim) 0.8f else 0.55f + 0.45f * sin(phase * 1.4f)
-                    val alpha = (p.baseAlpha * twinkle * (if (isLight) 0.72f else 1f)).coerceIn(0.05f, 0.75f)
-                    val r = p.radiusDp.dp.toPx()
-
-                    drawCircle(
-                        color = accent.copy(alpha = alpha * 0.28f),
-                        radius = r * 2.8f,
-                        center = Offset(px, py)
-                    )
-                    drawCircle(
-                        color = secondaryGlow.copy(alpha = alpha),
-                        radius = r,
-                        center = Offset(px, py)
-                    )
-                }
-            }
         }
     }
 }
 
 /**
- * Kinetic status pill with a rhythmic breathing pulse dot.
+ * Crisp Performance Journal status badge.
  */
 @Composable
 fun AuthKineticStatusBadge(
@@ -326,37 +230,19 @@ fun AuthKineticStatusBadge(
     noAnim: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val dotScale = if (!noAnim) {
-        val inf = rememberInfiniteTransition(label = "authBadgeBeacon")
-        inf.animateFloat(
-            initialValue = 0.78f,
-            targetValue = 1.24f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "authBeaconScale"
-        ).value
-    } else {
-        1f
-    }
-
+    val badgeShape = tokens.adaptiveShape(6.dp)
     Row(
         modifier = modifier
-            .clip(CircleShape)
-            .background(tokens.accentColor.copy(alpha = 0.14f))
-            .border(1.dp, tokens.accentColor.copy(alpha = 0.36f), CircleShape)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .clip(badgeShape)
+            .background(tokens.accentColor.copy(alpha = 0.10f))
+            .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), badgeShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
-                .graphicsLayer {
-                    scaleX = dotScale
-                    scaleY = dotScale
-                }
+                .size(6.dp)
                 .clip(CircleShape)
                 .background(tokens.accentColor)
         )
@@ -392,29 +278,15 @@ fun AuthMascotMotionStage(
 ) {
     val lang = tokens.lang
     val tapKick = remember { Animatable(1f) }
-    val ringRotation = if (!noAnim) {
-        val inf = rememberInfiniteTransition(label = "authMascotOrbit")
-        inf.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 14000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "authMascotRingDeg"
-        ).value
-    } else {
-        0f
-    }
 
     LaunchedEffect(tapCount, noAnim) {
         if (tapCount > 0 && !noAnim) {
-            tapKick.snapTo(0.88f)
+            tapKick.snapTo(0.92f)
             tapKick.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium
                 )
             )
         } else {
@@ -428,7 +300,7 @@ fun AuthMascotMotionStage(
             .testTag("auth_mascot_greeting_card")
             .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
             .clickable(onClick = onTapMascot)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     } else {
         modifier
             .fillMaxWidth()
@@ -437,11 +309,11 @@ fun AuthMascotMotionStage(
             .ironGlassSurface(
                 tokens = tokens,
                 subtle = false,
-                borderOverride = tokens.phaseTokens.accent.copy(alpha = 0.44f),
-                radiusOverride = 22.dp
+                borderOverride = tokens.surfaceBorderColor,
+                radiusOverride = tokens.cardRadius
             )
             .clickable(onClick = onTapMascot)
-            .padding(horizontal = 18.dp, vertical = 18.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
     }
 
     Row(
@@ -451,52 +323,20 @@ fun AuthMascotMotionStage(
     ) {
         Box(
             modifier = Modifier
-                .size(84.dp)
-                .authFloatingMotion(
-                    phaseRad = floatPhaseRad,
-                    amplitudeDp = 4.5.dp,
-                    phaseOffsetRad = 0.3f,
-                    tiltDeg = 1.6f,
-                    disabled = noAnim
-                )
+                .size(76.dp)
                 .graphicsLayer {
                     scaleX = tapKick.value
                     scaleY = tapKick.value
-                },
+                }
+                .clip(tokens.adaptiveShape(10.dp))
+                .background(tokens.wellBg)
+                .border(1.dp, tokens.subtleBorderColor, tokens.adaptiveShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            // Subtle orbital dashed arc behind mascot orb
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { rotationZ = ringRotation }
-            ) {
-                val r = size.minDimension * 0.47f
-                drawCircle(
-                    color = tokens.phaseTokens.accentBright.copy(alpha = 0.20f),
-                    radius = r,
-                    style = Stroke(width = 1.2.dp.toPx())
-                )
-                drawArc(
-                    color = tokens.accentColor.copy(alpha = 0.72f),
-                    startAngle = -35f,
-                    sweepAngle = 92f,
-                    useCenter = false,
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = tokens.phaseTokens.accentBright.copy(alpha = 0.55f),
-                    startAngle = 145f,
-                    sweepAngle = 68f,
-                    useCenter = false,
-                    style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-
             MascotOrbFace(
                 mascot = displayMascot,
                 eyeStateFlow = mascotEyeFlow,
-                size = 74.dp,
+                size = 64.dp,
                 animActive = !noAnim,
                 isTalking = isTalking && !noAnim,
                 modifier = Modifier.testTag("auth_mascot_orb")
@@ -593,7 +433,7 @@ fun AuthAutoFeatureShowcasePane(
                 tokens = tokens,
                 subtle = true,
                 borderOverride = tokens.surfaceBorderColor,
-                radiusOverride = 22.dp
+                radiusOverride = tokens.cardRadius
             )
             .padding(horizontal = 16.dp, vertical = 16.dp)
     }
@@ -610,7 +450,7 @@ fun AuthAutoFeatureShowcasePane(
             featureHighlights.forEachIndexed { idx, (icon, label) ->
                 val active = selectedTab == idx
                 val pillBg by animateColorAsState(
-                    targetValue = if (active) tokens.accentColor.copy(alpha = 0.18f) else tokens.wellBg,
+                    targetValue = if (active) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
                     animationSpec = tween(if (noAnim) 0 else 180),
                     label = "authFeatTabBg_$idx"
                 )
@@ -619,11 +459,11 @@ fun AuthAutoFeatureShowcasePane(
                         userPauseNonce += 1
                         onSelectTab(idx, true)
                     },
-                    shape = tokens.adaptiveShape(999.dp),
+                    shape = tokens.adaptiveShape(8.dp),
                     baseColor = pillBg,
                     isAccent = false,
                     border = BorderStroke(
-                        width = if (active) 1.2.dp else 1.dp,
+                        width = 1.dp,
                         color = if (active) tokens.accentColor else tokens.subtleBorderColor
                     ),
                     modifier = Modifier.testTag("auth_feature_tab_$idx"),
@@ -656,21 +496,16 @@ fun AuthAutoFeatureShowcasePane(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(3.dp)
-                .clip(CircleShape)
-                .background(tokens.subtleBorderColor.copy(alpha = 0.35f))
+                .height(2.5.dp)
+                .clip(tokens.adaptiveShape(2.dp))
+                .background(tokens.subtleBorderColor.copy(alpha = 0.45f))
                 .testTag("auth_feature_cycle_progress")
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(cycleProgress.coerceIn(0.06f, 1f))
-                    .height(3.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(tokens.accentColor, tokens.phaseTokens.accentBright)
-                        )
-                    )
+                    .height(2.5.dp)
+                    .background(tokens.accentColor)
             )
         }
 
@@ -684,13 +519,13 @@ fun AuthAutoFeatureShowcasePane(
                     val forward = (targetState > initialState && !(initialState == 0 && targetState == tabCount - 1)) ||
                         (initialState == tabCount - 1 && targetState == 0)
                     val enter = slideInHorizontally(
-                        animationSpec = spring(dampingRatio = 0.82f, stiffness = 460f),
-                        initialOffsetX = { if (forward) it / 3 else -it / 3 }
-                    ) + fadeIn(tween(220)) + scaleIn(initialScale = 0.96f, animationSpec = tween(220))
+                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 460f),
+                        initialOffsetX = { if (forward) it / 4 else -it / 4 }
+                    ) + fadeIn(tween(180))
                     val exit = slideOutHorizontally(
-                        animationSpec = tween(180),
-                        targetOffsetX = { if (forward) -it / 4 else it / 4 }
-                    ) + fadeOut(tween(150)) + scaleOut(targetScale = 0.96f, animationSpec = tween(150))
+                        animationSpec = tween(150),
+                        targetOffsetX = { if (forward) -it / 5 else it / 5 }
+                    ) + fadeOut(tween(130))
                     enter togetherWith exit
                 }
             },
@@ -700,9 +535,9 @@ fun AuthAutoFeatureShowcasePane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .tactilePress(pressedScale = 0.985f, disabledByPerf = noAnim)
-                    .clip(tokens.adaptiveShape(14.dp))
-                    .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.76f else 0.82f))
-                    .border(0.95.dp, tokens.accentColor.copy(alpha = 0.24f), tokens.adaptiveShape(14.dp))
+                    .clip(tokens.adaptiveShape(8.dp))
+                    .background(tokens.wellBg)
+                    .border(1.dp, tokens.subtleBorderColor, tokens.adaptiveShape(8.dp))
                     .clickable {
                         userPauseNonce += 1
                         onSelectTab((tab + 1) % tabCount, true)
@@ -788,35 +623,22 @@ private fun AuthFeatureMedalsPreview(
     floatPhaseRad: Float,
     noAnim: Boolean
 ) {
-    val medalScale = if (noAnim) 1f else 0.96f + 0.06f * sin(floatPhaseRad * 1.8f)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Canvas(
-            modifier = Modifier
-                .size(48.dp)
-                .graphicsLayer {
-                    scaleX = medalScale
-                    scaleY = medalScale
-                }
-        ) {
+        Canvas(modifier = Modifier.size(44.dp)) {
             val c = center
-            val r = size.minDimension * 0.40f
+            val r = size.minDimension * 0.38f
             drawCircle(
-                color = Color(0xFFFDE047).copy(alpha = 0.22f),
-                radius = r * 1.24f,
-                center = c
-            )
-            drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFFFDE047), Color(0xFFD97706))),
+                color = Color(0xFFD97706),
                 radius = r,
                 center = c
             )
             drawCircle(
-                color = Color.White.copy(alpha = 0.55f),
-                radius = r * 0.70f,
+                color = Color(0xFFFDE68A),
+                radius = r * 0.72f,
                 center = c,
                 style = Stroke(1.5.dp.toPx())
             )

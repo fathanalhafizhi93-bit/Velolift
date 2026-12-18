@@ -21,6 +21,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -45,11 +46,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -171,21 +169,24 @@ fun ScheduleScreen(
     val selectedSchedule = state.schedules[selectedDay]
         ?: GymPresetsFallbackSchedule(selectedDay, state.userUid.orEmpty())
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        val isWideSchedule = maxWidth >= 760.dp
+        val contentMaxWidth = if (isWideSchedule) 1040.dp else 640.dp
+
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = if (isWideSchedule) 24.dp else 16.dp,
+                end = if (isWideSchedule) 24.dp else 16.dp,
                 top = contentPadding.calculateTopPadding() + 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = contentMaxWidth)
                 .fillMaxSize()
                 .testTag("schedule_list")
         ) {
@@ -281,90 +282,175 @@ fun ScheduleScreen(
                 }
             }
 
-            // 3. Focused Single-Day Editor Panel
-            item(key = "schedule_focused_editor", contentType = "focused_editor") {
-                AnimatedContent(
-                    targetState = selectedDay,
-                    transitionSpec = {
-                        if (noAnim) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            val forward = targetState.ordinal >= initialState.ordinal
-                            (slideInHorizontally(tween(210)) { if (forward) it / 8 else -it / 8 } +
-                                fadeIn(tween(180))) togetherWith
-                                (slideOutHorizontally(tween(160)) { if (forward) -it / 10 else it / 10 } +
-                                    fadeOut(tween(130)))
+            if (isWideSchedule) {
+                item(key = "schedule_wide_master_detail", contentType = "wide_master_detail") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        AnimatedContent(
+                            targetState = selectedDay,
+                            transitionSpec = {
+                                if (noAnim) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    val forward = targetState.ordinal >= initialState.ordinal
+                                    (slideInHorizontally(tween(210)) { if (forward) it / 8 else -it / 8 } +
+                                        fadeIn(tween(180))) togetherWith
+                                        (slideOutHorizontally(tween(160)) { if (forward) -it / 10 else it / 10 } +
+                                            fadeOut(tween(130)))
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1.25f)
+                                .testTag("schedule_focused_editor")
+                                .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim),
+                            label = "focusedDayEditorTransitionWide"
+                        ) { activeDay ->
+                            val sched = state.schedules[activeDay] ?: selectedSchedule
+                            FocusedDayScheduleEditor(
+                                day = activeDay,
+                                sched = sched,
+                                isToday = activeDay == state.todayDayKey,
+                                isEditingFocus = editingFocusDay == activeDay,
+                                defaultRingtoneId = state.profile?.defaultRingtoneId ?: "builtin_athletic_bell",
+                                customRingtones = state.customRingtones,
+                                onStartEditingFocus = { editingFocusDay = activeDay },
+                                onStopEditingFocus = { if (editingFocusDay == activeDay) editingFocusDay = null },
+                                onToggleGymDay = {
+                                    val nextGym = !sched.isGymDay
+                                    if (!nextGym && editingFocusDay == activeDay) editingFocusDay = null
+                                    viewModel.updateScheduleFields(
+                                        dayKey = activeDay,
+                                        isGymDay = nextGym,
+                                        alarmEnabled = nextGym
+                                    )
+                                },
+                                onOpenExercises = { onOpenExercisesForDay(activeDay) },
+                                onSaveFocusTitle = { nextTitle ->
+                                    viewModel.updateScheduleFields(dayKey = activeDay, focusTitle = nextTitle)
+                                    editingFocusDay = null
+                                },
+                                onOpenTimePicker = { timePickerDay = activeDay },
+                                onApplyQuickTime = { hhmm ->
+                                    viewModel.updateScheduleFields(
+                                        dayKey = activeDay,
+                                        alarmTime = hhmm,
+                                        alarmEnabled = true
+                                    )
+                                },
+                                onToggleAlarmEnabled = {
+                                    viewModel.updateScheduleFields(dayKey = activeDay, alarmEnabled = !sched.alarmEnabled)
+                                },
+                                onSelectRingtone = { nextId ->
+                                    viewModel.updateScheduleFields(dayKey = activeDay, ringtoneId = nextId)
+                                },
+                                onOpenCopyFrom = { copyDialogDirection = ScheduleCopyDirection.FROM_OTHER_DAY },
+                                onOpenCopyTo = { copyDialogDirection = ScheduleCopyDirection.TO_OTHER_DAYS }
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("schedule_focused_editor")
-                        .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim),
-                    label = "focusedDayEditorTransition"
-                ) { activeDay ->
-                    val sched = state.schedules[activeDay] ?: selectedSchedule
-                    FocusedDayScheduleEditor(
-                        day = activeDay,
-                        sched = sched,
-                        isToday = activeDay == state.todayDayKey,
-                        isEditingFocus = editingFocusDay == activeDay,
-                        defaultRingtoneId = state.profile?.defaultRingtoneId ?: "builtin_athletic_bell",
-                        customRingtones = state.customRingtones,
-                        onStartEditingFocus = { editingFocusDay = activeDay },
-                        onStopEditingFocus = { if (editingFocusDay == activeDay) editingFocusDay = null },
-                        onToggleGymDay = {
-                            val nextGym = !sched.isGymDay
-                            if (!nextGym && editingFocusDay == activeDay) editingFocusDay = null
-                            viewModel.updateScheduleFields(
-                                dayKey = activeDay,
-                                isGymDay = nextGym,
-                                alarmEnabled = nextGym
-                            )
+
+                        WeeklyScheduleOverviewCard(
+                            schedules = state.schedules,
+                            selectedDay = selectedDay,
+                            todayDayKey = state.todayDayKey,
+                            onSelectDay = { targetDay ->
+                                editingFocusDay = null
+                                selectedDayRaw = targetDay.key
+                            },
+                            modifier = Modifier
+                                .weight(0.85f)
+                                .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                        )
+                    }
+                }
+            } else {
+                // 3. Focused Single-Day Editor Panel
+                item(key = "schedule_focused_editor", contentType = "focused_editor") {
+                    AnimatedContent(
+                        targetState = selectedDay,
+                        transitionSpec = {
+                            if (noAnim) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                val forward = targetState.ordinal >= initialState.ordinal
+                                (slideInHorizontally(tween(210)) { if (forward) it / 8 else -it / 8 } +
+                                    fadeIn(tween(180))) togetherWith
+                                    (slideOutHorizontally(tween(160)) { if (forward) -it / 10 else it / 10 } +
+                                        fadeOut(tween(130)))
+                            }
                         },
-                        onOpenExercises = { onOpenExercisesForDay(activeDay) },
-                        onSaveFocusTitle = { nextTitle ->
-                            viewModel.updateScheduleFields(dayKey = activeDay, focusTitle = nextTitle)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("schedule_focused_editor")
+                            .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim),
+                        label = "focusedDayEditorTransition"
+                    ) { activeDay ->
+                        val sched = state.schedules[activeDay] ?: selectedSchedule
+                        FocusedDayScheduleEditor(
+                            day = activeDay,
+                            sched = sched,
+                            isToday = activeDay == state.todayDayKey,
+                            isEditingFocus = editingFocusDay == activeDay,
+                            defaultRingtoneId = state.profile?.defaultRingtoneId ?: "builtin_athletic_bell",
+                            customRingtones = state.customRingtones,
+                            onStartEditingFocus = { editingFocusDay = activeDay },
+                            onStopEditingFocus = { if (editingFocusDay == activeDay) editingFocusDay = null },
+                            onToggleGymDay = {
+                                val nextGym = !sched.isGymDay
+                                if (!nextGym && editingFocusDay == activeDay) editingFocusDay = null
+                                viewModel.updateScheduleFields(
+                                    dayKey = activeDay,
+                                    isGymDay = nextGym,
+                                    alarmEnabled = nextGym
+                                )
+                            },
+                            onOpenExercises = { onOpenExercisesForDay(activeDay) },
+                            onSaveFocusTitle = { nextTitle ->
+                                viewModel.updateScheduleFields(dayKey = activeDay, focusTitle = nextTitle)
+                                editingFocusDay = null
+                            },
+                            onOpenTimePicker = { timePickerDay = activeDay },
+                            onApplyQuickTime = { hhmm ->
+                                viewModel.updateScheduleFields(
+                                    dayKey = activeDay,
+                                    alarmTime = hhmm,
+                                    alarmEnabled = true
+                                )
+                            },
+                            onToggleAlarmEnabled = {
+                                viewModel.updateScheduleFields(dayKey = activeDay, alarmEnabled = !sched.alarmEnabled)
+                            },
+                            onSelectRingtone = { nextId ->
+                                viewModel.updateScheduleFields(dayKey = activeDay, ringtoneId = nextId)
+                            },
+                            onOpenCopyFrom = { copyDialogDirection = ScheduleCopyDirection.FROM_OTHER_DAY },
+                            onOpenCopyTo = { copyDialogDirection = ScheduleCopyDirection.TO_OTHER_DAYS }
+                        )
+                    }
+                }
+
+                // 4. Compact 7-Day Weekly Overview Card (tap any day to jump to editor)
+                item(key = "schedule_weekly_overview", contentType = "weekly_overview") {
+                    WeeklyScheduleOverviewCard(
+                        schedules = state.schedules,
+                        selectedDay = selectedDay,
+                        todayDayKey = state.todayDayKey,
+                        onSelectDay = { targetDay ->
                             editingFocusDay = null
+                            selectedDayRaw = targetDay.key
+                            scope.launch {
+                                if (noAnim) {
+                                    listState.scrollToItem(1)
+                                } else {
+                                    listState.animateScrollToItem(1)
+                                }
+                            }
                         },
-                        onOpenTimePicker = { timePickerDay = activeDay },
-                        onApplyQuickTime = { hhmm ->
-                            viewModel.updateScheduleFields(
-                                dayKey = activeDay,
-                                alarmTime = hhmm,
-                                alarmEnabled = true
-                            )
-                        },
-                        onToggleAlarmEnabled = {
-                            viewModel.updateScheduleFields(dayKey = activeDay, alarmEnabled = !sched.alarmEnabled)
-                        },
-                        onSelectRingtone = { nextId ->
-                            viewModel.updateScheduleFields(dayKey = activeDay, ringtoneId = nextId)
-                        },
-                        onOpenCopyFrom = { copyDialogDirection = ScheduleCopyDirection.FROM_OTHER_DAY },
-                        onOpenCopyTo = { copyDialogDirection = ScheduleCopyDirection.TO_OTHER_DAYS }
+                        modifier = Modifier.staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                     )
                 }
-            }
-
-            // 4. Compact 7-Day Weekly Overview Card (tap any day to jump to editor)
-            item(key = "schedule_weekly_overview", contentType = "weekly_overview") {
-                WeeklyScheduleOverviewCard(
-                    schedules = state.schedules,
-                    selectedDay = selectedDay,
-                    todayDayKey = state.todayDayKey,
-                    onSelectDay = { targetDay ->
-                        editingFocusDay = null
-                        selectedDayRaw = targetDay.key
-                        scope.launch {
-                            if (noAnim) {
-                                listState.scrollToItem(1)
-                            } else {
-                                listState.animateScrollToItem(1)
-                            }
-                        }
-                    },
-                    modifier = Modifier.staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
-                )
             }
         }
     }
@@ -588,11 +674,11 @@ private fun DaySelectorPill(
 
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = tokens.adaptiveShape(14.dp),
+        shape = tokens.adaptiveShape(8.dp),
         baseColor = bgColor,
         isAccent = isSelected,
         pressedScale = 0.94f,
-        border = BorderStroke(if (isSelected) 1.4.dp else 0.9.dp, borderColor),
+        border = BorderStroke(1.dp, borderColor),
         modifier = Modifier.testTag("schedule_day_selector_${day.key}"),
         visualModifier = Modifier.defaultMinSize(minWidth = 54.dp, minHeight = 56.dp)
     ) {
@@ -871,11 +957,11 @@ private fun FocusedDayScheduleEditor(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val trimmed = focusDraft.trim()
                                     if (trimmed.isNotEmpty()) {
-                                        IconButton(onClick = { onSaveFocusTitle(trimmed) }) {
+                                        com.fathan.ironpulse.ui.theme.IronPulseIconButton(onClick = { onSaveFocusTitle(trimmed) }) {
                                             ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, tint = tokens.accentColor, size = 18.dp)
                                         }
                                     }
-                                    IconButton(onClick = onStopEditingFocus) {
+                                    com.fathan.ironpulse.ui.theme.IronPulseIconButton(onClick = onStopEditingFocus) {
                                         ThemedIcon(IronPulseIcon.CLOSE, contentDescription = null, tint = tokens.mutedTextColor, size = 18.dp)
                                     }
                                 }
@@ -949,23 +1035,27 @@ private fun FocusedDayScheduleEditor(
                             val active = sched.focusTitle.equals(targetTitle, ignoreCase = true)
                             IronPulseTonalSurface(
                                 onClick = { onSaveFocusTitle(targetTitle) },
-                                shape = tokens.buttonShape,
-                                baseColor = if (active) tokens.accentColor.copy(alpha = 0.18f) else tokens.controlBg,
+                                shape = tokens.adaptiveShape(6.dp),
+                                baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.controlBg,
                                 isAccent = false,
                                 border = BorderStroke(
                                     1.dp,
                                     if (active) tokens.accentColor else tokens.subtleBorderColor
                                 ),
                                 modifier = Modifier.testTag("schedule_focus_preset_${preset.id}"),
-                                visualModifier = Modifier.heightIn(min = 40.dp)
+                                visualModifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text(
-                                    text = lang.t(preset.shortId, preset.shortEn),
-                                    fontSize = 11.5.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) tokens.accentTextColor else tokens.palette.onSurface,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)
-                                )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = lang.t(preset.shortId, preset.shortEn),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) tokens.accentTextColor else tokens.palette.onSurface
+                                    )
+                                }
                             }
                         }
                     }
@@ -1097,22 +1187,25 @@ private fun FocusedDayScheduleEditor(
                                     }
                                 }
 
-                                DropdownMenu(
+                                com.fathan.ironpulse.ui.components.IronPulsePopover(
                                     expanded = ringtoneMenuOpen,
                                     onDismissRequest = { ringtoneMenuOpen = false },
-                                    containerColor = tokens.palette.surfaceContainerHigh
+                                    minWidth = 220.dp,
+                                    maxWidth = 300.dp
                                 ) {
-                                    DropdownMenuItem(
-                                        text = { Text(lang.t("Ikuti Ringtone Utama", "Use Default Ringtone")) },
+                                    com.fathan.ironpulse.ui.components.IronPulsePopoverItem(
+                                        label = lang.t("Ikuti Ringtone Utama", "Use Default Ringtone"),
+                                        selected = sched.ringtoneId.isNullOrBlank() || sched.ringtoneId == "default",
                                         onClick = {
                                             onSelectRingtone("default")
                                             ringtoneMenuOpen = false
                                         }
                                     )
-                                    HorizontalDivider()
+                                    HorizontalDivider(color = tokens.dividerColor)
                                     GymModelHelpers.BUILTIN_RINGTONES.forEach { rt ->
-                                        DropdownMenuItem(
-                                            text = { Text(rt.name) },
+                                        com.fathan.ironpulse.ui.components.IronPulsePopoverItem(
+                                            label = rt.name,
+                                            selected = sched.ringtoneId == rt.id,
                                             onClick = {
                                                 onSelectRingtone(rt.id)
                                                 ringtoneMenuOpen = false
@@ -1120,10 +1213,11 @@ private fun FocusedDayScheduleEditor(
                                         )
                                     }
                                     if (customRingtones.isNotEmpty()) {
-                                        HorizontalDivider()
+                                        HorizontalDivider(color = tokens.dividerColor)
                                         customRingtones.forEach { rt ->
-                                            DropdownMenuItem(
-                                                text = { Text(rt.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            com.fathan.ironpulse.ui.components.IronPulsePopoverItem(
+                                                label = rt.name,
+                                                selected = sched.ringtoneId == rt.id,
                                                 onClick = {
                                                     onSelectRingtone(rt.id)
                                                     ringtoneMenuOpen = false
@@ -1145,24 +1239,28 @@ private fun FocusedDayScheduleEditor(
                             val active = sched.alarmTime == hhmm
                             IronPulseTonalSurface(
                                 onClick = { onApplyQuickTime(hhmm) },
-                                shape = tokens.buttonShape,
-                                baseColor = if (active) tokens.accentColor.copy(alpha = 0.18f) else tokens.controlBg,
+                                shape = tokens.adaptiveShape(6.dp),
+                                baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.controlBg,
                                 isAccent = false,
                                 border = BorderStroke(
                                     1.dp,
                                     if (active) tokens.accentColor else tokens.subtleBorderColor
                                 ),
                                 modifier = Modifier.testTag("schedule_time_preset_${hhmm.replace(":", "")}"),
-                                visualModifier = Modifier.heightIn(min = 40.dp)
+                                visualModifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text(
-                                    text = GymModelHelpers.formatAlarmTime(hhmm, tokens.clockFormat, lang),
-                                    fontFamily = tokens.fontPack.monoFont,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) tokens.accentTextColor else tokens.palette.onSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = GymModelHelpers.formatAlarmTime(hhmm, tokens.clockFormat, lang),
+                                        fontFamily = tokens.fontPack.monoFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) tokens.accentTextColor else tokens.palette.onSurface
+                                    )
+                                }
                             }
                         }
                     }
@@ -1259,11 +1357,11 @@ private fun WeeklyScheduleOverviewCard(
             .fillMaxWidth()
             .testTag("schedule_weekly_overview")
             .ironGlassSurface(tokens, subtle = true)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1281,22 +1379,20 @@ private fun WeeklyScheduleOverviewCard(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DayKey.entries.forEach { day ->
+        HorizontalDivider(color = tokens.dividerColor)
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            DayKey.entries.forEachIndexed { idx, day ->
                 val sched = schedules[day]
                 val isSelected = day == selectedDay
                 val isToday = day == todayDayKey
                 val isGym = sched?.isGymDay == true
                 IronPulseTonalSurface(
                     onClick = { onSelectDay(day) },
-                    shape = tokens.adaptiveShape(11.dp),
-                    baseColor = if (isSelected) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
+                    shape = tokens.adaptiveShape(0.dp),
+                    baseColor = if (isSelected) tokens.accentColor.copy(alpha = 0.10f) else Color.Transparent,
                     isAccent = false,
-                    border = if (isSelected) {
-                        BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.58f))
-                    } else {
-                        null
-                    },
+                    border = null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("schedule_overview_row_${day.key}"),
@@ -1305,14 +1401,20 @@ private fun WeeklyScheduleOverviewCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
+                                .width(3.dp)
+                                .height(32.dp)
+                                .background(if (isSelected) tokens.accentColor else Color.Transparent)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(tokens.adaptiveCircleOrBoxShape())
                                 .background(
                                     if (isGym) tokens.accentColor else tokens.mutedTextColor.copy(alpha = 0.36f)
                                 )
@@ -1336,7 +1438,9 @@ private fun WeeklyScheduleOverviewCard(
                             color = if (isGym) tokens.palette.onSurface else tokens.mutedTextColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 12.dp)
                         )
                         if (isToday) {
                             Text(
@@ -1357,6 +1461,9 @@ private fun WeeklyScheduleOverviewCard(
                             )
                         }
                     }
+                }
+                if (idx < DayKey.entries.lastIndex) {
+                    HorizontalDivider(color = tokens.dividerColor)
                 }
             }
         }

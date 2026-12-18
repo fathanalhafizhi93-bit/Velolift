@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,8 +159,8 @@ internal fun resolveStartWorkoutCtaPalette(
                 trailingTint = Color(0xFFCBD5E1),
                 borderBrush = null,
                 borderColor = rail.copy(alpha = if (allExercisesDone) 0.40f else 0.55f),
-                borderWidthDp = 1.15f,
-                cornerRadiusDp = 14f,
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = Color(0xFF93C5FD),
                 isAccentSurface = !allExercisesDone
             )
@@ -181,8 +182,8 @@ internal fun resolveStartWorkoutCtaPalette(
                 trailingTint = edge.copy(alpha = 0.85f),
                 borderBrush = null,
                 borderColor = edge.copy(alpha = if (allExercisesDone) 0.42f else 0.72f),
-                borderWidthDp = 1.25f,
-                cornerRadiusDp = 12f,
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = edge,
                 isAccentSurface = !allExercisesDone
             )
@@ -200,18 +201,18 @@ internal fun resolveStartWorkoutCtaPalette(
                 baseColor = velvetBg,
                 titleColor = fg,
                 subtitleColor = fg.copy(alpha = 0.80f),
-                iconWellBg = fg.copy(alpha = 0.16f),
+                iconWellBg = fg.copy(alpha = 0.14f),
                 iconWellBorder = fg.copy(alpha = 0.28f),
                 leadingTint = lead,
                 onLeadingTint = contrastOn(lead),
-                badgeBg = fg.copy(alpha = 0.16f),
+                badgeBg = fg.copy(alpha = 0.14f),
                 badgeBorder = fg.copy(alpha = 0.26f),
                 badgeTextColor = fg,
                 trailingTint = fg.copy(alpha = 0.82f),
                 borderBrush = null,
-                borderColor = fg.copy(alpha = 0.24f),
-                borderWidthDp = 1.0f,
-                cornerRadiusDp = 24f,
+                borderColor = fg.copy(alpha = 0.26f),
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = Color.White,
                 isAccentSurface = !allExercisesDone
             )
@@ -229,20 +230,18 @@ internal fun resolveStartWorkoutCtaPalette(
                 baseColor = bg,
                 titleColor = Color.White,
                 subtitleColor = Color(0xFFE6F4FF),
-                iconWellBg = Color.White.copy(alpha = 0.20f),
-                iconWellBorder = Color.White.copy(alpha = 0.72f),
+                iconWellBg = Color.White.copy(alpha = 0.18f),
+                iconWellBorder = Color.White.copy(alpha = 0.60f),
                 leadingTint = lead,
                 onLeadingTint = Color(0xFF041C32),
-                badgeBg = Color.White.copy(alpha = 0.22f),
-                badgeBorder = Color.White.copy(alpha = 0.62f),
+                badgeBg = Color.White.copy(alpha = 0.20f),
+                badgeBorder = Color.White.copy(alpha = 0.55f),
                 badgeTextColor = Color.White,
                 trailingTint = Color.White,
-                borderBrush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.90f), Color(0xFF7DD3FC).copy(alpha = 0.56f))
-                ),
-                borderColor = Color.White.copy(alpha = 0.75f),
-                borderWidthDp = 1.2f,
-                cornerRadiusDp = 22f,
+                borderBrush = null,
+                borderColor = Color(0xFF7DD3FC).copy(alpha = 0.65f),
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = Color.White,
                 isAccentSurface = !allExercisesDone
             )
@@ -255,20 +254,18 @@ internal fun resolveStartWorkoutCtaPalette(
                 baseColor = bg,
                 titleColor = Color(0xFFFFF5EE),
                 subtitleColor = Color(0xFFFBCFE8),
-                iconWellBg = Color(0xFFF472B6).copy(alpha = 0.22f),
-                iconWellBorder = Color(0xFFFBBF24).copy(alpha = 0.48f),
+                iconWellBg = Color(0xFFF472B6).copy(alpha = 0.18f),
+                iconWellBorder = Color(0xFFFBBF24).copy(alpha = 0.44f),
                 leadingTint = glowGold,
                 onLeadingTint = Color(0xFF261036),
-                badgeBg = Color(0xFF1F1033).copy(alpha = 0.56f),
+                badgeBg = Color(0xFF1F1033).copy(alpha = 0.60f),
                 badgeBorder = Color(0xFFFDA4AF).copy(alpha = 0.48f),
                 badgeTextColor = Color(0xFFFFEDD5),
                 trailingTint = Color(0xFFFDA4AF),
-                borderBrush = Brush.horizontalGradient(
-                    colors = listOf(Color(0xFFF472B6).copy(alpha = 0.72f), Color(0xFFFB923C).copy(alpha = 0.72f))
-                ),
-                borderColor = Color(0xFFF472B6),
-                borderWidthDp = 1.2f,
-                cornerRadiusDp = 18f,
+                borderBrush = null,
+                borderColor = Color(0xFFF472B6).copy(alpha = 0.62f),
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = Color(0xFFFDE68A),
                 isAccentSurface = !allExercisesDone
             )
@@ -288,15 +285,10 @@ internal fun resolveStartWorkoutCtaPalette(
                 badgeBorder = gold.copy(alpha = 0.46f),
                 badgeTextColor = gold,
                 trailingTint = gold.copy(alpha = 0.85f),
-                borderBrush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color(0xFFFDE047).copy(alpha = if (allExercisesDone) 0.35f else 0.70f),
-                        Color(0xFF34D399).copy(alpha = if (allExercisesDone) 0.45f else 0.52f)
-                    )
-                ),
-                borderColor = gold,
-                borderWidthDp = 1.2f,
-                cornerRadiusDp = 16f,
+                borderBrush = null,
+                borderColor = gold.copy(alpha = 0.52f),
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = Color(0xFFFEF08A),
                 isAccentSurface = !allExercisesDone
             )
@@ -318,8 +310,8 @@ internal fun resolveStartWorkoutCtaPalette(
                 trailingTint = Color(0xFF7DD3FC),
                 borderBrush = null,
                 borderColor = if (allExercisesDone) Color(0x6638BDF8) else Color(0xC222D3EE),
-                borderWidthDp = 1.15f,
-                cornerRadiusDp = 16f,
+                borderWidthDp = 1f,
+                cornerRadiusDp = 10f,
                 sheenTint = Color(0xFF7DD3FC),
                 isAccentSurface = !allExercisesDone
             )
@@ -405,95 +397,43 @@ internal fun StartWorkoutCtaAtmosphere(
                 }
 
                 ResolvedWorkoutCtaVisual.TONAL_VELVET_NATIVE -> {
-                    val c1 = if (calmCompleted) Color(0xFF1F2D2E) else lerp(accent, Color(0xFF1D1336), 0.34f)
-                    val c2 = if (calmCompleted) Color(0xFF243B38) else lerp(accent, Color(0xFFFFFFFF), 0.08f)
-                    val brush = Brush.linearGradient(listOf(c1, c2), start = Offset.Zero, end = Offset(w, h))
-                    val orb = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = if (calmCompleted) 0.08f else 0.22f), Color.Transparent),
-                        center = Offset(w * 0.85f, h * 0.18f),
-                        radius = w * 0.46f
-                    )
+                    val solidBg = if (calmCompleted) Color(0xFF1F2D2E) else lerp(accent, Color(0xFF1D1336), 0.30f)
+                    val topRule = Color.White.copy(alpha = if (calmCompleted) 0.10f else 0.18f)
                     onDrawBehind {
-                        drawRect(brush)
-                        if (!suppressGlow) drawRect(orb)
+                        drawRect(solidBg)
+                        drawLine(topRule, Offset.Zero, Offset(w, 0f), 1.dp.toPx())
                     }
                 }
 
                 ResolvedWorkoutCtaVisual.SKY_GLASS_NATIVE -> {
                     val isNight = tokens.isAeroNight
-                    val skyGrad = Brush.verticalGradient(
-                        colors = when {
-                            calmCompleted -> listOf(Color(0xFF115268), Color(0xFF0A3446))
-                            isNight -> listOf(Color(0xFF1E64B8), Color(0xFF0E3D7A), Color(0xFF092A59))
-                            else -> listOf(Color(0xFF29A9EB), Color(0xFF0284C7), Color(0xFF0365A1))
-                        }
-                    )
-                    val glossGrad = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (calmCompleted) 0.18f else 0.34f),
-                            Color.White.copy(alpha = 0.04f),
-                            Color.Transparent
-                        ),
-                        startY = 0f,
-                        endY = h * 0.46f
-                    )
+                    val flatSky = when {
+                        calmCompleted -> Color(0xFF0E4D64)
+                        isNight -> Color(0xFF0E4D92)
+                        else -> Color(0xFF0277BD)
+                    }
+                    val accentRule = Color(0xFF7DD3FC).copy(alpha = if (calmCompleted) 0.30f else 0.60f)
                     onDrawBehind {
-                        drawRect(skyGrad)
-                        drawRoundRect(
-                            brush = glossGrad,
-                            topLeft = Offset(2.dp.toPx(), 1.5.dp.toPx()),
-                            size = Size(w - 4.dp.toPx(), h * 0.44f),
-                            cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
-                        )
+                        drawRect(flatSky)
+                        drawLine(accentRule, Offset(0f, 1.dp.toPx()), Offset(w, 1.dp.toPx()), 1.5.dp.toPx())
                     }
                 }
 
                 ResolvedWorkoutCtaVisual.DUSK_PASTEL_NATIVE -> {
-                    val duskGrad = Brush.linearGradient(
-                        colorStops = if (calmCompleted) {
-                            arrayOf(0.0f to Color(0xFF1F1635), 1.0f to Color(0xFF372245))
-                        } else {
-                            arrayOf(0.0f to Color(0xFF281642), 0.55f to Color(0xFF7B2F68), 1.0f to Color(0xFFD96D68))
-                        },
-                        start = Offset.Zero,
-                        end = Offset(w, h)
-                    )
-                    val sunGlow = Brush.radialGradient(
-                        colors = listOf(Color(if (calmCompleted) 0x26FDE047 else 0x5CFBBF24), Color.Transparent),
-                        center = Offset(w * 0.82f, h * 0.52f),
-                        radius = h * 0.95f
-                    )
+                    val flatDusk = if (calmCompleted) Color(0xFF1F1635) else Color(0xFF3E1E4E)
+                    val barColor = if (calmCompleted) Color(0xFF86EFAC) else Color(0xFFF472B6)
                     onDrawBehind {
-                        drawRect(duskGrad)
-                        if (!suppressGlow) drawRect(sunGlow)
+                        drawRect(flatDusk)
+                        drawRect(barColor, Offset.Zero, Size(4.dp.toPx(), h))
                     }
                 }
 
                 ResolvedWorkoutCtaVisual.WINTER_PINE_NATIVE -> {
-                    val pineGrad = Brush.linearGradient(
-                        colors = if (calmCompleted) {
-                            listOf(Color(0xFF071B13), Color(0xFF0F2D21))
-                        } else {
-                            listOf(Color(0xFF072217), Color(0xFF103B2A), Color(0xFF174F38))
-                        },
-                        start = Offset.Zero,
-                        end = Offset(w, h)
-                    )
-                    val snowDots = listOf(
-                        Offset(0.18f, 0.22f) to 1.1f,
-                        Offset(0.42f, 0.78f) to 0.9f,
-                        Offset(0.64f, 0.26f) to 1.2f,
-                        Offset(0.90f, 0.34f) to 1.4f
-                    )
+                    val flatPine = if (calmCompleted) Color(0xFF081F17) else Color(0xFF0B2B1F)
+                    val goldRule = if (calmCompleted) Color(0xFF34D399) else Color(0xFFFCD34D)
                     onDrawBehind {
-                        drawRect(pineGrad)
-                        for ((pos, r) in snowDots) {
-                            drawCircle(
-                                color = Color(0xFFFEF3C7).copy(alpha = if (calmCompleted) 0.24f else 0.48f),
-                                radius = r.dp.toPx(),
-                                center = Offset(w * pos.x, h * pos.y)
-                            )
-                        }
+                        drawRect(flatPine)
+                        drawRect(goldRule.copy(alpha = 0.72f), Offset.Zero, Size(4.dp.toPx(), h))
                     }
                 }
 
@@ -523,12 +463,12 @@ internal fun StartWorkoutCtaEffectCanvas(
                 modifier = modifier.drawWithCache {
                     val w = size.width.coerceAtLeast(1f)
                     val h = size.height.coerceAtLeast(1f)
-                    val railH = 3.dp.toPx()
+                    val railH = 2.dp.toPx()
                     val fillW = (w * animatedProgress).coerceIn(0f, w)
                     onDrawBehind {
-                        drawRect(Color.White.copy(alpha = 0.08f), Offset(0f, h - railH), Size(w, railH))
+                        drawRect(Color.White.copy(alpha = 0.09f), Offset(0f, h - railH), Size(w, railH))
                         if (fillW > 2f) {
-                            drawRect(railColor.copy(alpha = 0.88f), Offset(0f, h - railH), Size(fillW, railH))
+                            drawRect(railColor.copy(alpha = 0.92f), Offset(0f, h - railH), Size(fillW, railH))
                         }
                     }
                 }
@@ -536,27 +476,22 @@ internal fun StartWorkoutCtaEffectCanvas(
         }
 
         WorkoutCtaVariant.PULSE_GLOW -> {
-            val auraAlpha = if (suppressGlow) 0f else if (allExercisesDone) 0.14f else (0.18f + pulseProgress * 0.26f)
+            val ringTint = if (allExercisesDone) Color(0xFF4ADE80) else spec.leadingTint
             Spacer(
                 modifier = modifier.drawWithCache {
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.5f
+                    val inset = 3.dp.toPx()
+                    val radius = (size.height - inset * 2f) * 0.5f
                     onDrawBehind {
-                        if (auraAlpha > 0f) {
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(spec.leadingTint.copy(alpha = auraAlpha), Color.Transparent),
-                                    center = Offset(cx, cy),
-                                    radius = size.width * 0.55f
-                                )
-                            )
-                        }
                         if (!suppressGlow) {
-                            drawCircle(
-                                color = spec.leadingTint.copy(alpha = 0.16f + pulseProgress * 0.20f),
-                                radius = size.height * (0.48f + pulseProgress * 0.16f),
-                                center = Offset(cx, cy),
-                                style = Stroke(1.4.dp.toPx())
+                            drawRoundRect(
+                                color = ringTint.copy(alpha = 0.14f + pulseProgress * 0.18f),
+                                topLeft = Offset(inset, inset),
+                                size = Size(
+                                    (size.width - inset * 2f).coerceAtLeast(1f),
+                                    (size.height - inset * 2f).coerceAtLeast(1f)
+                                ),
+                                cornerRadius = CornerRadius(radius, radius),
+                                style = Stroke(1.dp.toPx())
                             )
                         }
                     }
@@ -565,14 +500,14 @@ internal fun StartWorkoutCtaEffectCanvas(
         }
 
         WorkoutCtaVariant.PROGRESS_FILL -> {
-            // Dramatic high-contrast solid color-blocked liquid tank filling across width
+            // Calibrated translucent liquid tank with sharp 2.dp leading beam so all text remains crisp
             val fillSolid = if (allExercisesDone) Color(0xFF22C55E) else spec.leadingTint
             val phase = shimmerProgress * (2.0 * PI).toFloat()
             Spacer(
                 modifier = modifier.drawWithCache {
                     val w = size.width.coerceAtLeast(1f)
                     val h = size.height.coerceAtLeast(1f)
-                    val fillW = (w * animatedProgress.coerceIn(0.28f, 1f)).coerceIn(0f, w)
+                    val fillW = (w * animatedProgress.coerceIn(0.24f, 1f)).coerceIn(0f, w)
                     onDrawBehind {
                         val waveEdge = Path().apply {
                             moveTo(0f, 0f)
@@ -581,7 +516,7 @@ internal fun StartWorkoutCtaEffectCanvas(
                             for (i in 0..steps) {
                                 val t = i / steps.toFloat()
                                 val wOff = if (animRunning && animatedProgress < 0.96f) {
-                                    sin(t * 4.5f + phase) * 5.dp.toPx()
+                                    sin(t * 4.5f + phase) * 3.5.dp.toPx()
                                 } else 0f
                                 lineTo((fillW + wOff).coerceIn(0f, w), h * t)
                             }
@@ -591,16 +526,21 @@ internal fun StartWorkoutCtaEffectCanvas(
                         drawPath(
                             path = waveEdge,
                             brush = Brush.horizontalGradient(
-                                colors = listOf(fillSolid.copy(alpha = 0.88f), fillSolid.copy(alpha = 0.70f)),
+                                colors = listOf(fillSolid.copy(alpha = 0.28f), fillSolid.copy(alpha = 0.40f)),
                                 startX = 0f,
                                 endX = fillW.coerceAtLeast(16f)
                             )
                         )
-                        // Sharp vertical edge sheen along fill front
                         drawLine(
-                            color = Color.White.copy(alpha = 0.55f),
-                            start = Offset(fillW.coerceAtLeast(4f), 6.dp.toPx()),
-                            end = Offset(fillW.coerceAtLeast(4f), h - 6.dp.toPx()),
+                            color = fillSolid.copy(alpha = 0.72f),
+                            start = Offset(0f, 1.dp.toPx()),
+                            end = Offset(fillW.coerceAtLeast(4f), 1.dp.toPx()),
+                            strokeWidth = 1.5.dp.toPx()
+                        )
+                        drawLine(
+                            color = fillSolid.copy(alpha = 0.92f),
+                            start = Offset(fillW.coerceAtLeast(4f), 5.dp.toPx()),
+                            end = Offset(fillW.coerceAtLeast(4f), h - 5.dp.toPx()),
                             strokeWidth = 2.dp.toPx(),
                             cap = StrokeCap.Round
                         )
@@ -614,8 +554,8 @@ internal fun StartWorkoutCtaEffectCanvas(
             val orbitTail = spec.sheenTint
             Spacer(
                 modifier = modifier.drawWithCache {
-                    val cut = 14.dp.toPx()
-                    val strokePx = 2.6.dp.toPx()
+                    val cut = 12.dp.toPx()
+                    val strokePx = 2.dp.toPx()
                     val inset = strokePx * 0.5f
                     val w = size.width
                     val h = size.height
@@ -638,18 +578,17 @@ internal fun StartWorkoutCtaEffectCanvas(
                     val span = maxOf(w, h) * 0.65f
                     val rotatingLinear = Brush.linearGradient(
                         colorStops = arrayOf(
-                            0.0f to orbitHead.copy(alpha = 0.14f),
-                            0.42f to orbitHead.copy(alpha = 0.98f),
-                            0.52f to Color.White.copy(alpha = if (suppressGlow) 0.45f else 0.96f),
+                            0.0f to orbitHead.copy(alpha = 0.16f),
+                            0.42f to orbitHead.copy(alpha = 0.96f),
+                            0.52f to Color.White.copy(alpha = if (suppressGlow) 0.45f else 0.92f),
                             0.68f to orbitTail.copy(alpha = 0.85f),
-                            1.0f to orbitHead.copy(alpha = 0.14f)
+                            1.0f to orbitHead.copy(alpha = 0.16f)
                         ),
                         start = Offset(cx - dx * span, cy - dy * span),
                         end = Offset(cx + dx * span, cy + dy * span)
                     )
                     onDrawBehind {
-                        // Deep hollow obsidian interior contrast
-                        drawRect(Color(0xFF04070D).copy(alpha = 0.82f))
+                        drawRect(Color(0xFF050810).copy(alpha = 0.84f))
                         drawPath(bevelPath, brush = rotatingLinear, style = Stroke(width = strokePx, join = StrokeJoin.Miter))
                     }
                 }
@@ -657,7 +596,6 @@ internal fun StartWorkoutCtaEffectCanvas(
         }
 
         WorkoutCtaVariant.WAVE_SURGE -> {
-            // Deep rising dual-wave fluid filling the lower 58% of tall rounded-30dp capsule
             val waveColor = spec.leadingTint
             val crestColor = spec.sheenTint
             Spacer(
@@ -671,7 +609,7 @@ internal fun StartWorkoutCtaEffectCanvas(
                             val steps = 20
                             for (i in 0..steps) {
                                 val x = (w / steps) * i
-                                val y = h * 0.46f + sin((i / steps.toFloat()) * 4.5f + phaseShift) * (h * 0.12f)
+                                val y = h * 0.48f + sin((i / steps.toFloat()) * 4.5f + phaseShift) * (h * 0.10f)
                                 lineTo(x, y)
                             }
                             lineTo(w, h)
@@ -682,21 +620,20 @@ internal fun StartWorkoutCtaEffectCanvas(
                             val steps = 20
                             for (i in 0..steps) {
                                 val x = (w / steps) * i
-                                val y = h * 0.62f + cos((i / steps.toFloat()) * 5.2f - phaseShift) * (h * 0.09f)
+                                val y = h * 0.64f + cos((i / steps.toFloat()) * 5.2f - phaseShift) * (h * 0.08f)
                                 lineTo(x, y)
                             }
                             lineTo(w, h)
                             close()
                         }
-                        drawPath(wave1, color = waveColor.copy(alpha = if (allExercisesDone) 0.22f else 0.38f))
-                        drawPath(wave2, color = crestColor.copy(alpha = if (allExercisesDone) 0.16f else 0.26f))
+                        drawPath(wave1, color = waveColor.copy(alpha = if (allExercisesDone) 0.18f else 0.30f))
+                        drawPath(wave2, color = crestColor.copy(alpha = if (allExercisesDone) 0.14f else 0.22f))
                     }
                 }
             )
         }
 
         WorkoutCtaVariant.SHIMMER_PRISM -> {
-            // Sharp diagonal corner color-block wedge + diagonal specular beam
             val wedgeTint = if (allExercisesDone) Color(0xFF22C55E) else spec.leadingTint
             Spacer(
                 modifier = modifier.drawWithCache {
@@ -704,23 +641,23 @@ internal fun StartWorkoutCtaEffectCanvas(
                     val h = size.height.coerceAtLeast(1f)
                     val wedge = Path().apply {
                         moveTo(0f, 0f)
-                        lineTo(w * 0.30f, 0f)
-                        lineTo(w * 0.18f, h)
+                        lineTo(w * 0.25f, 0f)
+                        lineTo(w * 0.14f, h)
                         lineTo(0f, h)
                         close()
                     }
                     val bandStart = -w * 0.35f + shimmerProgress * (w * 1.7f)
-                    val bandEnd = bandStart + w * 0.34f
+                    val bandEnd = bandStart + w * 0.32f
                     onDrawBehind {
                         drawPath(wedge, wedgeTint.copy(alpha = 0.88f))
-                        drawLine(Color.White.copy(alpha = 0.55f), Offset(w * 0.30f, 0f), Offset(w * 0.18f, h), 1.6.dp.toPx())
+                        drawLine(Color.White.copy(alpha = 0.55f), Offset(w * 0.25f, 0f), Offset(w * 0.14f, h), 1.4.dp.toPx())
                         if (!suppressGlow && !allExercisesDone) {
                             drawRect(
                                 brush = Brush.linearGradient(
                                     colors = listOf(
                                         Color.Transparent,
-                                        spec.sheenTint.copy(alpha = 0.22f),
-                                        Color.White.copy(alpha = 0.34f),
+                                        spec.sheenTint.copy(alpha = 0.18f),
+                                        Color.White.copy(alpha = 0.28f),
                                         Color.Transparent
                                     ),
                                     start = Offset(bandStart, 0f),
@@ -739,10 +676,10 @@ internal fun StartWorkoutCtaEffectCanvas(
                 modifier = modifier.drawWithCache {
                     val w = size.width.coerceAtLeast(1f)
                     val h = size.height.coerceAtLeast(1f)
-                    val railY = h - 3.dp.toPx()
+                    val railY = h - 2.5.dp.toPx()
                     val runnerX = shimmerProgress * (w * 0.74f)
                     onDrawBehind {
-                        drawRect(sparkTint.copy(alpha = 0.22f), Offset(0f, railY), Size(w * 0.74f, 3.dp.toPx()))
+                        drawRect(sparkTint.copy(alpha = 0.22f), Offset(0f, railY), Size(w * 0.74f, 2.5.dp.toPx()))
                         if (animRunning && !allExercisesDone) {
                             drawLine(
                                 brush = Brush.horizontalGradient(
@@ -752,7 +689,7 @@ internal fun StartWorkoutCtaEffectCanvas(
                                 ),
                                 start = Offset((runnerX - w * 0.25f).coerceAtLeast(0f), railY),
                                 end = Offset(runnerX, railY),
-                                strokeWidth = 3.2.dp.toPx(),
+                                strokeWidth = 2.8.dp.toPx(),
                                 cap = StrokeCap.Round
                             )
                         }
@@ -762,7 +699,6 @@ internal fun StartWorkoutCtaEffectCanvas(
         }
 
         WorkoutCtaVariant.TICKET_STUB -> {
-            // Left solid accent spine + contrasting right stub + dashed perforation + vertical barcode
             val stubXFraction = 0.68f
             val perfColor = if (allExercisesDone) Color(0xFF22C55E) else spec.leadingTint
             Spacer(
@@ -772,29 +708,26 @@ internal fun StartWorkoutCtaEffectCanvas(
                     val stubX = w * stubXFraction
                     val dashEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()), 0f)
                     onDrawBehind {
-                        // Left vertical solid accent spine
-                        drawRect(perfColor, topLeft = Offset.Zero, size = Size(10.dp.toPx(), h))
-                        // Contrasting lighter stub fill
+                        drawRect(perfColor, topLeft = Offset.Zero, size = Size(6.dp.toPx(), h))
                         drawRect(
-                            color = Color.White.copy(alpha = 0.14f),
+                            color = Color.White.copy(alpha = 0.11f),
                             topLeft = Offset(stubX, 0f),
                             size = Size(w - stubX, h)
                         )
                         drawLine(
-                            color = Color.White.copy(alpha = 0.65f),
-                            start = Offset(stubX, 10.dp.toPx()),
-                            end = Offset(stubX, h - 10.dp.toPx()),
-                            strokeWidth = 1.4.dp.toPx(),
+                            color = Color.White.copy(alpha = 0.58f),
+                            start = Offset(stubX, 9.dp.toPx()),
+                            end = Offset(stubX, h - 9.dp.toPx()),
+                            strokeWidth = 1.2.dp.toPx(),
                             pathEffect = dashEffect
                         )
-                        // Mini vertical barcode strips along far right edge
-                        val barWidths = listOf(2f, 1f, 3f, 1.5f, 2.5f)
-                        var bx = w - 16.dp.toPx()
+                        val barWidths = listOf(2f, 1f, 2.5f, 1.5f)
+                        var bx = w - 15.dp.toPx()
                         barWidths.forEach { bw ->
                             drawRect(
-                                color = Color.White.copy(alpha = 0.34f),
-                                topLeft = Offset(bx, h * 0.22f),
-                                size = Size(bw.dp.toPx(), h * 0.56f)
+                                color = Color.White.copy(alpha = 0.30f),
+                                topLeft = Offset(bx, h * 0.24f),
+                                size = Size(bw.dp.toPx(), h * 0.52f)
                             )
                             bx -= (bw + 2f).dp.toPx()
                         }
@@ -809,26 +742,15 @@ internal fun StartWorkoutCtaEffectCanvas(
                 modifier = modifier.drawWithCache {
                     val w = size.width.coerceAtLeast(1f)
                     val h = size.height.coerceAtLeast(1f)
-                    val scanX = w * shimmerProgress
                     onDrawBehind {
-                        if (animRunning && !suppressGlow) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(tickColor.copy(alpha = 0.22f), Color.Transparent),
-                                    center = Offset(scanX, h * 0.5f),
-                                    radius = 52.dp.toPx()
-                                )
-                            )
-                        }
-                        // Real stopwatch ruler tick marks along bottom arc
                         val tickCount = 24
                         val padX = 24.dp.toPx()
                         val usableW = (w - padX * 2f).coerceAtLeast(10f)
                         for (i in 0..tickCount) {
                             val tx = padX + (usableW / tickCount) * i
-                            val th = if (i % 4 == 0) 6.dp.toPx() else 3.dp.toPx()
+                            val th = if (i % 4 == 0) 5.5.dp.toPx() else 2.8.dp.toPx()
                             drawLine(
-                                color = tickColor.copy(alpha = if (i % 4 == 0) 0.55f else 0.22f),
+                                color = tickColor.copy(alpha = if (i % 4 == 0) 0.62f else 0.24f),
                                 start = Offset(tx, h - th),
                                 end = Offset(tx, h),
                                 strokeWidth = 1.dp.toPx()
@@ -851,16 +773,16 @@ internal fun StartWorkoutCtaEffectCanvas(
                         while (x < w * 0.90f) {
                             drawLine(
                                 color = railAccent.copy(alpha = 0.14f),
-                                start = Offset(x, h * 0.14f),
-                                end = Offset(x + 12.dp.toPx(), h * 0.5f),
-                                strokeWidth = 2.6.dp.toPx(),
+                                start = Offset(x, h * 0.16f),
+                                end = Offset(x + 11.dp.toPx(), h * 0.5f),
+                                strokeWidth = 2.2.dp.toPx(),
                                 cap = StrokeCap.Round
                             )
                             drawLine(
                                 color = railAccent.copy(alpha = 0.14f),
-                                start = Offset(x + 12.dp.toPx(), h * 0.5f),
-                                end = Offset(x, h * 0.86f),
-                                strokeWidth = 2.6.dp.toPx(),
+                                start = Offset(x + 11.dp.toPx(), h * 0.5f),
+                                end = Offset(x, h * 0.84f),
+                                strokeWidth = 2.2.dp.toPx(),
                                 cap = StrokeCap.Round
                             )
                             x += 28.dp.toPx()
@@ -907,9 +829,9 @@ internal fun CtaNextUpFocusContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(spec.leadingTint.copy(alpha = 0.20f))
-                .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 9.dp else 11.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .background(spec.leadingTint.copy(alpha = 0.16f))
+                .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -919,7 +841,7 @@ internal fun CtaNextUpFocusContent(
                 Text(
                     text = topTagText,
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.5.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.8.sp,
                     color = spec.leadingTint
@@ -929,13 +851,14 @@ internal fun CtaNextUpFocusContent(
                     fontFamily = tokens.fontPack.monoFont,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     color = animatedTitleColor.copy(alpha = 0.85f)
                 )
             }
             Text(
                 text = primaryHeadline,
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = if (compact) 16.5.sp else 18.sp,
+                fontSize = if (compact) 15.5.sp else 17.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = animatedTitleColor,
                 maxLines = 1,
@@ -943,18 +866,25 @@ internal fun CtaNextUpFocusContent(
             )
         }
 
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(spec.leadingTint.copy(alpha = 0.28f))
+        )
+
         // Bottom Command Strip Tier
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 9.dp else 11.dp),
+                .padding(horizontal = if (compact) 14.dp else 16.dp, vertical = if (compact) 8.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = if (allExercisesDone) subtitle else "$title · $subtitle",
                 fontFamily = tokens.fontPack.bodyFont,
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = spec.subtitleColor,
                 maxLines = 1,
@@ -964,7 +894,7 @@ internal fun CtaNextUpFocusContent(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(26.dp)
                     .clip(CircleShape)
                     .background(spec.leadingTint),
                 contentAlignment = Alignment.Center
@@ -973,7 +903,7 @@ internal fun CtaNextUpFocusContent(
                     icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.FORWARD,
                     contentDescription = null,
                     tint = spec.onLeadingTint,
-                    size = 15.dp,
+                    size = 14.dp,
                     modifier = Modifier.graphicsLayer { translationX = arrowShiftPx }
                 )
             }
@@ -994,12 +924,12 @@ internal fun CtaPulseGlowCenteredContent(
     animRunning: Boolean,
     suppressGlow: Boolean,
     compact: Boolean,
-    lang: AppLanguage,
+    @Suppress("UNUSED_PARAMETER") lang: AppLanguage,
     tokens: IronPulseThemeTokens
 ) {
     val pct = (targetProgress * 100f).roundToInt()
-    val ringScale = if (animRunning && !allExercisesDone) 0.94f + pulseProgress * 0.24f else 1f
-    val ringAlpha = if (allExercisesDone) 0.28f else (0.62f - pulseProgress * 0.36f)
+    val ringScale = if (animRunning && !allExercisesDone) 0.96f + pulseProgress * 0.20f else 1f
+    val ringAlpha = if (allExercisesDone) 0.28f else (0.58f - pulseProgress * 0.34f)
     val subLine = when {
         allExercisesDone -> subtitle
         cleanNextName != null -> "$cleanNextName · $pct%"
@@ -1009,33 +939,33 @@ internal fun CtaPulseGlowCenteredContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 12.dp),
+            .padding(horizontal = 16.dp, vertical = if (compact) 9.dp else 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Box(
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(30.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (!suppressGlow) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(30.dp)
                             .graphicsLayer {
                                 scaleX = ringScale
                                 scaleY = ringScale
                                 alpha = ringAlpha
                             }
-                            .border(1.5.dp, spec.leadingTint, CircleShape)
+                            .border(1.2.dp, spec.leadingTint, CircleShape)
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .background(spec.leadingTint),
                     contentAlignment = Alignment.Center
@@ -1044,14 +974,14 @@ internal fun CtaPulseGlowCenteredContent(
                         icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.PLAY,
                         contentDescription = null,
                         tint = spec.onLeadingTint,
-                        size = 13.dp
+                        size = 12.dp
                     )
                 }
             }
             Text(
                 text = title,
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = if (compact) 14.5.sp else 15.5.sp,
+                fontSize = if (compact) 14.sp else 15.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = animatedTitleColor,
                 maxLines = 1,
@@ -1061,8 +991,9 @@ internal fun CtaPulseGlowCenteredContent(
         Text(
             text = subLine,
             fontFamily = tokens.fontPack.monoFont,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
+            style = TextStyle(fontFeatureSettings = "tnum"),
             color = spec.subtitleColor,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -1087,33 +1018,35 @@ internal fun CtaProgressFillTankContent(
     tokens: IronPulseThemeTokens
 ) {
     val pct = (targetProgress * 100f).roundToInt()
+    val metricColor = if (allExercisesDone) Color(0xFF4ADE80) else spec.leadingTint
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
                 horizontal = if (compact) 14.dp else 16.dp,
-                vertical = if (compact) 12.dp else 14.dp
+                vertical = if (compact) 10.dp else 12.dp
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Bold left hero metric block over filled zone
+        // Calibrated left telemetry block over translucent fill tank (always legible)
         Column(
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(0.dp)
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             AnimatedMetricText(
                 text = "$pct%",
                 fontWeight = FontWeight.Black,
-                fontSize = if (compact) 21.sp else 23.sp,
-                color = spec.onLeadingTint
+                fontSize = if (compact) 20.sp else 22.sp,
+                color = metricColor
             )
             Text(
                 text = "$completedSets/$totalSets ${lang.t("SET", "SETS")}",
                 fontFamily = tokens.fontPack.monoFont,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = spec.onLeadingTint.copy(alpha = 0.85f)
+                style = TextStyle(fontFeatureSettings = "tnum"),
+                color = animatedTitleColor.copy(alpha = 0.86f)
             )
         }
 
@@ -1125,7 +1058,7 @@ internal fun CtaProgressFillTankContent(
             Text(
                 text = title,
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = if (compact) 15.sp else 16.sp,
+                fontSize = if (compact) 14.5.sp else 15.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = animatedTitleColor,
                 textAlign = TextAlign.End,
@@ -1137,7 +1070,7 @@ internal fun CtaProgressFillTankContent(
                 fontFamily = tokens.fontPack.bodyFont,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = animatedTitleColor.copy(alpha = 0.84f),
+                color = animatedTitleColor.copy(alpha = 0.86f),
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1148,7 +1081,7 @@ internal fun CtaProgressFillTankContent(
             icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.FORWARD,
             contentDescription = null,
             tint = animatedTitleColor,
-            size = 18.dp
+            size = 17.dp
         )
     }
 }
@@ -1156,7 +1089,7 @@ internal fun CtaProgressFillTankContent(
 @Composable
 internal fun CtaRadialGaugeContent(
     title: String,
-    subtitle: String,
+    @Suppress("UNUSED_PARAMETER") subtitle: String,
     cleanNextName: String?,
     completedSets: Int,
     totalSets: Int,
@@ -1177,19 +1110,19 @@ internal fun CtaRadialGaugeContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 12.dp),
+            .padding(horizontal = 15.dp, vertical = if (compact) 9.dp else 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // Wide 180-degree Speedometer Arch at top center
+        // Wide 180-degree Calibration Dial at top center
         Box(
             modifier = Modifier
-                .width(if (compact) 132.dp else 148.dp)
-                .height(if (compact) 52.dp else 58.dp),
+                .width(if (compact) 126.dp else 140.dp)
+                .height(if (compact) 48.dp else 54.dp),
             contentAlignment = Alignment.BottomCenter
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeW = 5.5.dp.toPx()
+                val strokeW = 4.5.dp.toPx()
                 val arcW = size.width - strokeW * 2f
                 val arcH = arcW
                 val topLeft = Offset(strokeW, size.height - arcH * 0.5f - strokeW * 0.5f)
@@ -1211,7 +1144,7 @@ internal fun CtaRadialGaugeContent(
                     topLeft = topLeft,
                     size = Size(arcW, arcH),
                     style = Stroke(
-                        width = strokeW + if (animRunning) pulseProgress * 1.1f else 0f,
+                        width = strokeW + if (animRunning) pulseProgress * 0.8f else 0f,
                         cap = StrokeCap.Round
                     )
                 )
@@ -1220,14 +1153,16 @@ internal fun CtaRadialGaugeContent(
                 Text(
                     text = "$pct%",
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     color = gaugeTint
                 )
                 Text(
                     text = "$completedSets/$totalSets ${lang.t("SET", "SETS")}",
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 9.sp,
+                    fontSize = 8.5.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     color = spec.subtitleColor
                 )
             }
@@ -1237,17 +1172,17 @@ internal fun CtaRadialGaugeContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(9.dp))
                 .background(spec.leadingTint.copy(alpha = 0.14f))
-                .border(1.dp, spec.leadingTint.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .border(1.dp, spec.leadingTint.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = if (!allExercisesDone && cleanNextName != null) "$title · $cleanNextName" else title,
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = animatedTitleColor,
                 maxLines = 1,
@@ -1258,7 +1193,7 @@ internal fun CtaRadialGaugeContent(
                 icon = if (allExercisesDone) IronPulseIcon.CHECK_CIRCLE else IronPulseIcon.FORWARD,
                 contentDescription = null,
                 tint = gaugeTint,
-                size = 16.dp
+                size = 15.dp
             )
         }
     }
@@ -1282,18 +1217,18 @@ internal fun CtaTicketStubContent(
     tokens: IronPulseThemeTokens
 ) {
     val pct = (targetProgress * 100f).roundToInt()
-    val shiftX = if (animRunning && !allExercisesDone) arrowSlideFraction * 5f else 0f
+    val shiftX = if (animRunning && !allExercisesDone) arrowSlideFraction * 4f else 0f
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = if (compact) 11.dp else 13.dp),
+            .padding(vertical = if (compact) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
             modifier = Modifier
                 .weight(0.68f)
-                .padding(start = 18.dp, end = 10.dp),
+                .padding(start = 15.dp, end = 10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
@@ -1308,7 +1243,7 @@ internal fun CtaTicketStubContent(
             Text(
                 text = title,
                 fontFamily = tokens.fontPack.displayFont,
-                fontSize = if (compact) 14.5.sp else 15.5.sp,
+                fontSize = if (compact) 14.sp else 15.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = animatedTitleColor,
                 maxLines = 1,
@@ -1329,7 +1264,7 @@ internal fun CtaTicketStubContent(
         Column(
             modifier = Modifier
                 .weight(0.32f)
-                .padding(start = 8.dp, end = 22.dp),
+                .padding(start = 8.dp, end = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -1348,15 +1283,16 @@ internal fun CtaTicketStubContent(
                 Text(
                     text = "$pct%",
                     fontFamily = tokens.fontPack.monoFont,
-                    fontSize = 14.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Black,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     color = animatedTitleColor
                 )
                 ThemedIcon(
                     icon = IronPulseIcon.FORWARD,
                     contentDescription = null,
                     tint = spec.leadingTint,
-                    size = 15.dp,
+                    size = 14.dp,
                     modifier = Modifier.graphicsLayer { translationX = shiftX }
                 )
             }
@@ -1390,11 +1326,11 @@ internal fun CtaChevronRailContent(
             .fillMaxWidth()
             .padding(
                 start = if (compact) 14.dp else 16.dp,
-                end = if (compact) 24.dp else 28.dp,
-                top = if (compact) 10.dp else 12.dp,
-                bottom = if (compact) 9.dp else 11.dp
+                end = if (compact) 22.dp else 26.dp,
+                top = if (compact) 9.dp else 11.dp,
+                bottom = if (compact) 9.dp else 10.dp
             ),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1408,7 +1344,7 @@ internal fun CtaChevronRailContent(
                 Text(
                     text = title,
                     fontFamily = tokens.fontPack.displayFont,
-                    fontSize = if (compact) 15.sp else 16.sp,
+                    fontSize = if (compact) 14.5.sp else 15.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = animatedTitleColor,
                     maxLines = 1,
@@ -1418,8 +1354,9 @@ internal fun CtaChevronRailContent(
                     text = if (!allExercisesDone && cleanNextName != null) {
                         "${lang.t("Berikutnya", "Next")}: $cleanNextName · $completedSets/$totalSets"
                     } else subtitle,
-                    fontFamily = tokens.fontPack.bodyFont,
-                    fontSize = 11.5.sp,
+                    fontFamily = tokens.fontPack.monoFont,
+                    fontSize = 10.5.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     color = spec.subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1431,12 +1368,12 @@ internal fun CtaChevronRailContent(
                     val waveAlpha = if (animRunning && !allExercisesDone) {
                         val phase = (shimmerProgress * 3f - i * 0.45f)
                         (0.32f + 0.68f * ((sin(phase * PI) + 1.0) * 0.5).toFloat()).coerceIn(0.28f, 1f)
-                    } else 0.78f
+                    } else 0.80f
                     ThemedIcon(
                         icon = IronPulseIcon.CHEVRON_RIGHT,
                         contentDescription = null,
                         tint = activeTint.copy(alpha = waveAlpha),
-                        size = 18.dp
+                        size = 17.dp
                     )
                 }
             }
@@ -1452,7 +1389,7 @@ internal fun CtaChevronRailContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(5.dp)
+                        .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(
                             if (isDoneBlock) activeTint else Color.White.copy(alpha = 0.14f)

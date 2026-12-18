@@ -405,18 +405,20 @@ fun PolishedEmptyStateCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        val iconBadgeShape = tokens.adaptiveShape(8.dp)
         Box(
             modifier = Modifier
-                .size(54.dp)
-                .clip(tokens.adaptiveShape(16.dp))
-                .background(accentTint.copy(alpha = 0.12f)),
+                .size(48.dp)
+                .clip(iconBadgeShape)
+                .background(tokens.wellBg)
+                .border(1.dp, tokens.dividerColor, iconBadgeShape),
             contentAlignment = Alignment.Center
         ) {
             ThemedIcon(
                 icon = icon,
                 contentDescription = null,
                 tint = accentTint,
-                size = 26.dp
+                size = 24.dp
             )
         }
 

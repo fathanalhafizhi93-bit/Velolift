@@ -86,19 +86,25 @@ class HapticFeedbackHelper(context: Context) {
         }
     }
 
-    fun buttonTap() {
-        if (!enabled) return
+    private fun canFireRoutineTick(minIntervalMs: Long = 24L): Boolean {
         val now = System.currentTimeMillis()
-        if (now - lastRoutineTapAt < 28L) return
+        if (now - lastRoutineTapAt < minIntervalMs) return false
         lastRoutineTapAt = now
+        return true
+    }
+
+    fun buttonTap() {
+        if (!enabled || !canFireRoutineTick(28L)) return
         vibrateOneShot(12L, 70)
     }
 
     fun tabSwitch() {
+        if (!enabled || !canFireRoutineTick(24L)) return
         vibrateOneShot(10L, 65)
     }
 
     fun toggle() {
+        if (!enabled || !canFireRoutineTick(24L)) return
         vibrateOneShot(14L, 85)
     }
 
@@ -143,6 +149,7 @@ class HapticFeedbackHelper(context: Context) {
     }
 
     fun timerAdjust() {
+        if (!enabled || !canFireRoutineTick(20L)) return
         vibrateOneShot(10L, 80)
     }
 

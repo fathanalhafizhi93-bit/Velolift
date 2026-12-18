@@ -27,7 +27,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +60,7 @@ import com.fathan.ironpulse.model.BarbellToolPreferences
 import com.fathan.ironpulse.model.GymModelHelpers
 import com.fathan.ironpulse.model.PlateAllocation
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
@@ -119,7 +119,7 @@ fun BarbellPlateAndOneRmSheet(
         onDismissRequest = onDismiss,
         maxWidth = 500.dp,
         scrollable = true,
-        borderOverride = tokens.accentColor.copy(alpha = 0.45f),
+        borderOverride = tokens.dividerColor,
         modifier = Modifier.testTag("barbell_plate_sheet"),
         title = {
             Row(
@@ -130,8 +130,9 @@ fun BarbellPlateAndOneRmSheet(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(tokens.adaptiveCircleOrBoxShape())
-                        .background(tokens.accentColor.copy(alpha = 0.16f)),
+                        .clip(tokens.adaptiveShape(8.dp))
+                        .background(tokens.accentColor.copy(alpha = 0.14f))
+                        .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     ThemedIcon(
@@ -161,7 +162,7 @@ fun BarbellPlateAndOneRmSheet(
                         )
                     }
                 }
-                IconButton(
+                IronPulseIconButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .size(48.dp)
@@ -242,8 +243,9 @@ fun BarbellPlateAndOneRmSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(tokens.adaptiveShape(14.dp))
+                    .clip(tokens.cardShape)
                     .background(tokens.wellBg)
+                    .border(1.dp, tokens.dividerColor, tokens.cardShape)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -266,7 +268,7 @@ fun BarbellPlateAndOneRmSheet(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(tokens.adaptiveShape(11.dp))
+                            .clip(tokens.buttonShape)
                             .background(bg)
                             .clickable(role = Role.Tab) { selectedTab = idx }
                             .testTag(if (idx == 0) "plate_calc_tab_plates" else "plate_calc_tab_onerm"),
@@ -289,9 +291,9 @@ fun BarbellPlateAndOneRmSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(tokens.adaptiveShape(14.dp))
+                    .clip(tokens.cardShape)
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), tokens.adaptiveShape(14.dp))
+                    .border(1.dp, tokens.dividerColor, tokens.cardShape)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -457,9 +459,9 @@ private fun BarbellPlatesBreakdownPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(tokens.adaptiveShape(14.dp))
+                .clip(tokens.cardShape)
                 .background(tokens.wellBg)
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.6f), tokens.adaptiveShape(14.dp))
+                .border(1.dp, tokens.dividerColor, tokens.cardShape)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -735,9 +737,9 @@ private fun OneRmEstimatorPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(tokens.adaptiveShape(16.dp))
-                .background(tokens.accentColor.copy(alpha = 0.12f))
-                .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.adaptiveShape(16.dp))
+                .clip(tokens.cardShape)
+                .background(tokens.accentColor.copy(alpha = 0.11f))
+                .border(1.dp, tokens.accentColor.copy(alpha = 0.35f), tokens.cardShape)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {

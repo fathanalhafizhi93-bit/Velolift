@@ -5,10 +5,12 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -32,10 +36,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -61,6 +65,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import java.util.concurrent.ConcurrentHashMap
@@ -71,6 +77,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fathan.ironpulse.data.AppPreferences
+import com.fathan.ironpulse.lib.HapticFeedbackHelper
 import com.fathan.ironpulse.model.AppIconStyle
 import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.ClockAnimation
@@ -240,7 +247,7 @@ data class IronPulseThemeTokens(
 ) {
     fun adaptiveShape(defaultRadius: Dp): Shape =
         if (defaultRadius >= 500.dp) RoundedCornerShape(999.dp)
-        else RoundedCornerShape((defaultRadius.value * cornerScale).dp.coerceIn(4.dp, 28.dp))
+        else RoundedCornerShape((defaultRadius.value * cornerScale).dp.coerceIn(4.dp, 14.dp))
 
     fun adaptiveCircleOrBoxShape(): Shape = CircleShape
 }
@@ -263,13 +270,13 @@ val LocalIronPulseTokens = staticCompositionLocalOf {
         controlBg = DefaultPalette.surfaceContainerHigh,
         subtleChipBg = DefaultPalette.surfaceContainerHigh,
         mutedTextColor = DefaultPalette.onSurfaceVariant,
-        cardTopHighlight = Color.White.copy(alpha = 0.06f),
+        cardTopHighlight = Color.Transparent,
         surfaceBorderColor = DefaultPalette.outlineVariant,
         subtleBorderColor = DefaultPalette.outlineVariant.copy(alpha = 0.7f),
-        cardRadius = 24.dp,
-        buttonRadius = 999.dp,
-        inputRadius = 14.dp,
-        bubbleRadius = 20.dp,
+        cardRadius = 10.dp,
+        buttonRadius = 8.dp,
+        inputRadius = 8.dp,
+        bubbleRadius = 10.dp,
         heroScrimAlpha = 0.68f,
         buttonHasGloss = false,
         isLightTheme = false,
@@ -286,6 +293,13 @@ val LocalTabActive = compositionLocalOf { true }
 val LocalTabSettled = compositionLocalOf { true }
 val LocalSuppressTabCardFade = compositionLocalOf { false }
 val LocalScrollActiveState = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
+val LocalIronPulseHaptics = staticCompositionLocalOf<HapticFeedbackHelper?> { null }
+
+object IronPulseNoRippleIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node() {}
+    override fun hashCode(): Int = -1
+    override fun equals(other: Any?): Boolean = other === this
+}
 
 /**
  * Hardware-accelerated repeating GPU shader textures cached once per density/mode key.
@@ -341,232 +355,119 @@ fun Modifier.ironGlassSurface(
 ): Modifier {
     val effectiveRadius = radiusOverride ?: tokens.cardRadius
     val shape = remember(effectiveRadius) { RoundedCornerShape(effectiveRadius) }
-    val showGlow = !tokens.performance.noAmbientGlow && (elevated || ambientGlowColor != null)
-    val glowTint = ambientGlowColor ?: tokens.accentColor
-    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 200)
+    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 180)
+    val accentHint = ambientGlowColor ?: tokens.accentColor
 
-    val rawTopBg = when (tokens.uiTheme) {
-        UiTheme.MATERIAL_YOU -> if (subtle) {
-            tokens.palette.surfaceContainerLow
-        } else if (elevated) {
-            lerp(tokens.palette.surfaceContainerHighest, tokens.accentColor, 0.12f)
-        } else {
-            lerp(tokens.palette.surfaceContainerHigh, tokens.accentColor, 0.04f)
+    val rawSurfaceBg = when (tokens.uiTheme) {
+        UiTheme.MATERIAL_YOU -> when {
+            elevated -> lerp(tokens.palette.surfaceContainerHigh, tokens.accentColor, 0.08f)
+            subtle -> tokens.palette.surfaceContainerLow
+            else -> tokens.palette.surfaceContainer
         }
         UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) {
             when {
                 elevated -> Color(0xFFFFFFFF)
-                subtle -> Color(0xFFF5F7FA)
+                subtle -> Color(0xFFF6F8FB)
                 else -> Color(0xFFFFFFFF)
             }
         } else {
             when {
-                elevated -> Color(0xFF202226)
-                subtle -> Color(0xFF131417)
-                else -> Color(0xFF18191C)
+                elevated -> Color(0xFF24272F)
+                subtle -> Color(0xFF15161A)
+                else -> Color(0xFF1A1C21)
             }
         }
         UiTheme.AMOLED_STEALTH -> when {
-            elevated -> Color(0xFF0B1018)
-            subtle -> Color(0xFF040609)
-            else -> Color(0xFF070A10)
+            elevated -> Color(0xFF111722)
+            subtle -> Color(0xFF05080D)
+            else -> Color(0xFF0A0E16)
         }
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
             when {
-                elevated -> Color(0xEB1D3C6E)
-                subtle -> Color(0xDF102242)
-                else -> Color(0xE6162F59)
+                elevated -> Color(0xFF1F3F73)
+                subtle -> Color(0xFF102446)
+                else -> Color(0xFF16305C)
             }
         } else {
             when {
-                elevated -> Color(0xF6FFFFFF)
-                subtle -> Color(0xEBF4FAFF)
-                else -> Color(0xF2FFFFFF)
+                elevated -> Color(0xFFFFFFFF)
+                subtle -> Color(0xFFF2F9FF)
+                else -> Color(0xFFFAFDFF)
             }
         }
         UiTheme.GTA_VI -> when {
-            elevated -> Color(0xEB31194A)
-            subtle -> Color(0xDF180E2D)
-            else -> Color(0xE623143C)
+            elevated -> Color(0xFF2D1B54)
+            subtle -> Color(0xFF170F2D)
+            else -> Color(0xFF20143D)
         }
         UiTheme.CHRISTMAS_PINE -> when {
-            elevated -> Color(0xEC163E2D)
-            subtle -> Color(0xE0091E15)
-            else -> Color(0xE80E2B1F)
+            elevated -> Color(0xFF173E2D)
+            subtle -> Color(0xFF091F16)
+            else -> Color(0xFF0F2D20)
         }
         UiTheme.GALAXY -> when {
-            elevated -> Color(0xD60C1E46)
-            subtle -> Color(0xC6030714)
-            else -> Color(0xCF060F28)
-        }
-    }
-    val rawBottomBg = when (tokens.uiTheme) {
-        UiTheme.MATERIAL_YOU -> if (subtle) {
-            tokens.palette.surfaceContainerLowest
-        } else if (elevated) {
-            tokens.palette.surfaceContainer
-        } else {
-            tokens.palette.surfaceContainerLow
-        }
-        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme && elevated) Color(0xFFFAFBFD) else rawTopBg
-        UiTheme.AMOLED_STEALTH -> when {
-            elevated -> Color(0xFF020408)
-            subtle -> Color(0xFF000000)
-            else -> Color(0xFF010204)
-        }
-        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
-            when {
-                elevated -> Color(0xF00B1C3A)
-                subtle -> Color(0xEA08152C)
-                else -> Color(0xEE0D1F40)
-            }
-        } else {
-            when {
-                elevated -> Color(0xEDE6F4FF)
-                subtle -> Color(0xE8EAF6FF)
-                else -> Color(0xECEAF6FF)
-            }
-        }
-        UiTheme.GTA_VI -> when {
-            elevated -> Color(0xF2190E30)
-            subtle -> Color(0xEC120B23)
-            else -> Color(0xEF150D29)
-        }
-        UiTheme.CHRISTMAS_PINE -> when {
-            elevated -> Color(0xF2081B13)
-            subtle -> Color(0xEB05130D)
-            else -> Color(0xEF071710)
-        }
-        UiTheme.GALAXY -> when {
-            elevated -> Color(0xE0040B1D)
-            subtle -> Color(0xD402040B)
-            else -> Color(0xDB030715)
+            elevated -> Color(0xFF0E204E)
+            subtle -> Color(0xFF04091B)
+            else -> Color(0xFF081330)
         }
     }
 
     val rawBorder = borderOverride ?: when {
         elevated && tokens.uiTheme == UiTheme.STUDIO_SLATE ->
-            tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.52f else 0.40f)
+            accentHint.copy(alpha = if (tokens.isLightTheme) 0.56f else 0.48f)
         tokens.uiTheme == UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) {
-            if (subtle) Color(0xFFDCE3EC) else Color(0xFFCBD5E1)
+            if (subtle) Color(0xFFD8E0EA) else Color(0xFFCBD5E1)
         } else {
-            if (subtle) Color(0xFF26282E) else Color(0xFF30333A)
+            if (subtle) Color(0xFF252830) else Color(0xFF333741)
         }
-        elevated && tokens.uiTheme == UiTheme.AMOLED_STEALTH -> glowTint.copy(alpha = 0.34f)
-        tokens.uiTheme == UiTheme.AMOLED_STEALTH -> if (subtle) Color(0xFF121822) else Color(0xFF1A222E)
-        elevated && tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x8C7DD3FC) else Color(0xB80284C7)
-        tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x5A6CB5E8) else Color(0x70487AA6)
-        elevated && tokens.uiTheme == UiTheme.GTA_VI -> Color(0x7AFF5E97)
-        tokens.uiTheme == UiTheme.GTA_VI -> if (subtle) Color(0x389D7FB8) else Color(0x52FF5E97)
-        elevated && tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0x62F4C452)
-        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> if (subtle) Color(0x2D295843) else Color(0x40F4C452)
-        elevated && tokens.uiTheme == UiTheme.GALAXY -> Color(0x8822D3EE)
-        tokens.uiTheme == UiTheme.GALAXY -> if (subtle) Color(0x361D4ED8) else Color(0x5238BDF8)
-        elevated -> tokens.accentColor.copy(alpha = 0.28f)
-        else -> tokens.palette.outlineVariant.copy(alpha = if (subtle) 0.32f else 0.52f)
+        elevated && tokens.uiTheme == UiTheme.AMOLED_STEALTH -> accentHint.copy(alpha = 0.46f)
+        tokens.uiTheme == UiTheme.AMOLED_STEALTH -> if (subtle) Color(0xFF161E2B) else Color(0xFF232E3E)
+        elevated && tokens.uiTheme == UiTheme.FRUTIGER_AERO ->
+            if (tokens.isAeroNight) Color(0xFF68B6EB) else Color(0xFF0284C7)
+        tokens.uiTheme == UiTheme.FRUTIGER_AERO ->
+            if (tokens.isAeroNight) {
+                if (subtle) Color(0xFF234B75) else Color(0xFF386CA3)
+            } else {
+                if (subtle) Color(0xFFBADBF5) else Color(0xFF93C4EA)
+            }
+        elevated && tokens.uiTheme == UiTheme.GTA_VI -> Color(0xE0FF5E97)
+        tokens.uiTheme == UiTheme.GTA_VI -> if (subtle) Color(0xFF392556) else Color(0xFF5D3D82)
+        elevated && tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0xE0F4C452)
+        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> if (subtle) Color(0xFF1D4635) else Color(0xFF2F644C)
+        elevated && tokens.uiTheme == UiTheme.GALAXY -> Color(0xE022D3EE)
+        tokens.uiTheme == UiTheme.GALAXY -> if (subtle) Color(0xFF142D66) else Color(0xFF214894)
+        elevated -> accentHint.copy(alpha = 0.46f)
+        else -> tokens.palette.outlineVariant.copy(alpha = if (subtle) 0.48f else 0.78f)
     }
-    val topBg by animateColorAsState(targetValue = rawTopBg, animationSpec = animSpec, label = "cardTopBg")
-    val bottomBg by animateColorAsState(targetValue = rawBottomBg, animationSpec = animSpec, label = "cardBottomBg")
-    val resolvedBorder by animateColorAsState(targetValue = rawBorder, animationSpec = animSpec, label = "cardBorder")
-    val borderWidth = when {
-        tokens.uiTheme == UiTheme.STUDIO_SLATE -> 1.dp
-        borderOverride != null || elevated -> 1.1.dp
-        else -> 1.dp
+
+    val topSheenColor = when {
+        elevated -> accentHint.copy(alpha = if (tokens.isLightTheme) 0.36f else 0.30f)
+        tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0x3D93D5FF) else Color(0xC8FFFFFF)
+        tokens.isLightTheme -> Color(0xB8FFFFFF)
+        tokens.uiTheme == UiTheme.AMOLED_STEALTH -> Color(0x16E2F1FF)
+        tokens.uiTheme == UiTheme.GTA_VI -> Color(0x28FF7EB3)
+        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Color(0x24F4C452)
+        tokens.uiTheme == UiTheme.GALAXY -> Color(0x2838BDF8)
+        else -> Color.White.copy(alpha = 0.08f)
     }
+
+    val resolvedBg by animateColorAsState(targetValue = rawSurfaceBg, animationSpec = animSpec, label = "cardFlatBg")
+    val resolvedBorder by animateColorAsState(targetValue = rawBorder, animationSpec = animSpec, label = "cardFlatBorder")
+    val borderWidth = 1.dp
 
     return this
         .clip(shape)
+        .background(resolvedBg, shape)
         .drawWithCache {
-            val baseBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
-            val stealthMatrixBrush = if (tokens.uiTheme == UiTheme.AMOLED_STEALTH && !subtle && !tokens.performance.noAmbientGlow) {
-                ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = 6, subtle = !elevated)
-            } else null
-
-            val aeroDomeBrush = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO) {
-                val specularPeak = if (tokens.isAeroNight) {
-                    if (elevated) 0.14f else 0.08f
-                } else {
-                    if (elevated) 0.58f else 0.40f
-                }
-                val glassTint = if (tokens.isAeroNight) Color(0xFFBAE6FD) else Color.White
-                Brush.linearGradient(
-                    0.0f to glassTint.copy(alpha = specularPeak),
-                    0.32f to glassTint.copy(alpha = specularPeak * 0.16f),
-                    0.56f to Color.Transparent,
-                    1.0f to glassTint.copy(alpha = specularPeak * 0.08f)
-                )
-            } else null
-
-            // Reserve soft radial card glow only for intentionally elevated focal surfaces
-            val glowBrush = if (showGlow && elevated && tokens.uiTheme != UiTheme.STUDIO_SLATE && tokens.uiTheme != UiTheme.MATERIAL_YOU) {
-                val peakAlpha = when (tokens.uiTheme) {
-                    UiTheme.AMOLED_STEALTH -> 0.08f
-                    UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.11f else 0.08f
-                    UiTheme.MATERIAL_YOU -> 0f
-                    UiTheme.STUDIO_SLATE -> 0f
-                    UiTheme.GTA_VI -> 0.11f
-                    UiTheme.CHRISTMAS_PINE -> 0.09f
-                    UiTheme.GALAXY -> 0.12f
-                }
-                val glowRadius = (maxOf(size.width, size.height) * 0.62f)
-                    .coerceAtLeast(minOf(size.width, size.height) * 0.78f)
-                    .coerceAtLeast(1f)
-                Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to glowTint.copy(alpha = peakAlpha),
-                        0.52f to glowTint.copy(alpha = peakAlpha * 0.25f),
-                        1.0f to Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.50f, size.height * 0.24f),
-                    radius = glowRadius
-                )
-            } else {
-                null
-            }
-            val topGlossAlpha = when (tokens.uiTheme) {
-                UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) 0.38f else 0.84f
-                UiTheme.AMOLED_STEALTH -> if (elevated) 0.24f else 0.08f
-                UiTheme.MATERIAL_YOU -> if (elevated) 0.10f else 0f
-                UiTheme.STUDIO_SLATE -> 0f
-                UiTheme.GTA_VI -> if (elevated) 0.34f else 0.16f
-                UiTheme.CHRISTMAS_PINE -> if (elevated) 0.26f else 0.10f
-                UiTheme.GALAXY -> if (elevated) 0.34f else 0.16f
-            }
-            val topHighlightColor = when (tokens.uiTheme) {
-                UiTheme.FRUTIGER_AERO -> Color.White.copy(alpha = topGlossAlpha)
-                UiTheme.AMOLED_STEALTH -> (if (elevated) glowTint else Color(0xFF94A3B8)).copy(alpha = topGlossAlpha)
-                UiTheme.MATERIAL_YOU -> (if (elevated) tokens.accentColor else Color.White).copy(alpha = topGlossAlpha)
-                UiTheme.STUDIO_SLATE -> Color.Transparent
-                UiTheme.GTA_VI -> (if (elevated) Color(0xFFFFB067) else Color(0xFFFF5E97)).copy(alpha = topGlossAlpha)
-                UiTheme.CHRISTMAS_PINE -> (if (elevated) Color(0xFFF4C452) else Color(0xFFDDF3EA)).copy(alpha = topGlossAlpha)
-                UiTheme.GALAXY -> (if (elevated) Color(0xFF22D3EE) else Color(0xFF38BDF8)).copy(alpha = topGlossAlpha)
-            }
-            val rimBrush = Brush.horizontalGradient(
-                0.0f to Color.Transparent,
-                0.20f to topHighlightColor.copy(alpha = topHighlightColor.alpha * 0.62f),
-                0.5f to topHighlightColor,
-                0.80f to topHighlightColor.copy(alpha = topHighlightColor.alpha * 0.62f),
-                1.0f to Color.Transparent
-            )
-            val rimStrokePx = 1.25.dp.toPx()
-            val insetX = effectiveRadius.toPx().coerceAtLeast(12.dp.toPx())
+            val sheenStrokePx = 1.dp.toPx()
+            val insetPx = (effectiveRadius.toPx() * 0.45f).coerceIn(4.dp.toPx(), 16.dp.toPx())
             onDrawBehind {
-                drawRect(baseBrush)
-                if (stealthMatrixBrush != null) {
-                    drawRect(stealthMatrixBrush, alpha = if (elevated) 0.48f else 0.34f)
-                }
-                if (aeroDomeBrush != null) {
-                    drawRect(aeroDomeBrush)
-                }
-                if (glowBrush != null) {
-                    drawRect(glowBrush)
-                }
-                if (tokens.uiTheme != UiTheme.STUDIO_SLATE && size.width > insetX * 2f) {
+                if (size.width > insetPx * 2.5f && topSheenColor.alpha > 0.01f) {
                     drawLine(
-                        brush = rimBrush,
-                        start = Offset(insetX, rimStrokePx * 0.65f),
-                        end = Offset(size.width - insetX, rimStrokePx * 0.65f),
-                        strokeWidth = rimStrokePx
+                        color = topSheenColor,
+                        start = Offset(insetPx, sheenStrokePx * 0.9f),
+                        end = Offset(size.width - insetPx, sheenStrokePx * 0.9f),
+                        strokeWidth = sheenStrokePx
                     )
                 }
             }
@@ -582,55 +483,24 @@ fun Modifier.ironGlassBar(
     bottomHairlineColor: Color? = null
 ): Modifier {
     val shape = remember(shapeRadius) { RoundedCornerShape(shapeRadius) }
-    val showGlow = !tokens.performance.noAmbientGlow
-    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 200)
-    val rawTopBg = when (tokens.uiTheme) {
-        UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainerHigh.copy(alpha = 0.96f)
-        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFAFCFDFF) else Color(0xF818191C)
-        UiTheme.AMOLED_STEALTH -> Color(0xF005080D)
-        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xEC162F59) else Color(0xF6FFFFFF)
-        UiTheme.GTA_VI -> Color(0xEE211339)
-        UiTheme.CHRISTMAS_PINE -> Color(0xEE0D291D)
-        UiTheme.GALAXY -> Color(0xDC060F26)
+    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 180)
+    val rawBarBg = when (tokens.uiTheme) {
+        UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainer
+        UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFAFBFD) else Color(0xFF17191D)
+        UiTheme.AMOLED_STEALTH -> Color(0xFF06090E)
+        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xFF11264D) else Color(0xFFF6FBFF)
+        UiTheme.GTA_VI -> Color(0xFF1A1132)
+        UiTheme.CHRISTMAS_PINE -> Color(0xFF0A2218)
+        UiTheme.GALAXY -> Color(0xFF050D24)
     }
-    val rawBottomBg = when (tokens.uiTheme) {
-        UiTheme.MATERIAL_YOU -> tokens.palette.surfaceContainer.copy(alpha = 0.98f)
-        UiTheme.STUDIO_SLATE -> rawTopBg
-        UiTheme.AMOLED_STEALTH -> Color(0xF8000000)
-        UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xF20B1B38) else Color(0xF0E6F3FF)
-        UiTheme.GTA_VI -> Color(0xF5130D24)
-        UiTheme.CHRISTMAS_PINE -> Color(0xF506150F)
-        UiTheme.GALAXY -> Color(0xEC02040B)
-    }
-    val topBg by animateColorAsState(targetValue = rawTopBg, animationSpec = animSpec, label = "barTopBg")
-    val bottomBg by animateColorAsState(targetValue = rawBottomBg, animationSpec = animSpec, label = "barBottomBg")
+    val resolvedBg by animateColorAsState(targetValue = rawBarBg, animationSpec = animSpec, label = "barFlatBg")
 
     return this
         .clip(shape)
+        .background(resolvedBg, shape)
         .drawWithCache {
             val strokePx = 1.dp.toPx()
-            val barBrush = Brush.verticalGradient(listOf(topBg, bottomBg))
-            val accentEdgeBrush = if (showGlow && tokens.uiTheme != UiTheme.STUDIO_SLATE) {
-                Brush.horizontalGradient(
-                    0.0f to Color.Transparent,
-                    0.5f to tokens.accentColor.copy(
-                        alpha = when (tokens.uiTheme) {
-                            UiTheme.AMOLED_STEALTH -> 0.28f
-                            UiTheme.FRUTIGER_AERO -> 0.30f
-                            UiTheme.MATERIAL_YOU -> 0.18f
-                            UiTheme.STUDIO_SLATE -> 0f
-                            UiTheme.GTA_VI -> 0.36f
-                            UiTheme.CHRISTMAS_PINE -> 0.30f
-                            UiTheme.GALAXY -> 0.34f
-                        }
-                    ),
-                    1.0f to Color.Transparent
-                )
-            } else {
-                null
-            }
             onDrawBehind {
-                drawRect(barBrush)
                 if (topHairlineColor != null) {
                     drawLine(
                         color = topHairlineColor,
@@ -638,14 +508,6 @@ fun Modifier.ironGlassBar(
                         end = Offset(size.width, strokePx * 0.5f),
                         strokeWidth = strokePx
                     )
-                    if (accentEdgeBrush != null) {
-                        drawLine(
-                            brush = accentEdgeBrush,
-                            start = Offset(0f, strokePx * 1.1f),
-                            end = Offset(size.width, strokePx * 1.1f),
-                            strokeWidth = strokePx * 1.2f
-                        )
-                    }
                 }
                 if (bottomHairlineColor != null) {
                     drawLine(
@@ -654,14 +516,6 @@ fun Modifier.ironGlassBar(
                         end = Offset(size.width, size.height - strokePx * 0.5f),
                         strokeWidth = strokePx
                     )
-                    if (accentEdgeBrush != null) {
-                        drawLine(
-                            brush = accentEdgeBrush,
-                            start = Offset(0f, size.height - strokePx * 1.1f),
-                            end = Offset(size.width, size.height - strokePx * 1.1f),
-                            strokeWidth = strokePx * 1.2f
-                        )
-                    }
                 }
             }
         }
@@ -675,153 +529,17 @@ fun Modifier.ironTonalControl(
     isAccent: Boolean = false,
     glossAlphaMultiplier: Float = 1f
 ): Modifier {
+    @Suppress("UNUSED_EXPRESSION")
+    glossAlphaMultiplier
     if (baseColor.alpha < 0.02f) {
         return this.clip(shape).background(baseColor, shape)
     }
-
-    return when (tokens.uiTheme) {
-        UiTheme.GTA_VI -> {
-            if (!isAccent) {
-                this.clip(shape).background(baseColor, shape)
-            } else {
-                val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
-                val gradient = if (baseColor == tokens.accentColor && alpha >= 0.85f) {
-                    Brush.horizontalGradient(listOf(Color(0xFFFF5E97), Color(0xFFFF9A62)))
-                } else {
-                    val opaque = baseColor.copy(alpha = 1f)
-                    Brush.verticalGradient(
-                        listOf(
-                            lerp(opaque, Color(0xFFFFD1A6), 0.14f).copy(alpha = alpha),
-                            opaque.copy(alpha = alpha)
-                        )
-                    )
-                }
-                this.clip(shape).background(gradient, shape)
-            }
-        }
-
-        UiTheme.CHRISTMAS_PINE -> {
-            if (!isAccent) {
-                this.clip(shape).background(baseColor, shape)
-            } else {
-                val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
-                val gradient = if (baseColor == tokens.accentColor && alpha >= 0.85f) {
-                    Brush.horizontalGradient(listOf(Color(0xFFF6D068), Color(0xFFE6AC39)))
-                } else {
-                    val opaque = baseColor.copy(alpha = 1f)
-                    Brush.verticalGradient(
-                        listOf(
-                            lerp(opaque, Color(0xFFFFF7D6), 0.14f).copy(alpha = alpha),
-                            opaque.copy(alpha = alpha)
-                        )
-                    )
-                }
-                this.clip(shape).background(gradient, shape)
-            }
-        }
-
-        UiTheme.GALAXY -> {
-            if (!isAccent) {
-                this.clip(shape).background(baseColor, shape)
-            } else {
-                val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
-                val gradient = if (baseColor == tokens.accentColor && alpha >= 0.85f) {
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xFF0284C7),
-                            Color(0xFF0369A1),
-                            Color(0xFF1D4ED8)
-                        )
-                    )
-                } else {
-                    val opaque = baseColor.copy(alpha = 1f)
-                    Brush.verticalGradient(
-                        listOf(
-                            lerp(opaque, Color(0xFF38BDF8), 0.16f).copy(alpha = alpha),
-                            opaque.copy(alpha = alpha)
-                        )
-                    )
-                }
-                this.clip(shape).background(gradient, shape)
-            }
-        }
-
-        UiTheme.AMOLED_STEALTH -> {
-            val alpha = baseColor.alpha.coerceIn(0.05f, 1f)
-            val opaque = baseColor.copy(alpha = 1f)
-            val topStop = if (isAccent) {
-                lerp(opaque, Color.White, 0.14f).copy(alpha = alpha)
-            } else {
-                lerp(opaque, Color(0xFF1E293B), 0.10f).copy(alpha = alpha)
-            }
-            val bottomStop = if (isAccent) {
-                lerp(opaque, Color.Black, 0.12f).copy(alpha = alpha)
-            } else {
-                lerp(opaque, Color.Black, 0.25f).copy(alpha = alpha)
-            }
-            this.clip(shape).background(Brush.verticalGradient(listOf(topStop, bottomStop)), shape)
-        }
-
-        UiTheme.MATERIAL_YOU -> {
-            if (!isAccent) {
-                this.clip(shape).background(baseColor, shape)
-            } else {
-                val alpha = baseColor.alpha.coerceIn(0.08f, 1f)
-                val opaque = baseColor.copy(alpha = 1f)
-                val gradient = Brush.verticalGradient(
-                    listOf(
-                        lerp(opaque, Color.White, 0.10f).copy(alpha = alpha),
-                        opaque.copy(alpha = alpha)
-                    )
-                )
-                this.clip(shape).background(gradient, shape)
-            }
-        }
-
-        UiTheme.STUDIO_SLATE -> {
-            this.clip(shape).background(baseColor, shape)
-        }
-
-        UiTheme.FRUTIGER_AERO -> {
-            val isNight = tokens.isAeroNight
-            val isPrimarySkyAccent = isAccent && baseColor == tokens.accentColor
-            val alpha = baseColor.alpha.coerceIn(0.05f, 1f)
-            val opaqueBase = baseColor.copy(alpha = 1f)
-
-            val topStop: Color
-            val midStop: Color
-            val bottomStop: Color
-            if (isPrimarySkyAccent) {
-                topStop = if (isNight) Color(0xFF56D2FF) else Color(0xFF2CB5F6)
-                midStop = if (isNight) Color(0xFF0EA5E9) else Color(0xFF008CE0)
-                bottomStop = if (isNight) Color(0xFF0369A1) else Color(0xFF005F9E)
-            } else if (isAccent && alpha >= 0.72f) {
-                topStop = lerp(opaqueBase, Color.White, 0.22f).copy(alpha = alpha)
-                midStop = opaqueBase.copy(alpha = alpha)
-                bottomStop = lerp(opaqueBase, Color.Black, 0.14f).copy(alpha = alpha)
-            } else if (isAccent) {
-                topStop = lerp(opaqueBase, Color.White, 0.16f).copy(alpha = alpha)
-                midStop = baseColor
-                bottomStop = lerp(opaqueBase, Color(0xFFCDEEFF), 0.16f).copy(alpha = alpha)
-            } else {
-                val glossAlpha = (if (isNight) 0.10f else 0.36f) * glossAlphaMultiplier
-                topStop = lerp(opaqueBase, Color.White, glossAlpha.coerceIn(0f, 0.56f)).copy(alpha = alpha)
-                midStop = baseColor
-                bottomStop = lerp(opaqueBase, if (isNight) Color(0xFF0A1B38) else Color(0xFFD9EEFF), 0.12f).copy(alpha = alpha)
-            }
-
-            this
-                .clip(shape)
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to topStop,
-                        0.48f to midStop,
-                        1.0f to bottomStop
-                    ),
-                    shape
-                )
-        }
+    val resolvedColor = if (isAccent && baseColor == tokens.accentColor && tokens.uiTheme == UiTheme.FRUTIGER_AERO) {
+        if (tokens.isAeroNight) Color(0xFF0EA5E9) else Color(0xFF0284C7)
+    } else {
+        baseColor
     }
+    return this.clip(shape).background(resolvedColor, shape)
 }
 
 /**
@@ -842,6 +560,7 @@ fun IronPulseTonalSurface(
     glossAlphaMultiplier: Float = 1f,
     border: BorderStroke? = null,
     contentColor: Color = Color.Unspecified,
+    highlightColor: Color = Color.Unspecified,
     pressedScale: Float = 0.96f,
     enableTactilePress: Boolean = onClick != null,
     minTouchTarget: Boolean = onClick != null,
@@ -850,30 +569,28 @@ fun IronPulseTonalSurface(
 ) {
     val tokens = LocalIronPulseTokens.current
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = LocalIronPulseHaptics.current
     val resolvedContentColor = when {
         contentColor != Color.Unspecified -> contentColor
         isAccent -> tokens.onAccentColor
         else -> tokens.palette.onSurface
     }
+    val resolvedHighlightColor = when {
+        highlightColor != Color.Unspecified -> highlightColor
+        isAccent -> tokens.onAccentColor
+        else -> tokens.accentTextColor
+    }
     val interactiveOuterModifier = if (onClick != null) {
         Modifier
-            .then(
-                if (enableTactilePress) {
-                    Modifier.tactilePress(
-                        enabled = enabled,
-                        pressedScale = pressedScale,
-                        disabledByPerf = tokens.performance.noAnimations
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick
+                onClick = {
+                    haptics?.buttonTap()
+                    onClick()
+                }
             )
             .then(
                 if (minTouchTarget) {
@@ -907,6 +624,19 @@ fun IronPulseTonalSurface(
     ) {
         Box(
             modifier = visualModifier
+                .then(
+                    if (onClick != null && enableTactilePress) {
+                        Modifier.tactilePress(
+                            enabled = enabled,
+                            pressedScale = pressedScale,
+                            disabledByPerf = tokens.performance.noAnimations,
+                            highlightColor = resolvedHighlightColor,
+                            flashAlpha = if (isAccent) 0.14f else 0.08f
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .clip(shape)
                 .ironTonalControl(
                     tokens = tokens,
@@ -915,8 +645,7 @@ fun IronPulseTonalSurface(
                     isAccent = isAccent,
                     glossAlphaMultiplier = glossAlphaMultiplier
                 )
-                .then(if (border != null) Modifier.border(border, shape) else Modifier)
-                .then(if (onClick != null) Modifier.indication(interactionSource, ripple()) else Modifier),
+                .then(if (border != null) Modifier.border(border, shape) else Modifier),
             contentAlignment = contentAlignment,
             propagateMinConstraints = false
         ) {
@@ -939,57 +668,34 @@ fun IronPulseButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
-    if (tokens.uiTheme != UiTheme.FRUTIGER_AERO) {
-        Button(
-            onClick = onClick,
-            modifier = modifier.tactilePress(
-                enabled = enabled,
-                pressedScale = 0.962f,
-                disabledByPerf = tokens.performance.noAnimations
-            ),
+    val haptics = LocalIronPulseHaptics.current
+    Button(
+        onClick = {
+            haptics?.buttonTap()
+            onClick()
+        },
+        modifier = modifier.tactilePress(
             enabled = enabled,
-            shape = shape,
-            colors = colors,
-            border = border,
-            contentPadding = contentPadding,
-            content = content
-        )
-        return
-    }
-    val rawContainerColor = if (enabled) colors.containerColor else colors.disabledContainerColor
-    val effectiveContainerColor = if (rawContainerColor == Color.Unspecified) tokens.accentColor else rawContainerColor
-    val rawContentColor = if (enabled) colors.contentColor else colors.disabledContentColor
-    val effectiveContentColor = if (rawContentColor == Color.Unspecified) tokens.onAccentColor else rawContentColor
-    val isTransparent = effectiveContainerColor.alpha < 0.02f
-    val isVibrant = !isTransparent &&
-        effectiveContainerColor != tokens.controlBg &&
-        effectiveContainerColor != tokens.wellBg &&
-        effectiveContainerColor != tokens.subtleChipBg
-
-    IronPulseTonalSurface(
-        onClick = onClick,
+            pressedScale = 0.975f,
+            disabledByPerf = tokens.performance.noAnimations,
+            cornerRadius = tokens.buttonRadius,
+            highlightColor = tokens.onAccentColor,
+            flashAlpha = 0.14f
+        ),
         enabled = enabled,
         shape = shape,
-        baseColor = effectiveContainerColor,
-        isAccent = isVibrant,
-        glossAlphaMultiplier = if (enabled) 1f else 0.45f,
+        colors = colors,
         border = border,
-        contentColor = effectiveContentColor,
-        pressedScale = 0.962f,
-        enableTactilePress = true,
-        modifier = modifier,
-        visualModifier = Modifier.defaultMinSize(
-            minWidth = ButtonDefaults.MinWidth,
-            minHeight = ButtonDefaults.MinHeight
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(contentPadding),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content
-        )
-    }
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            disabledElevation = 0.dp
+        ),
+        contentPadding = contentPadding,
+        content = content
+    )
 }
 
 @Composable
@@ -999,64 +705,147 @@ fun IronPulseOutlinedButton(
     enabled: Boolean = true,
     shape: Shape = LocalIronPulseTokens.current.buttonShape,
     colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
-    border: BorderStroke? = ButtonDefaults.outlinedButtonBorder(enabled),
+    border: BorderStroke? = BorderStroke(
+        width = 1.dp,
+        color = if (enabled) LocalIronPulseTokens.current.surfaceBorderColor else LocalIronPulseTokens.current.subtleBorderColor
+    ),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
     val tokens = LocalIronPulseTokens.current
-    if (tokens.uiTheme != UiTheme.FRUTIGER_AERO) {
-        OutlinedButton(
-            onClick = onClick,
-            modifier = modifier.tactilePress(
-                enabled = enabled,
-                pressedScale = 0.962f,
-                disabledByPerf = tokens.performance.noAnimations
-            ),
+    val haptics = LocalIronPulseHaptics.current
+    OutlinedButton(
+        onClick = {
+            haptics?.buttonTap()
+            onClick()
+        },
+        modifier = modifier.tactilePress(
             enabled = enabled,
-            shape = shape,
-            colors = colors,
-            border = border,
-            contentPadding = contentPadding,
-            content = content
-        )
-        return
-    }
-    val rawContainer = if (enabled) colors.containerColor else colors.disabledContainerColor
-    val baseGlassColor = if (rawContainer.alpha < 0.02f) {
-        val frosted = if (tokens.isAeroNight) Color(0xFF1A3359) else Color(0xFFEAF6FF)
-        if (enabled) frosted else frosted.copy(alpha = 0.55f)
-    } else {
-        rawContainer
-    }
-    val effectiveContentColor = if (enabled) {
-        if (colors.contentColor == Color.Unspecified) tokens.palette.onSurface else colors.contentColor
-    } else {
-        colors.disabledContentColor
-    }
-
-    IronPulseTonalSurface(
-        onClick = onClick,
+            pressedScale = 0.975f,
+            disabledByPerf = tokens.performance.noAnimations,
+            cornerRadius = tokens.buttonRadius,
+            highlightColor = tokens.accentTextColor,
+            flashAlpha = 0.09f
+        ),
         enabled = enabled,
         shape = shape,
-        baseColor = baseGlassColor,
-        isAccent = false,
-        glossAlphaMultiplier = if (enabled) 1f else 0.45f,
+        colors = colors,
         border = border,
-        contentColor = effectiveContentColor,
-        pressedScale = 0.962f,
-        enableTactilePress = true,
-        modifier = modifier,
-        visualModifier = Modifier.defaultMinSize(
-            minWidth = ButtonDefaults.MinWidth,
-            minHeight = ButtonDefaults.MinHeight
-        )
+        contentPadding = contentPadding,
+        content = content
+    )
+}
+
+/**
+ * Tactile precision icon action replacing stock M3 IconButton.
+ * Reserves a minimum 48.dp hit target and draws a crisp circular detent rim on press with zero Android ripple.
+ */
+@Composable
+fun IronPulseIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = Color.Transparent,
+    border: BorderStroke? = null,
+    contentColor: Color = LocalContentColor.current,
+    visualSize: Dp = 38.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val tokens = LocalIronPulseTokens.current
+    val haptics = LocalIronPulseHaptics.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val resolvedFg = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = {
+                    haptics?.buttonTap()
+                    onClick()
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .defaultMinSize(minWidth = visualSize, minHeight = visualSize)
+                .tactilePress(
+                    enabled = enabled,
+                    pressedScale = 0.90f,
+                    disabledByPerf = tokens.performance.noAnimations,
+                    cornerRadius = 999.dp,
+                    highlightColor = tokens.accentTextColor,
+                    flashAlpha = 0.12f
+                )
+                .clip(CircleShape)
+                .then(if (containerColor.alpha > 0.01f) Modifier.background(containerColor, CircleShape) else Modifier)
+                .then(if (border != null) Modifier.border(border, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides resolvedFg) {
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * Tactile precision inline text action replacing stock M3 TextButton.
+ * Reserves a minimum 48.dp touch height and highlights with a hairline detent rather than a grey splash.
+ */
+@Composable
+fun IronPulseTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = LocalIronPulseTokens.current.accentTextColor,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val tokens = LocalIronPulseTokens.current
+    val haptics = LocalIronPulseHaptics.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val resolvedFg = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = {
+                    haptics?.buttonTap()
+                    onClick()
+                }
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Row(
-            modifier = Modifier.padding(contentPadding),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .tactilePress(
+                    enabled = enabled,
+                    pressedScale = 0.95f,
+                    disabledByPerf = tokens.performance.noAnimations,
+                    cornerRadius = tokens.buttonRadius,
+                    highlightColor = resolvedFg,
+                    flashAlpha = 0.10f
+                )
+                .clip(tokens.buttonShape)
+                .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
-            content = content
-        )
+            horizontalArrangement = Arrangement.Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides resolvedFg) {
+                content()
+            }
+        }
     }
 }
 
@@ -1336,49 +1125,49 @@ fun IronPulseTheme(
         UiTheme.GALAXY -> Color(0xFF07173D)
     }
     val rawBorderColor = when (uiTheme) {
-        UiTheme.MATERIAL_YOU -> rawPalette.outlineVariant.copy(alpha = 0.56f)
-        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFCBD5E1) else Color(0xFF30333A)
-        UiTheme.AMOLED_STEALTH -> rawPalette.primary.copy(alpha = 0.34f)
-        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x6E6CB5E8) else Color(0x78487AA6)
-        UiTheme.GTA_VI -> Color(0x56FF5E97)
-        UiTheme.CHRISTMAS_PINE -> Color(0x56F4C452)
-        UiTheme.GALAXY -> Color(0x6622D3EE)
+        UiTheme.MATERIAL_YOU -> rawPalette.outlineVariant.copy(alpha = 0.64f)
+        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFCBD5E1) else Color(0xFF333741)
+        UiTheme.AMOLED_STEALTH -> rawPalette.primary.copy(alpha = 0.42f)
+        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x7A6CB5E8) else Color(0x883D76A8)
+        UiTheme.GTA_VI -> Color(0x66FF5E97)
+        UiTheme.CHRISTMAS_PINE -> Color(0x64F4C452)
+        UiTheme.GALAXY -> Color(0x7222D3EE)
     }
     val rawSubtleBorder = when (uiTheme) {
-        UiTheme.MATERIAL_YOU -> rawPalette.outlineVariant.copy(alpha = 0.34f)
-        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFDCE3EC) else Color(0xFF26282E)
-        UiTheme.AMOLED_STEALTH -> Color(0xFF151C26)
-        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x466CB5E8) else Color(0x4A487AA6)
-        UiTheme.GTA_VI -> Color(0x3C9D7FB8)
-        UiTheme.CHRISTMAS_PINE -> Color(0x38285440)
-        UiTheme.GALAXY -> Color(0x3A1D4ED8)
+        UiTheme.MATERIAL_YOU -> rawPalette.outlineVariant.copy(alpha = 0.40f)
+        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFD8E0EA) else Color(0xFF252830)
+        UiTheme.AMOLED_STEALTH -> Color(0xFF1A2332)
+        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0x526CB5E8) else Color(0x56487AA6)
+        UiTheme.GTA_VI -> Color(0x4A9D7FB8)
+        UiTheme.CHRISTMAS_PINE -> Color(0x44285440)
+        UiTheme.GALAXY -> Color(0x481D4ED8)
     }
     val rawWellBg = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerLowest
-        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFE6EBF1) else Color(0xFF131417)
-        UiTheme.AMOLED_STEALTH -> Color(0xFF020408)
-        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0C1A34) else Color(0xFFE6F4FF)
-        UiTheme.GTA_VI -> Color(0xFF140D26)
+        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFE6EBF1) else Color(0xFF121317)
+        UiTheme.AMOLED_STEALTH -> Color(0xFF04060B)
+        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF0B1A35) else Color(0xFFE4F3FF)
+        UiTheme.GTA_VI -> Color(0xFF110A21)
         UiTheme.CHRISTMAS_PINE -> Color(0xFF05130D)
-        UiTheme.GALAXY -> Color(0xFF02040B)
+        UiTheme.GALAXY -> Color(0xFF02050F)
     }
     val rawControlBg = when (uiTheme) {
         UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerHigh
-        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFF3F5F8) else Color(0xFF18191C)
-        UiTheme.AMOLED_STEALTH -> Color(0xFF0C111A)
-        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF1A3663) else Color(0xFFFFFFFF)
-        UiTheme.GTA_VI -> Color(0xFF2B1A48)
-        UiTheme.CHRISTMAS_PINE -> Color(0xFF123325)
-        UiTheme.GALAXY -> Color(0xFF09173B)
+        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFF3F6FA) else Color(0xFF1E2026)
+        UiTheme.AMOLED_STEALTH -> Color(0xFF0F1520)
+        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF1B3868) else Color(0xFFFFFFFF)
+        UiTheme.GTA_VI -> Color(0xFF2C1B4E)
+        UiTheme.CHRISTMAS_PINE -> Color(0xFF133627)
+        UiTheme.GALAXY -> Color(0xFF0A1940)
     }
     val rawSubtleChipBg = when (uiTheme) {
-        UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerHigh.copy(alpha = 0.82f)
-        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFE8EDF3) else Color(0xFF202226)
-        UiTheme.AMOLED_STEALTH -> Color(0xFF0A0E16)
-        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF162F57) else Color(0xFFDDF0FF)
-        UiTheme.GTA_VI -> Color(0xFF211438)
-        UiTheme.CHRISTMAS_PINE -> Color(0xFF0E291E)
-        UiTheme.GALAXY -> Color(0xFF07122F)
+        UiTheme.MATERIAL_YOU -> rawPalette.surfaceContainerHigh.copy(alpha = 0.88f)
+        UiTheme.STUDIO_SLATE -> if (isSlateLight) Color(0xFFE8EEF4) else Color(0xFF24272F)
+        UiTheme.AMOLED_STEALTH -> Color(0xFF0B1019)
+        UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFF17325C) else Color(0xFFD9EEFF)
+        UiTheme.GTA_VI -> Color(0xFF24163F)
+        UiTheme.CHRISTMAS_PINE -> Color(0xFF0F2D20)
+        UiTheme.GALAXY -> Color(0xFF081436)
     }
     val rawMutedTextColor = when (uiTheme) {
         UiTheme.AMOLED_STEALTH -> Color(0xFF94A3B8)
@@ -1500,49 +1289,36 @@ fun IronPulseTheme(
         dividerColor
     ) {
         val cardRadius = when (uiTheme) {
-            UiTheme.AMOLED_STEALTH -> 10.dp
-            UiTheme.STUDIO_SLATE -> 14.dp
-            UiTheme.GTA_VI -> 16.dp
-            UiTheme.CHRISTMAS_PINE -> 18.dp
-            UiTheme.FRUTIGER_AERO -> 20.dp
-            UiTheme.GALAXY -> 20.dp
-            UiTheme.MATERIAL_YOU -> 22.dp
+            UiTheme.AMOLED_STEALTH -> 8.dp
+            UiTheme.STUDIO_SLATE -> 8.dp
+            UiTheme.GTA_VI -> 8.dp
+            UiTheme.CHRISTMAS_PINE -> 10.dp
+            UiTheme.FRUTIGER_AERO -> 10.dp
+            UiTheme.GALAXY -> 10.dp
+            UiTheme.MATERIAL_YOU -> 10.dp
         }
         val buttonRadius = when (uiTheme) {
-            UiTheme.AMOLED_STEALTH -> 8.dp
-            UiTheme.STUDIO_SLATE -> 10.dp
-            UiTheme.GTA_VI -> 12.dp
-            UiTheme.CHRISTMAS_PINE -> 14.dp
-            UiTheme.GALAXY -> 15.dp
-            UiTheme.FRUTIGER_AERO -> 999.dp
-            UiTheme.MATERIAL_YOU -> 999.dp
+            UiTheme.AMOLED_STEALTH -> 6.dp
+            UiTheme.STUDIO_SLATE -> 8.dp
+            UiTheme.GTA_VI -> 8.dp
+            UiTheme.CHRISTMAS_PINE -> 8.dp
+            UiTheme.GALAXY -> 8.dp
+            UiTheme.FRUTIGER_AERO -> 10.dp
+            UiTheme.MATERIAL_YOU -> 10.dp
         }
         val inputRadius = when (uiTheme) {
-            UiTheme.AMOLED_STEALTH -> 8.dp
-            UiTheme.STUDIO_SLATE -> 10.dp
-            UiTheme.GTA_VI -> 12.dp
-            UiTheme.CHRISTMAS_PINE -> 14.dp
-            UiTheme.GALAXY -> 14.dp
-            UiTheme.FRUTIGER_AERO -> 15.dp
-            UiTheme.MATERIAL_YOU -> 16.dp
+            UiTheme.AMOLED_STEALTH -> 6.dp
+            else -> 8.dp
         }
-        val bubbleRadius = when (uiTheme) {
-            UiTheme.AMOLED_STEALTH -> 10.dp
-            UiTheme.STUDIO_SLATE -> 14.dp
-            UiTheme.GTA_VI -> 16.dp
-            UiTheme.CHRISTMAS_PINE -> 16.dp
-            UiTheme.GALAXY -> 18.dp
-            UiTheme.FRUTIGER_AERO -> 18.dp
-            UiTheme.MATERIAL_YOU -> 20.dp
-        }
+        val bubbleRadius = 10.dp
         val cornerScale = when (uiTheme) {
-            UiTheme.AMOLED_STEALTH -> 0.72f
+            UiTheme.AMOLED_STEALTH -> 0.85f
             UiTheme.STUDIO_SLATE -> 0.90f
-            UiTheme.GTA_VI -> 1.00f
-            UiTheme.GALAXY -> 1.04f
-            UiTheme.CHRISTMAS_PINE -> 1.08f
-            UiTheme.FRUTIGER_AERO -> 1.15f
-            UiTheme.MATERIAL_YOU -> 1.22f
+            UiTheme.GTA_VI -> 0.92f
+            UiTheme.GALAXY -> 0.96f
+            UiTheme.CHRISTMAS_PINE -> 0.96f
+            UiTheme.FRUTIGER_AERO -> 1.00f
+            UiTheme.MATERIAL_YOU -> 1.02f
         }
         val cardShape: Shape = RoundedCornerShape(cardRadius)
         val subtleCardShape: Shape = RoundedCornerShape(cardRadius)
@@ -1550,22 +1326,14 @@ fun IronPulseTheme(
         val inputShape: Shape = RoundedCornerShape(inputRadius)
         val heroScrimAlpha = when (uiTheme) {
             UiTheme.AMOLED_STEALTH -> 0.88f
-            UiTheme.MATERIAL_YOU -> 0.62f
+            UiTheme.MATERIAL_YOU -> 0.68f
             UiTheme.STUDIO_SLATE -> if (isSlateLight) 0.72f else 0.76f
-            UiTheme.FRUTIGER_AERO -> if (isAeroNight) 0.28f else 0.12f
-            UiTheme.GTA_VI -> 0.46f
-            UiTheme.CHRISTMAS_PINE -> 0.28f
-            UiTheme.GALAXY -> 0.34f
+            UiTheme.FRUTIGER_AERO -> if (isAeroNight) 0.74f else 0.72f
+            UiTheme.GTA_VI -> 0.72f
+            UiTheme.CHRISTMAS_PINE -> 0.72f
+            UiTheme.GALAXY -> 0.74f
         }
-        val cardTopHighlight = when (uiTheme) {
-            UiTheme.AMOLED_STEALTH -> animatedPalette.primary.copy(alpha = 0.44f)
-            UiTheme.STUDIO_SLATE -> Color.Transparent
-            UiTheme.MATERIAL_YOU -> Color.White.copy(alpha = 0.07f)
-            UiTheme.FRUTIGER_AERO -> if (isAeroNight) Color(0xFFBAE6FD).copy(alpha = 0.44f) else Color.White.copy(alpha = 0.88f)
-            UiTheme.GTA_VI -> Color(0xFFFF5E97).copy(alpha = 0.36f)
-            UiTheme.CHRISTMAS_PINE -> Color(0xFFF4C452).copy(alpha = 0.34f)
-            UiTheme.GALAXY -> Color(0xFF22D3EE).copy(alpha = 0.42f)
-        }
+        val cardTopHighlight = Color.Transparent
         val successColor = when {
             isLightTheme -> Color(0xFF15803D)
             else -> Color(0xFF4ADE80)
@@ -1622,7 +1390,7 @@ fun IronPulseTheme(
             buttonShape = buttonShape,
             inputShape = inputShape,
             heroScrimAlpha = heroScrimAlpha,
-            buttonHasGloss = isAero,
+            buttonHasGloss = uiTheme == UiTheme.FRUTIGER_AERO,
             isLightTheme = isLightTheme,
             isAeroNight = isAeroNight,
             accentLocked = uiTheme.isExclusive,
@@ -1707,9 +1475,17 @@ fun IronPulseTheme(
         }
     }
 
+    val context = LocalContext.current
+    val resolvedHaptics = remember(context) { HapticFeedbackHelper(context) }
+    SideEffect {
+        resolvedHaptics.enabled = prefs.hapticsEnabled
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
     CompositionLocalProvider(
         LocalIronPulseTokens provides tokens,
-        LocalThemeMotionSpec provides motionSpec
+        LocalThemeMotionSpec provides motionSpec,
+        LocalIronPulseHaptics provides resolvedHaptics
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -1717,6 +1493,8 @@ fun IronPulseTheme(
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides animatedPalette.onSurface,
+                LocalRippleConfiguration provides null,
+                LocalIndication provides IronPulseNoRippleIndication,
                 content = content
             )
         }

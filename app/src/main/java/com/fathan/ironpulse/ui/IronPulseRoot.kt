@@ -22,9 +22,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -45,7 +47,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -94,7 +95,9 @@ import com.fathan.ironpulse.ui.components.CooldownAlertModal
 import com.fathan.ironpulse.ui.components.FloatingMascotDock
 import com.fathan.ironpulse.ui.components.IronPulseBottomNav
 import com.fathan.ironpulse.ui.components.IronPulseIcon
+import com.fathan.ironpulse.ui.components.IronPulseNavigationRail
 import com.fathan.ironpulse.ui.components.IronPulseTopBar
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.LocalTutorialSpotlightRegistry
 import com.fathan.ironpulse.ui.components.MedalUnlockCelebrationOverlay
@@ -338,7 +341,7 @@ fun IronPulseRoot(
                             if (hiddenByModal) {
                                 false
                             } else if (state.activeTab != AppTab.TODAY) {
-                                true
+                                false
                             } else {
                                 todayListState.firstVisibleItemIndex > 0 || todayListState.firstVisibleItemScrollOffset > 460
                             }
@@ -364,25 +367,58 @@ fun IronPulseRoot(
 
                     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    val hideBottomBar = state.activeTab == AppTab.SETTINGS || state.activeTab == AppTab.WORKOUT
-                    val bottomBarContentHeight = if (hideBottomBar) 0.dp else 68.dp
-                    val innerPadding = remember(statusBarTop, navBarBottom, bottomBarContentHeight) {
-                        PaddingValues(
-                            top = statusBarTop + 60.dp,
-                            bottom = navBarBottom + bottomBarContentHeight
-                        )
-                    }
 
                     CompositionLocalProvider(
                         LocalTutorialSpotlightRegistry provides spotlightRegistry,
                         LocalScrollActiveState provides isActiveListScrollingState
                     ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        // LAYER 1: Ambient gradient backdrop + active/outgoing tab stage
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val isTabletOrWide = maxWidth >= 600.dp
+                        val isExpandedSidebar = maxWidth >= 840.dp
+                        val showBottomNavOnCompact = !isTabletOrWide &&
+                            state.activeTab != AppTab.SETTINGS &&
+                            state.activeTab != AppTab.WORKOUT &&
+                            !showExerciseLibraryScreen
+                        val showSideRailOnWide = isTabletOrWide &&
+                            state.activeTab != AppTab.WORKOUT &&
+                            !showExerciseLibraryScreen
+                        val bottomBarContentHeight = if (showBottomNavOnCompact) 64.dp else 0.dp
+                        val innerPadding = remember(statusBarTop, navBarBottom, bottomBarContentHeight) {
+                            PaddingValues(
+                                top = statusBarTop + 56.dp,
+                                bottom = navBarBottom + bottomBarContentHeight
+                            )
+                        }
+
+                        // LAYER 1: Ambient backdrop + optional left NavigationRail + active/outgoing tab stage
                         Box(modifier = Modifier.fillMaxSize()) {
                             AmbientPhaseBackdrop()
 
-                            PersistedTabStage(
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                if (showSideRailOnWide) {
+                                    IronPulseNavigationRail(
+                                        activeTab = state.activeTab,
+                                        expandedLabels = isExpandedSidebar,
+                                        restTimerFlow = viewModel.restTimerDisplayFlow,
+                                        onSelectTab = { navigateToTab(it) },
+                                        onOpenSettings = {
+                                            if (state.activeTab == AppTab.SETTINGS) {
+                                                activeSettingsCategory = null
+                                                val fallback = if (tabBeforeSettings == AppTab.SETTINGS) AppTab.TODAY else tabBeforeSettings
+                                                viewModel.selectTab(fallback)
+                                            } else {
+                                                navigateToTab(AppTab.SETTINGS)
+                                            }
+                                        }
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    PersistedTabStage(
                                 activeTab = state.activeTab,
                                 state = state,
                                 noAnim = noAnim,
@@ -511,7 +547,9 @@ fun IronPulseRoot(
                                         )
                                     }
                                 }
-                            )
+                                    )
+                                }
+                            }
                         }
 
                         // LAYER 2: TopBar Chrome
@@ -552,13 +590,13 @@ fun IronPulseRoot(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val bannerShape = tokens.adaptiveShape(12.dp)
+                                val bannerShape = tokens.adaptiveShape(8.dp)
                                 if (showOfflineBanner) {
                                     Surface(
-                                        color = Color(0xE61F180A),
+                                        color = Color(0xF01F180A),
                                         border = BorderStroke(1.dp, Color(0x88F59E0B)),
                                         shape = bannerShape,
-                                        shadowElevation = 8.dp,
+                                        shadowElevation = 0.dp,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -588,10 +626,10 @@ fun IronPulseRoot(
                                 val syncErr = state.syncError
                                 if (!syncErr.isNullOrBlank()) {
                                     Surface(
-                                        color = Color(0xE6220D0E),
+                                        color = Color(0xF0220D0E),
                                         border = BorderStroke(1.dp, Color(0x88EF4444)),
                                         shape = bannerShape,
-                                        shadowElevation = 8.dp,
+                                        shadowElevation = 0.dp,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -611,7 +649,7 @@ fun IronPulseRoot(
                                                 color = Color(0xFFFECACA),
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            TextButton(
+                                            IronPulseTextButton(
                                                 onClick = { viewModel.retrySync() },
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                             ) {
@@ -625,11 +663,9 @@ fun IronPulseRoot(
                             }
                         }
 
-                        // LAYER 3: Bottom Navigation Bar
+                        // LAYER 3: Bottom Navigation Bar (Compact screens only; Tablet/Desktop uses Left Navigation Rail)
                         AnimatedVisibility(
-                            visible = state.activeTab != AppTab.SETTINGS &&
-                                state.activeTab != AppTab.WORKOUT &&
-                                !showExerciseLibraryScreen,
+                            visible = showBottomNavOnCompact,
                             enter = if (noAnim) EnterTransition.None else slideInVertically(tween(150)) { it } + fadeIn(tween(120)),
                             exit = if (noAnim) ExitTransition.None else slideOutVertically(tween(120)) { it } + fadeOut(tween(100)),
                             modifier = Modifier

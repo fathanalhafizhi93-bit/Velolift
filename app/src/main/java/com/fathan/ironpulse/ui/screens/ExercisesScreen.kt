@@ -15,12 +15,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,16 +41,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,7 +76,12 @@ import com.fathan.ironpulse.ui.components.ConfirmDeleteDialog
 import com.fathan.ironpulse.ui.components.ExerciseAnatomyDetailDialog
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
+import com.fathan.ironpulse.ui.components.IronPulsePopover
+import com.fathan.ironpulse.ui.components.IronPulsePopoverItem
+import com.fathan.ironpulse.ui.components.IronPulseToggle
 import com.fathan.ironpulse.ui.components.MuscleAnatomyThumbnail
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
 import com.fathan.ironpulse.ui.components.TutorialSpotlightTarget
@@ -135,10 +136,13 @@ fun ExercisesScreen(
     var showCreateCustomModal by remember { mutableStateOf(false) }
     var pendingDeleteExercise by remember { mutableStateOf<ExerciseItem?>(null) }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        val isWideExercises = maxWidth >= 760.dp
+        val contentMaxWidth = if (isWideExercises) 920.dp else 640.dp
+
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
@@ -147,7 +151,7 @@ fun ExercisesScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = contentMaxWidth)
                 .fillMaxSize()
                 .testTag("exercises_list")
         ) {
@@ -298,12 +302,15 @@ fun ExercisesScreen(
                             baseColor = chipBaseColor,
                             isAccent = isSelected,
                             pressedScale = 0.94f,
-                            border = if (chipBorderColor.alpha > 0.01f) BorderStroke(1.dp, chipBorderColor) else null,
+                            border = BorderStroke(
+                                1.dp,
+                                if (chipBorderColor.alpha > 0.01f) chipBorderColor else tokens.dividerColor
+                            ),
                             modifier = Modifier.testTag("exercises_day_chip_${day.key}"),
-                            visualModifier = Modifier.heightIn(min = 42.dp)
+                            visualModifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -327,7 +334,7 @@ fun ExercisesScreen(
                 }
             }
 
-            // Empty State or Minimalist Exercise Cards
+            // Empty State or Unified Hairline Exercise Ledger
             if (exercises.isEmpty()) {
                 item(key = "exercises_empty", contentType = "empty") {
                     PolishedEmptyStateCard(
@@ -352,32 +359,31 @@ fun ExercisesScreen(
                     )
                 }
             } else {
-                itemsIndexed(
-                    items = exercises,
-                    key = { _, item -> item.id },
-                    contentType = { _, _ -> "exercise_manage_card" }
-                ) { idx, ex ->
-                    ScheduledExerciseManageCard(
-                        index = idx,
-                        total = exercises.size,
-                        exercise = ex,
-                        lang = lang,
-                        onInspect = { inspectingExercise = ex },
-                        onMoveUp = { viewModel.moveExerciseInDay(selectedDay, ex.id, moveUp = true) },
-                        onMoveDown = { viewModel.moveExerciseInDay(selectedDay, ex.id, moveUp = false) },
-                        onEdit = { editingExercise = ex },
-                        onDelete = { pendingDeleteExercise = ex },
+                item(key = "exercises_ledger_sheet", contentType = "exercise_ledger") {
+                    Column(
                         modifier = Modifier
+                            .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .then(if (noAnim) Modifier else Modifier.animateItem())
-                            .then(
-                                if (idx < 3) {
-                                    Modifier.staggeredCardEntrance(idx + 2, active = tabActive, disabledByPerf = noAnim)
-                                } else {
-                                    Modifier
-                                }
+                            .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                            .ironGlassSurface(tokens)
+                    ) {
+                        exercises.forEachIndexed { idx, ex ->
+                            ScheduledExerciseLedgerRow(
+                                index = idx,
+                                total = exercises.size,
+                                exercise = ex,
+                                lang = lang,
+                                onInspect = { inspectingExercise = ex },
+                                onMoveUp = { viewModel.moveExerciseInDay(selectedDay, ex.id, moveUp = true) },
+                                onMoveDown = { viewModel.moveExerciseInDay(selectedDay, ex.id, moveUp = false) },
+                                onEdit = { editingExercise = ex },
+                                onDelete = { pendingDeleteExercise = ex }
                             )
-                    )
+                            if (idx < exercises.lastIndex) {
+                                HorizontalDivider(color = tokens.dividerColor)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -477,7 +483,7 @@ fun ExercisesScreen(
 }
 
 @Composable
-private fun ScheduledExerciseManageCard(
+private fun ScheduledExerciseLedgerRow(
     index: Int,
     total: Int,
     exercise: ExerciseItem,
@@ -516,9 +522,9 @@ private fun ScheduledExerciseManageCard(
 
     IronPulseTonalSurface(
         onClick = onInspect,
-        shape = tokens.cardShape,
-        baseColor = tokens.palette.surfaceContainer,
-        border = BorderStroke(0.75.dp, tokens.dividerColor),
+        shape = tokens.adaptiveShape(0.dp),
+        baseColor = Color.Transparent,
+        border = null,
         modifier = modifier
             .fillMaxWidth()
             .testTag("exercise_card_${exercise.id}")
@@ -526,25 +532,25 @@ private fun ScheduledExerciseManageCard(
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             MuscleAnatomyThumbnail(
                 anatomy = anatomy,
-                width = 56.dp,
-                height = 48.dp,
+                width = 52.dp,
+                height = 46.dp,
                 modifier = Modifier.testTag("exercise_anatomy_thumb_${exercise.id}")
             )
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "#${index + 1}",
+                        text = (index + 1).toString().padStart(2, '0'),
                         fontFamily = tokens.fontPack.monoFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -553,7 +559,7 @@ private fun ScheduledExerciseManageCard(
                     Text(
                         text = exercise.name,
                         fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 15.5.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = tokens.palette.onSurface,
                         maxLines = 2,
@@ -571,11 +577,9 @@ private fun ScheduledExerciseManageCard(
             }
 
             Box {
-                IconButton(
+                IronPulseIconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("exercise_more_${exercise.id}")
+                    modifier = Modifier.testTag("exercise_more_${exercise.id}")
                 ) {
                     ThemedIcon(
                         icon = IronPulseIcon.MORE_VERT,
@@ -584,36 +588,30 @@ private fun ScheduledExerciseManageCard(
                         size = 18.dp
                     )
                 }
-                DropdownMenu(
+                IronPulsePopover(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false }
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(lang.t("Lihat Otot & Detail", "View Muscles & Detail")) },
-                        leadingIcon = {
-                            ThemedIcon(IronPulseIcon.INFO, contentDescription = null, tint = tokens.accentTextColor, size = 18.dp)
-                        },
+                    IronPulsePopoverItem(
+                        label = lang.t("Lihat Otot & Detail", "View Muscles & Detail"),
+                        leadingIcon = IronPulseIcon.INFO,
                         onClick = {
                             menuExpanded = false
                             onInspect()
                         }
                     )
-                    DropdownMenuItem(
-                        text = { Text(lang.t("Ubah Gerakan", "Edit Movement")) },
-                        leadingIcon = {
-                            ThemedIcon(IronPulseIcon.EDIT, contentDescription = null, tint = tokens.palette.onSurface, size = 18.dp)
-                        },
+                    IronPulsePopoverItem(
+                        label = lang.t("Ubah Gerakan", "Edit Movement"),
+                        leadingIcon = IronPulseIcon.EDIT,
                         onClick = {
                             menuExpanded = false
                             onEdit()
                         }
                     )
                     if (index > 0) {
-                        DropdownMenuItem(
-                            text = { Text(lang.t("Naikkan Urutan", "Move Up")) },
-                            leadingIcon = {
-                                ThemedIcon(IronPulseIcon.EXPAND_LESS, contentDescription = null, tint = tokens.palette.onSurface, size = 18.dp)
-                            },
+                        IronPulsePopoverItem(
+                            label = lang.t("Naikkan Urutan", "Move Up"),
+                            leadingIcon = IronPulseIcon.EXPAND_LESS,
                             onClick = {
                                 menuExpanded = false
                                 onMoveUp()
@@ -621,22 +619,20 @@ private fun ScheduledExerciseManageCard(
                         )
                     }
                     if (index < total - 1) {
-                        DropdownMenuItem(
-                            text = { Text(lang.t("Turunkan Urutan", "Move Down")) },
-                            leadingIcon = {
-                                ThemedIcon(IronPulseIcon.EXPAND_MORE, contentDescription = null, tint = tokens.palette.onSurface, size = 18.dp)
-                            },
+                        IronPulsePopoverItem(
+                            label = lang.t("Turunkan Urutan", "Move Down"),
+                            leadingIcon = IronPulseIcon.EXPAND_MORE,
                             onClick = {
                                 menuExpanded = false
                                 onMoveDown()
                             }
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(lang.t("Hapus", "Delete"), color = tokens.dangerColor) },
-                        leadingIcon = {
-                            ThemedIcon(IronPulseIcon.DELETE, contentDescription = null, tint = tokens.dangerColor, size = 18.dp)
-                        },
+                    HorizontalDivider(color = tokens.dividerColor)
+                    IronPulsePopoverItem(
+                        label = lang.t("Hapus", "Delete"),
+                        leadingIcon = IronPulseIcon.DELETE,
+                        destructive = true,
                         onClick = {
                             menuExpanded = false
                             onDelete()
@@ -675,21 +671,26 @@ private fun FilterPill(
     )
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = tokens.adaptiveShape(12.dp),
+        shape = tokens.adaptiveShape(8.dp),
         baseColor = pillBg,
         isAccent = selected,
         pressedScale = 0.95f,
-        border = BorderStroke(if (selected) 1.1.dp else 0.85.dp, pillBorder)
+        border = BorderStroke(1.dp, pillBorder),
+        visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
     ) {
-        Text(
-            text = label,
-            fontFamily = tokens.fontPack.bodyFont,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = pillFg,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
-        )
+        Box(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontFamily = tokens.fontPack.bodyFont,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                color = pillFg,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -755,7 +756,7 @@ private fun ExerciseFormModal(
                     fontWeight = FontWeight.ExtraBold,
                     color = tokens.palette.onSurface
                 )
-                IconButton(onClick = onDismiss) {
+                IronPulseIconButton(onClick = onDismiss) {
                     ThemedIcon(IronPulseIcon.CLOSE, contentDescription = "Close", tint = tokens.palette.onSurfaceVariant, size = 18.dp)
                 }
             }
@@ -867,18 +868,14 @@ private fun ExerciseFormModal(
                         color = tokens.palette.onSurfaceVariant
                     )
                 }
-                Switch(
+                IronPulseToggle(
                     checked = !usesWeight,
                     onCheckedChange = { bodyweight ->
                         usesWeight = !bodyweight
                         if (bodyweight && (equipment.isBlank() || equipment.contains("Barbel"))) {
                             equipment = lang.t("Tanpa Alat", "Bodyweight")
                         }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = tokens.onAccentColor,
-                        checkedTrackColor = tokens.accentColor
-                    )
+                    }
                 )
             }
 
@@ -1048,11 +1045,12 @@ private fun ExerciseFormModal(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TextButton(
+                IronPulseTextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f).height(46.dp)
+                    contentColor = tokens.palette.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(lang.t("Batal", "Cancel"), color = tokens.palette.onSurfaceVariant)
+                    Text(lang.t("Batal", "Cancel"), fontWeight = FontWeight.SemiBold)
                 }
                 IronPulseButton(
                     onClick = {
@@ -1102,7 +1100,7 @@ private fun ExerciseFormModal(
                         containerColor = tokens.accentColor,
                         contentColor = tokens.onAccentColor
                     ),
-                    modifier = Modifier.weight(1.4f).height(46.dp)
+                    modifier = Modifier.weight(1.4f).heightIn(min = 48.dp)
                 ) {
                     ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, size = 18.dp)
                     Spacer(modifier = Modifier.width(6.dp))

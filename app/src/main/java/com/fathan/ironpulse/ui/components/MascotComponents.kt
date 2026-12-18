@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -103,6 +102,7 @@ import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.MascotPersonality
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.model.UiTheme
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalTabActive
 import com.fathan.ironpulse.ui.theme.LocalTabSettled
@@ -1841,7 +1841,7 @@ fun TodayMascot(
         else -> 52.dp
     }
     val cardRadius = if (compact || bentoTile) {
-        (tokens.cardRadius * 0.88f).coerceAtLeast(8.dp)
+        tokens.cardRadius
     } else {
         tokens.bubbleRadius
     }
@@ -1922,8 +1922,8 @@ fun TodayMascot(
             tokens = tokens,
             subtle = compact || bentoTile,
             elevated = !compact && !bentoTile,
-            ambientGlowColor = if (tokens.performance.noAmbientGlow) null else phaseColor,
-            borderOverride = phaseColor.copy(alpha = if (tokens.isLightTheme) 0.40f else 0.34f),
+            ambientGlowColor = null,
+            borderOverride = tokens.dividerColor,
             radiusOverride = cardRadius
         )
         .combinedClickable(
@@ -1967,11 +1967,10 @@ fun TodayMascot(
                     )
                 }
                 if (voiceEnabled) {
-                    IconButton(
+                    IronPulseIconButton(
                         onClick = { onReplayVoice() },
                         modifier = Modifier
                             .size(48.dp)
-                            .tactilePress(disabledByPerf = tokens.performance.noAnimations)
                             .testTag("mascot_replay_voice_button")
                     ) {
                         Box(
@@ -2086,11 +2085,10 @@ fun TodayMascot(
             }
 
             if (voiceEnabled) {
-                IconButton(
+                IronPulseIconButton(
                     onClick = { onReplayVoice() },
                     modifier = Modifier
                         .size(48.dp)
-                        .tactilePress(disabledByPerf = tokens.performance.noAnimations)
                         .testTag("mascot_replay_voice_button")
                 ) {
                     Box(

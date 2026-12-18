@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -1002,16 +1003,16 @@ fun MonthlyMedalShowcaseCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(tokens.adaptiveShape(999.dp))
+                    .height(8.dp)
+                    .clip(tokens.adaptiveShape(3.dp))
                     .background(tokens.wellBg)
-                    .border(1.dp, tokens.subtleBorderColor, tokens.adaptiveShape(999.dp))
+                    .border(1.dp, tokens.dividerColor, tokens.adaptiveShape(3.dp))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress)
-                        .height(10.dp)
-                        .clip(tokens.adaptiveShape(999.dp))
+                        .height(8.dp)
+                        .clip(tokens.adaptiveShape(3.dp))
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(
@@ -1032,11 +1033,11 @@ fun MonthlyMedalShowcaseCard(
                     val reached = summary.verifiedDays >= m.thresholdDays
                     val mPal = resolveMedalPalette(m)
                     IronPulseTonalSurface(
-                        shape = tokens.adaptiveShape(999.dp),
+                        shape = tokens.adaptiveShape(6.dp),
                         baseColor = if (reached) mPal.auraGlow.copy(alpha = 0.16f) else tokens.wellBg,
                         border = BorderStroke(
                             1.dp,
-                            if (reached) mPal.auraGlow.copy(alpha = 0.55f) else tokens.subtleBorderColor
+                            if (reached) mPal.auraGlow.copy(alpha = 0.55f) else tokens.dividerColor
                         )
                     ) {
                         Text(
@@ -1059,11 +1060,12 @@ fun MonthlyMedalShowcaseCard(
                 .padding(horizontal = 16.dp)
                 .ironTonalControl(
                     tokens = tokens,
-                    shape = tokens.adaptiveShape(10.dp),
+                    shape = tokens.cardShape,
                     baseColor = tokens.wellBg,
                     isAccent = false
                 )
-                .padding(horizontal = 10.dp, vertical = 7.dp),
+                .border(1.dp, tokens.dividerColor, tokens.cardShape)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1110,15 +1112,16 @@ fun MonthlyMedalShowcaseCard(
                         val aPal = resolveMedalPalette(arch.tier)
                         IronPulseTonalSurface(
                             onClick = { onSelectArchiveMonth(arch.monthKey) },
-                            shape = tokens.adaptiveShape(12.dp),
-                            baseColor = if (active) aPal.auraGlow.copy(alpha = 0.18f) else tokens.wellBg,
+                            shape = tokens.buttonShape,
+                            baseColor = if (active) aPal.auraGlow.copy(alpha = 0.16f) else tokens.wellBg,
                             border = BorderStroke(
                                 1.dp,
-                                if (active) aPal.auraGlow.copy(alpha = 0.65f) else tokens.subtleBorderColor
-                            )
+                                if (active) aPal.auraGlow.copy(alpha = 0.65f) else tokens.dividerColor
+                            ),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {

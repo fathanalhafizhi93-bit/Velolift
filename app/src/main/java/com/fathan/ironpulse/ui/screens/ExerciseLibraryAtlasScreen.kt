@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,12 +37,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -212,11 +213,9 @@ fun ExerciseLibraryFullScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(
+                    IronPulseIconButton(
                         onClick = onDismiss,
-                        modifier = Modifier
-                            .tactilePress(disabledByPerf = noAnim)
-                            .testTag("exercise_library_back_button")
+                        modifier = Modifier.testTag("exercise_library_back_button")
                     ) {
                         ThemedIcon(
                             icon = IronPulseIcon.BACK,
@@ -252,17 +251,17 @@ fun ExerciseLibraryFullScreen(
                     // Interactive Body Atlas Expand/Collapse Pill
                     IronPulseTonalSurface(
                         onClick = { atlasExpanded = !atlasExpanded },
-                        shape = tokens.adaptiveShape(12.dp),
+                        shape = tokens.adaptiveShape(8.dp),
                         baseColor = if (atlasExpanded) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
                         border = BorderStroke(
                             1.dp,
                             if (atlasExpanded) tokens.accentColor.copy(alpha = 0.55f) else tokens.subtleBorderColor
                         ),
                         modifier = Modifier.testTag("library_toggle_atlas_btn"),
-                        visualModifier = Modifier.heightIn(min = 42.dp)
+                        visualModifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -284,13 +283,14 @@ fun ExerciseLibraryFullScreen(
             }
 
             // Responsive Main Content Container
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .widthIn(max = 760.dp)
+                    .widthIn(max = 1040.dp)
                     .align(Alignment.CenterHorizontally)
                     .fillMaxWidth()
             ) {
+                val isWideAtlas = maxWidth >= 780.dp && atlasExpanded && query.isBlank()
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Pinned Compact Search + Quick Collections + Equipment Strip
                     Column(
@@ -310,9 +310,8 @@ fun ExerciseLibraryFullScreen(
                             },
                             trailingIcon = {
                                 if (query.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { query = "" },
-                                        modifier = Modifier.tactilePress(disabledByPerf = noAnim)
+                                    IronPulseIconButton(
+                                        onClick = { query = "" }
                                     ) {
                                         ThemedIcon(IronPulseIcon.CLOSE, contentDescription = lang.t("Hapus", "Clear"), size = 18.dp)
                                     }
@@ -404,44 +403,45 @@ fun ExerciseLibraryFullScreen(
                                             bucket
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
                                     border = BorderStroke(
                                         1.dp,
                                         if (active) tokens.accentColor else tokens.subtleBorderColor
                                     ),
                                     modifier = Modifier.testTag("library_equipment_chip_${bucket.name}"),
-                                    visualModifier = Modifier.heightIn(min = 38.dp)
+                                    visualModifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text(
-                                        text = bucket.label(lang),
-                                        fontSize = 11.sp,
-                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        color = if (active) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
-                                        maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = bucket.label(lang),
+                                            fontSize = 11.sp,
+                                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            color = if (active) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
                     // Scrollable Catalog + Interactive Body Atlas Hero Selector
-                    LazyColumn(
+                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .testTag("exercise_library_list"),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 4.dp,
-                            bottom = if (queuedOrder.isNotEmpty()) 148.dp else 28.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (atlasExpanded && query.isBlank()) {
-                            item(key = "interactive_body_atlas_item", contentType = "atlas_selector") {
+                        if (isWideAtlas) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(0.92f)
+                                    .padding(start = 16.dp, top = 4.dp, bottom = 16.dp)
+                            ) {
                                 InteractiveBodyAtlasSelector(
                                     selectedMuscleGroup = selectedMuscle,
                                     selectedRegion = selectedRegion,
@@ -463,6 +463,43 @@ fun ExerciseLibraryFullScreen(
                                 )
                             }
                         }
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .weight(1.25f)
+                                .fillMaxSize()
+                                .testTag("exercise_library_list"),
+                            contentPadding = PaddingValues(
+                                start = if (isWideAtlas) 0.dp else 16.dp,
+                                end = 16.dp,
+                                top = 4.dp,
+                                bottom = if (queuedOrder.isNotEmpty()) 154.dp else 28.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (!isWideAtlas && atlasExpanded && query.isBlank()) {
+                                item(key = "interactive_body_atlas_item", contentType = "atlas_selector") {
+                                    InteractiveBodyAtlasSelector(
+                                        selectedMuscleGroup = selectedMuscle,
+                                        selectedRegion = selectedRegion,
+                                        recommendedGroups = recommendedGroups,
+                                        onSelectMuscleGroup = { nextGroup ->
+                                            selectedMuscle = nextGroup
+                                            selectedRegion = null
+                                        },
+                                        onSelectRegion = { nextRegion ->
+                                            selectedRegion = nextRegion
+                                            selectedMuscle = nextRegion?.muscleGroup()
+                                        },
+                                        onResetAll = {
+                                            selectedMuscle = null
+                                            selectedRegion = null
+                                        },
+                                        lang = lang,
+                                        tokens = tokens
+                                    )
+                                }
+                            }
 
                         if (filtered.isEmpty()) {
                             item(key = "library_empty") {
@@ -529,6 +566,7 @@ fun ExerciseLibraryFullScreen(
                             }
                         }
                     }
+                    }
                 }
 
                 // Floating Multi-Select Dock (elevated above nav bar when >= 1 movement is queued)
@@ -558,7 +596,7 @@ fun ExerciseLibraryFullScreen(
                                 tokens = tokens,
                                 subtle = false,
                                 borderOverride = tokens.accentColor.copy(alpha = 0.55f),
-                                radiusOverride = 20.dp
+                                radiusOverride = tokens.cardRadius
                             )
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -578,18 +616,18 @@ fun ExerciseLibraryFullScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = tokens.accentTextColor
                             )
-                            TextButton(
+                            IronPulseTextButton(
                                 onClick = {
                                     queuedOrder.clear()
                                     queuedCustomTemplates.clear()
                                 },
+                                contentColor = tokens.palette.onSurfaceVariant,
                                 modifier = Modifier.testTag("library_queue_clear_button")
                             ) {
                                 Text(
                                     text = lang.t("Bersihkan", "Clear"),
                                     fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.palette.onSurfaceVariant
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -604,10 +642,10 @@ fun ExerciseLibraryFullScreen(
                                         queuedOrder.remove(name)
                                         queuedCustomTemplates.remove(name)
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     baseColor = tokens.wellBg,
                                     border = BorderStroke(0.9.dp, tokens.accentColor.copy(alpha = 0.40f)),
-                                    visualModifier = Modifier.heightIn(min = 34.dp)
+                                    visualModifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -730,18 +768,18 @@ private fun AtlasCollectionChip(
 
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = tokens.adaptiveShape(8.dp),
         baseColor = bg,
         isAccent = selected,
         border = BorderStroke(
-            width = if (selected) 1.2.dp else 0.9.dp,
+            width = 1.dp,
             color = if (selected) tokens.accentColor else tokens.subtleBorderColor
         ),
         modifier = Modifier.testTag(testTag),
-        visualModifier = Modifier.heightIn(min = 40.dp)
+        visualModifier = Modifier.heightIn(min = 48.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {

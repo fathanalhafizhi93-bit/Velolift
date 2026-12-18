@@ -31,15 +31,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,11 +131,12 @@ fun ScheduleTopProgramStrip(
                 enabled = !applyingSchedule,
                 shape = tokens.buttonShape,
                 baseColor = tokens.accentColor.copy(alpha = 0.14f),
-                border = null,
-                modifier = Modifier.testTag("save_custom_schedule_button")
+                border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.36f)),
+                modifier = Modifier.testTag("save_custom_schedule_button"),
+                visualModifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -260,7 +257,7 @@ private fun ScheduleStripCard(
         else listOf("S", "S", "R", "K", "J", "S", "M")
     }
 
-    val cardShape = tokens.adaptiveShape(14.dp)
+    val cardShape = tokens.adaptiveShape(8.dp)
     IronPulseTonalSurface(
         onClick = onClick,
         enabled = enabled,
@@ -268,7 +265,7 @@ private fun ScheduleStripCard(
         baseColor = containerCol,
         isAccent = isActive,
         pressedScale = 0.97f,
-        border = if (isActive) BorderStroke(1.35.dp, borderCol) else null,
+        border = BorderStroke(1.dp, if (isActive) borderCol else tokens.dividerColor),
         modifier = Modifier
             .width(172.dp)
             .testTag(testTagName)
@@ -526,7 +523,6 @@ fun ScheduleProgramPreviewSheet(
 ) {
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val isOfficial = target is SchedulePreviewTarget.Official
     var preserveAlarms by remember(target) { mutableStateOf(isOfficial) }
@@ -559,15 +555,7 @@ fun ScheduleProgramPreviewSheet(
         DayKey.entries.count { previewMap[it]?.isGymDay == true }
     }
 
-    val sheetShape = when (tokens.uiTheme) {
-        UiTheme.AMOLED_STEALTH -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
-        UiTheme.STUDIO_SLATE -> RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
-        UiTheme.GTA_VI -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-        UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
-        UiTheme.GALAXY -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-        UiTheme.FRUTIGER_AERO -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-        UiTheme.MATERIAL_YOU -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    }
+    val sheetShape = RoundedCornerShape(topStart = tokens.cardRadius, topEnd = tokens.cardRadius)
     val sheetBg = when (tokens.uiTheme) {
         UiTheme.AMOLED_STEALTH -> Color(0xFF05070B)
         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) Color(0xFF14274E) else Color(0xFFF2FAFF)
@@ -578,27 +566,14 @@ fun ScheduleProgramPreviewSheet(
         UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
     }
 
-    ModalBottomSheet(
+    IronPulseSheetDrawer(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = sheetShape,
         containerColor = sheetBg,
-        contentColor = tokens.palette.onSurface,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .width(44.dp)
-                    .height(4.dp)
-                    .clip(tokens.adaptiveShape(999.dp))
-                    .background(tokens.accentColor.copy(alpha = 0.65f))
-            )
-        }
+        shape = sheetShape
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -633,11 +608,11 @@ fun ScheduleProgramPreviewSheet(
                             IronPulseTonalSurface(
                                 onClick = { onRequestRename(target.profile) },
                                 enabled = !applying,
-                                shape = tokens.adaptiveShape(10.dp),
+                                shape = tokens.adaptiveShape(8.dp),
                                 baseColor = tokens.wellBg,
                                 border = BorderStroke(1.dp, tokens.surfaceBorderColor),
                                 modifier = Modifier.testTag("rename_custom_schedule_button"),
-                                visualModifier = Modifier.size(40.dp)
+                                visualModifier = Modifier.size(48.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     ThemedIcon(
@@ -653,11 +628,11 @@ fun ScheduleProgramPreviewSheet(
                             IronPulseTonalSurface(
                                 onClick = { onDeleteSaved(target.profile) },
                                 enabled = !applying,
-                                shape = tokens.adaptiveShape(10.dp),
+                                shape = tokens.adaptiveShape(8.dp),
                                 baseColor = Color(0xFFEF4444).copy(alpha = 0.14f),
                                 border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.32f)),
                                 modifier = Modifier.testTag("delete_custom_schedule_button"),
-                                visualModifier = Modifier.size(40.dp)
+                                visualModifier = Modifier.size(48.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     ThemedIcon(
@@ -826,13 +801,9 @@ fun ScheduleProgramPreviewSheet(
                         color = tokens.palette.onSurfaceVariant
                     )
                 }
-                Switch(
+                IronPulseToggle(
                     checked = preserveAlarms,
                     onCheckedChange = { preserveAlarms = it },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = tokens.onAccentColor,
-                        checkedTrackColor = tokens.accentColor
-                    ),
                     modifier = Modifier.testTag("preserve_alarms_toggle")
                 )
             }

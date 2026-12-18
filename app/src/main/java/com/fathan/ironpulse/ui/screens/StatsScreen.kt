@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,19 +98,22 @@ fun StatsScreen(
         WorkoutAnalyticsEvaluator.mergeWorkoutLogs(state.workoutHistory, state.todayLog)
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        val isWideStats = maxWidth >= 760.dp
+        val contentMaxWidth = if (isWideStats) 1040.dp else 660.dp
+
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
                 top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = contentMaxWidth)
                 .fillMaxSize()
                 .testTag("stats_list")
         ) {
@@ -205,15 +209,15 @@ private fun StatsModeSwitcher(
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
-    val containerShape = tokens.adaptiveShape(16.dp)
-    val pillShape = tokens.adaptiveShape(12.dp)
+    val containerShape = tokens.cardShape
+    val pillShape = tokens.buttonShape
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(containerShape)
-            .ironGlassSurface(tokens, subtle = true)
-            .padding(5.dp),
+            .ironGlassSurface(tokens, radiusOverride = tokens.cardRadius, borderOverride = tokens.dividerColor)
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         StatsViewMode.entries.forEach { mode ->

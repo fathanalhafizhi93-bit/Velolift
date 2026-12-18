@@ -2,6 +2,7 @@ package com.fathan.ironpulse.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,8 +98,9 @@ internal fun ProfileHeroCard(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .clip(tokens.adaptiveCircleOrBoxShape())
-                    .background(tokens.accentColor.copy(alpha = 0.14f)),
+                    .clip(tokens.buttonShape)
+                    .background(tokens.accentColor.copy(alpha = 0.14f))
+                    .border(1.dp, tokens.accentColor.copy(alpha = 0.40f), tokens.buttonShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -241,7 +243,7 @@ internal fun ProfileDisplayNameCard(
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
+                .height(48.dp)
         ) {
             ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, size = 18.dp)
             Spacer(modifier = Modifier.width(6.dp))
@@ -429,14 +431,15 @@ internal fun SystemLocalizationAndClockCard(
                     val active = selectedLang == option
                     IronPulseTonalSurface(
                         onClick = { onSelectLang(option) },
-                        shape = tokens.subtleCardShape,
-                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
-                        isAccent = active,
+                        shape = tokens.buttonShape,
+                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
+                        isAccent = false,
                         pressedScale = 0.96f,
-                        border = if (active) BorderStroke(1.2.dp, tokens.accentColor) else null,
+                        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) tokens.accentColor else tokens.dividerColor),
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("settings_lang_${option.name.lowercase()}")
+                            .testTag("settings_lang_${option.name.lowercase()}"),
+                        visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -492,14 +495,15 @@ internal fun SystemLocalizationAndClockCard(
                     val active = clockFormat == fmt
                     IronPulseTonalSurface(
                         onClick = { onSelectFormat(fmt) },
-                        shape = tokens.subtleCardShape,
-                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
-                        isAccent = active,
+                        shape = tokens.buttonShape,
+                        baseColor = if (active) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
+                        isAccent = false,
                         pressedScale = 0.96f,
-                        border = if (active) BorderStroke(1.2.dp, tokens.accentColor) else null,
+                        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) tokens.accentColor else tokens.dividerColor),
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("settings_clock_${fmt.name.lowercase()}")
+                            .testTag("settings_clock_${fmt.name.lowercase()}"),
+                        visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
                         Text(
                             text = label,
@@ -965,8 +969,9 @@ internal fun BackupImportPreviewDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(tokens.adaptiveShape(12.dp))
+                    .clip(tokens.cardShape)
                     .background(tokens.wellBg)
+                    .border(1.dp, tokens.dividerColor, tokens.cardShape)
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -1005,9 +1010,9 @@ internal fun BackupImportPreviewDialog(
             }
 
             Surface(
-                shape = tokens.adaptiveShape(12.dp),
-                color = tokens.successColor.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, tokens.successColor.copy(alpha = 0.30f)),
+                shape = tokens.cardShape,
+                color = tokens.successColor.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, tokens.successColor.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -1249,12 +1254,13 @@ internal fun AppUpdateSettingsCard(
                 val downloaded = updateState.bytesDownloaded
                 val frac = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
                 val pct = (frac * 100f).toInt().coerceIn(0, 100)
-                val barShape = tokens.adaptiveShape(999.dp)
+                val barShape = tokens.adaptiveShape(3.dp)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(tokens.adaptiveShape(10.dp))
+                        .clip(tokens.cardShape)
                         .background(tokens.wellBg)
+                        .border(1.dp, tokens.dividerColor, tokens.cardShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

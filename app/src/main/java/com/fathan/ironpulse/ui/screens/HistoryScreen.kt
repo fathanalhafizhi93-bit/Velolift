@@ -17,6 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,8 +41,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -200,21 +202,24 @@ fun HistoryScreen(
         )
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        val isWideHistory = maxWidth >= 760.dp
+        val contentMaxWidth = if (isWideHistory) 1040.dp else 660.dp
+
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 16.dp,
+                top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 92.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = contentMaxWidth)
                 .fillMaxSize()
         ) {
         // 0. Top Monthly Medal Showcase (always at very top of History tab)
@@ -271,7 +276,7 @@ fun HistoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                        .ironGlassSurface(tokens)
+                        .ironGlassSurface(tokens, radiusOverride = tokens.cardRadius, borderOverride = tokens.dividerColor)
                         .padding(horizontal = 10.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -312,16 +317,16 @@ fun HistoryScreen(
                         .fillMaxWidth()
                         .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
                         .tutorialSpotlightTarget(TutorialSpotlightTarget.HISTORY_CALENDAR)
-                        .ironGlassSurface(tokens)
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .ironGlassSurface(tokens, radiusOverride = tokens.cardRadius, borderOverride = tokens.dividerColor)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
+                        IronPulseIconButton(
                             onClick = {
                                 if (viewMonth == 0) {
                                     viewMonth = 11
@@ -329,8 +334,7 @@ fun HistoryScreen(
                                 } else {
                                     viewMonth -= 1
                                 }
-                            },
-                            modifier = Modifier.tactilePress(disabledByPerf = noAnim)
+                            }
                         ) {
                             ThemedIcon(IronPulseIcon.CHEVRON_LEFT, contentDescription = "Prev", tint = tokens.palette.onSurface, size = 20.dp)
                         }
@@ -374,26 +378,31 @@ fun HistoryScreen(
                                     color = tokens.palette.onSurface
                                 )
                                 if (!isTargetCurrentMonth) {
-                                    Text(
-                                        text = lang.t("Kembali ke Bulan Ini", "Back to This Month"),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = tokens.accentTextColor,
+                                    Box(
                                         modifier = Modifier
+                                            .heightIn(min = 48.dp)
                                             .tactilePress(disabledByPerf = noAnim)
-                                            .clip(tokens.adaptiveShape(999.dp))
+                                            .clip(tokens.buttonShape)
                                             .clickable {
                                                 viewYear = currentYear
                                                 viewMonth = currentMonth
                                                 selectedDateKey = state.todayDateKey
                                             }
-                                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
+                                            .padding(horizontal = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = lang.t("Kembali ke Bulan Ini", "Back to This Month"),
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = tokens.accentTextColor
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        IconButton(
+                        IronPulseIconButton(
                             onClick = {
                                 if (viewMonth == 11) {
                                     viewMonth = 0
@@ -401,8 +410,7 @@ fun HistoryScreen(
                                 } else {
                                     viewMonth += 1
                                 }
-                            },
-                            modifier = Modifier.tactilePress(disabledByPerf = noAnim)
+                            }
                         ) {
                             ThemedIcon(IronPulseIcon.CHEVRON_RIGHT, contentDescription = "Next", tint = tokens.palette.onSurface, size = 20.dp)
                         }
@@ -471,10 +479,10 @@ fun HistoryScreen(
                                             }
                                             val targetBorder = when {
                                                 isSelected -> tokens.accentColor
-                                                isToday -> tokens.palette.onSurface.copy(alpha = 0.42f)
+                                                isToday -> tokens.palette.onSurface.copy(alpha = 0.45f)
                                                 isMedalVerified -> tokens.accentColor.copy(alpha = 0.45f)
                                                 isShortLog -> tokens.infoColor.copy(alpha = 0.40f)
-                                                else -> Color.Transparent
+                                                else -> tokens.dividerColor
                                             }
                                             val animatedBg by animateColorAsState(
                                                 targetValue = targetBg,
@@ -487,24 +495,19 @@ fun HistoryScreen(
                                                 label = "calBorder_${cell.dateKey}"
                                             )
 
+                                            val dayCellShape = tokens.adaptiveShape(7.dp)
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .aspectRatio(1f)
-                                                    .tactilePress(pressedScale = 0.90f, disabledByPerf = noAnim)
+                                                    .tactilePress(pressedScale = 0.92f, disabledByPerf = noAnim)
                                                     .ironTonalControl(
                                                         tokens = tokens,
-                                                        shape = tokens.adaptiveShape(12.dp),
+                                                        shape = dayCellShape,
                                                         baseColor = animatedBg,
                                                         isAccent = isMedalVerified
                                                     )
-                                                    .then(
-                                                        if (animatedBorder.alpha > 0.01f) {
-                                                            Modifier.border(if (isSelected) 2.dp else 1.dp, animatedBorder, tokens.adaptiveShape(12.dp))
-                                                        } else {
-                                                            Modifier
-                                                        }
-                                                    )
+                                                    .border(if (isSelected) 2.dp else 1.dp, animatedBorder, dayCellShape)
                                                     .clickable { selectedDateKey = cell.dateKey },
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -525,7 +528,7 @@ fun HistoryScreen(
                                                         Box(
                                                             modifier = Modifier
                                                                 .size(5.dp)
-                                                                .clip(tokens.adaptiveCircleOrBoxShape())
+                                                                .clip(tokens.adaptiveShape(2.dp))
                                                                 .background(if (isMedalVerified) tokens.accentColor else tokens.infoColor)
                                                         )
                                                     }
@@ -580,9 +583,9 @@ fun HistoryScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .ironGlassSurface(tokens)
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .ironGlassSurface(tokens, radiusOverride = tokens.cardRadius, borderOverride = tokens.dividerColor)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -672,13 +675,18 @@ fun HistoryScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(tokens.adaptiveShape(12.dp))
+                                .clip(tokens.cardShape)
                                 .background(
                                     if (selectedVerif.isVerified) {
                                         tokens.accentColor.copy(alpha = 0.10f)
                                     } else {
                                         tokens.infoColor.copy(alpha = 0.09f)
                                     }
+                                )
+                                .border(
+                                    1.dp,
+                                    if (selectedVerif.isVerified) tokens.accentColor.copy(alpha = 0.30f) else tokens.infoColor.copy(alpha = 0.28f),
+                                    tokens.cardShape
                                 )
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -756,8 +764,9 @@ fun HistoryScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(tokens.adaptiveShape(14.dp))
+                                .clip(tokens.cardShape)
                                 .background(tokens.wellBg)
+                                .border(1.dp, tokens.dividerColor, tokens.cardShape)
                         ) {
                             detailLog.entries.forEachIndexed { idx, entry ->
                                 if (idx > 0) {
@@ -808,10 +817,15 @@ fun HistoryScreen(
                                             }
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(tokens.adaptiveShape(8.dp))
+                                                    .clip(tokens.adaptiveShape(6.dp))
                                                     .background(
                                                         if (s.completed) tokens.accentColor.copy(alpha = 0.14f)
                                                         else tokens.subtleChipBg
+                                                    )
+                                                    .border(
+                                                        1.dp,
+                                                        if (s.completed) tokens.accentColor.copy(alpha = 0.30f) else tokens.dividerColor,
+                                                        tokens.adaptiveShape(6.dp)
                                                     )
                                                     .padding(horizontal = 9.dp, vertical = 5.dp)
                                             ) {

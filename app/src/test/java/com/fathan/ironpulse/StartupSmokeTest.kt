@@ -5361,6 +5361,8 @@ class StartupSmokeTest {
                     activeTabState = AppTab.TODAY
                     themeSetter?.invoke(theme)
                 }
+                composeRule.waitForIdle()
+                composeRule.mainClock.advanceTimeByFrame()
                 composeRule.mainClock.advanceTimeBy(120L)
                 composeRule.waitForIdle()
 

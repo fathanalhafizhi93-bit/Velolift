@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -162,7 +163,9 @@ fun SettingsScreen(
 
     val itemAnimMod: Modifier = Modifier
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWideSettings = maxWidth >= 760.dp
+        val settingsMaxWidth = if (isWideSettings) 880.dp else 640.dp
         AnimatedContent(
             targetState = currentCategory,
             transitionSpec = {
@@ -178,7 +181,7 @@ fun SettingsScreen(
             },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .widthIn(max = 640.dp)
+                .widthIn(max = settingsMaxWidth)
                 .fillMaxSize(),
             label = "settingsCategoryTransition"
         ) { category ->
@@ -620,8 +623,8 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .widthIn(max = 640.dp)
-                .background(tokens.canvasBg.copy(alpha = 0.94f))
+                .widthIn(max = settingsMaxWidth)
+                .background(tokens.canvasBg)
                 .padding(
                     top = contentPadding.calculateTopPadding() + 4.dp
                 )
@@ -832,7 +835,7 @@ private fun SettingsOverviewHeroCard(
 
         HorizontalDivider(color = tokens.dividerColor)
 
-        val heroChipShape = tokens.adaptiveShape(10.dp)
+        val heroChipShape = tokens.buttonShape
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -951,15 +954,13 @@ private fun SettingsHubSectionHeader(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    val formatted = remember(title) {
-        title.lowercase(Locale.getDefault()).replaceFirstChar { it.titlecase(Locale.getDefault()) }
-    }
     Text(
-        text = formatted,
-        fontFamily = tokens.fontPack.bodyFont,
-        fontSize = 12.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = tokens.accentTextColor,
+        text = title.uppercase(Locale.getDefault()),
+        fontFamily = tokens.fontPack.monoFont,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+        color = tokens.mutedTextColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -995,7 +996,7 @@ private fun SettingsCategoryRow(
     val appVersionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.9" }
+        }.getOrNull().orEmpty().ifBlank { "1.1.0" }
         "v${raw.replace('-', ' ')}"
     }
     val summary = remember(category, state, lang, appVersionLabel) {
@@ -1144,7 +1145,7 @@ private fun SettingsPinnedHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        androidx.compose.material3.IconButton(
+        com.fathan.ironpulse.ui.theme.IronPulseIconButton(
             onClick = onBack,
             modifier = Modifier.testTag(backButtonTag)
         ) {

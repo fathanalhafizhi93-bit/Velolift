@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -32,10 +33,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -118,179 +119,361 @@ fun StatsBodyMetricsContent(
         )
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("stats_body_metrics_content"),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .testTag("stats_body_metrics_content")
     ) {
-        // 1. Summary KPIs + Log CTA
+        val isWideBody = maxWidth >= 720.dp
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
-                .ironGlassSurface(tokens)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = lang.t("Pelacak Berat & Tubuh", "Body & Weight Tracker"),
-                        fontFamily = tokens.fontPack.displayFont,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tokens.palette.onSurface
-                    )
-                    val subtitle = summary.daysSinceLastLog?.let { days ->
-                        if (days == 0) lang.t("Hari ini", "Today")
-                        else lang.t("${days}h lalu", "${days}d ago")
-                    } ?: lang.t("Belum ada data", "No logs yet")
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.5.sp,
-                        color = tokens.mutedTextColor
-                    )
-                }
-
-                IronPulseButton(
-                    onClick = { showCreateDialog = true },
-                    shape = tokens.buttonShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = tokens.accentColor,
-                        contentColor = tokens.onAccentColor
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
-                        .testTag("body_metrics_add_btn")
-                ) {
-                    ThemedIcon(
-                        icon = IronPulseIcon.ADD,
-                        contentDescription = null,
-                        tint = tokens.onAccentColor,
-                        size = 16.dp
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = lang.t("Catat", "Log"),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
-
-            // 3 KPI tiles
-            Column(modifier = Modifier.fillMaxWidth()) {
-                androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
+            if (isWideBody) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    val latestText = summary.latestValue?.let {
-                        BodyMetricsEvaluator.formatValueWithUnit(it, selectedKind.unit)
-                    } ?: "-"
-                    val deltaText = summary.periodDelta?.let { d ->
-                        val sign = if (d > 0) "+" else ""
-                        "$sign${BodyMetricsEvaluator.formatValueWithUnit(d, selectedKind.unit)}"
-                    } ?: "-"
-                    val bmiText = summary.bmi?.let { b ->
-                        val cat = lang.t(summary.bmiCategoryId ?: "", summary.bmiCategoryEn ?: "")
-                        "$b ($cat)"
-                    } ?: "-"
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                                .ironGlassSurface(tokens)
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = lang.t("Pelacak Berat & Tubuh", "Body & Weight Tracker"),
+                                        fontFamily = tokens.fontPack.displayFont,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = tokens.palette.onSurface
+                                    )
+                                    val subtitle = summary.daysSinceLastLog?.let { days ->
+                                        if (days == 0) lang.t("Hari ini", "Today")
+                                        else lang.t("${days}h lalu", "${days}d ago")
+                                    } ?: lang.t("Belum ada data", "No logs yet")
+                                    Text(
+                                        text = subtitle,
+                                        fontSize = 11.5.sp,
+                                        color = tokens.mutedTextColor
+                                    )
+                                }
 
-                    BodyKpiMiniStat(
-                        label = selectedKind.label(lang),
-                        value = latestText,
-                        accent = tokens.accentTextColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
-                    BodyKpiMiniStat(
-                        label = lang.t("Perubahan", "Delta"),
-                        value = deltaText,
-                        accent = if ((summary.periodDelta ?: 0.0) <= 0.0) tokens.infoColor else tokens.warningColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
-                    BodyKpiMiniStat(
-                        label = "BMI",
-                        value = bmiText,
-                        accent = tokens.successColor,
-                        modifier = Modifier.weight(1f)
+                                IronPulseButton(
+                                    onClick = { showCreateDialog = true },
+                                    shape = tokens.buttonShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = tokens.accentColor,
+                                        contentColor = tokens.onAccentColor
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .tactilePress(disabledByPerf = noAnim)
+                                        .testTag("body_metrics_add_btn")
+                                ) {
+                                    ThemedIcon(
+                                        icon = IronPulseIcon.ADD,
+                                        contentDescription = null,
+                                        tint = tokens.onAccentColor,
+                                        size = 16.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = lang.t("Catat", "Log"),
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val latestText = summary.latestValue?.let {
+                                        BodyMetricsEvaluator.formatValueWithUnit(it, selectedKind.unit)
+                                    } ?: "-"
+                                    val deltaText = summary.periodDelta?.let { d ->
+                                        val sign = if (d > 0) "+" else ""
+                                        "$sign${BodyMetricsEvaluator.formatValueWithUnit(d, selectedKind.unit)}"
+                                    } ?: "-"
+                                    val bmiText = summary.bmi?.let { b ->
+                                        val cat = lang.t(summary.bmiCategoryId ?: "", summary.bmiCategoryEn ?: "")
+                                        "$b ($cat)"
+                                    } ?: "-"
+
+                                    BodyKpiMiniStat(
+                                        label = selectedKind.label(lang),
+                                        value = latestText,
+                                        accent = tokens.accentTextColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
+                                    BodyKpiMiniStat(
+                                        label = lang.t("Perubahan", "Delta"),
+                                        value = deltaText,
+                                        accent = if ((summary.periodDelta ?: 0.0) <= 0.0) tokens.infoColor else tokens.warningColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
+                                    BodyKpiMiniStat(
+                                        label = "BMI",
+                                        value = bmiText,
+                                        accent = tokens.successColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
+                            }
+                        }
+
+                        LazyRow(
+                            contentPadding = PaddingValues(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                        ) {
+                            items(BodyMetricKind.entries, key = { it.wireValue }) { kind ->
+                                val selected = kind == selectedKind
+                                val bg by animateColorAsState(
+                                    targetValue = if (selected) tokens.accentColor else tokens.controlBg,
+                                    animationSpec = tween(if (noAnim) 0 else 180),
+                                    label = "bodyKindBgWide"
+                                )
+                                val fg by animateColorAsState(
+                                    targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                                    animationSpec = tween(if (noAnim) 0 else 180),
+                                    label = "bodyKindFgWide"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .tactilePress(disabledByPerf = noAnim)
+                                        .clip(tokens.buttonShape)
+                                        .background(bg)
+                                        .border(
+                                            1.dp,
+                                            if (selected) tokens.accentColor else tokens.dividerColor,
+                                            tokens.buttonShape
+                                        )
+                                        .clickable(role = Role.Tab) { selectedKind = kind }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                        .testTag("body_metric_kind_${kind.wireValue}"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${kind.label(lang)} (${kind.unit})",
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                        color = fg,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    BodyMetricsTrendChartCard(
+                        summary = summary,
+                        period = period,
+                        lang = lang,
+                        tabActive = tabActive,
+                        noAnim = noAnim,
+                        onOpenAdd = { showCreateDialog = true },
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
                     )
                 }
-                androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
-            }
-        }
-
-        // 2. Metric Kind Chips
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
-        ) {
-            items(BodyMetricKind.entries, key = { it.wireValue }) { kind ->
-                val selected = kind == selectedKind
-                val bg by animateColorAsState(
-                    targetValue = if (selected) tokens.accentColor else tokens.controlBg,
-                    animationSpec = tween(if (noAnim) 0 else 180),
-                    label = "bodyKindBg"
-                )
-                val fg by animateColorAsState(
-                    targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
-                    animationSpec = tween(if (noAnim) 0 else 180),
-                    label = "bodyKindFg"
-                )
-                Box(
+            } else {
+                // 1. Summary KPIs + Log CTA
+                Column(
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
-                        .ironTonalControl(
-                            tokens = tokens,
-                            shape = tokens.buttonShape,
-                            baseColor = bg,
-                            isAccent = selected
-                        )
-                        .clip(tokens.buttonShape)
-                        .clickable(role = Role.Tab) { selectedKind = kind }
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                        .testTag("body_metric_kind_${kind.wireValue}"),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                        .ironGlassSurface(tokens)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "${kind.label(lang)} (${kind.unit})",
-                        fontSize = 12.sp,
-                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = fg,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = lang.t("Pelacak Berat & Tubuh", "Body & Weight Tracker"),
+                                fontFamily = tokens.fontPack.displayFont,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = tokens.palette.onSurface
+                            )
+                            val subtitle = summary.daysSinceLastLog?.let { days ->
+                                if (days == 0) lang.t("Hari ini", "Today")
+                                else lang.t("${days}h lalu", "${days}d ago")
+                            } ?: lang.t("Belum ada data", "No logs yet")
+                            Text(
+                                text = subtitle,
+                                fontSize = 11.5.sp,
+                                color = tokens.mutedTextColor
+                            )
+                        }
 
-        // 3. Trend Chart Card (Raw + EMA)
-        BodyMetricsTrendChartCard(
-            summary = summary,
-            period = period,
-            lang = lang,
-            tabActive = tabActive,
-            noAnim = noAnim,
-            onOpenAdd = { showCreateDialog = true },
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
-        )
+                        IronPulseButton(
+                            onClick = { showCreateDialog = true },
+                            shape = tokens.buttonShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = tokens.accentColor,
+                                contentColor = tokens.onAccentColor
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .tactilePress(disabledByPerf = noAnim)
+                                .testTag("body_metrics_add_btn")
+                        ) {
+                            ThemedIcon(
+                                icon = IronPulseIcon.ADD,
+                                contentDescription = null,
+                                tint = tokens.onAccentColor,
+                                size = 16.dp
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = lang.t("Catat", "Log"),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
+                    // 3 KPI tiles
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val latestText = summary.latestValue?.let {
+                                BodyMetricsEvaluator.formatValueWithUnit(it, selectedKind.unit)
+                            } ?: "-"
+                            val deltaText = summary.periodDelta?.let { d ->
+                                val sign = if (d > 0) "+" else ""
+                                "$sign${BodyMetricsEvaluator.formatValueWithUnit(d, selectedKind.unit)}"
+                            } ?: "-"
+                            val bmiText = summary.bmi?.let { b ->
+                                val cat = lang.t(summary.bmiCategoryId ?: "", summary.bmiCategoryEn ?: "")
+                                "$b ($cat)"
+                            } ?: "-"
+
+                            BodyKpiMiniStat(
+                                label = selectedKind.label(lang),
+                                value = latestText,
+                                accent = tokens.accentTextColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
+                            BodyKpiMiniStat(
+                                label = lang.t("Perubahan", "Delta"),
+                                value = deltaText,
+                                accent = if ((summary.periodDelta ?: 0.0) <= 0.0) tokens.infoColor else tokens.warningColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(modifier = Modifier.width(1.dp).height(26.dp).background(tokens.dividerColor))
+                            BodyKpiMiniStat(
+                                label = "BMI",
+                                value = bmiText,
+                                accent = tokens.successColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        androidx.compose.material3.HorizontalDivider(color = tokens.dividerColor)
+                    }
+                }
+
+                // 2. Metric Kind Chips
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .staggeredCardEntrance(3, active = tabActive, disabledByPerf = noAnim)
+                ) {
+                    items(BodyMetricKind.entries, key = { it.wireValue }) { kind ->
+                        val selected = kind == selectedKind
+                        val bg by animateColorAsState(
+                            targetValue = if (selected) tokens.accentColor else tokens.controlBg,
+                            animationSpec = tween(if (noAnim) 0 else 180),
+                            label = "bodyKindBg"
+                        )
+                        val fg by animateColorAsState(
+                            targetValue = if (selected) tokens.onAccentColor else tokens.palette.onSurfaceVariant,
+                            animationSpec = tween(if (noAnim) 0 else 180),
+                            label = "bodyKindFg"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .tactilePress(disabledByPerf = noAnim)
+                                .clip(tokens.buttonShape)
+                                .background(bg)
+                                .border(
+                                    1.dp,
+                                    if (selected) tokens.accentColor else tokens.dividerColor,
+                                    tokens.buttonShape
+                                )
+                                .clickable(role = Role.Tab) { selectedKind = kind }
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .testTag("body_metric_kind_${kind.wireValue}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${kind.label(lang)} (${kind.unit})",
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = fg,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // 3. Trend Chart Card (Raw + EMA)
+                BodyMetricsTrendChartCard(
+                    summary = summary,
+                    period = period,
+                    lang = lang,
+                    tabActive = tabActive,
+                    noAnim = noAnim,
+                    onOpenAdd = { showCreateDialog = true },
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .staggeredCardEntrance(4, active = tabActive, disabledByPerf = noAnim)
+                )
+            }
 
         // 4. Chronological Check-In Logs
         if (sortedEntries.isEmpty()) {
@@ -336,6 +519,7 @@ fun StatsBodyMetricsContent(
                     )
                 }
             }
+        }
         }
     }
 
@@ -443,11 +627,13 @@ private fun BodyMetricsTrendChartCard(
         }
 
         if (points.isEmpty()) {
+            val emptyChartShape = tokens.cardShape
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(tokens.adaptiveShape(12.dp))
+                    .clip(emptyChartShape)
                     .background(tokens.wellBg)
+                    .border(1.dp, tokens.dividerColor, emptyChartShape)
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -465,9 +651,9 @@ private fun BodyMetricsTrendChartCard(
                     )
                     IronPulseTonalSurface(
                         onClick = onOpenAdd,
-                        shape = tokens.adaptiveShape(10.dp),
-                        baseColor = tokens.accentColor.copy(alpha = 0.16f),
-                        border = null,
+                        shape = tokens.buttonShape,
+                        baseColor = tokens.accentColor.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.40f)),
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Box(
@@ -580,8 +766,8 @@ private fun BodyMetricsTrendChartCard(
                             path = fillPath,
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    accent.copy(alpha = 0.24f),
-                                    Color.Transparent
+                                    accent.copy(alpha = 0.14f),
+                                    accent.copy(alpha = 0.02f)
                                 ),
                                 startY = padY,
                                 endY = padY + usableH
@@ -591,7 +777,7 @@ private fun BodyMetricsTrendChartCard(
                             path = linePath,
                             color = accent,
                             style = Stroke(
-                                width = 3.dp.toPx(),
+                                width = 2.5.dp.toPx(),
                                 cap = StrokeCap.Round,
                                 join = StrokeJoin.Round
                             )
@@ -603,19 +789,19 @@ private fun BodyMetricsTrendChartCard(
                 rawOffsets.forEachIndexed { i, pt ->
                     val isSel = i == safeIdx
                     drawCircle(
-                        color = rawDotColor.copy(alpha = if (isSel) 1f else 0.72f),
-                        radius = if (isSel) 5.dp.toPx() else 3.5.dp.toPx(),
+                        color = rawDotColor.copy(alpha = if (isSel) 1f else 0.70f),
+                        radius = if (isSel) 4.5.dp.toPx() else 3.dp.toPx(),
                         center = pt
                     )
                     if (isSel) {
                         drawCircle(
                             color = accent,
-                            radius = 6.dp.toPx(),
+                            radius = 5.5.dp.toPx(),
                             center = emaOffsets[i]
                         )
                         drawCircle(
                             color = Color.White,
-                            radius = 2.5.dp.toPx(),
+                            radius = 2.2.dp.toPx(),
                             center = emaOffsets[i]
                         )
                     }
@@ -623,12 +809,13 @@ private fun BodyMetricsTrendChartCard(
             }
 
             val activePt = points[safeIdx]
-            val activePtShape = tokens.adaptiveShape(10.dp)
+            val activePtShape = tokens.buttonShape
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(activePtShape)
                     .background(tokens.wellBg)
+                    .border(1.dp, tokens.dividerColor, activePtShape)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -709,11 +896,9 @@ private fun BodyMetricHistoryRowCard(
                 )
             }
 
-            IconButton(
+            IronPulseIconButton(
                 onClick = onEdit,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("body_metric_edit_${entry.dateKey}")
+                modifier = Modifier.testTag("body_metric_edit_${entry.dateKey}")
             ) {
                 ThemedIcon(
                     icon = IronPulseIcon.EDIT,
@@ -722,11 +907,9 @@ private fun BodyMetricHistoryRowCard(
                     size = 18.dp
                 )
             }
-            IconButton(
+            IronPulseIconButton(
                 onClick = onDelete,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("body_metric_delete_${entry.dateKey}")
+                modifier = Modifier.testTag("body_metric_delete_${entry.dateKey}")
             ) {
                 ThemedIcon(
                     icon = IronPulseIcon.DELETE,
@@ -743,10 +926,12 @@ private fun BodyMetricHistoryRowCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 optionalTags.forEach { tag ->
+                    val tagShape = tokens.adaptiveShape(6.dp)
                     Box(
                         modifier = Modifier
-                            .clip(tokens.adaptiveShape(8.dp))
+                            .clip(tagShape)
                             .background(tokens.wellBg)
+                            .border(1.dp, tokens.dividerColor, tagShape)
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -947,9 +1132,9 @@ private fun BodyMetricEntryDialog(
 
             IronPulseTonalSurface(
                 onClick = { showOptional = !showOptional },
-                shape = tokens.adaptiveShape(12.dp),
+                shape = tokens.buttonShape,
                 baseColor = tokens.wellBg,
-                border = null,
+                border = BorderStroke(1.dp, tokens.dividerColor),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)

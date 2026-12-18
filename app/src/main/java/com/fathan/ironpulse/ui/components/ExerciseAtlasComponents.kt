@@ -37,9 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,7 +77,9 @@ import com.fathan.ironpulse.model.MuscleRegion
 import com.fathan.ironpulse.model.TimerDirection
 import com.fathan.ironpulse.model.muscleGroup
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import com.fathan.ironpulse.ui.theme.IronPulseThemeTokens
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
@@ -215,7 +215,7 @@ fun InteractiveBodyAtlasSelector(
         modifier = modifier
             .fillMaxWidth()
             .testTag("interactive_body_atlas")
-            .ironGlassSurface(tokens, subtle = false, radiusOverride = 20.dp)
+            .ironGlassSurface(tokens, subtle = false, radiusOverride = tokens.cardRadius)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -259,19 +259,23 @@ fun InteractiveBodyAtlasSelector(
             if (selectedRegion != null || selectedMuscleGroup != null) {
                 IronPulseTonalSurface(
                     onClick = onResetAll,
-                    shape = tokens.adaptiveShape(10.dp),
+                    shape = tokens.adaptiveShape(8.dp),
                     baseColor = tokens.wellBg,
                     border = BorderStroke(0.9.dp, tokens.subtleBorderColor),
                     modifier = Modifier.testTag("atlas_reset_button"),
-                    visualModifier = Modifier.heightIn(min = 36.dp)
+                    visualModifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(
-                        text = lang.t("Semua", "All"),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = tokens.accentTextColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = lang.t("Semua", "All"),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.accentTextColor
+                        )
+                    }
                 }
             }
         }
@@ -549,11 +553,11 @@ private fun AtlasMuscleGroupPill(
 
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = tokens.adaptiveShape(12.dp),
+        shape = tokens.adaptiveShape(8.dp),
         baseColor = bg,
         isAccent = selected,
         border = BorderStroke(
-            width = if (selected) 1.15.dp else 0.9.dp,
+            width = 1.dp,
             color = when {
                 selected -> tokens.accentColor
                 isTodayRecommended -> tokens.accentColor.copy(alpha = 0.42f)
@@ -561,10 +565,10 @@ private fun AtlasMuscleGroupPill(
             }
         ),
         modifier = Modifier.testTag(testTag),
-        visualModifier = Modifier.heightIn(min = 42.dp)
+        visualModifier = Modifier.heightIn(min = 48.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
@@ -746,11 +750,9 @@ fun ExerciseAtlasCard(
                 }
 
                 // Favorite Bookmark Button (48.dp touch target)
-                IconButton(
+                IronPulseIconButton(
                     onClick = onToggleFavorite,
-                    modifier = Modifier
-                        .tactilePress(disabledByPerf = noAnim)
-                        .testTag("library_favorite_btn_${template.name}")
+                    modifier = Modifier.testTag("library_favorite_btn_${template.name}")
                 ) {
                     ThemedIcon(
                         icon = IronPulseIcon.BOOKMARK,
@@ -851,11 +853,9 @@ fun ExerciseAtlasCard(
                 }
 
                 // Detail & Target Editor Trigger (48.dp touch target)
-                IconButton(
+                IronPulseIconButton(
                     onClick = onOpenDetail,
-                    modifier = Modifier
-                        .tactilePress(disabledByPerf = noAnim)
-                        .testTag("library_detail_btn_${template.name}")
+                    modifier = Modifier.testTag("library_detail_btn_${template.name}")
                 ) {
                     ThemedIcon(
                         icon = IronPulseIcon.INFO,
@@ -869,14 +869,14 @@ fun ExerciseAtlasCard(
                 IronPulseTonalSurface(
                     onClick = onInstantAdd,
                     enabled = remainingSlots > 0,
-                    shape = tokens.adaptiveShape(11.dp),
+                    shape = tokens.adaptiveShape(8.dp),
                     baseColor = if (remainingSlots > 0) tokens.accentColor else tokens.wellBg,
                     isAccent = remainingSlots > 0,
                     modifier = Modifier.testTag("library_instant_add_${template.name}"),
-                    visualModifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 42.dp)
+                    visualModifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
@@ -980,7 +980,7 @@ fun ExerciseAtlasDetailSheetDialog(
                         color = tokens.accentTextColor
                     )
                 }
-                IconButton(
+                IronPulseIconButton(
                     onClick = onToggleFavorite,
                     modifier = Modifier.testTag("detail_favorite_toggle")
                 ) {
@@ -991,7 +991,7 @@ fun ExerciseAtlasDetailSheetDialog(
                         size = 20.dp
                     )
                 }
-                IconButton(onClick = onDismiss) {
+                IronPulseIconButton(onClick = onDismiss) {
                     ThemedIcon(
                         icon = IronPulseIcon.CLOSE,
                         contentDescription = lang.t("Tutup", "Close"),
@@ -1083,7 +1083,7 @@ fun ExerciseAtlasDetailSheetDialog(
                         color = tokens.accentTextColor
                     )
                     if (hasModified) {
-                        TextButton(
+                        IronPulseTextButton(
                             onClick = {
                                 sets = template.targetSets.coerceIn(1, 12)
                                 repsText = template.targetReps
@@ -1187,7 +1187,7 @@ fun ExerciseAtlasDetailSheetDialog(
                                 val active = repsText == preset
                                 IronPulseTonalSurface(
                                     onClick = { repsText = preset },
-                                    shape = RoundedCornerShape(9.dp),
+                                    shape = RoundedCornerShape(6.dp),
                                     baseColor = if (active) tokens.accentColor else tokens.palette.surfaceContainerLow,
                                     isAccent = active,
                                     border = BorderStroke(
@@ -1195,16 +1195,20 @@ fun ExerciseAtlasDetailSheetDialog(
                                         if (active) tokens.accentColor else tokens.subtleBorderColor
                                     ),
                                     modifier = Modifier.testTag("detail_rep_preset_$preset"),
-                                    visualModifier = Modifier.heightIn(min = 38.dp)
+                                    visualModifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text(
-                                        text = "$preset rep",
-                                        fontFamily = tokens.fontPack.monoFont,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        color = if (active) tokens.onAccentColor else tokens.palette.onSurface,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "$preset rep",
+                                            fontFamily = tokens.fontPack.monoFont,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            color = if (active) tokens.onAccentColor else tokens.palette.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1331,7 +1335,7 @@ private fun DetailStepperCell(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(
+            IronPulseIconButton(
                 onClick = onDecrement,
                 modifier = Modifier.testTag(decTag)
             ) {
@@ -1351,7 +1355,7 @@ private fun DetailStepperCell(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
-            IconButton(
+            IronPulseIconButton(
                 onClick = onIncrement,
                 modifier = Modifier.testTag(incTag)
             ) {

@@ -25,9 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -63,7 +61,9 @@ import com.fathan.ironpulse.model.MuscleGroup
 import com.fathan.ironpulse.model.MuscleRegion
 import com.fathan.ironpulse.model.TimerDirection
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
@@ -944,9 +944,9 @@ fun ExerciseAnatomyDetailDialog(
                         color = tokens.accentTextColor
                     )
                 }
-                IconButton(
+                IronPulseIconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     ThemedIcon(
                         icon = IronPulseIcon.CLOSE,
@@ -1129,11 +1129,11 @@ fun ExerciseAnatomyDetailDialog(
                         )
                     }
                 } else {
-                    TextButton(
+                    IronPulseTextButton(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp)
+                            .height(48.dp)
                     ) {
                         Text(
                             text = lang.t("Tutup", "Close"),

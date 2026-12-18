@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -149,20 +150,27 @@ fun WorkoutScreen(
 
     val celebrationEvent by viewModel.workoutCelebrationFlow.collectAsStateWithLifecycle()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                top = contentPadding.calculateTopPadding() + 14.dp,
-                bottom = contentPadding.calculateBottomPadding() + (if (hasExercises) 148.dp else 28.dp)
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .widthIn(max = 640.dp)
-                .fillMaxSize()
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWideWorkout = maxWidth >= 760.dp
+        val contentMaxWidth = if (isWideWorkout) 1040.dp else 660.dp
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. MINIMALIST TONAL TOP HEADER (Back · Session Focus · Progress Ring)
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    top = contentPadding.calculateTopPadding() + 12.dp,
+                    bottom = 20.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = contentMaxWidth)
+                    .fillMaxWidth()
+            ) {
+            // 1. MINIMALIST JOURNAL HEADER (Back · Session Focus · Progress Ring)
             item(key = "workout_header", contentType = "header") {
                 Row(
                     modifier = Modifier
@@ -175,9 +183,9 @@ fun WorkoutScreen(
                 ) {
                     IronPulseTonalSurface(
                         onClick = onBackToToday,
-                        shape = tokens.adaptiveShape(999.dp),
+                        shape = tokens.buttonShape,
                         baseColor = tokens.controlBg,
-                        border = BorderStroke(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f)),
+                        border = BorderStroke(1.dp, tokens.dividerColor),
                         modifier = Modifier.testTag("workout_back_today"),
                         visualModifier = Modifier.heightIn(min = 48.dp)
                     ) {
@@ -205,14 +213,24 @@ fun WorkoutScreen(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
+                        Text(
+                            text = lang.t("SESI LATIHAN", "SESSION LOG"),
+                            fontFamily = tokens.fontPack.monoFont,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = tokens.mutedTextColor,
+                            maxLines = 1
+                        )
                         Text(
                             text = activeSchedule?.focusTitle?.takeIf { it.isNotBlank() }
                                 ?: lang.t("Sesi Latihan", "Workout Session"),
                             fontFamily = tokens.fontPack.displayFont,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             color = tokens.palette.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -220,25 +238,20 @@ fun WorkoutScreen(
                         )
                     }
 
-                    // Mini Progress Ring
+                    // Crisp Mini Progress Ring (no ambient glow)
                     val animProgress by animateFloatAsState(
                         targetValue = progressPct / 100f,
                         animationSpec = if (noAnim) tween(0) else tween(260),
                         label = "workoutRing"
                     )
-                    val miniTrack = if (tokens.isLightTheme) {
-                        Color(0xFF0077B6).copy(alpha = 0.14f)
-                    } else {
-                        Color.White.copy(alpha = 0.10f)
-                    }
-                    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val stroke = 3.5.dp.toPx()
+                    Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.size(42.dp)) {
+                            val stroke = 3.dp.toPx()
                             val inset = stroke * 0.5f
                             val arcSize = Size(size.width - stroke, size.height - stroke)
                             val arcTopLeft = Offset(inset, inset)
                             drawArc(
-                                color = miniTrack,
+                                color = tokens.dividerColor,
                                 startAngle = 0f,
                                 sweepAngle = 360f,
                                 useCenter = false,
@@ -247,17 +260,6 @@ fun WorkoutScreen(
                                 style = Stroke(stroke)
                             )
                             val ringColor = if (progressPct == 100) tokens.successColor else tokens.accentColor
-                            if (!tokens.performance.noAmbientGlow && animProgress > 0.02f) {
-                                drawArc(
-                                    color = ringColor.copy(alpha = 0.22f),
-                                    startAngle = -90f,
-                                    sweepAngle = 360f * animProgress,
-                                    useCenter = false,
-                                    topLeft = arcTopLeft,
-                                    size = arcSize,
-                                    style = Stroke(stroke * 2.2f, cap = StrokeCap.Round)
-                                )
-                            }
                             drawArc(
                                 color = ringColor,
                                 startAngle = -90f,
@@ -500,37 +502,38 @@ fun WorkoutScreen(
             }
         }
 
-        if (hasExercises) {
-            val activeIdx = todayEntries.indexOfFirst { it.exerciseId == selectedExerciseId }.coerceAtLeast(0)
-            val activeEntry = todayEntries[activeIdx]
-            val activeSpec = specById[activeEntry.exerciseId]
-            WorkoutStickyRestBar(
-                restTimerFlow = viewModel.restTimerDisplayFlow,
-                restBarDismissed = restBarDismissed,
-                recommendedRestSeconds = activeSpec?.restSeconds ?: 60,
-                activeExerciseName = activeEntry.name,
-                secUnit = secUnit,
-                onStartRest = { secs ->
-                    restBarDismissed = false
-                    viewModel.startManualRestTimer(secs, activeEntry.name)
-                },
-                onAdjustRest = { delta -> viewModel.adjustRestTimer(delta) },
-                onToggleRestPause = { viewModel.toggleRestPauseOrStart() },
-                onDismissRest = {
-                    restBarDismissed = true
-                    viewModel.stopRestTimer()
-                },
-                onUndismissRest = { restBarDismissed = false },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = 640.dp)
-                    .padding(
-                        start = 14.dp,
-                        end = 14.dp,
-                        bottom = contentPadding.calculateBottomPadding() + 10.dp
-                    )
-                    .zIndex(10f)
-            )
+            if (hasExercises) {
+                val activeIdx = todayEntries.indexOfFirst { it.exerciseId == selectedExerciseId }.coerceAtLeast(0)
+                val activeEntry = todayEntries[activeIdx]
+                val activeSpec = specById[activeEntry.exerciseId]
+                WorkoutStickyRestBar(
+                    restTimerFlow = viewModel.restTimerDisplayFlow,
+                    restBarDismissed = restBarDismissed,
+                    recommendedRestSeconds = activeSpec?.restSeconds ?: 60,
+                    activeExerciseName = activeEntry.name,
+                    secUnit = secUnit,
+                    onStartRest = { secs ->
+                        restBarDismissed = false
+                        viewModel.startManualRestTimer(secs, activeEntry.name)
+                    },
+                    onAdjustRest = { delta -> viewModel.adjustRestTimer(delta) },
+                    onToggleRestPause = { viewModel.toggleRestPauseOrStart() },
+                    onDismissRest = {
+                        restBarDismissed = true
+                        viewModel.stopRestTimer()
+                    },
+                    onUndismissRest = { restBarDismissed = false },
+                    modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(
+                            start = 14.dp,
+                            end = 14.dp,
+                            top = 6.dp,
+                            bottom = contentPadding.calculateBottomPadding() + 10.dp
+                        )
+                )
+            }
         }
 
         plateCalcTarget?.let { target ->
@@ -623,17 +626,25 @@ private fun HudExerciseSwitcherStrip(
 
             IronPulseTonalSurface(
                 onClick = { onSelectExercise(entry.exerciseId) },
-                shape = tokens.adaptiveShape(999.dp),
+                shape = tokens.buttonShape,
                 baseColor = chipBgColor,
                 isAccent = isSelected,
-                pressedScale = 0.95f,
-                border = null,
+                pressedScale = 0.96f,
+                border = BorderStroke(
+                    1.dp,
+                    when {
+                        isSelected -> tokens.accentColor
+                        allDone -> doneGreen.copy(alpha = 0.45f)
+                        else -> tokens.dividerColor
+                    }
+                ),
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .then(if (noAnim) Modifier else Modifier.animateItem())
                     .testTag("hud_exercise_chip_$idx")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -656,12 +667,12 @@ private fun HudExerciseSwitcherStrip(
                     )
                     Box(
                         modifier = Modifier
-                            .clip(tokens.adaptiveShape(999.dp))
+                            .clip(tokens.adaptiveShape(6.dp))
                             .background(
                                 when {
-                                    isSelected -> tokens.onAccentColor.copy(alpha = 0.22f)
+                                    isSelected -> tokens.onAccentColor.copy(alpha = 0.20f)
                                     allDone -> doneGreen.copy(alpha = 0.16f)
-                                    else -> tokens.wellBg.copy(alpha = 0.8f)
+                                    else -> tokens.wellBg
                                 }
                             )
                             .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -731,7 +742,9 @@ internal fun WorkoutSessionSummaryCard(
             .ironGlassSurface(
                 tokens = tokens,
                 elevated = true,
-                ambientGlowColor = tokens.successColor
+                radiusOverride = tokens.cardRadius,
+                ambientGlowColor = null,
+                borderOverride = tokens.successColor.copy(alpha = 0.45f)
             )
             .padding(18.dp)
             .testTag("workout_session_summary_card"),
@@ -744,9 +757,10 @@ internal fun WorkoutSessionSummaryCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(tokens.adaptiveCircleOrBoxShape())
-                    .background(tokens.successColor.copy(alpha = 0.16f)),
+                    .size(44.dp)
+                    .clip(tokens.adaptiveShape(8.dp))
+                    .background(tokens.successColor.copy(alpha = 0.14f))
+                    .border(1.dp, tokens.successColor.copy(alpha = 0.35f), tokens.adaptiveShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 ThemedIcon(
@@ -777,13 +791,13 @@ internal fun WorkoutSessionSummaryCard(
             }
         }
 
-        val summaryCardShape = tokens.adaptiveShape(14.dp)
+        val summaryCardShape = tokens.cardShape
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(summaryCardShape)
-                .background(tokens.wellBg.copy(alpha = if (tokens.isLightTheme) 0.62f else 0.64f))
-                .border(1.dp, tokens.subtleBorderColor.copy(alpha = 0.65f), summaryCardShape)
+                .background(tokens.wellBg)
+                .border(1.dp, tokens.dividerColor, summaryCardShape)
                 .padding(horizontal = 6.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -941,7 +955,11 @@ private fun WorkoutCockpitTelemetryStrip(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .ironGlassSurface(tokens = tokens, subtle = true, radiusOverride = 16.dp)
+            .ironGlassSurface(
+                tokens = tokens,
+                radiusOverride = tokens.cardRadius,
+                borderOverride = tokens.dividerColor
+            )
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .testTag("workout_cockpit_telemetry"),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -967,18 +985,18 @@ private fun WorkoutCockpitTelemetryStrip(
                 highlight = false
             )
         }
-        val trackShape = tokens.adaptiveShape(999.dp)
+        val trackShape = tokens.adaptiveShape(2.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(5.dp)
+                .height(4.dp)
                 .clip(trackShape)
-                .background(tokens.wellBg.copy(alpha = 0.85f))
+                .background(tokens.dividerColor)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(animPct.coerceAtLeast(0.015f))
-                    .height(5.dp)
+                    .height(4.dp)
                     .clip(trackShape)
                     .background(accentDone)
             )
@@ -1049,8 +1067,9 @@ private fun WorkoutStickyRestBar(
             .ironGlassSurface(
                 tokens = tokens,
                 elevated = true,
-                radiusOverride = 20.dp,
-                ambientGlowColor = if (showActiveRest) ringColor else tokens.accentColor
+                radiusOverride = tokens.cardRadius,
+                ambientGlowColor = null,
+                borderOverride = if (showActiveRest) ringColor.copy(alpha = 0.55f) else tokens.dividerColor
             )
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .testTag("workout_sticky_rest_bar"),
@@ -1112,8 +1131,8 @@ private fun WorkoutStickyRestBar(
 
                 Box(
                     modifier = Modifier
-                        .clip(tokens.adaptiveShape(999.dp))
-                        .background(ringColor.copy(alpha = 0.16f))
+                        .clip(tokens.adaptiveShape(6.dp))
+                        .background(ringColor.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
@@ -1129,7 +1148,7 @@ private fun WorkoutStickyRestBar(
                 }
             }
 
-            val trackShape = tokens.adaptiveShape(999.dp)
+            val trackShape = tokens.adaptiveShape(2.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1155,6 +1174,7 @@ private fun WorkoutStickyRestBar(
                     onClick = { onAdjustRest(-15) },
                     shape = tokens.buttonShape,
                     baseColor = tokens.controlBg,
+                    border = BorderStroke(1.dp, tokens.dividerColor),
                     modifier = Modifier
                         .weight(0.95f)
                         .height(48.dp)
@@ -1204,6 +1224,7 @@ private fun WorkoutStickyRestBar(
                     onClick = { onAdjustRest(15) },
                     shape = tokens.buttonShape,
                     baseColor = tokens.controlBg,
+                    border = BorderStroke(1.dp, tokens.dividerColor),
                     modifier = Modifier
                         .weight(0.95f)
                         .height(48.dp)
@@ -1222,6 +1243,7 @@ private fun WorkoutStickyRestBar(
                     onClick = onDismissRest,
                     shape = tokens.buttonShape,
                     baseColor = tokens.wellBg,
+                    border = BorderStroke(1.dp, tokens.dividerColor),
                     modifier = Modifier
                         .size(48.dp)
                         .testTag("workout_sticky_rest_skip")
@@ -1269,23 +1291,25 @@ private fun WorkoutStickyRestBar(
                         val isRecommended = secs == recommendedRestSeconds
                         IronPulseTonalSurface(
                             onClick = { onStartRest(secs) },
-                            shape = tokens.adaptiveShape(12.dp),
+                            shape = tokens.buttonShape,
                             baseColor = if (isRecommended) {
-                                tokens.accentColor.copy(alpha = 0.18f)
+                                tokens.accentColor.copy(alpha = 0.16f)
                             } else {
                                 tokens.controlBg
                             },
                             isAccent = isRecommended,
                             border = BorderStroke(
                                 1.dp,
-                                if (isRecommended) tokens.accentColor.copy(alpha = 0.45f)
-                                else tokens.subtleBorderColor.copy(alpha = 0.55f)
+                                if (isRecommended) tokens.accentColor.copy(alpha = 0.50f)
+                                else tokens.dividerColor
                             ),
-                            modifier = Modifier.testTag("workout_sticky_rest_preset_$secs"),
-                            visualModifier = Modifier.height(38.dp)
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("workout_sticky_rest_preset_$secs"),
+                            visualModifier = Modifier.height(48.dp)
                         ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 12.dp),
+                                modifier = Modifier.padding(horizontal = 13.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(

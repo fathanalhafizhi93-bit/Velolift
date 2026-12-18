@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,10 +35,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -111,14 +112,15 @@ fun AnalyticsPeriodRow(
 ) {
     val tokens = LocalIronPulseTokens.current
     val noAnim = tokens.performance.noAnimations
-    val containerShape = tokens.adaptiveShape(14.dp)
-    val chipShape = tokens.adaptiveShape(10.dp)
+    val containerShape = tokens.cardShape
+    val chipShape = tokens.buttonShape
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(containerShape)
             .background(tokens.wellBg)
+            .border(1.dp, tokens.dividerColor, containerShape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -180,43 +182,73 @@ fun ChartsAndPrContent(
     }
     val hasCoach = pulseCoachReport != null
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        if (pulseCoachReport != null) {
-            PulseCoachCard(
-                report = pulseCoachReport,
+        val isWideAnalytics = maxWidth >= 720.dp
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (pulseCoachReport != null) {
+                PulseCoachCard(
+                    report = pulseCoachReport,
+                    lang = lang,
+                    modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                )
+            }
+
+            if (isWideAnalytics) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    VolumeTrendCard(
+                        summary = volumeSummary,
+                        period = period,
+                        tabActive = tabActive,
+                        lang = lang,
+                        modifier = Modifier
+                            .weight(1f)
+                            .staggeredCardEntrance(if (hasCoach) 3 else 2, active = tabActive, disabledByPerf = noAnim)
+                    )
+                    PersonalRecordsCard(
+                        records = personalRecords,
+                        lang = lang,
+                        modifier = Modifier
+                            .weight(1f)
+                            .staggeredCardEntrance(if (hasCoach) 4 else 3, active = tabActive, disabledByPerf = noAnim)
+                    )
+                }
+            } else {
+                VolumeTrendCard(
+                    summary = volumeSummary,
+                    period = period,
+                    tabActive = tabActive,
+                    lang = lang,
+                    modifier = Modifier.staggeredCardEntrance(if (hasCoach) 3 else 2, active = tabActive, disabledByPerf = noAnim)
+                )
+
+                PersonalRecordsCard(
+                    records = personalRecords,
+                    lang = lang,
+                    modifier = Modifier.staggeredCardEntrance(if (hasCoach) 4 else 3, active = tabActive, disabledByPerf = noAnim)
+                )
+            }
+
+            ExerciseProgressCard(
+                logs = mergedLogs,
+                options = exerciseOptions,
+                period = period,
+                todayDateKey = todayDateKey,
+                tabActive = tabActive,
                 lang = lang,
-                modifier = Modifier.staggeredCardEntrance(2, active = tabActive, disabledByPerf = noAnim)
+                modifier = Modifier.staggeredCardEntrance(if (hasCoach) 5 else 4, active = tabActive, disabledByPerf = noAnim)
             )
         }
-
-        VolumeTrendCard(
-            summary = volumeSummary,
-            period = period,
-            tabActive = tabActive,
-            lang = lang,
-            modifier = Modifier.staggeredCardEntrance(if (hasCoach) 3 else 2, active = tabActive, disabledByPerf = noAnim)
-        )
-
-        PersonalRecordsCard(
-            records = personalRecords,
-            lang = lang,
-            modifier = Modifier.staggeredCardEntrance(if (hasCoach) 4 else 3, active = tabActive, disabledByPerf = noAnim)
-        )
-
-        ExerciseProgressCard(
-            logs = mergedLogs,
-            options = exerciseOptions,
-            period = period,
-            todayDateKey = todayDateKey,
-            tabActive = tabActive,
-            lang = lang,
-            modifier = Modifier.staggeredCardEntrance(if (hasCoach) 5 else 4, active = tabActive, disabledByPerf = noAnim)
-        )
     }
 }
 
@@ -283,9 +315,9 @@ private fun VolumeTrendCard(
                 val formatted = (delta * 10.0).roundToInt() / 10.0
                 val sign = if (positive) "+" else ""
                 IronPulseTonalSurface(
-                    shape = tokens.adaptiveShape(999.dp),
-                    baseColor = badgeColor.copy(alpha = 0.16f),
-                    border = null
+                    shape = tokens.adaptiveShape(6.dp),
+                    baseColor = badgeColor.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f))
                 ) {
                     Text(
                         text = "$sign$formatted%",
@@ -419,54 +451,19 @@ private fun VolumeTrendCard(
                     val left = sidePad + slotW * i + (slotW - barW) * 0.5f
                     val top = topPad + usableH - barH
                     val isSel = i == safeIdx
-                    if (isSel && !noGlow) {
-                        val glowCenter = Offset(
-                            left + barW * 0.5f,
-                            (top + barH * 0.45f).coerceIn(topPad, topPad + usableH)
-                        )
-                        val maxSafeR = minOf(
-                            glowCenter.x,
-                            size.width - glowCenter.x,
-                            glowCenter.y,
-                            size.height - glowCenter.y
-                        ).coerceAtLeast(1f) * 0.94f
-                        val glowRadius = minOf((barW * 1.18f).coerceAtLeast(14.dp.toPx()), maxSafeR)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colorStops = arrayOf(
-                                    0.0f to accent.copy(alpha = 0.28f * barReveal),
-                                    0.55f to accent.copy(alpha = 0.10f * barReveal),
-                                    1.0f to Color.Transparent
-                                ),
-                                center = glowCenter,
-                                radius = glowRadius
-                            ),
-                            radius = glowRadius,
-                            center = glowCenter
-                        )
-                    }
-                    val barCornerPx = (6.dp * tokens.cornerScale).coerceIn(3.dp, 8.dp).toPx()
+                    val barCornerPx = (3.dp * tokens.cornerScale).coerceIn(2.dp, 4.dp).toPx()
                     drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                if (isSel) accent else accent.copy(alpha = 0.64f),
-                                if (isSel) accent.copy(alpha = 0.48f) else accent.copy(alpha = 0.18f)
-                            ),
-                            startY = top,
-                            endY = top + barH
-                        ),
+                        color = if (isSel) accent else accent.copy(alpha = 0.42f),
                         topLeft = Offset(left, top),
                         size = Size(barW, barH),
                         cornerRadius = CornerRadius(barCornerPx, barCornerPx)
                     )
                     if (isSel) {
-                        val capCornerPx = (3.dp * tokens.cornerScale).coerceIn(1.5.dp, 4.dp).toPx()
                         val capTint = if (tokens.isLightTheme) tokens.palette.surfaceContainerLowest else Color.White
-                        drawRoundRect(
-                            color = capTint.copy(alpha = 0.55f * barReveal),
-                            topLeft = Offset(left + 1.dp.toPx(), top + 1.dp.toPx()),
-                            size = Size((barW - 2.dp.toPx()).coerceAtLeast(2f), 2.5.dp.toPx().coerceAtMost(barH)),
-                            cornerRadius = CornerRadius(capCornerPx, capCornerPx)
+                        drawRect(
+                            color = capTint.copy(alpha = 0.65f * barReveal),
+                            topLeft = Offset(left, top),
+                            size = Size(barW, 2.dp.toPx().coerceAtMost(barH))
                         )
                     }
                 }
@@ -479,13 +476,14 @@ private fun VolumeTrendCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val readoutShape = tokens.adaptiveShape(10.dp)
+                val readoutShape = tokens.buttonShape
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 8.dp)
                         .clip(readoutShape)
                         .background(tokens.wellBg)
+                        .border(1.dp, tokens.dividerColor, readoutShape)
                         .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -522,11 +520,13 @@ private fun VolumeTrendCard(
                 enter = if (noAnim) EnterTransition.None else expandVertically(tween(200)) + fadeIn(tween(180)),
                 exit = if (noAnim) ExitTransition.None else shrinkVertically(tween(160)) + fadeOut(tween(140))
             ) {
+                val detailShape = tokens.cardShape
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(tokens.adaptiveShape(12.dp))
+                        .clip(detailShape)
                         .background(tokens.wellBg)
+                        .border(1.dp, tokens.dividerColor, detailShape)
                         .padding(12.dp)
                         .testTag("volume_detail_panel"),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -666,7 +666,7 @@ private fun PersonalRecordsCard(
                     },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
+                            IronPulseIconButton(onClick = { query = "" }) {
                                 ThemedIcon(
                                     icon = IronPulseIcon.CLOSE,
                                     contentDescription = lang.t("Hapus pencarian", "Clear search"),
@@ -730,13 +730,14 @@ private fun PersonalRecordsCard(
                 modifier = Modifier.padding(horizontal = 18.dp)
             )
         } else {
-            val prBoxShape = tokens.adaptiveShape(14.dp)
+            val prBoxShape = tokens.cardShape
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
                     .clip(prBoxShape)
                     .background(tokens.wellBg)
+                    .border(1.dp, tokens.dividerColor, prBoxShape)
             ) {
                 visibleRecords.forEachIndexed { idx, rec ->
                     if (idx > 0) {
@@ -868,11 +869,13 @@ private fun PersonalRecordRowCard(
         }
 
         AnimatedVisibility(visible = expanded) {
+            val stripShape = tokens.buttonShape
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(tokens.adaptiveShape(10.dp))
+                    .clip(stripShape)
                     .background(tokens.subtleChipBg)
+                    .border(1.dp, tokens.dividerColor, stripShape)
                     .padding(vertical = 8.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1105,7 +1108,7 @@ private fun ExerciseProgressCard(
                                 animationSpec = tween(if (noAnim) 0 else 180),
                                 label = "metricFg"
                             )
-                            val metricShape = tokens.adaptiveShape(10.dp)
+                            val metricShape = tokens.buttonShape
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -1225,25 +1228,17 @@ private fun ExerciseProgressCard(
                                     path = fillPath,
                                     brush = Brush.verticalGradient(
                                         listOf(
-                                            lineColor.copy(alpha = 0.34f),
-                                            lineColor.copy(alpha = 0.08f),
-                                            Color.Transparent
+                                            lineColor.copy(alpha = 0.16f),
+                                            lineColor.copy(alpha = 0.02f)
                                         ),
                                         startY = topPad,
                                         endY = topPad + usableH
                                     )
                                 )
-                                if (!noGlow) {
-                                    drawPath(
-                                        path = linePath,
-                                        color = lineColor.copy(alpha = 0.22f),
-                                        style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                                    )
-                                }
                                 drawPath(
                                     path = linePath,
                                     color = lineColor,
-                                    style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                                 )
                             }
 
@@ -1254,49 +1249,25 @@ private fun ExerciseProgressCard(
                                 val glideX = coords[lo].x + (coords[hi].x - coords[lo].x) * frac
                                 val glideY = coords[lo].y + (coords[hi].y - coords[lo].y) * frac
                                 drawLine(
-                                    color = dotAccent.copy(alpha = 0.52f),
+                                    color = dotAccent.copy(alpha = 0.50f),
                                     start = Offset(glideX, glideY),
                                     end = Offset(glideX, topPad + usableH),
-                                    strokeWidth = 1.4.dp.toPx(),
+                                    strokeWidth = 1.2.dp.toPx(),
                                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))
                                 )
                             }
 
                             coords.forEachIndexed { idx, c ->
                                 val isSel = idx == safeIdx
-                                if (isSel) {
-                                    if (!noGlow) {
-                                        val maxHalo = minOf(c.x, size.width - c.x, c.y, size.height - c.y).coerceAtLeast(1f) * 0.92f
-                                        val haloR = minOf(15.dp.toPx(), maxHalo)
-                                        drawCircle(
-                                            brush = Brush.radialGradient(
-                                                colorStops = arrayOf(
-                                                    0.0f to dotAccent.copy(alpha = 0.38f),
-                                                    0.55f to dotAccent.copy(alpha = 0.14f),
-                                                    1.0f to Color.Transparent
-                                                ),
-                                                center = c,
-                                                radius = haloR
-                                            ),
-                                            radius = haloR,
-                                            center = c
-                                        )
-                                    }
-                                    drawCircle(
-                                        color = dotAccent.copy(alpha = 0.32f),
-                                        radius = 10.dp.toPx(),
-                                        center = c
-                                    )
-                                }
                                 drawCircle(
                                     color = if (isSel) dotAccent else lineColor,
-                                    radius = if (isSel) 5.5.dp.toPx() else 3.8.dp.toPx(),
+                                    radius = if (isSel) 5.dp.toPx() else 3.2.dp.toPx(),
                                     center = c
                                 )
                                 if (isSel) {
                                     val dotCore = if (tokens.isLightTheme) tokens.palette.surfaceContainerLowest else Color.White
                                     drawCircle(
-                                        color = dotCore.copy(alpha = 0.90f),
+                                        color = dotCore,
                                         radius = 2.dp.toPx(),
                                         center = c
                                     )
@@ -1313,13 +1284,14 @@ private fun ExerciseProgressCard(
                         else -> "${GymModelHelpers.formatWeight(pt.maxWeightKg)} kg × ${pt.maxReps}"
                     }
 
-                    val ptReadoutShape = tokens.adaptiveShape(12.dp)
+                    val ptReadoutShape = tokens.buttonShape
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 18.dp)
                             .clip(ptReadoutShape)
                             .background(tokens.wellBg)
+                            .border(1.dp, tokens.dividerColor, ptReadoutShape)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -1399,20 +1371,20 @@ internal fun StatsDetailTogglePill(
         label = "detailPillFg"
     )
 
-    val pillShape = tokens.adaptiveShape(999.dp)
+    val pillShape = tokens.buttonShape
     Row(
         modifier = modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = 48.dp)
             .tactilePress(disabledByPerf = noAnim)
-            .ironTonalControl(
-                tokens = tokens,
-                shape = pillShape,
-                baseColor = bg,
-                isAccent = expanded
-            )
             .clip(pillShape)
+            .background(bg)
+            .border(
+                1.dp,
+                if (expanded) tokens.accentColor.copy(alpha = 0.45f) else tokens.dividerColor,
+                pillShape
+            )
             .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = 11.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -1469,15 +1441,13 @@ internal fun EmptyAnalyticsNote(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
+    val noteShape = tokens.cardShape
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .ironTonalControl(
-                tokens = tokens,
-                shape = tokens.adaptiveShape(14.dp),
-                baseColor = tokens.wellBg,
-                isAccent = false
-            )
+            .clip(noteShape)
+            .background(tokens.wellBg)
+            .border(1.dp, tokens.dividerColor, noteShape)
             .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {

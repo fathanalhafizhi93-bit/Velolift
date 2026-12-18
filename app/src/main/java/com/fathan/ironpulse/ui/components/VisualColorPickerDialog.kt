@@ -184,12 +184,13 @@ fun VisualColorPickerDialog(
                 )
 
                 // 2D Saturation x Value Touch Canvas
+                val svShape = tokens.cardShape
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(132.dp)
-                        .clip(tokens.adaptiveShape(14.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), tokens.adaptiveShape(14.dp))
+                        .clip(svShape)
+                        .border(1.dp, tokens.dividerColor, svShape)
                         .testTag("color_picker_sv_canvas")
                         .pointerInput(Unit) {
                             awaitEachGesture {
@@ -243,12 +244,13 @@ fun VisualColorPickerDialog(
                 }
 
                 // Rainbow Hue Spectrum Slider
+                val hueShape = tokens.adaptiveShape(6.dp)
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(30.dp)
-                        .clip(tokens.adaptiveShape(999.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), tokens.adaptiveShape(999.dp))
+                        .clip(hueShape)
+                        .border(1.dp, tokens.dividerColor, hueShape)
                         .testTag("color_picker_hue_bar")
                         .pointerInput(Unit) {
                             awaitEachGesture {
@@ -291,26 +293,33 @@ fun VisualColorPickerDialog(
                 // Quick Visual Reference Dots
                 if (quickPresets.isNotEmpty()) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.testTag("color_picker_quick_presets")
                     ) {
                         quickPresets.take(7).forEach { opt ->
                             val c = MaterialYouColorEngine.parseColor(opt.hex)
                             Box(
                                 modifier = Modifier
-                                    .size(30.dp)
+                                    .size(48.dp)
                                     .tactilePress(pressedScale = 0.88f, disabledByPerf = noAnim)
-                                    .clip(tokens.adaptiveCircleOrBoxShape())
-                                    .background(c)
-                                    .border(1.2.dp, Color.White.copy(alpha = 0.35f), tokens.adaptiveCircleOrBoxShape())
+                                    .clip(tokens.buttonShape)
                                     .clickable {
                                         val hsv = MaterialYouColorEngine.colorToHsv(c)
                                         hue = hsv[0]
                                         saturation = hsv[1]
                                         value = hsv[2]
-                                    }
-                            )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(tokens.adaptiveCircleOrBoxShape())
+                                        .background(c)
+                                        .border(1.dp, tokens.dividerColor, tokens.adaptiveCircleOrBoxShape())
+                                )
+                            }
                         }
                     }
                 }
@@ -338,7 +347,7 @@ fun VisualColorPickerDialog(
                 }
 
                 Surface(
-                    shape = tokens.adaptiveShape(14.dp),
+                    shape = tokens.cardShape,
                     color = previewSurface,
                     border = BorderStroke(1.dp, previewAccent.copy(alpha = 0.45f)),
                     modifier = Modifier
@@ -385,7 +394,7 @@ fun VisualColorPickerDialog(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
-                            shape = tokens.adaptiveShape(999.dp),
+                            shape = tokens.buttonShape,
                             color = previewAccent
                         ) {
                             Row(
@@ -420,50 +429,34 @@ fun VisualPickColorPill(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalIronPulseTokens.current
-    val noAnim = tokens.performance.noAnimations
-    val rainbowRing = remember {
-        Brush.sweepGradient(
-            listOf(
-                Color(0xFFFF4D6D),
-                Color(0xFFFBBF24),
-                Color(0xFF34D399),
-                Color(0xFF00E5FF),
-                Color(0xFFA78BFA),
-                Color(0xFFFF4D6D)
-            )
-        )
-    }
-
-    val pillShape = tokens.adaptiveShape(999.dp)
+    val pillShape = tokens.buttonShape
     IronPulseTonalSurface(
         onClick = onClick,
         shape = pillShape,
-        baseColor = tokens.palette.surfaceContainerLow,
-        pressedScale = 0.94f,
-        border = BorderStroke(1.dp, tokens.surfaceBorderColor),
+        baseColor = tokens.wellBg,
+        pressedScale = 0.96f,
+        border = BorderStroke(1.dp, tokens.dividerColor),
         modifier = modifier,
-        visualModifier = Modifier.heightIn(min = 38.dp)
+        visualModifier = Modifier.heightIn(min = 48.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(rainbowRing)
-                    .padding(3.dp)
-                    .clip(CircleShape)
-                    .background(tokens.palette.surfaceContainerLow),
+                    .size(18.dp)
+                    .clip(tokens.adaptiveShape(4.dp))
+                    .background(tokens.accentColor.copy(alpha = 0.16f))
+                    .border(1.dp, tokens.accentColor.copy(alpha = 0.40f), tokens.adaptiveShape(4.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 ThemedIcon(
                     icon = IronPulseIcon.PALETTE,
                     contentDescription = null,
-                    tint = Color.White,
-                    size = 10.dp
+                    tint = tokens.accentTextColor,
+                    size = 11.dp
                 )
             }
             Text(

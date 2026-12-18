@@ -161,271 +161,125 @@ private val secSdf = object : ThreadLocal<SimpleDateFormat>() {
 @Composable
 fun AmbientPhaseBackdrop(modifier: Modifier = Modifier) {
     val tokens = LocalIronPulseTokens.current
-    val motionSpec = LocalThemeMotionSpec.current
+    val tabActive = LocalTabActive.current
+    val noAnim = tokens.performance.noAnimations
     val suppressGlow = tokens.performance.noAmbientGlow
-    val tabSettled = LocalTabSettled.current
-    val runAnim = !tokens.performance.noAnimations && LocalTabActive.current && tabSettled
+    val runAnim = tabActive && !noAnim
+    val cadenceScale = LocalThemeMotionSpec.current.backdropCadenceScale
+    val stealthBrush = remember {
+        ThemeMaterialShaderCache.getAmoledStealthMatrixBrush(cellPx = 8, subtle = true)
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Static cached OS backdrop: shaders, base gradient, ambient glows, and nocturnal stars draw ONCE
         Spacer(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("os_backdrop_${tokens.uiTheme.wireValue}")
                 .drawWithCache {
                     val canvasColor = tokens.canvasBg
-                    val backdropShader: androidx.compose.ui.graphics.ShaderBrush? = null
-                    val shaderAlpha = 0f
-                    val baseGradient = when (tokens.uiTheme) {
+                    val primaryWash = when (tokens.uiTheme) {
                         UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
-                            Brush.linearGradient(
-                                0.0f to Color(0xFF061329),
-                                0.36f to Color(0xFF0C234B),
-                                0.72f to Color(0xFF14366B),
-                                1.0f to Color(0xFF0A1D3D),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height)
+                            Brush.verticalGradient(
+                                0.0f to Color(0xFF0A1D3D),
+                                0.45f to tokens.canvasBg,
+                                1.0f to Color(0xFF0F234A)
                             )
                         } else {
-                            Brush.linearGradient(
-                                0.0f to Color(0xFF9ADDFC),
-                                0.34f to Color(0xFFC8ECFF),
-                                0.70f to Color(0xFFEAF7FF),
-                                1.0f to Color(0xFFF6FBFF),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height)
+                            Brush.verticalGradient(
+                                0.0f to Color(0xFFE5F5FF),
+                                0.42f to Color(0xFFCAEBFF),
+                                1.0f to Color(0xFFA7DEFF)
                             )
                         }
                         UiTheme.MATERIAL_YOU -> Brush.verticalGradient(
-                            0.0f to tokens.palette.surfaceContainerLow,
-                            0.45f to tokens.palette.surface,
+                            0.0f to lerp(tokens.palette.surfaceContainerLow, tokens.accentColor, 0.04f),
+                            0.38f to tokens.palette.surface,
                             1.0f to tokens.palette.surfaceContainerLowest
                         )
                         UiTheme.STUDIO_SLATE -> if (tokens.isLightTheme) {
                             Brush.verticalGradient(
-                                0.0f to Color(0xFFEEF1F5),
-                                0.55f to Color(0xFFEDF0F4),
-                                1.0f to Color(0xFFE6EBF1)
+                                0.0f to Color(0xFFF3F6FA),
+                                0.36f to tokens.canvasBg,
+                                1.0f to Color(0xFFE8EDF4)
                             )
                         } else {
                             Brush.verticalGradient(
-                                0.0f to tokens.canvasBg,
-                                1.0f to tokens.canvasBg
+                                0.0f to Color(0xFF15171B),
+                                0.40f to tokens.canvasBg,
+                                1.0f to Color(0xFF0E0F12)
                             )
                         }
                         UiTheme.AMOLED_STEALTH -> null
                         UiTheme.GTA_VI -> Brush.verticalGradient(
-                            0.0f to Color(0xFF0F0920),
-                            0.26f to Color(0xFF23113B),
-                            0.52f to Color(0xFF4B1A52),
-                            0.74f to Color(0xFF7B285B),
-                            0.90f to Color(0xFF3A1842),
-                            1.0f to Color(0xFF130D24)
+                            0.0f to Color(0xFF21123C),
+                            0.36f to tokens.canvasBg,
+                            1.0f to Color(0xFF0E081C)
                         )
                         UiTheme.CHRISTMAS_PINE -> Brush.verticalGradient(
-                            0.0f to Color(0xFF04140D),
-                            0.34f to Color(0xFF092117),
-                            0.70f to Color(0xFF0E2B1E),
-                            1.0f to Color(0xFF05130D)
+                            0.0f to Color(0xFF0B271B),
+                            0.38f to tokens.canvasBg,
+                            1.0f to Color(0xFF04100B)
                         )
-                        UiTheme.GALAXY -> Brush.linearGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0xFF010207),
-                                0.34f to Color(0xFF030A1C),
-                                0.66f to Color(0xFF061534),
-                                1.0f to Color(0xFF02040D)
-                            ),
-                            start = Offset.Zero,
-                            end = Offset(size.width * 0.85f, size.height)
+                        UiTheme.GALAXY -> Brush.verticalGradient(
+                            0.0f to Color(0xFF050E26),
+                            0.40f to tokens.canvasBg,
+                            1.0f to Color(0xFF010207)
                         )
                     }
-                    val topGlow = when {
-                        suppressGlow -> null
-                        tokens.uiTheme == UiTheme.STUDIO_SLATE -> Brush.radialGradient(
+                    val cornerAmbientGlow = if (!suppressGlow && (tokens.uiTheme == UiTheme.MATERIAL_YOU || tokens.uiTheme == UiTheme.AMOLED_STEALTH)) {
+                        Brush.radialGradient(
                             colors = listOf(
-                                tokens.accentColor.copy(alpha = if (tokens.isLightTheme) 0.035f else 0.045f),
+                                tokens.accentColor.copy(alpha = if (tokens.uiTheme == UiTheme.AMOLED_STEALTH) 0.08f else 0.11f),
                                 Color.Transparent
                             ),
-                            center = Offset(size.width * 0.50f, 0f),
-                            radius = size.width.coerceAtLeast(480f) * 0.80f
+                            center = Offset(size.width * 0.86f, size.height * 0.12f),
+                            radius = (size.width * 0.62f).coerceAtLeast(1f)
                         )
-                        tokens.uiTheme == UiTheme.AMOLED_STEALTH -> Brush.radialGradient(
-                            colors = listOf(tokens.accentColor.copy(alpha = 0.06f), Color.Transparent),
-                            center = Offset(size.width * 0.5f, 0f),
-                            radius = size.width.coerceAtLeast(480f) * 0.70f
-                        )
-                        tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0x427DD3FC), Color(0x1C0284C7), Color.Transparent),
-                                center = Offset(size.width * 0.82f, size.height * 0.12f),
-                                radius = size.width.coerceAtLeast(520f) * 0.92f
-                            )
-                        } else {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0xCCFFFFFF), Color(0x3D7DD3FC), Color.Transparent),
-                                center = Offset(size.width * 0.82f, size.height * 0.10f),
-                                radius = size.width.coerceAtLeast(520f) * 0.90f
-                            )
-                        }
-                        tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
-                            colors = listOf(
-                                Color(0x42FFB067),
-                                Color(0x2EFF5E97),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.72f, size.height * 0.64f),
-                            radius = size.width.coerceAtLeast(540f) * 0.96f
-                        )
-                        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Brush.radialGradient(
-                            colors = listOf(
-                                Color(0x36F4C452),
-                                Color(0x14E05A66),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.78f, size.height * 0.12f),
-                            radius = size.width.coerceAtLeast(540f) * 0.92f
-                        )
-                        tokens.uiTheme == UiTheme.GALAXY -> Brush.radialGradient(
-                            colors = listOf(
-                                Color(0x301D4ED8),
-                                Color(0x1606B6D4),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.72f, size.height * 0.22f),
-                            radius = size.width.coerceAtLeast(540f) * 0.96f
-                        )
-                        else -> Brush.radialGradient(
-                            colors = listOf(tokens.accentColor.copy(alpha = 0.14f), Color.Transparent),
-                            center = Offset(size.width * 0.20f, size.height * 0.06f),
-                            radius = size.width.coerceAtLeast(560f) * 0.88f
-                        )
-                    }
-                    val secondaryGlow = when {
-                        suppressGlow -> null
-                        tokens.uiTheme == UiTheme.MATERIAL_YOU -> Brush.radialGradient(
-                            colors = listOf(tokens.palette.tertiary.copy(alpha = 0.10f), Color.Transparent),
-                            center = Offset(size.width * 0.86f, size.height * 0.72f),
-                            radius = size.width.coerceAtLeast(520f) * 0.85f
-                        )
-                        tokens.uiTheme == UiTheme.FRUTIGER_AERO -> if (tokens.isAeroNight) {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0x260284C7), Color.Transparent),
-                                center = Offset(size.width * 0.16f, size.height * 0.86f),
-                                radius = size.width.coerceAtLeast(520f) * 0.88f
-                            )
-                        } else {
-                            Brush.radialGradient(
-                                colors = listOf(Color(0x2E38BDF8), Color.Transparent),
-                                center = Offset(size.width * 0.16f, size.height * 0.86f),
-                                radius = size.width.coerceAtLeast(520f) * 0.88f
-                            )
-                        }
-                        tokens.uiTheme == UiTheme.GTA_VI -> Brush.radialGradient(
-                            colors = listOf(Color(0x2622D3EE), Color(0x14FF5E97), Color.Transparent),
-                            center = Offset(size.width * 0.16f, size.height * 0.24f),
-                            radius = size.width.coerceAtLeast(520f) * 0.90f
-                        )
-                        tokens.uiTheme == UiTheme.CHRISTMAS_PINE -> Brush.radialGradient(
-                            colors = listOf(Color(0x20D7F3EC), Color.Transparent),
-                            center = Offset(size.width * 0.16f, size.height * 0.80f),
-                            radius = size.width.coerceAtLeast(520f) * 0.90f
-                        )
-                        tokens.uiTheme == UiTheme.GALAXY -> Brush.radialGradient(
-                            colors = listOf(Color(0x2806B6D4), Color(0x120F2B6B), Color.Transparent),
-                            center = Offset(size.width * 0.22f, size.height * 0.76f),
-                            radius = size.width.coerceAtLeast(540f) * 0.94f
-                        )
-                        else -> null
-                    }
-                    val aeroGlossSheen = if (tokens.uiTheme == UiTheme.FRUTIGER_AERO && !suppressGlow) {
-                        if (tokens.isAeroNight) {
-                            Brush.linearGradient(
-                                0.0f to Color(0x18BAE6FD),
-                                0.36f to Color(0x087DD3FC),
-                                0.68f to Color.Transparent,
-                                start = Offset.Zero,
-                                end = Offset(size.width * 0.78f, size.height * 0.52f)
-                            )
-                        } else {
-                            Brush.linearGradient(
-                                0.0f to Color(0x44FFFFFF),
-                                0.34f to Color(0x16FFFFFF),
-                                0.68f to Color.Transparent,
-                                start = Offset.Zero,
-                                end = Offset(size.width * 0.78f, size.height * 0.52f)
-                            )
-                        }
                     } else null
+                    val accentRule = tokens.subtleBorderColor.copy(alpha = if (tokens.isLightTheme) 0.34f else 0.26f)
 
                     onDrawBehind {
                         drawRect(canvasColor)
-                        if (baseGradient != null) drawRect(baseGradient)
-                        if (backdropShader != null) drawRect(backdropShader, alpha = shaderAlpha)
-                        if (topGlow != null) drawRect(topGlow)
-                        if (secondaryGlow != null) drawRect(secondaryGlow)
-                        if (aeroGlossSheen != null) drawRect(aeroGlossSheen)
+                        if (primaryWash != null) drawRect(primaryWash)
+                        if (tokens.uiTheme == UiTheme.AMOLED_STEALTH) {
+                            drawRect(brush = stealthBrush, alpha = 0.36f)
+                        }
+                        if (cornerAmbientGlow != null) {
+                            drawRect(cornerAmbientGlow)
+                        }
+                        val ruleY = size.height * 0.24f
+                        drawLine(
+                            color = accentRule,
+                            start = Offset(0f, ruleY),
+                            end = Offset(size.width, ruleY),
+                            strokeWidth = 0.75.dp.toPx()
+                        )
                     }
                 }
         )
 
-        // Lightweight animated overlay for exclusive themes
-        if (tokens.uiTheme == UiTheme.FRUTIGER_AERO && !suppressGlow) {
-            AeroAnimatedOverlay(
+        when (tokens.uiTheme) {
+            UiTheme.FRUTIGER_AERO -> AeroAnimatedOverlay(
                 isAeroNight = tokens.isAeroNight,
                 runAnim = runAnim,
-                cadenceScale = motionSpec.backdropCadenceScale
+                cadenceScale = cadenceScale
             )
-        } else if (tokens.uiTheme == UiTheme.GTA_VI) {
-            ViceNeonAnimatedOverlay(
+            UiTheme.GTA_VI -> ViceNeonAnimatedOverlay(
                 runAnim = runAnim,
                 suppressGlow = suppressGlow,
-                cadenceScale = motionSpec.backdropCadenceScale
+                cadenceScale = cadenceScale
             )
-        } else if (tokens.uiTheme == UiTheme.CHRISTMAS_PINE) {
-            ChristmasAnimatedOverlay(
+            UiTheme.CHRISTMAS_PINE -> ChristmasAnimatedOverlay(
                 runAnim = runAnim,
                 suppressGlow = suppressGlow,
-                cadenceScale = motionSpec.backdropCadenceScale
+                cadenceScale = cadenceScale
             )
-        } else if (tokens.uiTheme == UiTheme.GALAXY) {
-            GalaxyAnimatedOverlay(
+            UiTheme.GALAXY -> GalaxyAnimatedOverlay(
                 runAnim = runAnim,
                 suppressGlow = suppressGlow,
-                cadenceScale = motionSpec.backdropCadenceScale
+                cadenceScale = cadenceScale
             )
-        } else if (tokens.uiTheme != UiTheme.STUDIO_SLATE && !suppressGlow && runAnim && motionSpec.backdropBreathAlpha > 0.005f) {
-            // Pure GPU-alpha ambient veil (Canvas drawn once via drawWithCache, zero redraws per frame)
-            val breathInf = rememberInfiniteTransition(label = "backdropBreathInfinite")
-            val breathAlpha = breathInf.animateFloat(
-                initialValue = 0.25f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = (motionSpec.heroBreathMs * 1.25f).roundToInt().coerceIn(2800, 8000),
-                        easing = FastOutSlowInEasing
-                    ),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "backdropBreathAlpha"
-            )
-            val veilTint = tokens.accentColor
-            Spacer(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = breathAlpha.value * motionSpec.backdropBreathAlpha
-                    }
-                    .drawWithCache {
-                        val veil = Brush.radialGradient(
-                            colors = listOf(veilTint, Color.Transparent),
-                            center = Offset(size.width * 0.78f, size.height * 0.14f),
-                            radius = size.maxDimension.coerceAtLeast(480f) * 0.65f
-                        )
-                        onDrawBehind {
-                            drawRect(veil)
-                        }
-                    }
-            )
+            else -> Unit
         }
     }
 }
@@ -1431,163 +1285,33 @@ fun GalaxySpaceButtonAtmosphere(
     suppressGlow: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val staticPhase = remember { mutableFloatStateOf(0.28f) }
-    val pulseState: State<Float> = if (active) {
-        val inf = rememberInfiniteTransition(label = "galaxyCtaSpace")
-        inf.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 6800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "galaxyCtaTwinkle"
-        )
-    } else {
-        staticPhase
-    }
-
+    @Suppress("UNUSED_EXPRESSION")
+    active
+    @Suppress("UNUSED_EXPRESSION")
+    suppressGlow
     Spacer(
         modifier = modifier.drawWithCache {
             val w = size.width.coerceAtLeast(160f)
             val h = size.height.coerceAtLeast(48f)
-            val baseBrush = if (calmCompleted) {
-                Brush.linearGradient(
-                    0.0f to Color(0xFF02040C),
-                    0.55f to Color(0xFF06132E),
-                    1.0f to Color(0xFF030816),
-                    start = Offset.Zero,
-                    end = Offset(w, h)
-                )
-            } else {
-                Brush.linearGradient(
-                    0.0f to Color(0xFF020512),
-                    0.48f to Color(0xFF081A45),
-                    1.0f to Color(0xFF051F47),
-                    start = Offset.Zero,
-                    end = Offset(w, h)
-                )
-            }
-            val nebulaCobalt = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to Color(if (calmCompleted) 0x261D4ED8 else 0x521D4ED8),
-                    0.56f to Color(if (calmCompleted) 0x10091B47 else 0x24091B47),
-                    1.0f to Color.Transparent
-                ),
-                center = Offset(w * 0.16f, h * 0.34f),
-                radius = (w * 0.50f).coerceAtLeast(110f)
-            )
-            val nebulaCyan = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to Color(if (calmCompleted) 0x2022D3EE else 0x4C22D3EE),
-                    0.52f to Color(if (calmCompleted) 0x0C0284C7 else 0x220284C7),
-                    1.0f to Color.Transparent
-                ),
-                center = Offset(w * 0.84f, h * 0.68f),
-                radius = (w * 0.48f).coerceAtLeast(100f)
-            )
-            val topRimHighlight = Brush.verticalGradient(
-                0.0f to Color(if (calmCompleted) 0x1C38BDF8 else 0x3867E8F9),
-                0.32f to Color.Transparent
-            )
-            val orbitStrokePx = 1.05.dp.toPx()
-            val glintStrokePx = 0.85.dp.toPx()
-            val orbitPrimaryBrush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    Color(if (calmCompleted) 0x3E22D3EE else 0x8E22D3EE),
-                    Color(if (calmCompleted) 0x3C60A5FA else 0x7A38BDF8),
-                    Color.Transparent
-                )
-            )
+            val baseColor = if (calmCompleted) Color(0xFF040A18) else Color(0xFF050E26)
+            val accentBand = if (calmCompleted) Color(0xFF38BDF8).copy(alpha = 0.25f) else Color(0xFF22D3EE).copy(alpha = 0.38f)
             val starWhite = Color(0xFFF8FAFF)
             val starCyan = Color(0xFF67E8F9)
-            val starBlue = Color(0xFF93C5FD)
-
-            val cometTail = Offset(w * 0.92f, h * 0.17f)
-            val cometHead = Offset(w * 0.71f, h * 0.43f)
-            val dx = cometHead.x - cometTail.x
-            val dy = cometHead.y - cometTail.y
-            val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
-            val px = -dy / dist
-            val py = dx / dist
-            val comaR = 2.4.dp.toPx()
-            val miniCometPath = Path().apply {
-                moveTo(cometTail.x, cometTail.y)
-                lineTo(cometHead.x + px * comaR, cometHead.y + py * comaR)
-                lineTo(cometHead.x - px * comaR, cometHead.y - py * comaR)
-                close()
-            }
-            val meteorBrush = Brush.linearGradient(
-                colorStops = arrayOf(
-                    0.0f to Color.Transparent,
-                    0.50f to Color(0x6422D3EE),
-                    1.0f to Color(0xFFF8FAFF)
-                ),
-                start = cometTail,
-                end = cometHead
-            )
-
             onDrawBehind {
-                val p = pulseState.value
-                val phaseRad = p * 2f * PI.toFloat()
-                val drift = sin(phaseRad.toDouble()).toFloat()
-
-                drawRect(baseBrush)
-                if (!suppressGlow) {
-                    drawRect(nebulaCobalt, alpha = 0.86f + 0.14f * drift)
-                    drawRect(nebulaCyan, alpha = 0.86f - 0.14f * drift)
-                }
-                drawRect(topRimHighlight)
-
-                withTransform({
-                    translate(w * 0.52f, h * 0.56f)
-                    rotate(degrees = -7f, pivot = Offset.Zero)
-                }) {
-                    drawOval(
-                        brush = orbitPrimaryBrush,
-                        topLeft = Offset(-w * 0.56f, -h * 0.36f),
-                        size = Size(w * 1.12f, h * 0.72f),
-                        style = Stroke(width = orbitStrokePx, cap = StrokeCap.Round)
-                    )
-                }
-
-                val dimAlphaScale = if (calmCompleted) 0.56f else 1f
-                for (star in GALAXY_CTA_STARS) {
+                drawRect(baseColor)
+                // Crisp minimal orbital telemetry arc + muted constellation ticks (no neon bloom)
+                drawLine(
+                    color = accentBand,
+                    start = Offset(0f, h - 1.5.dp.toPx()),
+                    end = Offset(w, h - 1.5.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx()
+                )
+                for (i in 0..3) {
+                    val star = GALAXY_CTA_STARS[i * 2]
                     val sx = w * star.xFrac
                     val sy = h * star.yFrac
-                    val wave = 0.5f + 0.5f * sin((phaseRad + star.phase).toDouble()).toFloat()
-                    val alpha = (star.baseAlpha * (0.42f + 0.58f * wave) * dimAlphaScale).coerceIn(0.14f, 0.94f)
-                    val color = when (star.tintKind) {
-                        1 -> starCyan
-                        2 -> starBlue
-                        else -> starWhite
-                    }.copy(alpha = alpha)
-                    val rPx = star.radiusDp.dp.toPx()
-                    drawCircle(color = color, radius = rPx, center = Offset(sx, sy))
-                    if (star.crossGlint && !calmCompleted && wave > 0.35f) {
-                        val glen = rPx * (2.2f + wave * 0.9f)
-                        val gcol = color.copy(alpha = (alpha * 0.78f).coerceAtMost(0.86f))
-                        drawLine(gcol, Offset(sx - glen, sy), Offset(sx + glen, sy), glintStrokePx, StrokeCap.Round)
-                        drawLine(gcol, Offset(sx, sy - glen), Offset(sx, sy + glen), glintStrokePx, StrokeCap.Round)
-                    }
-                }
-
-                if (!calmCompleted) {
-                    val cometAlpha = 0.84f + 0.14f * drift
-                    drawPath(path = miniCometPath, brush = meteorBrush, alpha = cometAlpha)
-                    if (!suppressGlow) {
-                        drawCircle(
-                            color = starCyan.copy(alpha = 0.32f * cometAlpha),
-                            radius = comaR * 2.4f,
-                            center = cometHead
-                        )
-                    }
-                    drawCircle(
-                        color = starWhite.copy(alpha = 0.96f),
-                        radius = 1.65.dp.toPx(),
-                        center = cometHead
-                    )
+                    val color = (if (star.tintKind == 1) starCyan else starWhite).copy(alpha = if (calmCompleted) 0.28f else 0.45f)
+                    drawCircle(color = color, radius = 0.9.dp.toPx(), center = Offset(sx, sy))
                 }
             }
         }
@@ -1604,23 +1328,13 @@ fun IronPulseTopBar(
     val tokens = LocalIronPulseTokens.current
     val lang = tokens.lang
     val theme = tokens.uiTheme
-    val isAero = theme == UiTheme.FRUTIGER_AERO
     val isStudioSlate = theme == UiTheme.STUDIO_SLATE
     val isStealth = theme == UiTheme.AMOLED_STEALTH
 
-    val iconShape = remember(theme) {
-        when (theme) {
-            UiTheme.MATERIAL_YOU -> RoundedCornerShape(999.dp)
-            UiTheme.STUDIO_SLATE -> RoundedCornerShape(10.dp)
-            UiTheme.AMOLED_STEALTH -> RoundedCornerShape(8.dp)
-            UiTheme.FRUTIGER_AERO -> CircleShape
-            UiTheme.GTA_VI -> RoundedCornerShape(12.dp)
-            UiTheme.CHRISTMAS_PINE -> RoundedCornerShape(14.dp)
-            UiTheme.GALAXY -> RoundedCornerShape(13.dp)
-        }
+    val iconShape = remember(theme, tokens.buttonRadius) {
+        RoundedCornerShape(tokens.buttonRadius.coerceIn(6.dp, 10.dp))
     }
     val headerBorder = tokens.dividerColor
-
     val settingsActive = activeTab == AppTab.SETTINGS
 
     Column(
@@ -1633,9 +1347,9 @@ fun IronPulseTopBar(
     ) {
         Row(
             modifier = Modifier
-                .widthIn(max = 840.dp)
+                .widthIn(max = 1040.dp)
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(56.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1647,8 +1361,8 @@ fun IronPulseTopBar(
                 ThemeBrandLockup(
                     theme = theme,
                     accentColor = tokens.accentColor,
-                    emblemSize = 27.dp,
-                    fontSize = 18.5.sp,
+                    emblemSize = 26.dp,
+                    fontSize = 18.sp,
                     onClick = onLogoClick,
                     activeTab = activeTab
                 )
@@ -1667,15 +1381,15 @@ fun IronPulseTopBar(
                     modifier = Modifier.testTag("topbar_settings_button")
                 )
 
-                val ctaShape = tokens.buttonShape
+                val ctaShape = iconShape
                 val ctaContentTint = if (isStealth) tokens.accentColor else tokens.onAccentColor
-                val ctaContainerColor = if (isStealth) tokens.accentColor.copy(alpha = 0.16f) else tokens.accentColor
+                val ctaContainerColor = if (isStealth) tokens.accentColor.copy(alpha = 0.14f) else tokens.accentColor
                 val ctaBorder = BorderStroke(
                     1.dp,
                     when {
-                        isStealth -> tokens.accentColor.copy(alpha = 0.48f)
+                        isStealth -> tokens.accentColor.copy(alpha = 0.45f)
                         isStudioSlate -> tokens.accentColor.copy(alpha = 0.30f)
-                        else -> Color.White.copy(alpha = 0.28f)
+                        else -> tokens.accentColor.copy(alpha = 0.24f)
                     }
                 )
                 IronPulseTonalSurface(
@@ -1685,14 +1399,14 @@ fun IronPulseTopBar(
                     isAccent = !isStealth,
                     border = ctaBorder,
                     contentColor = ctaContentTint,
-                    pressedScale = 0.95f,
+                    pressedScale = 0.96f,
                     modifier = Modifier.testTag("topbar_test_alarm_button"),
-                    visualModifier = Modifier.height(38.dp)
+                    visualModifier = Modifier.height(36.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 13.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         ThemedIcon(
                             icon = IronPulseIcon.ALARM,
@@ -1705,7 +1419,7 @@ fun IronPulseTopBar(
                             fontSize = 11.5.sp,
                             fontFamily = tokens.fontPack.displayFont,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = if (isStealth) 0.25.sp else 0.1.sp,
+                            letterSpacing = 0.15.sp,
                             color = ctaContentTint,
                             maxLines = 1
                         )
@@ -1734,24 +1448,13 @@ private fun TopBarIconButton(
     val isGtaVi = tokens.uiTheme == UiTheme.GTA_VI
     val isChristmas = tokens.uiTheme == UiTheme.CHRISTMAS_PINE
     val isGalaxy = tokens.uiTheme == UiTheme.GALAXY
-    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 180)
+    val animSpec = tween<Color>(durationMillis = if (tokens.performance.noAnimations) 0 else 160)
     val rawContainerColor = when {
         active && isMaterialYou -> tokens.palette.secondaryContainer
         active && isStudioSlate -> tokens.palette.primaryContainer
-        active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0084CE)
-        active && isStealth -> tokens.accentColor.copy(alpha = 0.18f)
-        active && isGtaVi -> Color(0x3AFF5E97)
-        active && isChristmas -> Color(0x32F4C452)
-        active && isGalaxy -> Color(0x3622D3EE)
-        active -> tokens.accentColor.copy(alpha = 0.22f)
-        isAero -> if (isAeroNight) Color(0xFF1D3964) else Color(0xFFFFFFFF)
-        isStudioSlate -> if (tokens.isLightTheme) Color(0xFFFFFFFF) else Color(0xFF18191C)
-        isStealth -> Color(0xFF141B26)
-        isGtaVi -> Color(0xFF281845)
-        isChristmas -> Color(0xFF113022)
-        isGalaxy -> Color(0xFF151B42)
-        isMaterialYou -> tokens.palette.surfaceContainerHigh
-        else -> tokens.controlBg
+        active && isAero -> if (isAeroNight) Color(0xFF0099E5) else Color(0xFF0284C7)
+        active -> tokens.accentColor.copy(alpha = 0.16f)
+        else -> tokens.wellBg
     }
     val rawTint = when {
         active && isMaterialYou -> tokens.palette.onSecondaryContainer
@@ -1760,12 +1463,7 @@ private fun TopBarIconButton(
         active && isGtaVi -> Color(0xFFFF8CB6)
         active && isChristmas -> Color(0xFFFAD77B)
         active && isGalaxy -> Color(0xFF67E8F9)
-        active -> tokens.accentColor
-        isStudioSlate -> if (tokens.isLightTheme) Color(0xFF374151) else Color(0xFFE5E7EB)
-        isAero -> if (isAeroNight) Color(0xFFE0F2FE) else Color(0xFF073B66)
-        isGtaVi -> Color(0xFFEBD9F6)
-        isChristmas -> Color(0xFFE6F4EC)
-        isGalaxy -> Color(0xFFE0E7FF)
+        active -> tokens.accentTextColor
         else -> tokens.palette.onSurfaceVariant
     }
     val containerColor by animateColorAsState(rawContainerColor, animSpec, label = "topBarIconBg")
@@ -1773,13 +1471,7 @@ private fun TopBarIconButton(
 
     val buttonBorder = BorderStroke(
         1.dp,
-        if (isStudioSlate) {
-            if (active) tokens.accentColor.copy(alpha = 0.45f) else tokens.subtleBorderColor
-        } else if (active) {
-            tokens.accentColor.copy(alpha = 0.48f)
-        } else {
-            tokens.subtleBorderColor.copy(alpha = 0.55f)
-        }
+        if (active) tokens.accentColor.copy(alpha = 0.55f) else tokens.surfaceBorderColor
     )
     IronPulseTonalSurface(
         onClick = onClick,
@@ -1788,7 +1480,7 @@ private fun TopBarIconButton(
         isAccent = active && isAero,
         border = buttonBorder,
         modifier = modifier,
-        visualModifier = Modifier.size(38.dp)
+        visualModifier = Modifier.size(36.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -1842,6 +1534,8 @@ fun IronPulseBottomNav(
     }
 
     val topBorder = tokens.dividerColor
+    val pillRadius = tokens.buttonRadius.coerceIn(6.dp, 10.dp)
+    val indicatorShape = remember(pillRadius) { RoundedCornerShape(pillRadius) }
 
     Box(
         modifier = Modifier
@@ -1855,13 +1549,13 @@ fun IronPulseBottomNav(
             modifier = Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
-                .height(66.dp)
-                .padding(horizontal = 4.dp)
+                .height(64.dp)
+                .padding(horizontal = 6.dp)
         ) {
             val slotWidth = maxWidth / items.size
             val slotWidthPx = with(LocalDensity.current) { slotWidth.toPx() }
-
             val motionSpec = LocalThemeMotionSpec.current
+
             if (activeIdx >= 0) {
                 val indicatorTransition = updateTransition(
                     targetState = activeIdx,
@@ -1869,537 +1563,54 @@ fun IronPulseBottomNav(
                 )
                 val indicatorIndexState = indicatorTransition.animateFloat(
                     transitionSpec = {
-                        if (tokens.performance.noAnimations) {
-                            snap()
-                        } else {
-                            motionSpec.navIndicatorSpring
-                        }
+                        if (tokens.performance.noAnimations) snap() else motionSpec.navIndicatorSpring
                     },
                     label = "navIndicatorIndex"
                 ) { idxState ->
                     idxState.toFloat()
                 }
 
-                // Selection energy pulse triggered when switching tabs
-                var prevAnimatedIdx by remember { mutableIntStateOf(activeIdx) }
-                val selectionPulse = remember { Animatable(0f) }
-                LaunchedEffect(activeIdx, tokens.performance.noAnimations) {
-                    if (tokens.performance.noAnimations) {
-                        prevAnimatedIdx = activeIdx
-                        selectionPulse.snapTo(0f)
-                    } else if (prevAnimatedIdx != activeIdx) {
-                        prevAnimatedIdx = activeIdx
-                        selectionPulse.snapTo(0.01f)
-                        selectionPulse.animateTo(
-                            targetValue = 1f,
-                            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
-                        )
-                        selectionPulse.snapTo(0f)
-                    }
-                }
-
-                val showNavGlow = !tokens.performance.noAmbientGlow && !isStudioSlate
-                if (showNavGlow) {
-                    val glowAccent = tokens.accentColor
-                    val pulseGlowColor = if (isAero) Color(0xFF7DD3FC) else glowAccent
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val centerX = (indicatorIndexState.value + 0.5f) * slotWidthPx
-                        val centerY = if (isStealth) size.height * 0.50f else 23.dp.toPx().coerceAtMost(size.height * 0.45f)
-                        val maxSafeRy = minOf(centerY, size.height - centerY).coerceAtLeast(1f) * 0.94f
-                        val haloRadiusY = minOf(size.height * 0.44f, maxSafeRy).coerceAtLeast(1f)
-                        val maxSafeRx = minOf(centerX, size.width - centerX).coerceAtLeast(1f) * 0.96f
-                        val scaleX = (minOf(haloRadiusY * 1.40f, maxSafeRx) / haloRadiusY).coerceIn(0.9f, 1.40f)
-                        val pulseProgress = selectionPulse.value
-                        val burstBoost = if (pulseProgress > 0f) (1f - pulseProgress) * 0.08f else 0f
-                        val peakAlpha = (if (isStealth) 0.22f else 0.15f) + burstBoost
-                        val glowCenter = Offset(centerX, centerY)
-                        withTransform({
-                            scale(scaleX = scaleX, scaleY = 1f, pivot = glowCenter)
-                        }) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to pulseGlowColor.copy(alpha = peakAlpha),
-                                        0.55f to pulseGlowColor.copy(alpha = peakAlpha * 0.35f),
-                                        1.0f to Color.Transparent
-                                    ),
-                                    center = glowCenter,
-                                    radius = haloRadiusY
-                                ),
-                                radius = haloRadiusY,
-                                center = glowCenter
-                            )
-                        }
-
-                        // Expanding futuristic energy ripple ring inside safe unclipped canvas bounds
-                        if (pulseProgress in 0.02f..0.96f && !tokens.performance.noAnimations) {
-                            val ringMaxR = minOf(maxSafeRy * 0.92f, maxSafeRx * 0.85f).coerceAtLeast(4f)
-                            val ringR = (haloRadiusY * 0.36f) + (ringMaxR - haloRadiusY * 0.36f).coerceAtLeast(1f) * pulseProgress
-                            val ringAlpha = (1f - pulseProgress) * (if (isStealth) 0.42f else 0.34f)
-                            drawCircle(
-                                color = pulseGlowColor.copy(alpha = ringAlpha),
-                                radius = ringR,
-                                center = glowCenter,
-                                style = Stroke(width = (1.6f - pulseProgress * 0.9f).coerceAtLeast(0.6f).dp.toPx())
-                            )
-                        }
-                    }
-                }
-
+                // Clean hairline flat indicator pill without glow halos or shimmers
                 Box(
                     modifier = Modifier
                         .graphicsLayer {
                             translationX = indicatorIndexState.value * slotWidthPx
-                            val travelDelta = abs(indicatorIndexState.value - activeIdx.toFloat()).coerceIn(0f, 1.4f)
-                            val pulseStretch = if (selectionPulse.value in 0.02f..0.60f) {
-                                val bell = 1f - abs(selectionPulse.value - 0.22f) / 0.38f
-                                bell.coerceIn(0f, 1f) * 0.045f
-                            } else 0f
-                            val stretchX = if (tokens.performance.noAnimations) 1f else 1f + travelDelta * 0.09f + pulseStretch
-                            scaleX = stretchX
-                            scaleY = if (tokens.performance.noAnimations) 1f else (1f - (stretchX - 1f) * 0.25f)
                         }
                         .width(slotWidth)
                         .fillMaxHeight()
-                        .padding(horizontal = 2.dp),
-                    contentAlignment = if (isStealth) Alignment.Center else Alignment.TopCenter
+                        .padding(horizontal = 3.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    val pulseProgress = selectionPulse.value
-                    val burstFlash = if (pulseProgress in 0.01f..0.95f && !tokens.performance.noAnimations) {
-                        (1f - pulseProgress)
-                    } else 0f
-
-                    when {
-                        isAero -> {
-                            val bubbleShape = remember { RoundedCornerShape(999.dp) }
-                            val bubbleBorder = remember(tokens.isAeroNight) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = if (tokens.isAeroNight) 0.62f else 0.88f),
-                                        Color(0xFF7DD3FC).copy(alpha = 0.42f)
-                                    )
-                                )
-                            }
-                            val aeroShimmer = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color.White, Color.Transparent)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 7.dp)
-                                    .width(56.dp)
-                                    .height(32.dp)
-                                    .clip(bubbleShape)
-                                    .ironTonalControl(
-                                        tokens = tokens,
-                                        shape = bubbleShape,
-                                        baseColor = tokens.accentColor,
-                                        isAccent = true
-                                    )
-                                    .drawWithCache {
-                                        val topDome = Brush.verticalGradient(
-                                            0.0f to Color.White.copy(alpha = if (tokens.isAeroNight) 0.40f else 0.62f),
-                                            0.48f to Color.White.copy(alpha = if (tokens.isAeroNight) 0.10f else 0.20f),
-                                            0.52f to Color.Transparent
-                                        )
-                                        val bottomRefraction = Brush.verticalGradient(
-                                            0.55f to Color.Transparent,
-                                            1.0f to Color(0xFF7DD3FC).copy(alpha = if (tokens.isAeroNight) 0.32f else 0.44f)
-                                        )
-                                        onDrawBehind {
-                                            drawRect(topDome)
-                                            drawRect(bottomRefraction)
-                                        }
-                                    }
-                                    .border(width = 1.dp, brush = bubbleBorder, shape = bubbleShape)
-                            ) {
-                                if (burstFlash > 0.02f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
-                                                alpha = burstFlash * 0.65f
-                                            }
-                                            .background(aeroShimmer)
-                                    )
-                                }
-                            }
-                        }
-                        isStealth -> {
-                            val hudShape = remember { RoundedCornerShape(12.dp) }
-                            val hudFill = remember(tokens.accentColor, burstFlash) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        tokens.accentColor.copy(alpha = 0.22f + burstFlash * 0.12f),
-                                        tokens.accentColor.copy(alpha = 0.08f),
-                                        tokens.accentColor.copy(alpha = 0.04f)
-                                    )
-                                )
-                            }
-                            val hudBorder = remember(tokens.accentColor) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        tokens.accentColor.copy(alpha = 0.68f),
-                                        tokens.accentColor.copy(alpha = 0.24f),
-                                        tokens.accentColor.copy(alpha = 0.14f)
-                                    )
-                                )
-                            }
-                            val emitterBrush = remember(tokens.accentColor) {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        tokens.accentColor.copy(alpha = 0.35f),
-                                        Color.White.copy(alpha = 0.92f),
-                                        tokens.accentColor.copy(alpha = 0.35f)
-                                    )
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(vertical = 5.dp, horizontal = 3.dp)
-                                    .clip(hudShape)
-                                    .background(hudFill)
-                                    .border(1.dp, hudBorder, hudShape)
-                            ) {
-                                // HUD corner brackets & top neon emitter sweep
-                                val accent = tokens.accentColor
-                                Canvas(modifier = Modifier.fillMaxSize()) {
-                                    val bracketLen = 5.dp.toPx()
-                                    val inset = 3.5.dp.toPx()
-                                    val tickAlpha = 0.55f + burstFlash * 0.35f
-                                    val strokePx = 1.2.dp.toPx()
-                                    drawLine(
-                                        color = accent.copy(alpha = tickAlpha),
-                                        start = Offset(inset, inset + bracketLen),
-                                        end = Offset(inset, inset),
-                                        strokeWidth = strokePx,
-                                        cap = StrokeCap.Round
-                                    )
-                                    drawLine(
-                                        color = accent.copy(alpha = tickAlpha),
-                                        start = Offset(inset, inset),
-                                        end = Offset(inset + bracketLen, inset),
-                                        strokeWidth = strokePx,
-                                        cap = StrokeCap.Round
-                                    )
-                                    drawLine(
-                                        color = accent.copy(alpha = tickAlpha),
-                                        start = Offset(size.width - inset - bracketLen, inset),
-                                        end = Offset(size.width - inset, inset),
-                                        strokeWidth = strokePx,
-                                        cap = StrokeCap.Round
-                                    )
-                                    drawLine(
-                                        color = accent.copy(alpha = tickAlpha),
-                                        start = Offset(size.width - inset, inset),
-                                        end = Offset(size.width - inset, inset + bracketLen),
-                                        strokeWidth = strokePx,
-                                        cap = StrokeCap.Round
-                                    )
-                                    val barW = size.width * 0.34f
-                                    drawLine(
-                                        brush = Brush.horizontalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                accent.copy(alpha = 0.45f + burstFlash * 0.30f),
-                                                Color.Transparent
-                                            ),
-                                            startX = (size.width - barW) * 0.5f,
-                                            endX = (size.width + barW) * 0.5f
-                                        ),
-                                        start = Offset((size.width - barW) * 0.5f, size.height - 2.dp.toPx()),
-                                        end = Offset((size.width + barW) * 0.5f, size.height - 2.dp.toPx()),
-                                        strokeWidth = 1.2.dp.toPx(),
-                                        cap = StrokeCap.Round
-                                    )
-                                    if (burstFlash > 0.02f) {
-                                        val sweepX = size.width * pulseProgress
-                                        drawRoundRect(
-                                            brush = Brush.horizontalGradient(
-                                                listOf(
-                                                    Color.Transparent,
-                                                    accent.copy(alpha = 0.32f * burstFlash),
-                                                    Color.White.copy(alpha = 0.28f * burstFlash),
-                                                    Color.Transparent
-                                                ),
-                                                startX = sweepX - 18.dp.toPx(),
-                                                endX = sweepX + 18.dp.toPx()
-                                            ),
-                                            topLeft = Offset.Zero,
-                                            size = size,
-                                            cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
-                                        )
-                                    }
-                                }
-                                // Top cyber neon emitter bar
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .width(26.dp)
-                                        .height(2.5.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(emitterBrush)
-                                )
-                            }
-                        }
-                        isStudioSlate -> {
-                            val slatePillShape = remember { RoundedCornerShape(10.dp) }
-                            val slateFill = lerp(
-                                tokens.palette.primaryContainer,
-                                tokens.accentColor,
-                                if (tokens.isLightTheme) 0.04f else 0.08f
-                            )
-                            val slateBorder = tokens.accentColor.copy(
-                                alpha = if (tokens.isLightTheme) 0.28f else 0.34f
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 7.dp)
-                                    .width(56.dp)
-                                    .height(32.dp)
-                                    .clip(slatePillShape)
-                                    .background(slateFill)
-                                    .border(width = 1.dp, color = slateBorder, shape = slatePillShape)
-                            )
-                        }
-                        isMaterialYou -> {
-                            val pillShape = remember { RoundedCornerShape(999.dp) }
-                            val pillFill = lerp(
-                                tokens.palette.secondaryContainer,
-                                tokens.accentColor,
-                                0.14f + burstFlash * 0.10f
-                            )
-                            val m3Border = remember(tokens.accentColor) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        tokens.accentColor.copy(alpha = 0.44f),
-                                        tokens.accentColor.copy(alpha = 0.12f)
-                                    )
-                                )
-                            }
-                            val m3Shimmer = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color.White, Color.Transparent)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 7.dp)
-                                    .width(58.dp)
-                                    .height(32.dp)
-                                    .clip(pillShape)
-                                    .background(pillFill)
-                                    .drawWithCache {
-                                        val topSheen = Brush.verticalGradient(
-                                            0.0f to Color.White.copy(alpha = 0.22f),
-                                            0.50f to Color.Transparent
-                                        )
-                                        onDrawBehind {
-                                            drawRect(topSheen)
-                                        }
-                                    }
-                                    .border(width = 1.dp, brush = m3Border, shape = pillShape)
-                            ) {
-                                if (burstFlash > 0.02f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.80f
-                                                alpha = burstFlash * 0.40f
-                                            }
-                                            .background(m3Shimmer)
-                                    )
-                                }
-                            }
-                        }
-                        isGtaVi -> {
-                            val viceShape = remember { RoundedCornerShape(14.dp) }
-                            val viceFill = remember(burstFlash) {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFFFF5E97).copy(alpha = 0.26f + burstFlash * 0.14f),
-                                        Color(0xFFFFB067).copy(alpha = 0.18f),
-                                        Color(0xFF22D3EE).copy(alpha = 0.24f + burstFlash * 0.12f)
-                                    )
-                                )
-                            }
-                            val viceBorder = remember {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFFFF5E97).copy(alpha = 0.78f),
-                                        Color(0xFFFFB067).copy(alpha = 0.62f),
-                                        Color(0xFF22D3EE).copy(alpha = 0.78f)
-                                    )
-                                )
-                            }
-                            val topBarBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFFFF5E97), Color(0xFFFFB067), Color(0xFF22D3EE))
-                                )
-                            }
-                            val shimmerBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color(0xFF22D3EE), Color.Transparent)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 6.dp)
-                                    .width(60.dp)
-                                    .height(34.dp)
-                                    .clip(viceShape)
-                                    .background(viceFill)
-                                    .border(1.0.dp, viceBorder, viceShape)
-                            ) {
-                                // Top pastel dusk bar
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 1.dp)
-                                        .width(30.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(topBarBrush)
-                                )
-                                if (burstFlash > 0.02f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
-                                                alpha = burstFlash * 0.44f
-                                            }
-                                            .background(shimmerBrush)
-                                    )
-                                }
-                            }
-                        }
-                        isChristmas -> {
-                            val pineShape = remember { RoundedCornerShape(16.dp) }
-                            val pineFill = remember(burstFlash) {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFFF4C452).copy(alpha = 0.22f + burstFlash * 0.12f),
-                                        Color(0xFF174531).copy(alpha = 0.55f),
-                                        Color(0xFFE05A66).copy(alpha = 0.18f + burstFlash * 0.10f)
-                                    )
-                                )
-                            }
-                            val pineBorder = remember {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFFF4C452).copy(alpha = 0.72f),
-                                        Color(0xFFD7F3EC).copy(alpha = 0.44f),
-                                        Color(0xFFE05A66).copy(alpha = 0.60f)
-                                    )
-                                )
-                            }
-                            val garlandBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFFF4C452), Color(0xFFFFF4D2), Color(0xFFE05A66))
-                                )
-                            }
-                            val shimmerBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color(0xFFFAD77B), Color.Transparent)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 6.dp)
-                                    .width(60.dp)
-                                    .height(34.dp)
-                                    .clip(pineShape)
-                                    .background(pineFill)
-                                    .border(1.0.dp, pineBorder, pineShape)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 1.dp)
-                                        .width(30.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(garlandBrush)
-                                )
-                                if (burstFlash > 0.02f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
-                                                alpha = burstFlash * 0.42f
-                                            }
-                                            .background(shimmerBrush)
-                                    )
-                                }
-                            }
-                        }
-                        isGalaxy -> {
-                            val cosmosShape = remember { RoundedCornerShape(15.dp) }
-                            val cosmosFill = remember(burstFlash) {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFF22D3EE).copy(alpha = 0.24f + burstFlash * 0.14f),
-                                        Color(0xFF8B5CF6).copy(alpha = 0.28f + burstFlash * 0.12f),
-                                        Color(0xFFE879F9).copy(alpha = 0.18f + burstFlash * 0.10f)
-                                    )
-                                )
-                            }
-                            val cosmosBorder = remember {
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFF22D3EE).copy(alpha = 0.76f),
-                                        Color(0xFFA78BFA).copy(alpha = 0.68f),
-                                        Color(0xFFE879F9).copy(alpha = 0.60f)
-                                    )
-                                )
-                            }
-                            val auroraBarBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF22D3EE), Color(0xFFA78BFA), Color(0xFFE879F9))
-                                )
-                            }
-                            val shimmerBrush = remember {
-                                Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color(0xFF67E8F9), Color.Transparent)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 6.dp)
-                                    .width(60.dp)
-                                    .height(34.dp)
-                                    .clip(cosmosShape)
-                                    .background(cosmosFill)
-                                    .border(1.0.dp, cosmosBorder, cosmosShape)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 1.dp)
-                                        .width(30.dp)
-                                        .height(2.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(auroraBarBrush)
-                                )
-                                if (burstFlash > 0.02f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                translationX = (pulseProgress * 2f - 1f) * size.width * 0.85f
-                                                alpha = burstFlash * 0.44f
-                                            }
-                                            .background(shimmerBrush)
-                                    )
-                                }
-                            }
-                        }
+                    val activePillFill = when {
+                        isMaterialYou -> tokens.palette.secondaryContainer
+                        isStudioSlate -> tokens.palette.primaryContainer
+                        isAero -> if (tokens.isAeroNight) Color(0xFF0E3460) else Color(0xFFDFF2FE)
+                        isStealth -> tokens.accentColor.copy(alpha = 0.12f)
+                        isGtaVi -> Color(0xFF311B4E)
+                        isChristmas -> Color(0xFF133827)
+                        isGalaxy -> Color(0xFF132452)
+                        else -> tokens.accentColor.copy(alpha = 0.14f)
+                    }
+                    val activePillBorder = when {
+                        isMaterialYou -> tokens.accentColor.copy(alpha = 0.35f)
+                        isStudioSlate -> tokens.accentColor.copy(alpha = 0.32f)
+                        else -> tokens.accentColor.copy(alpha = 0.45f)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(30.dp)
+                            .clip(indicatorShape)
+                            .background(activePillFill)
+                            .border(1.dp, activePillBorder, indicatorShape)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .width(22.dp)
+                                .height(2.dp)
+                                .background(tokens.accentColor)
+                        )
                     }
                 }
             }
@@ -2410,48 +1621,26 @@ fun IronPulseBottomNav(
             ) {
                 items.forEachIndexed { idx, (tab, label, icon) ->
                     val isActive = idx == activeIdx
-
                     val itemContentColor by animateColorAsState(
                         targetValue = when {
-                            isActive && isMaterialYou -> tokens.palette.onSurface
+                            isActive && isMaterialYou -> tokens.palette.onSecondaryContainer
                             isActive && isStudioSlate -> tokens.accentTextColor
-                            isActive && isAero -> if (tokens.isAeroNight) Color(0xFF7DD3FC) else Color(0xFF004B80)
-                            isActive && isGtaVi -> Color(0xFFF3B5C8)
+                            isActive && isAero -> if (tokens.isAeroNight) Color(0xFF7DD3FC) else Color(0xFF026AA7)
+                            isActive && isGtaVi -> Color(0xFFFF8CB6)
                             isActive && isChristmas -> Color(0xFFFAD77B)
                             isActive && isGalaxy -> Color(0xFF67E8F9)
-                            isActive -> tokens.accentColor
-                            isAero -> if (tokens.isAeroNight) Color(0xFFB4D3EB) else Color(0xFF1E496E)
+                            isActive -> tokens.accentTextColor
                             else -> tokens.mutedTextColor
                         },
-                        animationSpec = tween(if (tokens.performance.noAnimations) 0 else 180),
+                        animationSpec = tween(if (tokens.performance.noAnimations) 0 else 160),
                         label = "navTint"
                     )
-                    val iconActiveTransition = updateTransition(
-                        targetState = isActive,
-                        label = "navIconTransition_${tab.name}"
-                    )
-                    val iconScaleState = iconActiveTransition.animateFloat(
-                        transitionSpec = {
-                            if (tokens.performance.noAnimations) snap() else motionSpec.navIconSpring
-                        },
-                        label = "navIconScale"
-                    ) { active ->
-                        if (active && !tokens.performance.noAnimations) motionSpec.navActiveScale else 1f
-                    }
-                    val iconLiftState = iconActiveTransition.animateFloat(
-                        transitionSpec = {
-                            if (tokens.performance.noAnimations) snap() else motionSpec.navIconSpring
-                        },
-                        label = "navIconLift"
-                    ) { active ->
-                        if (active && !tokens.performance.noAnimations) 1f else 0f
-                    }
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .tactilePress(pressedScale = 0.94f, disabledByPerf = tokens.performance.noAnimations)
+                            .tactilePress(pressedScale = 0.95f, disabledByPerf = tokens.performance.noAnimations)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
@@ -2459,7 +1648,7 @@ fun IronPulseBottomNav(
                         contentAlignment = Alignment.TopCenter
                     ) {
                         Column(
-                            modifier = Modifier.padding(top = 8.dp),
+                            modifier = Modifier.padding(top = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Top
                         ) {
@@ -2472,44 +1661,132 @@ fun IronPulseBottomNav(
                                 ThemedIcon(
                                     icon = icon,
                                     contentDescription = label,
-                                    tint = when {
-                                        isActive && isMaterialYou -> tokens.palette.onSecondaryContainer
-                                        isActive && isStudioSlate -> tokens.palette.onPrimaryContainer
-                                        isActive && isAero -> Color.White
-                                        else -> itemContentColor
-                                    },
-                                    size = 20.dp,
-                                    filledBadge = false,
-                                    modifier = Modifier.graphicsLayer {
-                                        val s = iconScaleState.value
-                                        scaleX = s
-                                        scaleY = s
-                                        translationY = -iconLiftState.value * 2.2.dp.toPx()
-                                    }
+                                    tint = itemContentColor,
+                                    size = 19.dp,
+                                    filledBadge = false
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
-                            Box(
-                                modifier = Modifier.graphicsLayer {
-                                    translationY = -iconLiftState.value * 0.6.dp.toPx()
-                                }
-                            ) {
+                            if (tab == AppTab.TODAY && activeTab != AppTab.WORKOUT) {
+                                BottomNavTodayLabel(
+                                    defaultLabel = label,
+                                    isActive = isActive,
+                                    defaultColor = itemContentColor,
+                                    accentColor = tokens.accentTextColor,
+                                    restTimerFlow = restTimerFlow
+                                )
+                            } else {
+                                Text(
+                                    text = if (isStealth) label.uppercase() else label,
+                                    fontSize = if (isStealth) 9.sp else 10.5.sp,
+                                    fontFamily = tokens.fontPack.displayFont,
+                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                    letterSpacing = if (isStealth) 0.25.sp else 0.sp,
+                                    color = itemContentColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun IronPulseNavigationRail(
+    activeTab: AppTab,
+    expandedLabels: Boolean,
+    restTimerFlow: StateFlow<RestTimerDisplayState>,
+    onSelectTab: (AppTab) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalIronPulseTokens.current
+    val lang = tokens.lang
+    val theme = tokens.uiTheme
+    val railWidth = if (expandedLabels) 208.dp else 76.dp
+    val itemShape = remember(tokens.buttonRadius) {
+        RoundedCornerShape(tokens.buttonRadius.coerceIn(6.dp, 10.dp))
+    }
+
+    val items = remember(lang) {
+        listOf(
+            Triple(AppTab.TODAY, lang.t("Hari Ini", "Today"), IronPulseIcon.TODAY),
+            Triple(AppTab.SCHEDULE, lang.t("Jadwal", "Schedule"), IronPulseIcon.SCHEDULE),
+            Triple(AppTab.HISTORY, lang.t("Riwayat", "History"), IronPulseIcon.HISTORY),
+            Triple(AppTab.STATS, lang.t("Statistik", "Stats"), IronPulseIcon.STATS),
+            Triple(AppTab.EXERCISES, lang.t("Gerakan", "Exercises"), IronPulseIcon.EXERCISES)
+        )
+    }
+
+    Row(
+        modifier = modifier
+            .width(railWidth)
+            .fillMaxHeight()
+            .testTag("os_nav_rail_${theme.wireValue}")
+            .background(tokens.canvasSecondaryBg)
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 66.dp, bottom = 14.dp, start = 10.dp, end = 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = if (expandedLabels) Alignment.Start else Alignment.CenterHorizontally
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = if (expandedLabels) Alignment.Start else Alignment.CenterHorizontally
+            ) {
+                items.forEach { (tab, label, icon) ->
+                    val selected = activeTab == tab || (tab == AppTab.TODAY && activeTab == AppTab.WORKOUT)
+                    val bg = if (selected) tokens.accentColor.copy(alpha = 0.14f) else Color.Transparent
+                    val border = if (selected) BorderStroke(1.dp, tokens.accentColor.copy(alpha = 0.45f)) else null
+                    val fg = if (selected) tokens.accentTextColor else tokens.mutedTextColor
+
+                    IronPulseTonalSurface(
+                        onClick = { onSelectTab(tab) },
+                        shape = itemShape,
+                        baseColor = bg,
+                        border = border,
+                        modifier = Modifier.fillMaxWidth(),
+                        visualModifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        contentAlignment = if (expandedLabels) Alignment.CenterStart else Alignment.Center
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = if (expandedLabels) 12.dp else 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ThemedIcon(
+                                icon = icon,
+                                contentDescription = label,
+                                tint = fg,
+                                size = 19.dp
+                            )
+                            if (expandedLabels) {
                                 if (tab == AppTab.TODAY && activeTab != AppTab.WORKOUT) {
                                     BottomNavTodayLabel(
                                         defaultLabel = label,
-                                        isActive = isActive,
-                                        defaultColor = itemContentColor,
+                                        isActive = selected,
+                                        defaultColor = fg,
                                         accentColor = tokens.accentTextColor,
                                         restTimerFlow = restTimerFlow
                                     )
                                 } else {
                                     Text(
-                                        text = if (isStealth) label.uppercase() else label,
-                                        fontSize = if (isStealth) 9.sp else 10.5.sp,
+                                        text = label,
                                         fontFamily = tokens.fontPack.displayFont,
-                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                        letterSpacing = if (isStealth) 0.2.sp else 0.sp,
-                                        color = itemContentColor,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = fg,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -2519,7 +1796,53 @@ fun IronPulseBottomNav(
                     }
                 }
             }
+
+            val settingsSelected = activeTab == AppTab.SETTINGS
+            IronPulseTonalSurface(
+                onClick = onOpenSettings,
+                shape = itemShape,
+                baseColor = if (settingsSelected) tokens.accentColor.copy(alpha = 0.14f) else tokens.wellBg,
+                border = BorderStroke(
+                    1.dp,
+                    if (settingsSelected) tokens.accentColor.copy(alpha = 0.45f) else tokens.subtleBorderColor
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                visualModifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                contentAlignment = if (expandedLabels) Alignment.CenterStart else Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = if (expandedLabels) 12.dp else 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ThemedIcon(
+                        icon = IronPulseIcon.SETTINGS,
+                        contentDescription = lang.t("Pengaturan", "Settings"),
+                        tint = if (settingsSelected) tokens.accentTextColor else tokens.palette.onSurfaceVariant,
+                        size = 18.dp
+                    )
+                    if (expandedLabels) {
+                        Text(
+                            text = lang.t("Pengaturan", "Settings"),
+                            fontFamily = tokens.fontPack.displayFont,
+                            fontSize = 13.sp,
+                            fontWeight = if (settingsSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (settingsSelected) tokens.accentTextColor else tokens.palette.onSurface,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
+        // Vertical hairline divider on rail edge
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(tokens.dividerColor)
+        )
     }
 }
 

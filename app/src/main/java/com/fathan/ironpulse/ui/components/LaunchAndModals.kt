@@ -44,16 +44,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -97,7 +93,9 @@ import com.fathan.ironpulse.model.AppLanguage
 import com.fathan.ironpulse.model.MascotMood
 import com.fathan.ironpulse.model.TimePhasePose
 import com.fathan.ironpulse.ui.theme.IronPulseButton
+import com.fathan.ironpulse.ui.theme.IronPulseIconButton
 import com.fathan.ironpulse.ui.theme.IronPulseOutlinedButton
+import com.fathan.ironpulse.ui.theme.IronPulseTextButton
 import com.fathan.ironpulse.ui.theme.IronPulseTonalSurface
 import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.ironGlassSurface
@@ -234,7 +232,7 @@ fun VeloliftLaunchSplash(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(colors = spec.bgGradient))
+            .background(spec.bgGradient.first())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -245,7 +243,7 @@ fun VeloliftLaunchSplash(
             .testTag("velolift_splash_screen"),
         contentAlignment = Alignment.Center
     ) {
-        // Theme-matched full-screen animated stage
+        // Theme-matched Performance Journal hairline architectural stage
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -259,27 +257,6 @@ fun VeloliftLaunchSplash(
                 secondary = spec.glowSecondary
             )
         }
-
-        // Ambient radial halo behind logo
-        Box(
-            modifier = Modifier
-                .size(300.dp)
-                .graphicsLayer {
-                    val pulse = 0.92f + 0.10f * sin(introProgress.value * PI.toFloat())
-                    scaleX = pulse
-                    scaleY = pulse
-                    alpha = emblemAlpha.value
-                }
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            spec.glowPrimary.copy(alpha = if (spec.isLightSurface) 0.24f else 0.30f),
-                            spec.glowSecondary.copy(alpha = if (spec.isLightSurface) 0.10f else 0.12f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -533,270 +510,39 @@ private fun DrawScope.drawThemeSplashBackdrop(
     val cx = size.width / 2f
     val cy = size.height / 2f
     val minDim = size.minDimension
+    val ink = if (isLight) Color(0xFF0F172A) else Color(0xFF94A3B8)
 
-    when (theme) {
-        UiTheme.AMOLED_STEALTH -> {
-            // Tactical stealth radar concentric rings + rotating sweep wedge + scanline
-            for (i in 1..4) {
-                val radius = minDim * (0.14f * i + p * 0.05f)
-                drawCircle(
-                    color = accent.copy(alpha = (0.16f - i * 0.03f).coerceAtLeast(0.03f)),
-                    radius = radius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = 1.2.dp.toPx())
-                )
-            }
-            val sweepAngle = -90f + p * 360f
-            rotate(degrees = sweepAngle, pivot = Offset(cx, cy)) {
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        0.0f to Color.Transparent,
-                        0.72f to Color.Transparent,
-                        0.96f to accent.copy(alpha = 0.22f * (1f - p * 0.35f)),
-                        1.0f to Color.Transparent,
-                        center = Offset(cx, cy)
-                    ),
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = true,
-                    topLeft = Offset(cx - minDim * 0.45f, cy - minDim * 0.45f),
-                    size = Size(minDim * 0.90f, minDim * 0.90f)
-                )
-            }
-            val scanY = size.height * (0.18f + 0.64f * p)
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color.Transparent, accent.copy(alpha = 0.28f), Color.Transparent)
-                ),
-                start = Offset(0f, scanY),
-                end = Offset(size.width, scanY),
-                strokeWidth = 1.4.dp.toPx()
-            )
-        }
-        UiTheme.MATERIAL_YOU -> {
-            // Expanding tonal concentric waves + gentle breathing aura ring
-            for (i in 0..2) {
-                val wave = ((p * 1.4f - i * 0.25f).coerceIn(0f, 1f))
-                val radius = minDim * (0.16f + wave * 0.42f)
-                val alpha = (1f - wave) * 0.24f
-                drawCircle(
-                    color = if (i % 2 == 0) accent.copy(alpha = alpha) else secondary.copy(alpha = alpha),
-                    radius = radius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = 2.5.dp.toPx())
-                )
-            }
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.14f),
-                        secondary.copy(alpha = 0.06f),
-                        Color.Transparent
-                    ),
-                    center = Offset(cx, cy * 0.92f),
-                    radius = minDim * 0.56f
-                ),
-                radius = minDim * 0.56f,
-                center = Offset(cx, cy * 0.92f)
-            )
-        }
-        UiTheme.FRUTIGER_AERO -> {
-            // Crystal sky prism diagonal specular sheen + floating lens bubbles
-            val sheenX = size.width * (-0.3f + 1.6f * p)
-            val sheenPath = Path().apply {
-                moveTo(sheenX - size.width * 0.22f, 0f)
-                lineTo(sheenX + size.width * 0.08f, 0f)
-                lineTo(sheenX - size.width * 0.16f, size.height)
-                lineTo(sheenX - size.width * 0.46f, size.height)
-                close()
-            }
-            drawPath(
-                path = sheenPath,
-                color = Color.White.copy(alpha = if (isLight) 0.34f else 0.10f)
-            )
-            val bubbles = listOf(
-                Triple(0.22f, 0.28f, 0.07f),
-                Triple(0.78f, 0.24f, 0.09f),
-                Triple(0.82f, 0.72f, 0.11f),
-                Triple(0.18f, 0.76f, 0.08f)
-            )
-            bubbles.forEachIndexed { idx, (bx, by, br) ->
-                val driftY = (by - p * (0.04f + idx * 0.01f)) * size.height
-                val center = Offset(bx * size.width, driftY)
-                val r = minDim * br
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (isLight) 0.45f else 0.16f),
-                            accent.copy(alpha = if (isLight) 0.16f else 0.10f),
-                            Color.Transparent
-                        ),
-                        center = Offset(center.x - r * 0.3f, center.y - r * 0.3f),
-                        radius = r
-                    ),
-                    radius = r,
-                    center = center
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = if (isLight) 0.50f else 0.18f),
-                    radius = r,
-                    center = center,
-                    style = Stroke(width = 1.dp.toPx())
-                )
-            }
-        }
-        UiTheme.GTA_VI -> {
-            // Sunset horizon glowing disc + rising synthwave scanlines + diagonal light streaks
-            val horizonY = size.height * 0.56f
-            drawCircle(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFFFB86C).copy(alpha = 0.26f),
-                        accent.copy(alpha = 0.22f),
-                        Color.Transparent
-                    )
-                ),
-                radius = minDim * (0.28f + 0.06f * p),
-                center = Offset(cx, horizonY - minDim * 0.06f)
-            )
-            val lineCount = 12
-            for (i in 0 until lineCount) {
-                val frac = i / lineCount.toFloat()
-                val y = horizonY + frac * (size.height * 0.44f)
-                val alpha = (0.06f + frac * 0.10f) * (0.5f + 0.5f * p)
-                drawLine(
-                    color = secondary.copy(alpha = alpha),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = (1f + frac * 1.5f).dp.toPx()
-                )
-            }
-            val streakOffset = (p * 1.2f - 0.1f) * size.width
-            drawLine(
-                color = accent.copy(alpha = 0.24f),
-                start = Offset(streakOffset - 180f, size.height * 0.20f),
-                end = Offset(streakOffset + 120f, size.height * 0.12f),
-                strokeWidth = 3.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-            drawLine(
-                color = secondary.copy(alpha = 0.24f),
-                start = Offset(size.width - streakOffset - 120f, size.height * 0.80f),
-                end = Offset(size.width - streakOffset + 180f, size.height * 0.72f),
-                strokeWidth = 2.5.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-        }
-        UiTheme.CHRISTMAS_PINE -> {
-            // Warm champagne glow + softly falling winter snowflakes
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.18f),
-                        secondary.copy(alpha = 0.08f),
-                        Color.Transparent
-                    ),
-                    center = Offset(cx, cy * 0.88f),
-                    radius = minDim * 0.55f
-                ),
-                radius = minDim * 0.55f,
-                center = Offset(cx, cy * 0.88f)
-            )
-            for (i in 0 until 18) {
-                val xFrac = ((i * 37 + 13) % 100) / 100f
-                val startY = ((i * 53 + 7) % 100) / 100f
-                val speed = 0.16f + (i % 4) * 0.05f
-                val yFrac = (startY + p * speed) % 1f
-                val sway = sin((p * 2f * PI + i).toDouble()).toFloat() * 14f
-                val r = (2.0f + (i % 3) * 1.2f).dp.toPx()
-                val isGoldFlake = i % 5 == 0
-                drawCircle(
-                    color = (if (isGoldFlake) accent else Color.White).copy(alpha = 0.35f + (i % 3) * 0.15f),
-                    radius = r,
-                    center = Offset(xFrac * size.width + sway, yFrac * size.height)
-                )
-            }
-        }
-        UiTheme.STUDIO_SLATE -> {
-            // Precision architectural grid + converging calibration crosshairs
-            val gridAlpha = (0.04f + 0.05f * p) * (if (isLight) 1.5f else 1f)
-            val gridColor = (if (isLight) Color(0xFF0F172A) else Color(0xFF94A3B8)).copy(alpha = gridAlpha)
-            val step = 44.dp.toPx()
-            var gx = cx % step
-            while (gx < size.width) {
-                drawLine(gridColor, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 0.8.dp.toPx())
-                gx += step
-            }
-            var gy = cy % step
-            while (gy < size.height) {
-                drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 0.8.dp.toPx())
-                gy += step
-            }
-            val spread = minDim * (0.34f - 0.12f * p)
-            val bracketLen = 18.dp.toPx()
-            val bracketColor = accent.copy(alpha = 0.48f)
-            val stroke = 2.dp.toPx()
-            // Top-left, top-right, bottom-left, bottom-right precision brackets
-            val corners = listOf(
-                Offset(cx - spread, cy - spread) to Offset(1f, 1f),
-                Offset(cx + spread, cy - spread) to Offset(-1f, 1f),
-                Offset(cx - spread, cy + spread) to Offset(1f, -1f),
-                Offset(cx + spread, cy + spread) to Offset(-1f, -1f)
-            )
-            corners.forEach { (pt, dir) ->
-                drawLine(bracketColor, pt, Offset(pt.x + dir.x * bracketLen, pt.y), strokeWidth = stroke)
-                drawLine(bracketColor, pt, Offset(pt.x, pt.y + dir.y * bracketLen), strokeWidth = stroke)
-            }
-        }
-        UiTheme.GALAXY -> {
-            // Twinkling cosmic starfield + sweeping orbital comet arc
-            for (i in 0 until 28) {
-                val xFrac = ((i * 41 + 19) % 100) / 100f
-                val yFrac = ((i * 67 + 11) % 100) / 100f
-                val twinkle = 0.30f + 0.65f * ((sin((p * 3f * PI + i * 0.9f).toDouble()).toFloat() + 1f) * 0.5f)
-                val starColor = when (i % 4) {
-                    0 -> secondary
-                    1 -> accent
-                    else -> Color.White
-                }
-                drawCircle(
-                    color = starColor.copy(alpha = twinkle * 0.65f),
-                    radius = (1.2f + (i % 3) * 0.8f).dp.toPx(),
-                    center = Offset(xFrac * size.width, yFrac * size.height)
-                )
-            }
-            val orbitRadius = minDim * 0.34f
-            drawCircle(
-                color = accent.copy(alpha = 0.16f),
-                radius = orbitRadius,
-                center = Offset(cx, cy),
-                style = Stroke(width = 1.2.dp.toPx())
-            )
-            val cometAngleDeg = -140f + p * 260f
-            val cometRad = cometAngleDeg * (PI / 180.0)
-            val cometX = cx + (cos(cometRad) * orbitRadius).toFloat()
-            val cometY = cy + (sin(cometRad) * orbitRadius).toFloat()
-            drawArc(
-                brush = Brush.sweepGradient(
-                    0f to Color.Transparent,
-                    0.82f to Color.Transparent,
-                    0.96f to secondary.copy(alpha = 0.55f),
-                    1f to accent.copy(alpha = 0.90f),
-                    center = Offset(cx, cy)
-                ),
-                startAngle = cometAngleDeg - 60f,
-                sweepAngle = 60f,
-                useCenter = false,
-                topLeft = Offset(cx - orbitRadius, cy - orbitRadius),
-                size = Size(orbitRadius * 2f, orbitRadius * 2f),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            )
-            drawCircle(
-                color = Color.White,
-                radius = 4.dp.toPx(),
-                center = Offset(cometX, cometY)
-            )
-        }
+    // Subtle editorial vertical registration lines shared across every theme
+    val gridColor = ink.copy(alpha = if (isLight) 0.08f else 0.06f)
+    val step = 52.dp.toPx()
+    var gx = cx % step
+    while (gx < size.width) {
+        drawLine(gridColor, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 0.75.dp.toPx())
+        gx += step
+    }
+
+    // Crisp horizontal rule & theme-toned registration brackets around centered emblem
+    val ruleColor = accent.copy(alpha = 0.30f * (0.4f + 0.6f * p))
+    drawLine(ruleColor, Offset(24.dp.toPx(), cy), Offset(size.width - 24.dp.toPx(), cy), 0.9.dp.toPx())
+    val spread = minDim * (0.30f - 0.05f * p)
+    val bracketLen = 14.dp.toPx()
+    val stroke = 1.5.dp.toPx()
+    listOf(
+        Offset(cx - spread, cy - spread) to Offset(1f, 1f),
+        Offset(cx + spread, cy - spread) to Offset(-1f, 1f),
+        Offset(cx - spread, cy + spread) to Offset(1f, -1f),
+        Offset(cx + spread, cy + spread) to Offset(-1f, -1f)
+    ).forEach { (pt, dir) ->
+        drawLine(accent.copy(alpha = 0.45f), pt, Offset(pt.x + dir.x * bracketLen, pt.y), strokeWidth = stroke)
+        drawLine(secondary.copy(alpha = 0.45f), pt, Offset(pt.x, pt.y + dir.y * bracketLen), strokeWidth = stroke)
+    }
+    if (theme == UiTheme.GALAXY) {
+        drawCircle(
+            color = accent.copy(alpha = 0.16f),
+            radius = minDim * 0.32f,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.dp.toPx())
+        )
     }
 }
 
@@ -861,46 +607,12 @@ fun NamePromptModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF06080F),
-                        Color(0xFF0A0E19),
-                        Color(0xFF0D1220)
-                    )
-                )
-            )
+            .background(Color(0xFF0A0E17))
             .pointerInput(Unit) {
                 detectTapGestures { }
             }
             .testTag("name_prompt_fullscreen")
     ) {
-        // Subtle focused dark studio accent halo behind Pulse (cached Brush)
-        Spacer(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawWithCache {
-                    val haloCenter = Offset(size.width * 0.5f, size.height * 0.27f)
-                    val haloRadius = size.minDimension.coerceAtLeast(320f) * 0.62f
-                    val haloBrush = Brush.radialGradient(
-                        colors = listOf(
-                            tokens.accentColor.copy(alpha = 0.19f),
-                            tokens.accentColor.copy(alpha = 0.05f),
-                            Color.Transparent
-                        ),
-                        center = haloCenter,
-                        radius = haloRadius
-                    )
-                    onDrawBehind {
-                        drawCircle(
-                            brush = haloBrush,
-                            center = haloCenter,
-                            radius = haloRadius
-                        )
-                    }
-                }
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -947,15 +659,16 @@ fun NamePromptModal(
                             val selected = lang == option
                             Box(
                                 modifier = Modifier
-                                    .clip(tokens.adaptiveShape(999.dp))
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clip(tokens.adaptiveShape(8.dp))
                                     .background(
-                                        if (selected) tokens.accentColor.copy(alpha = 0.22f)
+                                        if (selected) tokens.accentColor.copy(alpha = 0.20f)
                                         else Color(0xFF131A2B)
                                     )
                                     .border(
                                         width = 1.dp,
                                         color = if (selected) tokens.accentColor else Color(0xFF28334D),
-                                        shape = tokens.adaptiveShape(999.dp)
+                                        shape = tokens.adaptiveShape(8.dp)
                                     )
                                     .clickable { onSelectLanguage(option) }
                                     .padding(horizontal = 13.dp, vertical = 7.dp)
@@ -1325,7 +1038,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
         AboutContentCards(
             wrapHeaderInCard = false,
             headerTrailing = {
-                IconButton(onClick = onDismiss) {
+                IronPulseIconButton(onClick = onDismiss) {
                     ThemedIcon(IronPulseIcon.CLOSE, contentDescription = "Close", tint = tokens.palette.onSurfaceVariant, size = 20.dp)
                 }
             },
@@ -1359,7 +1072,7 @@ fun AboutContentCards(
     val appVersionLabel = remember(context) {
         val raw = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.9" }
+        }.getOrNull().orEmpty().ifBlank { "1.1.0" }
         "v${raw.replace('-', ' ')}"
     }
 
@@ -1486,21 +1199,31 @@ fun AboutContentCards(
             }
         }
 
-        // Credits Box
+        // Credits Ledger Section (Hairline separated, no nested card stack)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens, subtle = !wrapHeaderInCard)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .then(
+                    if (wrapHeaderInCard) {
+                        Modifier.ironGlassSurface(tokens, subtle = true)
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(horizontal = if (wrapHeaderInCard) 16.dp else 4.dp, vertical = if (wrapHeaderInCard) 14.dp else 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!wrapHeaderInCard) {
+                HorizontalDivider(color = tokens.subtleBorderColor)
+            }
             Text(
-                text = lang.t("Kredit & Pembuat", "Credits & Creators"),
-                fontSize = 14.sp,
+                text = lang.t("KREDIT & PEMBUAT", "CREDITS & CREATORS"),
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = tokens.palette.onSurface
+                letterSpacing = 0.8.sp,
+                color = tokens.accentTextColor
             )
-            HorizontalDivider(color = tokens.subtleBorderColor)
             AboutCreditRow(
                 label = "scripter",
                 value = "Fathan, and Artificial intelligence",
@@ -1514,17 +1237,27 @@ fun AboutContentCards(
             )
         }
 
-        // About the App Box
+        // About the App Section
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .ironGlassSurface(tokens, subtle = !wrapHeaderInCard)
-                .padding(18.dp),
+                .then(
+                    if (wrapHeaderInCard) {
+                        Modifier.ironGlassSurface(tokens, subtle = true)
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(horizontal = if (wrapHeaderInCard) 16.dp else 4.dp, vertical = if (wrapHeaderInCard) 14.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!wrapHeaderInCard) {
+                HorizontalDivider(color = tokens.subtleBorderColor)
+            }
             Text(
                 text = lang.t("Tentang Aplikasi", "About the App"),
-                fontSize = 18.sp,
+                fontFamily = tokens.fontPack.displayFont,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.onSurface
             )
@@ -1545,7 +1278,8 @@ fun AboutContentCards(
                     lang.t("Ringtone Kustom", "Custom Ringtones"),
                     lang.t("Alarm Background Android", "Android Background Alarms")
                 ).joinToString(" · "),
-                fontSize = 11.5.sp,
+                fontFamily = tokens.fontPack.monoFont,
+                fontSize = 11.sp,
                 color = tokens.palette.onSurfaceVariant
             )
         }
@@ -1713,7 +1447,7 @@ fun ActiveAlarmOverlay(
                             color = tokens.palette.onSurface
                         )
                     }
-                    TextButton(
+                    IronPulseTextButton(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {

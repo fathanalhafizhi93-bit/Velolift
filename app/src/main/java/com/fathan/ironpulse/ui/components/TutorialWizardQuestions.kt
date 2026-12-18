@@ -23,8 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -565,18 +563,12 @@ internal fun PulseSliderMetricCard(
                 }
             }
 
-            Slider(
+            IronPulseSlider(
                 value = value.coerceIn(valueRange.start, valueRange.endInclusive),
                 onValueChange = onValueChange,
                 valueRange = valueRange,
                 steps = steps,
-                colors = SliderDefaults.colors(
-                    thumbColor = tokens.accentColor,
-                    activeTrackColor = tokens.accentColor,
-                    inactiveTrackColor = Color(0xFF222E48),
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent
-                ),
+                trackColor = Color(0xFF222E48),
                 modifier = Modifier
                     .weight(1f)
                     .testTag(sliderTag)

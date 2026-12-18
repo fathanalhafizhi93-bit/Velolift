@@ -72,12 +72,10 @@ import com.fathan.ironpulse.ui.components.AuthAutoFeatureShowcasePane
 import com.fathan.ironpulse.ui.components.AuthKineticStatusBadge
 import com.fathan.ironpulse.ui.components.AuthLivingAuraBackdrop
 import com.fathan.ironpulse.ui.components.AuthMascotMotionStage
-import com.fathan.ironpulse.ui.components.GpuSheenOverlay
 import com.fathan.ironpulse.ui.components.IronPulseIcon
 import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.ThemeBrandLockup
 import com.fathan.ironpulse.ui.components.ThemedIcon
-import com.fathan.ironpulse.ui.components.authFloatingMotion
 import com.fathan.ironpulse.ui.components.authStaggeredFloatReveal
 import com.fathan.ironpulse.ui.components.tactilePress
 import com.fathan.ironpulse.ui.theme.IronPulseButton
@@ -379,13 +377,7 @@ fun AuthScreen(
                         AuthKineticStatusBadge(
                             text = lang.t("SIAP LATIHAN · OFFLINE-FIRST", "TRAINING READY · OFFLINE-FIRST"),
                             tokens = tokens,
-                            noAnim = noAnim,
-                            modifier = Modifier.authFloatingMotion(
-                                phaseRad = floatPhaseRad,
-                                amplitudeDp = 2.5.dp,
-                                phaseOffsetRad = 0f,
-                                disabled = noAnim
-                            )
+                            noAnim = noAnim
                         )
 
                         Text(
@@ -394,8 +386,8 @@ fun AuthScreen(
                                 "Scheduled Training.\nMeasured Progress."
                             ),
                             fontFamily = tokens.fontPack.displayFont,
-                            fontSize = 27.sp,
-                            lineHeight = 32.sp,
+                            fontSize = 26.sp,
+                            lineHeight = 31.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.6).sp,
                             color = tokens.palette.onSurface,
@@ -403,7 +395,7 @@ fun AuthScreen(
                         )
                     }
 
-                    // Step 2: Floating Split Card (Mascot Stage + Auto-Cycling Touch Showcase)
+                    // Step 2: Performance Journal Split Card (Mascot Coach + Auto-Cycling Touch Showcase)
                     if (isWideSplit) {
                         Row(
                             modifier = Modifier
@@ -425,14 +417,7 @@ fun AuthScreen(
                                 noAnim = noAnim,
                                 tokens = tokens,
                                 onTapMascot = { if (!isCoolingDown) mascotTapCount += 1 },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .authFloatingMotion(
-                                        phaseRad = floatPhaseRad,
-                                        amplitudeDp = 3.5.dp,
-                                        phaseOffsetRad = 0.6f,
-                                        disabled = noAnim
-                                    )
+                                modifier = Modifier.weight(1f)
                             )
                             AuthAutoFeatureShowcasePane(
                                 featureHighlights = featureHighlights,
@@ -441,14 +426,7 @@ fun AuthScreen(
                                 floatPhaseRad = floatPhaseRad,
                                 noAnim = noAnim,
                                 tokens = tokens,
-                                modifier = Modifier
-                                    .weight(1.08f)
-                                    .authFloatingMotion(
-                                        phaseRad = floatPhaseRad,
-                                        amplitudeDp = 3.5.dp,
-                                        phaseOffsetRad = 2.0f,
-                                        disabled = noAnim
-                                    )
+                                modifier = Modifier.weight(1.08f)
                             )
                         }
                     } else {
@@ -456,18 +434,12 @@ fun AuthScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .authStaggeredFloatReveal(stepIndex = 2, disabledByPerf = noAnim)
-                                .authFloatingMotion(
-                                    phaseRad = floatPhaseRad,
-                                    amplitudeDp = 3.dp,
-                                    phaseOffsetRad = 0.8f,
-                                    disabled = noAnim
-                                )
                                 .testTag("auth_split_showcase_card")
                                 .ironGlassSurface(
                                     tokens = tokens,
                                     subtle = false,
                                     borderOverride = tokens.surfaceBorderColor,
-                                    radiusOverride = 24.dp
+                                    radiusOverride = tokens.cardRadius
                                 ),
                             verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
@@ -589,22 +561,14 @@ fun AuthScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    val arrowOffsetPx = if (noAnim) 0f else sin(floatPhaseRad * 2f) * 3.5f
                                     ThemedIcon(
                                         icon = IronPulseIcon.FORWARD,
                                         contentDescription = null,
                                         tint = tokens.onAccentColor,
-                                        size = 18.dp,
-                                        modifier = Modifier.graphicsLayer { translationX = arrowOffsetPx }
+                                        size = 18.dp
                                     )
                                 }
                             }
-
-                            GpuSheenOverlay(
-                                active = !authLoading && !noAnim,
-                                tint = tokens.onAccentColor,
-                                modifier = Modifier.matchParentSize()
-                            )
                         }
 
                         // Quiet Divider separating Primary Local Action vs Secondary Cloud Login

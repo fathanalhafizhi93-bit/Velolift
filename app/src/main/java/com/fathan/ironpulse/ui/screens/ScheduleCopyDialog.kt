@@ -320,7 +320,7 @@ fun ScheduleCopyDialog(
                                     if (isChecked) tokens.accentColor else tokens.subtleBorderColor
                                 ),
                                 modifier = Modifier.testTag("schedule_copy_target_${candidate.key}"),
-                                visualModifier = Modifier.defaultMinSize(minWidth = 76.dp, minHeight = 44.dp)
+                                visualModifier = Modifier.defaultMinSize(minWidth = 76.dp, minHeight = 48.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -395,12 +395,12 @@ private fun CopyDirectionTab(
     val tokens = LocalIronPulseTokens.current
     IronPulseTonalSurface(
         onClick = onClick,
-        shape = tokens.adaptiveShape(10.dp),
+        shape = tokens.adaptiveShape(8.dp),
         baseColor = if (selected) tokens.accentColor else tokens.wellBg,
         isAccent = selected,
         border = null,
         modifier = modifier,
-        visualModifier = Modifier.defaultMinSize(minHeight = 44.dp)
+        visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         Text(
             text = label,
@@ -409,7 +409,7 @@ private fun CopyDirectionTab(
             color = if (selected) tokens.onAccentColor else tokens.mutedTextColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
         )
     }
 }
@@ -425,15 +425,19 @@ private fun QuickTargetPill(
         shape = tokens.buttonShape,
         baseColor = tokens.controlBg,
         border = BorderStroke(0.8.dp, tokens.subtleBorderColor),
-        visualModifier = Modifier.defaultMinSize(minHeight = 32.dp)
+        visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
     ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = tokens.accentTextColor,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-        )
+        Box(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.accentTextColor
+            )
+        }
     }
 }
 
@@ -450,10 +454,10 @@ private fun CopyScopeChip(
         baseColor = if (selected) tokens.accentColor.copy(alpha = 0.16f) else tokens.wellBg,
         isAccent = false,
         border = BorderStroke(1.dp, if (selected) tokens.accentColor else tokens.subtleBorderColor),
-        visualModifier = Modifier.defaultMinSize(minHeight = 40.dp)
+        visualModifier = Modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {

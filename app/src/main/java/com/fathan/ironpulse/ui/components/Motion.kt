@@ -26,12 +26,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -40,10 +44,12 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -51,7 +57,9 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.fathan.ironpulse.model.ThemeAnimationStyle
+import com.fathan.ironpulse.ui.theme.LocalIronPulseTokens
 import com.fathan.ironpulse.ui.theme.LocalSuppressTabCardFade
 import com.fathan.ironpulse.ui.theme.LocalTabSettled
 import kotlinx.coroutines.CoroutineStart
@@ -485,8 +493,9 @@ private class FluidModalEntranceNode :
     Modifier.Node(),
     LayoutModifierNode,
     CompositionLocalConsumerModifierNode {
-    private val scaleAnim = Animatable(0.93f)
+    private val scaleAnim = Animatable(0.955f)
     private val alphaAnim = Animatable(0f)
+    private val slideYFractionAnim = Animatable(1f)
     private var entranceStarted = false
 
     override fun onAttach() {
@@ -507,8 +516,12 @@ private class FluidModalEntranceNode :
             coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 scaleAnim.snapTo(spec.modalStartScale)
                 alphaAnim.snapTo(0f)
+                slideYFractionAnim.snapTo(1f)
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     scaleAnim.animateTo(1f, spec.modalSpring)
+                }
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    slideYFractionAnim.animateTo(0f, spec.modalSpring)
                 }
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     alphaAnim.animateTo(1f, tween(spec.modalFadeMs, easing = FastOutSlowInEasing))
@@ -518,10 +531,14 @@ private class FluidModalEntranceNode :
         val placeable = measurable.measure(constraints)
         val s = scaleAnim.value
         val a = alphaAnim.value
+        val slideFrac = slideYFractionAnim.value
         val settled = !scaleAnim.isRunning &&
             !alphaAnim.isRunning &&
+            !slideYFractionAnim.isRunning &&
             abs(s - 1f) < 0.001f &&
-            abs(a - 1f) < 0.002f
+            abs(a - 1f) < 0.002f &&
+            abs(slideFrac) < 0.002f
+        val slidePx = if (settled) 0f else 18.dp.toPx() * slideFrac
         return layout(placeable.width, placeable.height) {
             if (settled) {
                 placeable.place(0, 0)
@@ -529,8 +546,9 @@ private class FluidModalEntranceNode :
                 placeable.placeWithLayer(0, 0) {
                     scaleX = s
                     scaleY = s
+                    translationY = slidePx
                     alpha = a
-                    transformOrigin = TransformOrigin.Center
+                    transformOrigin = TransformOrigin(0.5f, 0.52f)
                 }
             }
         }
@@ -538,42 +556,75 @@ private class FluidModalEntranceNode :
 }
 
 /**
- * Zero-allocation, zero-recomposition Modifier.Node implementation of tactile spring press.
- * Uses PointerEventPass.Initial so it never intercepts clicks or vertical scrolling, and drives
- * GPU scale strictly inside placeWithLayer using [LocalThemeMotionSpec].
+ * Zero-allocation, zero-recomposition Modifier.Node implementation of tactile spring press with
+ * a luminous 1.dp precision rim highlight and micro-tonal press detent (replacing Android ripples).
  */
 fun Modifier.tactilePress(
     enabled: Boolean = true,
     pressedScale: Float = 0.968f,
-    disabledByPerf: Boolean = false
-): Modifier = if (!enabled || disabledByPerf) {
+    disabledByPerf: Boolean = false,
+    cornerRadius: Dp = Dp.Unspecified,
+    highlightColor: Color = Color.Unspecified,
+    flashAlpha: Float = 0.08f
+): Modifier = if (!enabled) {
     this
 } else {
-    this then TactilePressElement(pressedScale)
+    this then TactilePressElement(
+        pressedScale = pressedScale,
+        disabledByPerf = disabledByPerf,
+        cornerRadius = cornerRadius,
+        highlightColor = highlightColor,
+        flashAlpha = flashAlpha
+    )
 }
 
 private data class TactilePressElement(
-    val pressedScale: Float
+    val pressedScale: Float,
+    val disabledByPerf: Boolean,
+    val cornerRadius: Dp,
+    val highlightColor: Color,
+    val flashAlpha: Float
 ) : ModifierNodeElement<TactilePressNode>() {
-    override fun create(): TactilePressNode = TactilePressNode(pressedScale)
+    override fun create(): TactilePressNode = TactilePressNode(
+        pressedScale = pressedScale,
+        disabledByPerf = disabledByPerf,
+        cornerRadius = cornerRadius,
+        highlightColor = highlightColor,
+        flashAlpha = flashAlpha
+    )
+
     override fun update(node: TactilePressNode) {
         node.pressedScale = pressedScale
+        node.disabledByPerf = disabledByPerf
+        node.cornerRadius = cornerRadius
+        node.highlightColor = highlightColor
+        node.flashAlpha = flashAlpha
     }
 
     override fun InspectorInfo.inspectableProperties() {
         name = "tactilePress"
         properties["pressedScale"] = pressedScale
+        properties["disabledByPerf"] = disabledByPerf
+        properties["cornerRadius"] = cornerRadius
+        properties["highlightColor"] = highlightColor
+        properties["flashAlpha"] = flashAlpha
     }
 }
 
 private class TactilePressNode(
-    var pressedScale: Float
+    var pressedScale: Float,
+    var disabledByPerf: Boolean,
+    var cornerRadius: Dp,
+    var highlightColor: Color,
+    var flashAlpha: Float
 ) : Modifier.Node(),
     PointerInputModifierNode,
     LayoutModifierNode,
+    DrawModifierNode,
     CompositionLocalConsumerModifierNode {
 
     private val scaleAnim = Animatable(1f)
+    private val highlightAnim = Animatable(0f)
     private var animJob: Job? = null
     private var isPressed = false
     private var downX = 0f
@@ -585,10 +636,25 @@ private class TactilePressNode(
         if (!isAttached) return
         val spec = currentValueOf(LocalThemeMotionSpec)
         val depth = (1f - pressedScale) * spec.pressDepthFactor
-        val target = if (next) (1f - depth).coerceIn(0.84f, 0.992f) else 1f
+        val targetScale = if (next && !disabledByPerf) (1f - depth).coerceIn(0.84f, 0.992f) else 1f
+        val targetHighlight = if (next) 1f else 0f
         animJob?.cancel()
         animJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            scaleAnim.animateTo(target, spec.pressSpring)
+            if (disabledByPerf) {
+                scaleAnim.snapTo(1f)
+                highlightAnim.snapTo(targetHighlight)
+                invalidateDraw()
+            } else {
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    scaleAnim.animateTo(targetScale, spec.pressSpring)
+                }
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    highlightAnim.animateTo(
+                        targetValue = targetHighlight,
+                        animationSpec = tween(durationMillis = if (next) 65 else 150)
+                    )
+                }
+            }
         }
     }
 
@@ -638,6 +704,42 @@ private class TactilePressNode(
         isPressed = false
         animJob?.cancel()
         animJob = null
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        val p = highlightAnim.value
+        if (p <= 0.005f || size.width <= 1f || size.height <= 1f) return
+        val tokens = currentValueOf(LocalIronPulseTokens)
+        val resolvedHighlight = if (highlightColor != Color.Unspecified) {
+            highlightColor
+        } else {
+            tokens.accentTextColor
+        }
+        val radiusDp = if (cornerRadius == Dp.Unspecified) tokens.buttonRadius else cornerRadius
+        val maxRadius = minOf(size.width, size.height) * 0.5f
+        val radiusPx = if (radiusDp >= 500.dp) maxRadius else radiusDp.toPx().coerceIn(0f, maxRadius)
+        val corner = CornerRadius(radiusPx, radiusPx)
+        val strokePx = 1.dp.toPx()
+        val inset = strokePx * 0.5f
+        if (flashAlpha > 0.002f) {
+            drawRoundRect(
+                color = resolvedHighlight.copy(alpha = (flashAlpha * p).coerceIn(0f, 0.22f)),
+                topLeft = Offset.Zero,
+                size = size,
+                cornerRadius = corner
+            )
+        }
+        drawRoundRect(
+            color = resolvedHighlight.copy(alpha = (0.68f * p).coerceIn(0f, 0.85f)),
+            topLeft = Offset(inset, inset),
+            size = Size((size.width - strokePx).coerceAtLeast(1f), (size.height - strokePx).coerceAtLeast(1f)),
+            cornerRadius = CornerRadius(
+                (radiusPx - inset).coerceAtLeast(0f),
+                (radiusPx - inset).coerceAtLeast(0f)
+            ),
+            style = Stroke(width = strokePx)
+        )
     }
 
     override fun MeasureScope.measure(
