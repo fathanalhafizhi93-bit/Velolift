@@ -416,7 +416,6 @@ fun SaveCustomScheduleDialog(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                 ) {
                     Text(lang.t("Batal", "Cancel"), color = tokens.palette.onSurface)
                 }
@@ -435,7 +434,6 @@ fun SaveCustomScheduleDialog(
                     modifier = Modifier
                         .weight(1.3f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                         .testTag("confirm_save_custom_schedule_button")
                 ) {
                     Text(

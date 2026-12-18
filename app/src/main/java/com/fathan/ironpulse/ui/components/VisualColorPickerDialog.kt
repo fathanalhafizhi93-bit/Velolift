@@ -145,7 +145,6 @@ fun VisualColorPickerDialog(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                 ) {
                     Text(lang.t("Batal", "Cancel"), color = tokens.palette.onSurface)
                 }
@@ -162,7 +161,6 @@ fun VisualColorPickerDialog(
                     modifier = Modifier
                         .weight(1.3f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                         .testTag("color_picker_apply_button")
                 ) {
                     ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, size = 16.dp)
@@ -299,11 +297,11 @@ fun VisualColorPickerDialog(
                     ) {
                         quickPresets.take(7).forEach { opt ->
                             val c = MaterialYouColorEngine.parseColor(opt.hex)
+                            val swatchShape = tokens.adaptiveCircleOrBoxShape()
+                            val swatchHighlight = if (c.luminance() < 0.45f) Color.White else Color(0xFF111827)
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .tactilePress(pressedScale = 0.88f, disabledByPerf = noAnim)
-                                    .clip(tokens.buttonShape)
                                     .clickable {
                                         val hsv = MaterialYouColorEngine.colorToHsv(c)
                                         hue = hsv[0]
@@ -315,9 +313,16 @@ fun VisualColorPickerDialog(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .clip(tokens.adaptiveCircleOrBoxShape())
+                                        .tactilePress(
+                                            pressedScale = 0.86f,
+                                            disabledByPerf = noAnim,
+                                            highlightColor = swatchHighlight,
+                                            flashAlpha = 0.14f,
+                                            shape = swatchShape
+                                        )
+                                        .clip(swatchShape)
                                         .background(c)
-                                        .border(1.dp, tokens.dividerColor, tokens.adaptiveCircleOrBoxShape())
+                                        .border(1.dp, tokens.dividerColor, swatchShape)
                                 )
                             }
                         }

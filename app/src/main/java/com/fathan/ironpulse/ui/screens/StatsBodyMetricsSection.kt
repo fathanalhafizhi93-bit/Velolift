@@ -183,7 +183,6 @@ fun StatsBodyMetricsContent(
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
-                                        .tactilePress(disabledByPerf = noAnim)
                                         .testTag("body_metrics_add_btn")
                                 ) {
                                     ThemedIcon(
@@ -268,7 +267,7 @@ fun StatsBodyMetricsContent(
                                 Box(
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
-                                        .tactilePress(disabledByPerf = noAnim)
+                                        .tactilePress(disabledByPerf = noAnim, shape = tokens.buttonShape)
                                         .clip(tokens.buttonShape)
                                         .background(bg)
                                         .border(
@@ -350,7 +349,6 @@ fun StatsBodyMetricsContent(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .tactilePress(disabledByPerf = noAnim)
                                 .testTag("body_metrics_add_btn")
                         ) {
                             ThemedIcon(

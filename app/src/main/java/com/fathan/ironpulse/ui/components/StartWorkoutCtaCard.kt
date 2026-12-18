@@ -806,11 +806,11 @@ private fun RadarSweepCompositeCta(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .tactilePress(
-                pressedScale = 0.978f,
+                pressedScale = 0.976f,
                 disabledByPerf = noAnim,
-                cornerRadius = 16.dp,
                 highlightColor = radarTint,
-                flashAlpha = 0.08f
+                flashAlpha = 0.11f,
+                shape = RoundedCornerShape(topStart = 36.dp, bottomStart = 36.dp, topEnd = 16.dp, bottomEnd = 16.dp)
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -979,11 +979,11 @@ private fun SplitDockCompositeCta(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .tactilePress(
-                pressedScale = 0.978f,
+                pressedScale = 0.976f,
                 disabledByPerf = noAnim,
-                cornerRadius = 16.dp,
                 highlightColor = podAccentBg,
-                flashAlpha = 0.08f
+                flashAlpha = 0.12f,
+                shape = RoundedCornerShape(16.dp)
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -1151,11 +1151,11 @@ private fun ChronoPillCompositeCta(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .tactilePress(
-                pressedScale = 0.978f,
+                pressedScale = 0.976f,
                 disabledByPerf = noAnim,
-                cornerRadius = 999.dp,
                 highlightColor = spec.leadingTint,
-                flashAlpha = 0.08f
+                flashAlpha = 0.11f,
+                shape = RoundedCornerShape(22.dp)
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -1328,11 +1328,11 @@ private fun MonolithStackCompositeCta(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .tactilePress(
-                pressedScale = 0.978f,
+                pressedScale = 0.976f,
                 disabledByPerf = noAnim,
-                cornerRadius = 14.dp,
                 highlightColor = spec.leadingTint,
-                flashAlpha = 0.08f
+                flashAlpha = 0.11f,
+                shape = deckShape
             )
             .clickable(
                 interactionSource = interactionSource,

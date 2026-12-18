@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -100,7 +101,6 @@ import com.fathan.ironpulse.ui.components.IronPulseMotion
 import com.fathan.ironpulse.ui.components.LiveFluidClockSlot
 import com.fathan.ironpulse.ui.components.LocalThemeMotionSpec
 import com.fathan.ironpulse.ui.components.OrbBoundsHolder
-import com.fathan.ironpulse.ui.components.PhaseLogoEmblem
 import com.fathan.ironpulse.ui.components.PolishedEmptyStateCard
 import com.fathan.ironpulse.ui.components.StartWorkoutCtaCard
 import com.fathan.ironpulse.ui.components.ThemedIcon
@@ -127,6 +127,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -231,11 +234,11 @@ fun TodayScreen(
         val isWideToday = maxWidth >= 720.dp
         val contentMaxWidth = if (isWideToday) 920.dp else 640.dp
 
-        // Calm flat phase header band fading smoothly into the journal canvas
+        // Quarter-circle ringed phase atmosphere anchored at top-right corner fading smoothly into the canvas
         HeroAnimatedAtmosphereLayer(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(216.dp)
+                .height(236.dp)
                 .align(Alignment.TopCenter)
                 .graphicsLayer {
                     translationY = if (listState.firstVisibleItemIndex == 0) {
@@ -262,7 +265,7 @@ fun TodayScreen(
                 .fillMaxSize()
                 .testTag("today_list")
         ) {
-        // 1. BORDERLESS EDITORIAL HERO (Clock + Date + Phase/Alarm Chips on left | 72dp Phase Emblem on right)
+        // 1. BORDERLESS EDITORIAL HERO (Clock + Date + Phase/Alarm Chips framed by quarter-circle ringed phase backdrop)
         item(key = "hero_banner", contentType = "hero") {
             Column(
                 modifier = Modifier
@@ -271,43 +274,25 @@ fun TodayScreen(
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        TodayLongDateLabel(
-                            clockSecondsFlow = clockSecondsFlow,
-                            lang = lang,
-                            accentColor = tokens.accentTextColor,
-                            monoFont = tokens.fontPack.monoFont
-                        )
-                        LiveFluidClockSlot(
-                            clockSecondsFlow = clockSecondsFlow,
-                            clockFormat = tokens.clockFormat,
-                            lang = lang,
-                            heroShowcase = true,
-                            heroScale = 1.14f
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(tokens.cardShape)
-                            .background(tokens.palette.surfaceContainerLow)
-                            .border(1.dp, tokens.dividerColor, tokens.cardShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PhaseLogoEmblem(
-                            timePhase = state.timePhase,
-                            size = 56.dp
-                        )
-                    }
+                    TodayLongDateLabel(
+                        clockSecondsFlow = clockSecondsFlow,
+                        lang = lang,
+                        accentColor = tokens.accentTextColor,
+                        monoFont = tokens.fontPack.monoFont
+                    )
+                    LiveFluidClockSlot(
+                        clockSecondsFlow = clockSecondsFlow,
+                        clockFormat = tokens.clockFormat,
+                        lang = lang,
+                        heroShowcase = true,
+                        heroScale = 1.14f
+                    )
                 }
 
                 val alarmText = if (activeSchedule?.isGymDay == true) {
@@ -1814,6 +1799,13 @@ internal fun resolveClockCornerOrbPalette(tokens: IronPulseThemeTokens): ClockCo
     }
 }
 
+private val AfternoonRayLengthFactors = floatArrayOf(
+    0.26f, 0.11f, 0.19f, 0.34f, 0.13f, 0.22f,
+    0.10f, 0.30f, 0.16f, 0.24f, 0.12f, 0.32f,
+    0.18f, 0.11f, 0.28f, 0.15f, 0.21f, 0.35f,
+    0.12f, 0.25f, 0.14f, 0.29f, 0.10f, 0.20f
+)
+
 @Composable
 internal fun HeroAnimatedAtmosphereLayer(
     modifier: Modifier = Modifier,
@@ -1821,16 +1813,83 @@ internal fun HeroAnimatedAtmosphereLayer(
     fadeBottomEdge: Boolean = false
 ) {
     val tokens = LocalIronPulseTokens.current
+    val motionSpec = LocalThemeMotionSpec.current
+    val tabActive = LocalTabActive.current
     val timePhase = tokens.timePhase
+    val orbPalette = remember(tokens, timePhase) { resolveClockCornerOrbPalette(tokens) }
+    val animate = !noAnim && tabActive
 
-    val scrimAlpha = (tokens.heroScrimAlpha * 0.42f).coerceIn(0.10f, 0.50f)
-    val bandColor = tokens.phaseTokens.heroStart.copy(alpha = scrimAlpha)
-    val hairlineColor = tokens.dividerColor.copy(alpha = if (tokens.isLightTheme) 0.55f else 0.70f)
+    val bandAlpha = (tokens.heroScrimAlpha * 0.26f).coerceIn(0.06f, 0.30f)
+    val bandColor = tokens.phaseTokens.heroStart.copy(alpha = bandAlpha)
+    val hairlineColor = tokens.dividerColor.copy(alpha = if (tokens.isLightTheme) 0.42f else 0.56f)
+
+    // Theme-harmonized phase fills & rings fading softly toward the outer edge
+    val accentHint = tokens.phaseTokens.accentBright
+    val coreCenter = lerp(orbPalette.orbCoreCenter, accentHint, 0.18f)
+    val coreMid = lerp(orbPalette.orbCoreMid, accentHint, 0.14f)
+    val ringInner = lerp(orbPalette.ringBright, accentHint, 0.15f)
+    val ringMid = lerp(orbPalette.ringAccent, accentHint, 0.12f)
+    val ringOuter = orbPalette.ringRest
 
     val phaseTag = when (timePhase) {
         DayTimePhase.MORNING -> "hero_atmosphere_morning"
         DayTimePhase.AFTERNOON -> "hero_atmosphere_afternoon_sunrays"
         DayTimePhase.NIGHT -> "hero_atmosphere_night_pulse"
+    }
+
+    val orbitDurationMs = motionSpec.heroOrbitMs.coerceIn(9000, 26000)
+    val breathDurationMs = motionSpec.heroBreathMs.coerceIn(2800, 7200)
+
+    val orbitProgress: Float
+    val rayRotationDeg: Float
+    val nightPulse: Float
+    if (animate) {
+        val infinite = rememberInfiniteTransition(label = "heroPhaseCorner_${timePhase.name}")
+        when (timePhase) {
+            DayTimePhase.MORNING -> {
+                orbitProgress = infinite.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = orbitDurationMs, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "morningOrbit"
+                ).value
+                rayRotationDeg = 0f
+                nightPulse = 0.5f
+            }
+            DayTimePhase.AFTERNOON -> {
+                orbitProgress = 0f
+                rayRotationDeg = infinite.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = orbitDurationMs * 2, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "afternoonRayRotation"
+                ).value
+                nightPulse = 0.5f
+            }
+            DayTimePhase.NIGHT -> {
+                orbitProgress = 0f
+                rayRotationDeg = 0f
+                nightPulse = infinite.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = breathDurationMs, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "nightBreathPulse"
+                ).value
+            }
+        }
+    } else {
+        orbitProgress = 0f
+        rayRotationDeg = 14f
+        nightPulse = 0.5f
     }
 
     val softFadeModifier = if (fadeBottomEdge) {
@@ -1841,7 +1900,7 @@ internal fun HeroAnimatedAtmosphereLayer(
                 drawRect(
                     brush = Brush.verticalGradient(
                         0.0f to Color.Black,
-                        0.55f to Color.Black.copy(alpha = 0.70f),
+                        0.60f to Color.Black.copy(alpha = 0.78f),
                         1.0f to Color.Transparent
                     ),
                     blendMode = BlendMode.DstIn
@@ -1857,23 +1916,234 @@ internal fun HeroAnimatedAtmosphereLayer(
             .clipToBounds()
             .testTag("hero_atmosphere_layer")
     ) {
-        Spacer(
+        Canvas(
             modifier = Modifier
                 .matchParentSize()
                 .testTag(phaseTag)
-                .drawWithCache {
-                    onDrawBehind {
-                        drawRect(color = bandColor)
-                        val ruleY = size.height * 0.72f
+        ) {
+            // Subtle header wash and bottom architectural rule
+            drawRect(color = bandColor)
+            val ruleY = size.height * 0.76f
+            drawLine(
+                color = hairlineColor,
+                start = Offset(0f, ruleY),
+                end = Offset(size.width, ruleY),
+                strokeWidth = 1.dp.toPx()
+            )
+
+            // Quarter-circle centered cleanly at the top-right corner
+            val center = Offset(size.width, 0f)
+            val baseRadius = minOf(size.width * 0.64f, size.height * 0.96f)
+                .coerceIn(144.dp.toPx(), 248.dp.toPx())
+            val twoPi = (PI * 2.0).toFloat()
+
+            val coreBoost = when (timePhase) {
+                DayTimePhase.NIGHT -> 0.90f + 0.14f * nightPulse
+                DayTimePhase.MORNING -> 1.0f
+                DayTimePhase.AFTERNOON -> 1.02f
+            }
+
+            // Filled phase core that blurs/fades smoothly outward to transparent
+            val outerFadeRadius = baseRadius * (if (timePhase == DayTimePhase.NIGHT) (1.06f + 0.14f * nightPulse) else 1.16f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0.00f to coreCenter.copy(alpha = (coreCenter.alpha * 1.48f * coreBoost).coerceIn(0f, 0.72f)),
+                    0.24f to coreCenter.copy(alpha = (coreCenter.alpha * 1.08f * coreBoost).coerceIn(0f, 0.56f)),
+                    0.46f to coreMid.copy(alpha = (coreMid.alpha * 0.92f * coreBoost).coerceIn(0f, 0.36f)),
+                    0.72f to coreMid.copy(alpha = (coreMid.alpha * 0.30f * coreBoost).coerceIn(0f, 0.14f)),
+                    1.00f to Color.Transparent,
+                    center = center,
+                    radius = outerFadeRadius
+                ),
+                radius = outerFadeRadius,
+                center = center
+            )
+
+            when (timePhase) {
+                DayTimePhase.MORNING -> {
+                    // Inner sunlit core disc
+                    val rCore = baseRadius * 0.28f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0.0f to ringInner.copy(alpha = if (tokens.isLightTheme) 0.38f else 0.44f),
+                            0.62f to coreCenter.copy(alpha = if (tokens.isLightTheme) 0.24f else 0.28f),
+                            1.0f to Color.Transparent,
+                            center = center,
+                            radius = rCore * 1.25f
+                        ),
+                        radius = rCore * 1.25f,
+                        center = center
+                    )
+
+                    // 3 concentric rings fading outward
+                    val ringRadii = floatArrayOf(baseRadius * 0.42f, baseRadius * 0.67f, baseRadius * 0.92f)
+                    val ringWidths = floatArrayOf(1.45.dp.toPx(), 1.15.dp.toPx(), 0.9.dp.toPx())
+                    val ringColors = arrayOf(
+                        ringInner.copy(alpha = (ringInner.alpha * 1.05f).coerceIn(0f, 0.72f)),
+                        ringMid.copy(alpha = (ringMid.alpha * 0.95f).coerceIn(0f, 0.48f)),
+                        ringOuter.copy(alpha = (ringOuter.alpha * 0.85f).coerceIn(0f, 0.24f))
+                    )
+                    for (i in ringRadii.indices) {
+                        drawCircle(
+                            color = ringColors[i],
+                            radius = ringRadii[i],
+                            center = center,
+                            style = Stroke(width = ringWidths[i])
+                        )
+                    }
+
+                    // Orbiting beads traveling continuously along each ring
+                    fun drawOrbitalBead(ringIndex: Int, baseAngleDeg: Float, speedMul: Float, dotDp: Float, alpha: Float) {
+                        val angleRad = ((baseAngleDeg + orbitProgress * 360f * speedMul) * (PI / 180.0)).toFloat()
+                        val radius = ringRadii[ringIndex]
+                        val dotPos = Offset(
+                            x = center.x + cos(angleRad) * radius,
+                            y = center.y + sin(angleRad) * radius
+                        )
+                        val dotRadiusPx = dotDp.dp.toPx()
+                        val baseColor = ringColors[ringIndex]
+                        // Soft halo
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                0.0f to baseColor.copy(alpha = (alpha * 0.58f).coerceIn(0f, 0.65f)),
+                                1.0f to Color.Transparent,
+                                center = dotPos,
+                                radius = dotRadiusPx * 2.5f
+                            ),
+                            radius = dotRadiusPx * 2.5f,
+                            center = dotPos
+                        )
+                        // Crisp bead core
+                        drawCircle(
+                            color = ringInner.copy(alpha = alpha.coerceIn(0f, 0.95f)),
+                            radius = dotRadiusPx,
+                            center = dotPos
+                        )
+                    }
+
+                    // Ring 1 pearls (inner, brighter)
+                    drawOrbitalBead(0, baseAngleDeg = 122f, speedMul = 1f, dotDp = 4.6f, alpha = 0.92f)
+                    drawOrbitalBead(0, baseAngleDeg = 302f, speedMul = 1f, dotDp = 3.2f, alpha = 0.78f)
+                    // Ring 2 beads (counter-orbit for richer motion)
+                    drawOrbitalBead(1, baseAngleDeg = 108f, speedMul = -1f, dotDp = 3.9f, alpha = 0.72f)
+                    drawOrbitalBead(1, baseAngleDeg = 228f, speedMul = -1f, dotDp = 2.8f, alpha = 0.58f)
+                    drawOrbitalBead(1, baseAngleDeg = 348f, speedMul = -1f, dotDp = 3.3f, alpha = 0.64f)
+                    // Ring 3 outer motes (softer / more faded)
+                    drawOrbitalBead(2, baseAngleDeg = 148f, speedMul = 1f, dotDp = 2.7f, alpha = 0.44f)
+                    drawOrbitalBead(2, baseAngleDeg = 268f, speedMul = 1f, dotDp = 2.2f, alpha = 0.34f)
+                    drawOrbitalBead(2, baseAngleDeg = 28f, speedMul = 1f, dotDp = 2.5f, alpha = 0.38f)
+                }
+
+                DayTimePhase.AFTERNOON -> {
+                    val rCore = baseRadius * 0.31f
+                    // Crisp filled solar core with soft fading corona
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0.0f to ringInner.copy(alpha = if (tokens.isLightTheme) 0.42f else 0.48f),
+                            0.68f to coreCenter.copy(alpha = if (tokens.isLightTheme) 0.28f else 0.34f),
+                            1.0f to Color.Transparent,
+                            center = center,
+                            radius = rCore * 1.24f
+                        ),
+                        radius = rCore * 1.24f,
+                        center = center
+                    )
+                    // Tight inner framing ring around the filled core
+                    drawCircle(
+                        color = ringInner.copy(alpha = (ringInner.alpha * 0.92f).coerceIn(0f, 0.66f)),
+                        radius = rCore * 1.08f,
+                        center = center,
+                        style = Stroke(width = 1.3.dp.toPx())
+                    )
+
+                    // Faint outer horizon ring
+                    drawCircle(
+                        color = ringOuter.copy(alpha = (ringOuter.alpha * 0.72f).coerceIn(0f, 0.18f)),
+                        radius = baseRadius * 0.88f,
+                        center = center,
+                        style = Stroke(width = 0.85.dp.toPx())
+                    )
+
+                    // Rotating radial rays of varied lengths surrounding the inner circle
+                    val rayCount = AfternoonRayLengthFactors.size
+                    val rayStartRadius = rCore * 1.24f
+                    val baseAngleStep = twoPi / rayCount
+                    val rotationRad = (rayRotationDeg * (PI / 180.0)).toFloat()
+
+                    for (i in 0 until rayCount) {
+                        val factor = AfternoonRayLengthFactors[i]
+                        val rayLen = baseRadius * factor
+                        val endRadius = rayStartRadius + rayLen
+                        val angle = rotationRad + i * baseAngleStep
+                        val dx = cos(angle)
+                        val dy = sin(angle)
+                        val start = Offset(center.x + dx * rayStartRadius, center.y + dy * rayStartRadius)
+                        val end = Offset(center.x + dx * endRadius, center.y + dy * endRadius)
+                        val strokeWidthPx = when {
+                            factor >= 0.28f -> 2.1.dp.toPx()
+                            factor >= 0.19f -> 1.55.dp.toPx()
+                            else -> 1.1.dp.toPx()
+                        }
+                        val rayAlpha = when {
+                            factor >= 0.28f -> if (tokens.isLightTheme) 0.54f else 0.60f
+                            factor >= 0.19f -> if (tokens.isLightTheme) 0.38f else 0.44f
+                            else -> if (tokens.isLightTheme) 0.26f else 0.30f
+                        }
                         drawLine(
-                            color = hairlineColor,
-                            start = Offset(0f, ruleY),
-                            end = Offset(size.width, ruleY),
-                            strokeWidth = 1.dp.toPx()
+                            brush = Brush.linearGradient(
+                                0.0f to ringInner.copy(alpha = rayAlpha),
+                                0.65f to ringMid.copy(alpha = rayAlpha * 0.62f),
+                                1.0f to Color.Transparent,
+                                start = start,
+                                end = end
+                            ),
+                            start = start,
+                            end = end,
+                            strokeWidth = strokeWidthPx,
+                            cap = StrokeCap.Round
                         )
                     }
                 }
-        )
+
+                DayTimePhase.NIGHT -> {
+                    // Calm breathing pulse ONLY — no orbiting dots, no rotating rays
+                    val coreScale = 0.92f + 0.14f * nightPulse
+                    val rCore = baseRadius * 0.31f * coreScale
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0.0f to ringInner.copy(alpha = (0.34f + 0.16f * nightPulse).coerceIn(0f, 0.56f)),
+                            0.58f to coreCenter.copy(alpha = (0.20f + 0.14f * nightPulse).coerceIn(0f, 0.38f)),
+                            1.0f to Color.Transparent,
+                            center = center,
+                            radius = rCore * 1.32f
+                        ),
+                        radius = rCore * 1.32f,
+                        center = center
+                    )
+
+                    val pulseRadii = floatArrayOf(
+                        baseRadius * (0.43f + 0.045f * nightPulse),
+                        baseRadius * (0.67f + 0.060f * nightPulse),
+                        baseRadius * (0.91f + 0.075f * nightPulse)
+                    )
+                    val pulseWidths = floatArrayOf(1.5.dp.toPx(), 1.15.dp.toPx(), 0.9.dp.toPx())
+                    val pulseAlphas = floatArrayOf(
+                        (0.32f + 0.28f * nightPulse).coerceIn(0f, 0.66f),
+                        (0.18f + 0.18f * nightPulse).coerceIn(0f, 0.42f),
+                        (0.08f + 0.10f * nightPulse).coerceIn(0f, 0.22f)
+                    )
+                    val pulseColors = arrayOf(ringInner, ringMid, ringOuter)
+                    for (i in pulseRadii.indices) {
+                        drawCircle(
+                            color = pulseColors[i].copy(alpha = pulseAlphas[i]),
+                            radius = pulseRadii[i],
+                            center = center,
+                            style = Stroke(width = pulseWidths[i])
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

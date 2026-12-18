@@ -3509,7 +3509,7 @@ fun TactileStepperControl(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(36.dp)
-                    .tactilePress(pressedScale = 0.88f, disabledByPerf = tokens.performance.noAnimations)
+                    .tactilePress(pressedScale = 0.88f, disabledByPerf = tokens.performance.noAnimations, shape = btnShape)
                     .ironTonalControl(
                         tokens = tokens,
                         shape = btnShape,
@@ -3572,7 +3572,7 @@ fun TactileStepperControl(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(36.dp)
-                    .tactilePress(pressedScale = 0.88f, disabledByPerf = tokens.performance.noAnimations)
+                    .tactilePress(pressedScale = 0.88f, disabledByPerf = tokens.performance.noAnimations, shape = btnShape)
                     .ironTonalControl(
                         tokens = tokens,
                         shape = btnShape,
@@ -3712,7 +3712,6 @@ fun ConfirmDeleteDialog(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                 ) {
                     Text(cancelLabel, fontWeight = FontWeight.SemiBold, color = tokens.palette.onSurface)
                 }
@@ -3726,7 +3725,6 @@ fun ConfirmDeleteDialog(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                 ) {
                     Text(confirmLabel, fontWeight = FontWeight.Bold)
                 }

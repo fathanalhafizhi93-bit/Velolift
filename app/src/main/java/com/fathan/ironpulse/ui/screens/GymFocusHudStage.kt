@@ -1330,7 +1330,6 @@ private fun HudRestTimerRingCard(
                     modifier = Modifier
                         .weight(1.25f)
                         .height(48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                         .testTag("hud_rest_toggle")
                 ) {
                     ThemedIcon(
@@ -1954,7 +1953,6 @@ private fun HudExerciseTimerStage(
                 modifier = Modifier
                     .weight(1.4f)
                     .height(50.dp)
-                    .tactilePress(disabledByPerf = noAnim)
                     .testTag("hud_exercise_timer_toggle")
             ) {
                 ThemedIcon(
@@ -2023,7 +2021,6 @@ private fun HudExerciseTimerStage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .tactilePress(disabledByPerf = noAnim)
                     .testTag("hud_exercise_timer_save")
             ) {
                 ThemedIcon(IronPulseIcon.CHECK, contentDescription = null, tint = Color.White, size = 18.dp)

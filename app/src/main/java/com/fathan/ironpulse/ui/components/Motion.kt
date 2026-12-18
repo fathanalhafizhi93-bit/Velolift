@@ -32,10 +32,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -65,10 +71,12 @@ import com.fathan.ironpulse.ui.theme.LocalTabSettled
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
+import kotlin.math.hypot
 
 @Immutable
 object IronPulseMotion {
@@ -557,7 +565,7 @@ private class FluidModalEntranceNode :
 
 /**
  * Zero-allocation, zero-recomposition Modifier.Node implementation of tactile spring press with
- * a luminous 1.dp precision rim highlight and micro-tonal press detent (replacing Android ripples).
+ * a shape-exact clipped touch-origin sheen and crisp inner rim highlight (replacing Android ripples).
  */
 fun Modifier.tactilePress(
     enabled: Boolean = true,
@@ -565,7 +573,8 @@ fun Modifier.tactilePress(
     disabledByPerf: Boolean = false,
     cornerRadius: Dp = Dp.Unspecified,
     highlightColor: Color = Color.Unspecified,
-    flashAlpha: Float = 0.08f
+    flashAlpha: Float = 0.11f,
+    shape: Shape? = null
 ): Modifier = if (!enabled) {
     this
 } else {
@@ -574,7 +583,8 @@ fun Modifier.tactilePress(
         disabledByPerf = disabledByPerf,
         cornerRadius = cornerRadius,
         highlightColor = highlightColor,
-        flashAlpha = flashAlpha
+        flashAlpha = flashAlpha,
+        shape = shape
     )
 }
 
@@ -583,14 +593,16 @@ private data class TactilePressElement(
     val disabledByPerf: Boolean,
     val cornerRadius: Dp,
     val highlightColor: Color,
-    val flashAlpha: Float
+    val flashAlpha: Float,
+    val shape: Shape?
 ) : ModifierNodeElement<TactilePressNode>() {
     override fun create(): TactilePressNode = TactilePressNode(
         pressedScale = pressedScale,
         disabledByPerf = disabledByPerf,
         cornerRadius = cornerRadius,
         highlightColor = highlightColor,
-        flashAlpha = flashAlpha
+        flashAlpha = flashAlpha,
+        shape = shape
     )
 
     override fun update(node: TactilePressNode) {
@@ -599,6 +611,7 @@ private data class TactilePressElement(
         node.cornerRadius = cornerRadius
         node.highlightColor = highlightColor
         node.flashAlpha = flashAlpha
+        node.shape = shape
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -608,6 +621,7 @@ private data class TactilePressElement(
         properties["cornerRadius"] = cornerRadius
         properties["highlightColor"] = highlightColor
         properties["flashAlpha"] = flashAlpha
+        properties["shape"] = shape
     }
 }
 
@@ -616,7 +630,8 @@ private class TactilePressNode(
     var disabledByPerf: Boolean,
     var cornerRadius: Dp,
     var highlightColor: Color,
-    var flashAlpha: Float
+    var flashAlpha: Float,
+    var shape: Shape?
 ) : Modifier.Node(),
     PointerInputModifierNode,
     LayoutModifierNode,
@@ -629,6 +644,16 @@ private class TactilePressNode(
     private var isPressed = false
     private var downX = 0f
     private var downY = 0f
+    private var hasTouchOrigin = false
+    private var pressStartNanos = 0L
+
+    // Cached shape outline & clip path so draw() stays allocation-free during animations
+    private var cachedOutline: Outline? = null
+    private val cachedClipPath = Path()
+    private var cachedSize = Size.Unspecified
+    private var cachedShape: Shape? = null
+    private var cachedLayoutDir: androidx.compose.ui.unit.LayoutDirection? = null
+    private var cachedDensity = -1f
 
     private fun setPressed(next: Boolean) {
         if (isPressed == next) return
@@ -637,22 +662,47 @@ private class TactilePressNode(
         val spec = currentValueOf(LocalThemeMotionSpec)
         val depth = (1f - pressedScale) * spec.pressDepthFactor
         val targetScale = if (next && !disabledByPerf) (1f - depth).coerceIn(0.84f, 0.992f) else 1f
-        val targetHighlight = if (next) 1f else 0f
+        if (next) {
+            pressStartNanos = System.nanoTime()
+        }
+        val elapsedMs = if (!next && pressStartNanos > 0L) {
+            (System.nanoTime() - pressStartNanos) / 1_000_000L
+        } else {
+            999L
+        }
         animJob?.cancel()
         animJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (disabledByPerf) {
                 scaleAnim.snapTo(1f)
-                highlightAnim.snapTo(targetHighlight)
+                highlightAnim.snapTo(if (next) 1f else 0f)
                 invalidateDraw()
-            } else {
+            } else if (next) {
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     scaleAnim.animateTo(targetScale, spec.pressSpring)
                 }
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     highlightAnim.animateTo(
-                        targetValue = targetHighlight,
-                        animationSpec = tween(durationMillis = if (next) 65 else 150)
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 70, easing = FastOutSlowInEasing)
                     )
+                }
+            } else {
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    // Brief settle on ultra-quick taps so feedback reads cleanly without feeling sluggish
+                    if (elapsedMs < 75L && highlightAnim.value < 0.88f) {
+                        highlightAnim.animateTo(
+                            targetValue = 0.94f,
+                            animationSpec = tween(durationMillis = 50, easing = LinearEasing)
+                        )
+                        delay(28L)
+                    }
+                    highlightAnim.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing)
+                    )
+                }
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    scaleAnim.animateTo(1f, spec.pressSpring)
                 }
             }
         }
@@ -670,6 +720,7 @@ private class TactilePressNode(
                 if (first != null) {
                     downX = first.position.x
                     downY = first.position.y
+                    hasTouchOrigin = true
                     setPressed(true)
                 }
             }
@@ -702,6 +753,7 @@ private class TactilePressNode(
 
     override fun onDetach() {
         isPressed = false
+        hasTouchOrigin = false
         animJob?.cancel()
         animJob = null
     }
@@ -716,30 +768,114 @@ private class TactilePressNode(
         } else {
             tokens.accentTextColor
         }
-        val radiusDp = if (cornerRadius == Dp.Unspecified) tokens.buttonRadius else cornerRadius
-        val maxRadius = minOf(size.width, size.height) * 0.5f
-        val radiusPx = if (radiusDp >= 500.dp) maxRadius else radiusDp.toPx().coerceIn(0f, maxRadius)
-        val corner = CornerRadius(radiusPx, radiusPx)
-        val strokePx = 1.dp.toPx()
-        val inset = strokePx * 0.5f
-        if (flashAlpha > 0.002f) {
+
+        val originX = if (hasTouchOrigin) downX.coerceIn(0f, size.width) else size.width * 0.5f
+        val originY = if (hasTouchOrigin) downY.coerceIn(0f, size.height) else size.height * 0.5f
+        val maxDist = hypot(
+            maxOf(originX, size.width - originX),
+            maxOf(originY, size.height - originY)
+        ).coerceAtLeast(18.dp.toPx())
+        val sheenRadius = (maxDist * (0.48f + 0.52f * p)).coerceAtLeast(24.dp.toPx())
+        val washAlpha = (flashAlpha * p).coerceIn(0f, 0.24f)
+        val sheenAlpha = ((flashAlpha * 1.45f) * p).coerceIn(0f, 0.28f)
+        val rimStrokePx = 1.3.dp.toPx()
+        val rimColor = resolvedHighlight.copy(alpha = (0.78f * p).coerceIn(0f, 0.90f))
+
+        val activeShape = shape
+        if (activeShape != null) {
+            val outline = if (
+                cachedOutline != null &&
+                cachedSize == size &&
+                cachedShape === activeShape &&
+                cachedLayoutDir == layoutDirection &&
+                cachedDensity == density
+            ) {
+                cachedOutline!!
+            } else {
+                activeShape.createOutline(size, layoutDirection, this).also {
+                    cachedOutline = it
+                    cachedSize = size
+                    cachedShape = activeShape
+                    cachedLayoutDir = layoutDirection
+                    cachedDensity = density
+                    cachedClipPath.reset()
+                    cachedClipPath.addOutline(it)
+                }
+            }
+            clipPath(cachedClipPath) {
+                if (washAlpha > 0.002f) {
+                    drawRect(color = resolvedHighlight.copy(alpha = washAlpha))
+                }
+                if (sheenAlpha > 0.002f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0.0f to resolvedHighlight.copy(alpha = sheenAlpha),
+                            0.62f to resolvedHighlight.copy(alpha = sheenAlpha * 0.34f),
+                            1.0f to Color.Transparent,
+                            center = Offset(originX, originY),
+                            radius = sheenRadius
+                        ),
+                        radius = sheenRadius,
+                        center = Offset(originX, originY)
+                    )
+                }
+                // Draw doubled stroke clipped inside shape so exact inner edge is a crisp 1.3.dp rim with zero overflow
+                drawOutline(
+                    outline = outline,
+                    color = rimColor,
+                    style = Stroke(width = rimStrokePx * 2f)
+                )
+            }
+        } else {
+            val radiusDp = if (cornerRadius == Dp.Unspecified) tokens.buttonRadius else cornerRadius
+            val maxRadius = minOf(size.width, size.height) * 0.5f
+            val radiusPx = if (radiusDp >= 500.dp) maxRadius else radiusDp.toPx().coerceIn(0f, maxRadius)
+            val corner = CornerRadius(radiusPx, radiusPx)
+            val inset = rimStrokePx * 0.5f
+            if (washAlpha > 0.002f) {
+                drawRoundRect(
+                    color = resolvedHighlight.copy(alpha = washAlpha),
+                    topLeft = Offset.Zero,
+                    size = size,
+                    cornerRadius = corner
+                )
+            }
+            if (sheenAlpha > 0.002f) {
+                cachedClipPath.reset()
+                cachedClipPath.addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        left = 0f,
+                        top = 0f,
+                        right = size.width,
+                        bottom = size.height,
+                        cornerRadius = corner
+                    )
+                )
+                clipPath(cachedClipPath) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0.0f to resolvedHighlight.copy(alpha = sheenAlpha),
+                            0.62f to resolvedHighlight.copy(alpha = sheenAlpha * 0.34f),
+                            1.0f to Color.Transparent,
+                            center = Offset(originX, originY),
+                            radius = sheenRadius
+                        ),
+                        radius = sheenRadius,
+                        center = Offset(originX, originY)
+                    )
+                }
+            }
             drawRoundRect(
-                color = resolvedHighlight.copy(alpha = (flashAlpha * p).coerceIn(0f, 0.22f)),
-                topLeft = Offset.Zero,
-                size = size,
-                cornerRadius = corner
+                color = rimColor,
+                topLeft = Offset(inset, inset),
+                size = Size((size.width - rimStrokePx).coerceAtLeast(1f), (size.height - rimStrokePx).coerceAtLeast(1f)),
+                cornerRadius = CornerRadius(
+                    (radiusPx - inset).coerceAtLeast(0f),
+                    (radiusPx - inset).coerceAtLeast(0f)
+                ),
+                style = Stroke(width = rimStrokePx)
             )
         }
-        drawRoundRect(
-            color = resolvedHighlight.copy(alpha = (0.68f * p).coerceIn(0f, 0.85f)),
-            topLeft = Offset(inset, inset),
-            size = Size((size.width - strokePx).coerceAtLeast(1f), (size.height - strokePx).coerceAtLeast(1f)),
-            cornerRadius = CornerRadius(
-                (radiusPx - inset).coerceAtLeast(0f),
-                (radiusPx - inset).coerceAtLeast(0f)
-            ),
-            style = Stroke(width = strokePx)
-        )
     }
 
     override fun MeasureScope.measure(

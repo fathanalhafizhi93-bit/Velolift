@@ -189,7 +189,6 @@ fun BarbellPlateAndOneRmSheet(
                     modifier = Modifier
                         .weight(0.85f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                 ) {
                     Text(
                         text = lang.t("Batal", "Cancel"),
@@ -211,7 +210,6 @@ fun BarbellPlateAndOneRmSheet(
                     modifier = Modifier
                         .weight(1.45f)
                         .heightIn(min = 48.dp)
-                        .tactilePress(disabledByPerf = noAnim)
                         .testTag("plate_calc_apply_btn")
                 ) {
                     ThemedIcon(

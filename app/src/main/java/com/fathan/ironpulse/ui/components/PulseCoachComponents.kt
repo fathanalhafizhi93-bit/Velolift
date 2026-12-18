@@ -112,7 +112,6 @@ fun PulseLoadSuggestionPill(
             border = null,
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .tactilePress(enabled = !alreadyApplied, disabledByPerf = noAnim)
                 .testTag("hud_coach_apply_btn")
         ) {
             Row(

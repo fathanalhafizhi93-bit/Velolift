@@ -495,7 +495,6 @@ fun PolishedEmptyStateCard(
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
-                        .tactilePress(pressedScale = 0.965f, disabledByPerf = noAnim)
                         .let { base ->
                             if (actionTestTag != null) base.testTag(actionTestTag) else base
                         }

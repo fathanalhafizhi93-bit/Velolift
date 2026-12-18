@@ -766,7 +766,6 @@ internal fun BackupAndRestoreCard(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
-                    .tactilePress(enabled = !busy, pressedScale = 0.97f, disabledByPerf = noAnim)
                     .testTag("settings_export_backup_button")
             ) {
                 if (busy) {
@@ -802,7 +801,6 @@ internal fun BackupAndRestoreCard(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
-                    .tactilePress(enabled = !busy, pressedScale = 0.97f, disabledByPerf = noAnim)
                     .testTag("settings_import_backup_button")
             ) {
                 ThemedIcon(
@@ -1377,7 +1375,6 @@ internal fun AppUpdateSettingsCard(
                         modifier = Modifier
                             .weight(1.25f)
                             .defaultMinSize(minHeight = 48.dp)
-                            .tactilePress(pressedScale = 0.97f, disabledByPerf = noAnim)
                             .testTag("settings_update_primary_action_button")
                     ) {
                         ThemedIcon(
@@ -1449,7 +1446,6 @@ internal fun AppUpdateSettingsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
-                        .tactilePress(enabled = !isChecking, pressedScale = 0.97f, disabledByPerf = noAnim)
                         .testTag("settings_update_check_now_button")
                 ) {
                     if (isChecking) {

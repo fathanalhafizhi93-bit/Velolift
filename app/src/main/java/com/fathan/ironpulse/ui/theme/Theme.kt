@@ -631,7 +631,8 @@ fun IronPulseTonalSurface(
                             pressedScale = pressedScale,
                             disabledByPerf = tokens.performance.noAnimations,
                             highlightColor = resolvedHighlightColor,
-                            flashAlpha = if (isAccent) 0.14f else 0.08f
+                            flashAlpha = if (isAccent) 0.14f else 0.10f,
+                            shape = shape
                         )
                     } else {
                         Modifier
@@ -669,6 +670,11 @@ fun IronPulseButton(
 ) {
     val tokens = LocalIronPulseTokens.current
     val haptics = LocalIronPulseHaptics.current
+    val resolvedHighlight = if (colors.contentColor != Color.Unspecified && colors.contentColor.alpha > 0.2f) {
+        colors.contentColor
+    } else {
+        tokens.onAccentColor
+    }
     Button(
         onClick = {
             haptics?.buttonTap()
@@ -676,11 +682,11 @@ fun IronPulseButton(
         },
         modifier = modifier.tactilePress(
             enabled = enabled,
-            pressedScale = 0.975f,
+            pressedScale = 0.972f,
             disabledByPerf = tokens.performance.noAnimations,
-            cornerRadius = tokens.buttonRadius,
-            highlightColor = tokens.onAccentColor,
-            flashAlpha = 0.14f
+            highlightColor = resolvedHighlight,
+            flashAlpha = 0.14f,
+            shape = shape
         ),
         enabled = enabled,
         shape = shape,
@@ -714,6 +720,11 @@ fun IronPulseOutlinedButton(
 ) {
     val tokens = LocalIronPulseTokens.current
     val haptics = LocalIronPulseHaptics.current
+    val resolvedHighlight = if (colors.contentColor != Color.Unspecified && colors.contentColor.alpha > 0.2f) {
+        colors.contentColor
+    } else {
+        tokens.accentTextColor
+    }
     OutlinedButton(
         onClick = {
             haptics?.buttonTap()
@@ -721,11 +732,11 @@ fun IronPulseOutlinedButton(
         },
         modifier = modifier.tactilePress(
             enabled = enabled,
-            pressedScale = 0.975f,
+            pressedScale = 0.972f,
             disabledByPerf = tokens.performance.noAnimations,
-            cornerRadius = tokens.buttonRadius,
-            highlightColor = tokens.accentTextColor,
-            flashAlpha = 0.09f
+            highlightColor = resolvedHighlight,
+            flashAlpha = 0.11f,
+            shape = shape
         ),
         enabled = enabled,
         shape = shape,
@@ -755,6 +766,11 @@ fun IronPulseIconButton(
     val haptics = LocalIronPulseHaptics.current
     val interactionSource = remember { MutableInteractionSource() }
     val resolvedFg = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
+    val resolvedHighlight = if (contentColor != Color.Unspecified && contentColor.alpha > 0.25f) {
+        contentColor
+    } else {
+        tokens.accentTextColor
+    }
 
     Box(
         modifier = modifier
@@ -778,9 +794,9 @@ fun IronPulseIconButton(
                     enabled = enabled,
                     pressedScale = 0.90f,
                     disabledByPerf = tokens.performance.noAnimations,
-                    cornerRadius = 999.dp,
-                    highlightColor = tokens.accentTextColor,
-                    flashAlpha = 0.12f
+                    highlightColor = resolvedHighlight,
+                    flashAlpha = 0.13f,
+                    shape = CircleShape
                 )
                 .clip(CircleShape)
                 .then(if (containerColor.alpha > 0.01f) Modifier.background(containerColor, CircleShape) else Modifier)
@@ -833,9 +849,9 @@ fun IronPulseTextButton(
                     enabled = enabled,
                     pressedScale = 0.95f,
                     disabledByPerf = tokens.performance.noAnimations,
-                    cornerRadius = tokens.buttonRadius,
                     highlightColor = resolvedFg,
-                    flashAlpha = 0.10f
+                    flashAlpha = 0.12f,
+                    shape = tokens.buttonShape
                 )
                 .clip(tokens.buttonShape)
                 .padding(contentPadding),

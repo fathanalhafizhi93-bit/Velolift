@@ -170,9 +170,9 @@ fun IronPulseToggle(
                     enabled = enabled,
                     pressedScale = 0.94f,
                     disabledByPerf = noAnim,
-                    cornerRadius = 999.dp,
                     highlightColor = if (checked) tokens.onAccentColor else tokens.accentTextColor,
-                    flashAlpha = 0.12f
+                    flashAlpha = 0.12f,
+                    shape = trackShape
                 )
                 .clip(trackShape)
                 .background(trackBg, trackShape)
@@ -493,9 +493,9 @@ fun IronPulsePopoverItem(
             .tactilePress(
                 pressedScale = 0.975f,
                 disabledByPerf = noAnim,
-                cornerRadius = tokens.buttonRadius,
                 highlightColor = fgColor,
-                flashAlpha = 0.08f
+                flashAlpha = 0.10f,
+                shape = tokens.buttonShape
             )
             .background(if (selected) tokens.accentColor.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(
